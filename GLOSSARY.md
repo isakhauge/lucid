@@ -152,7 +152,7 @@ A pull request that changes an existing skill. A human always merges it.
 _Avoid_: auto-fix
 
 **Skill Suggestion**:
-A proposed new skill, drawn from session transcripts, Taxonomy Gaps, external collections or the idea inbox.
+A proposed new skill, drawn from Store data, external collections or the idea inbox. Accepting one adds a Gap to the Taxonomy.
 _Avoid_: skill request, skill idea
 
 ## Flagged ambiguities
