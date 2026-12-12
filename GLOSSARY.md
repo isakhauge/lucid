@@ -100,6 +100,10 @@ _Avoid_: vocabulary list
 A named set of frontmatter rules the Linter checks a skill against: `claude-code` for source skills, `portable` for the Portable Export.
 _Avoid_: lint mode, lint target
 
+**Release**:
+A plugin version, cut by merging a Release PR: it bumps every changed skill's version, writes the changelog and tags the plugin.
+_Avoid_: version cut
+
 ## Harness
 
 **Harness**:
