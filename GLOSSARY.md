@@ -143,6 +143,10 @@ _Avoid_: prompt hash
 The cycle that finds weak skills from Store data, Eval failures and feedback, and turns them into Improvement Proposals.
 _Avoid_: self-healing, auto-tuning
 
+**Finding**:
+A result of a named Store query, or a confirmed regression, that crosses its threshold. The Improvement Loop queues it, and at most one Improvement Proposal answers it.
+_Avoid_: alert
+
 **Improvement Proposal**:
 A pull request that changes an existing skill. A human always merges it.
 _Avoid_: auto-fix
