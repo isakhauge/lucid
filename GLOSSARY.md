@@ -15,8 +15,12 @@ The set of skills in this repo, shipped as the `isakhauge-skills` plugin.
 _Avoid_: skill library, skill pack, skill suite
 
 **Authoring Skill**:
-A skill whose job is the lifecycle of other skills: propose, scope, draft, lint, eval, refine, split, merge, deprecate.
+A skill in the `authoring` Domain: it scopes, drafts, checks, refines, reshapes or retires other skills.
 _Avoid_: meta-skill
+
+**Skill Brief**:
+A scoped skill before its body is written: a `SKILL.md` with full frontmatter and only its deliverable in the body, plus its evals.
+_Avoid_: skill spec, skill stub
 
 **Model-invoked Skill**:
 A skill whose description stays in the agent's context, so the agent or another skill can load it on its own.
