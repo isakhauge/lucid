@@ -1,0 +1,9 @@
+{
+  "name": "isakhauge-skills-repo",
+  "private": true,
+  "workspaces": ["harness"],
+  "scripts": {
+    "harness": "bun harness/src/cli.ts",
+    "test": "bun test harness"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "targetModels": ["claude-sonnet-5-5"],
+  "judgeModel": "claude-opus-5-5",
+  "budgetUsd": {
+    "local": 1,
+    "ci": 5,
+    "nightly": 10,
+    "storeJudge": 1
+  },
+  "tokens": {
+    "charsPerToken": 4
+  },
+  "density": {
+    "sequential": 14,
+    "mixed": 5,
+    "judgment": 3
+  },
+  "improvement": {
+    "weakRateMultiple": 2,
+    "weakMinInvocations": 10,
+    "weakWindowDays": 30,
+    "unusedDays": 60,
+    "mergeCoInvocationShare": 0.7,
+    "mergeMinSpans": 10,
+    "missedTriggerMin": 3,
+    "missedTriggerWindowDays": 30,
+    "maxOpenProposals": 3,
+    "maxOpenProposalsPerSkill": 1,
+    "resurfaceWorsening": 0.5
+  },
+  "suggestion": {
+    "minSessions": 5,
+    "minDays": 3,
+    "minProjects": 2,
+    "recencyHalfLifeDays": 30
+  },
+  "externalCollections": []
+}

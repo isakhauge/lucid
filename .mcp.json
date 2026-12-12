@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "skills-harness": {
+      "command": "bun",
+      "args": ["harness/src/mcp/server.ts"]
+    }
+  }
+}
