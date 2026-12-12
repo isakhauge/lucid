@@ -40,6 +40,36 @@ _Avoid_: Common file, include, snippet
 The copy of a Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Domain's other skills, stripped to the six open-standard frontmatter keys.
 _Avoid_: Build, dist, compiled skill
 
+## Domains
+
+**Taxonomy**:
+The planned list of Domains, their capabilities and the closed verb list for skill names.
+_Avoid_: Catalogue, index, registry
+
+**Gap**:
+A planned capability in the Taxonomy that no skill covers yet.
+_Avoid_: Hole, missing skill
+
+**authoring**:
+The Domain of the skill lifecycle: skills about skills.
+_Avoid_: Meta, tooling
+
+**inquiry**:
+The Domain of finding knowledge by asking or searching: grilling a person, searching a codebase, researching primary sources. Its output is knowledge.
+_Avoid_: Research (as a Domain), discovery, investigation
+
+**planning**:
+The Domain of turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
+_Avoid_: Strategy, roadmap
+
+**language**:
+The Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
+_Avoid_: Writing, style, copy
+
+**thinking**:
+The Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
+_Avoid_: Reasoning, analysis, cognition
+
 ## Governance
 
 **Skill Standard**:
