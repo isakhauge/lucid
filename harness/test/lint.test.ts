@@ -3,7 +3,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { skillMd, withFm } from "../src/lint/rules/fixture";
+
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
+const GOOD = { "SKILL.md": skillMd(withFm({ name: "good" })) };
 const run = (...args: string[]) => Bun.spawnSync(["bun", CLI, ...args]);
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-lint-"));
@@ -29,7 +32,7 @@ describe("harness lint", () => {
   });
 
   test("an error finding exits 1 and names the rule", () => {
-    const dir = skillsDir({ good: { "SKILL.md": "---\nname: good\n---\n" }, bad: { "SKILL.md": "# no frontmatter\n" } });
+    const dir = skillsDir({ good: GOOD, bad: { "SKILL.md": "# no frontmatter\n" } });
     const r = run("lint", "--dir", dir);
     expect(r.exitCode).toBe(1);
     const out = r.stderr.toString();
@@ -38,14 +41,14 @@ describe("harness lint", () => {
   });
 
   test("--json prints the report", () => {
-    const dir = skillsDir({ bad: { "notes.md": "x" } });
+    const dir = skillsDir({ bad: { "SKILL.md": "# no frontmatter\n" } });
     const report = JSON.parse(run("lint", "--dir", dir, "--json").stderr.toString());
     expect(report).toMatchObject({ skills: 1, errors: 1, profile: "claude-code" });
     expect(report.findings[0].ruleId).toBe("FM-001");
   });
 
   test("names filter the skills, and an unknown name fails", () => {
-    const dir = skillsDir({ good: { "SKILL.md": "---\nname: good\n---\n" }, bad: { "SKILL.md": "x" } });
+    const dir = skillsDir({ good: GOOD, bad: { "SKILL.md": "x" } });
     expect(run("lint", "--dir", dir, "good").exitCode).toBe(0);
     expect(run("lint", "--dir", dir, "nope").exitCode).toBe(1);
   });

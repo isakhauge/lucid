@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { createRegistry, defineRule, type RuleSpec } from "../src/lint/registry";
-import { parseSkillMd } from "../src/lint/skill";
+import { createRegistry, defineRule, runRule, type RuleSpec } from "../src/lint/registry";
+import { parseSkillMd, skillFromFiles } from "../src/lint/skill";
 
 const base: RuleSpec = {
   id: "TST-001",
@@ -39,6 +39,15 @@ describe("defineRule", () => {
   test("refuses a rule with no Profile or an empty statement", () => {
     expect(() => defineRule({ ...base, profiles: [] })).toThrow(/Profile/);
     expect(() => defineRule({ ...base, statement: " " })).toThrow(/statement/);
+  });
+});
+
+describe("runRule", () => {
+  test("relaxIn reports an error as a warning for a migrating skill only", () => {
+    const rule = defineRule({ ...base, relaxIn: ["migrating"], check: () => [{ file: "SKILL.md", message: "x" }] });
+    const skill = (status: string) => skillFromFiles("s", { "SKILL.md": `---\nmetadata: {status: ${status}}\n---\n` });
+    expect(runRule(rule, skill("migrating"))[0]?.severity).toBe("warning");
+    expect(runRule(rule, skill("active"))[0]?.severity).toBe("error");
   });
 });
 

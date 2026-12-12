@@ -32,6 +32,8 @@ export interface RuleSpec {
   rationale: string;
   /** Release in which a warning becomes an error (Standard rollout). */
   promotesIn?: string;
+  /** Skill statuses in which an error is reported as a warning (spec section 14: `migrating` body and size rules). */
+  relaxIn?: ("scoped" | "migrating")[];
   fixtures: { pass: Fixture[]; fail: Fixture[] };
   /** Returns one message per violation; an empty list means the skill passes. */
   check(skill: Skill): { file: string; message: string }[];
@@ -69,5 +71,9 @@ export function createRegistry(rules: Rule[]): Rule[] {
 
 /** Runs one rule on one skill. */
 export function runRule(rule: Rule, skill: Skill): Finding[] {
-  return rule.check(skill).map((v) => ({ ruleId: rule.id, severity: rule.severity, skill: skill.name, ...v }));
+  const meta = skill.frontmatter?.metadata as Record<string, unknown> | undefined;
+  const status = typeof meta === "object" && meta !== null ? meta.status : undefined;
+  const relaxed = rule.relaxIn?.some((s) => s === status) ?? false;
+  const severity: Severity = relaxed ? "warning" : rule.severity;
+  return rule.check(skill).map((v) => ({ ruleId: rule.id, severity, skill: skill.name, ...v }));
 }
