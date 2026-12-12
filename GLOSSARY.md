@@ -24,8 +24,20 @@ _Avoid_: Auto skill, discoverable skill
 A skill with `disable-model-invocation: true`: only a human typing its name loads it. The default.
 _Avoid_: Manual skill, command
 
+**Domain**:
+An area of concern that groups skills. Every skill belongs to exactly one Domain, and each Domain has one Front Door.
+_Avoid_: Category, bucket, area, group
+
+**Front Door**:
+The User-invoked router skill of a Domain: it names the Domain's skills and when to reach for each, and does no work itself.
+_Avoid_: Index skill, hub, entry point
+
+**Shared File**:
+A reference, script or asset written once in `/shared` and vendored by the Harness as a committed copy into every skill that needs it.
+_Avoid_: Common file, include, snippet
+
 **Portable Export**:
-The copy of a skill the Harness generates for surfaces outside Claude Code, stripped to the six open-standard frontmatter keys.
+The copy of a Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Domain's other skills, stripped to the six open-standard frontmatter keys.
 _Avoid_: Build, dist, compiled skill
 
 ## Governance
