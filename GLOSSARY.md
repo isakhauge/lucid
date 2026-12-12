@@ -93,7 +93,7 @@ The style of the text a skill tells the agent to write for people, such as docs,
 ## Governance
 
 **Skill Standard**:
-The written rules every skill must meet: structure, frontmatter, size, scope, atomicity, naming, vocabulary, language and reuse.
+The written, versioned rules every skill must meet: structure, frontmatter, size, scope, atomicity, naming, vocabulary, language and reuse. Each rule has an id, and its rule tables are generated from the Harness's rule registry.
 _Avoid_: skill guidelines, skill conventions, style guide
 
 **Glossary**:
