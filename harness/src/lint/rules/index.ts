@@ -1,5 +1,6 @@
 import { createRegistry } from "../registry";
 import { BODY_001, BODY_002, BODY_003 } from "./body";
+import { GLOS_001, GLOS_002 } from "./glos";
 import { FM_001, FM_002, FM_003, FM_004, FM_005, FM_006, FM_007, FM_008 } from "./fm";
 import { LAY_001, LAY_002 } from "./lay";
 import { META_001, META_002, META_003, META_004, META_005, META_006 } from "./meta";
@@ -10,4 +11,5 @@ export const RULES = createRegistry([
   META_001, META_002, META_003, META_004, META_005, META_006,
   LAY_001, LAY_002,
   BODY_001, BODY_002, BODY_003,
+  GLOS_001, GLOS_002,
 ]);

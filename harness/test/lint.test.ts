@@ -1,8 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { GLOSSARY_FILE } from "../src/core/paths";
+import { parseGlossary } from "../src/lint/glossary";
 import { skillMd, withFm } from "../src/lint/rules/fixture";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
@@ -51,6 +53,15 @@ describe("harness lint", () => {
     const dir = skillsDir({ good: GOOD, bad: { "SKILL.md": "x" } });
     expect(run("lint", "--dir", dir, "good").exitCode).toBe(0);
     expect(run("lint", "--dir", dir, "nope").exitCode).toBe(1);
+  });
+
+  test("an `_Avoid_` alias from the repo's Glossary fails with GLOS-001", () => {
+    // Read the alias from GLOSSARY.md: spelling it here would fail GLOS-001 on this file.
+    const alias = parseGlossary(readFileSync(GLOSSARY_FILE, "utf8")).terms.find((t) => t.aliases.length > 0)!.aliases[0]!;
+    const dir = skillsDir({ good: { "SKILL.md": skillMd(withFm({ name: "good" }), `1. Write the ${alias}.\n`) } });
+    const r = run("lint", "--dir", dir);
+    expect(r.exitCode).toBe(1);
+    expect(r.stderr.toString()).toContain("good/SKILL.md: error GLOS-001");
   });
 
   test("an unknown profile fails", () => {
