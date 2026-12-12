@@ -2,116 +2,136 @@
 
 The language of this repo: a collection of agent skills governed by a written standard, checked by a harness, and improved through a human-gated loop.
 
+An `_Avoid_` alias is wrong everywhere in this Collection, and the Linter rejects it in every file. Everyday words with other meanings (prompt, command, plugin, cache, patch) are never listed.
+
 ## Collection
 
 **Skill**:
 A folder with a `SKILL.md` (frontmatter plus instructions) that an agent loads on demand to do one job.
-_Avoid_: Command, prompt, plugin
+_Avoid_: agent prompt, prompt file
 
 **Collection**:
 The set of skills in this repo, shipped as the `isakhauge-skills` plugin.
-_Avoid_: Library, pack, suite
+_Avoid_: skill library, skill pack, skill suite
 
 **Authoring Skill**:
 A skill whose job is the lifecycle of other skills: propose, scope, draft, lint, eval, refine, split, merge, deprecate.
-_Avoid_: Meta-skill, skill-creator
+_Avoid_: meta-skill
 
 **Model-invoked Skill**:
 A skill whose description stays in the agent's context, so the agent or another skill can load it on its own.
-_Avoid_: Auto skill, discoverable skill
+_Avoid_: auto skill, discoverable skill
 
 **User-invoked Skill**:
 A skill with `disable-model-invocation: true`: only a human typing its name loads it. The default.
-_Avoid_: Manual skill, command
+_Avoid_: manual skill
 
 **Domain**:
 An area of concern that groups skills. Every skill belongs to exactly one Domain, and each Domain has one Front Door.
-_Avoid_: Category, bucket, area, group
+_Avoid_: skill category, skill bucket
 
 **Front Door**:
 The User-invoked router skill of a Domain: it names the Domain's skills and when to reach for each, and does no work itself.
-_Avoid_: Index skill, hub, entry point
+_Avoid_: index skill, hub skill
 
 **Shared File**:
 A reference, script or asset written once in `/shared` and vendored by the Harness as a committed copy into every skill that needs it.
-_Avoid_: Common file, include, snippet
+_Avoid_: common file
 
 **Portable Export**:
 The copy of a Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Domain's other skills, stripped to the six open-standard frontmatter keys.
-_Avoid_: Build, dist, compiled skill
+_Avoid_: compiled skill, skill build
 
 ## Domains
 
 **Taxonomy**:
 The planned list of Domains, their capabilities and the closed verb list for skill names.
-_Avoid_: Catalogue, index, registry
+_Avoid_: skill catalog, skill registry
 
 **Gap**:
 A planned capability in the Taxonomy that no skill covers yet.
-_Avoid_: Hole, missing skill
+_Avoid_: missing skill
 
 **authoring**:
 The Domain of the skill lifecycle: skills about skills.
-_Avoid_: Meta, tooling
 
 **inquiry**:
 The Domain of finding knowledge by asking or searching: grilling a person, searching a codebase, researching primary sources. Its output is knowledge.
-_Avoid_: Research (as a Domain), discovery, investigation
+_Avoid_: research domain, discovery domain
 
 **planning**:
 The Domain of turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
-_Avoid_: Strategy, roadmap
 
 **language**:
 The Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
-_Avoid_: Writing, style, copy
+_Avoid_: writing domain
 
 **thinking**:
 The Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
-_Avoid_: Reasoning, analysis, cognition
+_Avoid_: reasoning domain
+
+## Language
+
+**Task Type**:
+A skill's declared degree of freedom, `sequential`, `mixed` or `judgment`, which sets how dense its body may be.
+_Avoid_: freedom level
+
+**Leading Word**:
+A compact concept the model already knows from pretraining (such as _fog of war_ or _tight_) that a skill repeats to anchor a behavior in few tokens. A leading word that two or more skills use is a Glossary term.
+
+**Output Register**:
+The style of the text a skill tells the agent to write for people, such as docs, pull requests, issues and commit messages. It is named apart from the body's register and is never terse.
 
 ## Governance
 
 **Skill Standard**:
 The written rules every skill must meet: structure, frontmatter, size, scope, atomicity, naming, vocabulary, language and reuse.
-_Avoid_: Guidelines, conventions, style guide
+_Avoid_: skill guidelines, skill conventions, style guide
 
 **Glossary**:
-This file: the single source of meaning for terms used in skills and in the harness. A term listed under _Avoid_ is a banned alias.
-_Avoid_: Dictionary, vocabulary list
+This file: the single source of meaning for terms used in skills and in the Harness.
+_Avoid_: vocabulary list
 
 **Profile**:
 A named set of frontmatter rules the Linter checks a skill against: `claude-code` for source skills, `portable` for the Portable Export.
-_Avoid_: Mode, target, schema
+_Avoid_: lint mode, lint target
 
 ## Harness
 
 **Harness**:
 The Bun tooling that enforces the Skill Standard and feeds the Improvement Loop: Linter, Eval Runner and Store.
-_Avoid_: Framework, toolkit
+_Avoid_: skill framework, skill toolkit
 
 **Linter**:
 The deterministic part of the Harness that checks a skill against the Skill Standard without calling a model.
-_Avoid_: Validator, checker
+_Avoid_: skill validator, skill checker
 
 **Eval**:
-A model-run test of a skill's behaviour, such as whether it triggers when it should or whether its output meets a rubric.
-_Avoid_: Benchmark, test case
+A model-run test of a skill's behavior, such as whether it triggers when it should or whether its output meets a rubric.
+_Avoid_: skill benchmark, skill test
 
 **Store**:
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
-_Avoid_: Telemetry DB, cache
+_Avoid_: telemetry DB, telemetry database
 
 ## Improvement
 
 **Improvement Loop**:
 The cycle that finds weak skills from Store data, Eval failures and feedback, and turns them into Improvement Proposals.
-_Avoid_: Self-healing, auto-tuning
+_Avoid_: self-healing, auto-tuning
 
 **Improvement Proposal**:
 A pull request that changes an existing skill. A human always merges it.
-_Avoid_: Auto-fix, patch
+_Avoid_: auto-fix
 
 **Skill Suggestion**:
-A proposed new skill, drawn from session transcripts, taxonomy gaps, external collections or the idea inbox.
-_Avoid_: Skill request, idea
+A proposed new skill, drawn from session transcripts, Taxonomy Gaps, external collections or the idea inbox.
+_Avoid_: skill request, skill idea
+
+## Flagged ambiguities
+
+Append-only. Each entry records a word that meant two things and how it was resolved.
+
+- **research** was both a planned Domain and an activity. Resolved: the Domain is **inquiry**; "research" is an activity inside it.
+- **router** described both the Front Door and any skill that dispatches work. Resolved: the Domain-level router is the **Front Door**; "router" stays an everyday word.
+- **build** meant both the Portable Export and ordinary software builds. Resolved: the generated Domain copy is the **Portable Export**; "build" stays an everyday word.
