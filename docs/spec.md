@@ -88,7 +88,7 @@ Banned: `when_to_use` (it repeats the description and spends the listing budget)
 
 ### 3.3 `metadata` keys (closed set)
 
-All Collection data lives in `metadata`, as a closed key set. An unknown key is a Linter error.
+All Collection data lives in `metadata`, as a closed key set. An unknown key is a Linter error. Every value is a string, because the open standard defines `metadata` as a map from strings to strings.
 
 | Key | Required | Value | Source |
 |---|---|---|---|
@@ -98,8 +98,8 @@ All Collection data lives in `metadata`, as a closed key set. An unknown key is 
 | `version` | yes | SemVer | [#20](https://github.com/isakhauge/skills/issues/20) |
 | `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/skills/issues/20), [#23](https://github.com/isakhauge/skills/issues/23) |
 | `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/skills/issues/20) |
-| `requires` | when the body references another skill | list of `isakhauge-skills:<name>` | [#10](https://github.com/isakhauge/skills/issues/10) |
-| reason for model invocation | when Model-invoked | why the skill must be Model-invoked | [#9](https://github.com/isakhauge/skills/issues/9) (key name open, section 16) |
+| `requires` | when the body references another skill | space-separated `isakhauge-skills:<name>` references | [#10](https://github.com/isakhauge/skills/issues/10) |
+| `invocation-reason` | when Model-invoked, and only then | why the skill must be Model-invoked | [#9](https://github.com/isakhauge/skills/issues/9) |
 
 ### 3.4 `name`
 
@@ -733,7 +733,6 @@ The first Harness PR also deletes `example-skill`.
 
 These details are small. Settle each one in the build, and change no decision to do it:
 
-- **Model-invocation reason key**: [#9](https://github.com/isakhauge/skills/issues/9) requires a `metadata` key that records why a skill is Model-invoked, but it does not name the key.
 - **Spec drift and `pull_request_target`**: secondary sources report that GitHub blocked `pull_request_target` by default on public repos from 2026-12-02. Check GitHub's own changelog before you design the label-gated paid Eval workflow ([deep-dive-skill-regression](https://github.com/isakhauge/skills/blob/research/deep-dive-skill-regression/docs/research/deep-dive-skill-regression.md)).
 - **Areas of the Standard**: the list in section 7 is an example. The final area set follows the rule id prefixes in the registry.
 
