@@ -16,6 +16,18 @@ _Avoid_: Library, pack, suite
 A skill whose job is the lifecycle of other skills: propose, scope, draft, lint, eval, refine, split, merge, deprecate.
 _Avoid_: Meta-skill, skill-creator
 
+**Model-invoked Skill**:
+A skill whose description stays in the agent's context, so the agent or another skill can load it on its own.
+_Avoid_: Auto skill, discoverable skill
+
+**User-invoked Skill**:
+A skill with `disable-model-invocation: true`: only a human typing its name loads it. The default.
+_Avoid_: Manual skill, command
+
+**Portable Export**:
+The copy of a skill the Harness generates for surfaces outside Claude Code, stripped to the six open-standard frontmatter keys.
+_Avoid_: Build, dist, compiled skill
+
 ## Governance
 
 **Skill Standard**:
@@ -25,6 +37,10 @@ _Avoid_: Guidelines, conventions, style guide
 **Glossary**:
 This file: the single source of meaning for terms used in skills and in the harness. A term listed under _Avoid_ is a banned alias.
 _Avoid_: Dictionary, vocabulary list
+
+**Profile**:
+A named set of frontmatter rules the Linter checks a skill against: `claude-code` for source skills, `portable` for the Portable Export.
+_Avoid_: Mode, target, schema
 
 ## Harness
 
