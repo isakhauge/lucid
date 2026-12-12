@@ -56,6 +56,10 @@ _Avoid_: skill catalog, skill registry
 A planned capability in the Taxonomy that no skill covers yet.
 _Avoid_: missing skill
 
+**Prior Art**:
+A public skill outside this Collection that already does a planned capability. The Taxonomy links it, and the own skill must not lose to it in a head-to-head Eval.
+_Avoid_: competitor skill
+
 **authoring**:
 The Domain of the skill lifecycle: skills about skills.
 
