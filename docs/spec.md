@@ -41,23 +41,28 @@ Building is a separate effort. This document describes the target, and section 1
 
 ```text
 .claude-plugin/
-  plugin.json            plugin manifest (version written by `harness release`)
-  marketplace.json       marketplace manifest (gains a version field)
-.mcp.json                project-level MCP config that starts the Harness
+  marketplace.json       marketplace manifest; source ./plugins/isakhauge-skills (gains a version field)
+plugins/isakhauge-skills/
+  .claude-plugin/
+    plugin.json          plugin manifest (version written by `harness release`)
+  skills/<name>/         one folder per skill, flat (section 3)
+.mcp.json                dev-only project MCP config that starts the Harness
+package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness`)
 GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
 taxonomy.yaml            Domains, capabilities, closed verb list
 CHANGELOG.md             one section per Release
 README.md                includes the list of collections the Collection learned from
 standard/                the Skill Standard (section 7)
 shared/                  Shared Files, vendored into skills by the Harness
-skills/<name>/           one folder per skill, flat (section 3)
-harness/                 Bun package: core library, CLI, MCP stdio server
+harness/                 Bun package: core library, CLI, MCP stdio server, config.json
 docs/adr/                ADRs
 docs/spec.md             this document
 dist/portable/<domain>/  Portable Export output (gitignored)
 ```
 
-The plugin ships skills only. The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/` is gitignored.
+The plugin ships skills only: the plugin root is `plugins/isakhauge-skills/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
+
+In the rest of this document, `skills/<name>/` is short for `plugins/isakhauge-skills/skills/<name>/`.
 
 ## 3. Skill anatomy
 
@@ -750,6 +755,6 @@ These details are small. Settle each one in the build, and change no decision to
 - [Decide the Skill Standard document form](https://github.com/isakhauge/skills/issues/22)
 - [Decide the migration path for existing and imported skills](https://github.com/isakhauge/skills/issues/23)
 
-**ADRs**: [0001](adr/0001-source-skills-with-portable-export.md), [0002](adr/0002-domain-is-the-export-unit.md), [0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md), [0004](adr/0004-content-free-store-fed-by-transcript-import.md), [0005](adr/0005-per-skill-semver-without-per-skill-pinning.md).
+**ADRs**: [0001](adr/0001-source-skills-with-portable-export.md), [0002](adr/0002-domain-is-the-export-unit.md), [0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md), [0004](adr/0004-content-free-store-fed-by-transcript-import.md), [0005](adr/0005-per-skill-semver-without-per-skill-pinning.md), [0006](adr/0006-plugin-lives-in-a-subfolder.md).
 
 **Research**: the findings are on `research/*` branches, which are never merged. Start with the [research synthesis](https://github.com/isakhauge/skills/blob/research/deep-dive-synthesis/docs/research/deep-dive-synthesis.md), which ranks the ideas and routes them to the tickets above.

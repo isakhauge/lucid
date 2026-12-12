@@ -1,0 +1,16 @@
+{
+  "name": "@isakhauge/skills-harness",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Linter, Eval Runner and Store for the isakhauge-skills Collection. Repo-only.",
+  "bin": {
+    "harness": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "latest"
+  }
+}

@@ -17,21 +17,24 @@ From a local checkout:
 
 ```
 .claude-plugin/
-  plugin.json        plugin manifest
-  marketplace.json   the isakhauge marketplace, which lists this plugin
-skills/
-  <skill-name>/
-    SKILL.md         frontmatter (name, description) and instructions
+  marketplace.json         the isakhauge marketplace, which lists this plugin
+plugins/isakhauge-skills/  the plugin (the only part an install receives)
+  .claude-plugin/
+    plugin.json            plugin manifest
+  skills/
+    <skill-name>/
+      SKILL.md             frontmatter and instructions
+harness/                   repo-only tooling: Linter, Eval Runner, Store
+docs/spec.md               the spec for the Collection and its Harness
 ```
 
 ## Add a skill
 
-1. Create `skills/<skill-name>/SKILL.md`.
-2. Name the skill in lowercase kebab-case, without a personal prefix. The plugin name is already the namespace.
-3. Prefer a gerund or a short verb for the name, for example `writing-plans` or `review`.
-4. Set `name` in the frontmatter to the folder name.
-5. Write a `description` that says what the skill does and when to use it.
-6. Bump `version` in `.claude-plugin/plugin.json`.
+Follow the Skill Standard in [docs/spec.md](docs/spec.md). Once the `authoring` skills exist, start with `/isakhauge-skills:authoring`.
+
+## Develop
+
+Run the Harness with `bun run harness --help`, and its tests with `bun test harness`. Install Bun first.
 
 ## License
 

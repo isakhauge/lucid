@@ -1,0 +1,56 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+export interface HarnessConfig {
+  targetModels: string[];
+  judgeModel: string;
+  budgetUsd: { local: number; ci: number; nightly: number; storeJudge: number };
+  tokens: { charsPerToken: number };
+  density: { sequential: number; mixed: number; judgment: number };
+  improvement: Record<string, number>;
+  suggestion: Record<string, number>;
+  externalCollections: string[];
+}
+
+export const DEFAULT_CONFIG_PATH = join(import.meta.dir, "..", "..", "config.json");
+
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const isNumRecord = (v: unknown): v is Record<string, number> =>
+  typeof v === "object" && v !== null && Object.values(v).every(isNum);
+const isStrArray = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((s) => typeof s === "string");
+
+/** Checks a parsed config and returns the list of problems; empty means valid. */
+export function validateConfig(raw: unknown): string[] {
+  const errors: string[] = [];
+  if (typeof raw !== "object" || raw === null) return ["config is not an object"];
+  const c = raw as Record<string, unknown>;
+  if (!isStrArray(c.targetModels) || c.targetModels.length === 0)
+    errors.push("targetModels: non-empty string array required");
+  if (typeof c.judgeModel !== "string" || c.judgeModel === "")
+    errors.push("judgeModel: string required");
+  for (const key of ["budgetUsd", "tokens", "density", "improvement", "suggestion"] as const) {
+    if (!isNumRecord(c[key])) errors.push(`${key}: object of numbers required`);
+  }
+  const budget = c.budgetUsd as Record<string, unknown> | undefined;
+  for (const k of ["local", "ci", "nightly", "storeJudge"]) {
+    if (budget && !isNum(budget[k])) errors.push(`budgetUsd.${k}: number required`);
+  }
+  const tokens = c.tokens as Record<string, unknown> | undefined;
+  if (tokens && !(isNum(tokens.charsPerToken) && tokens.charsPerToken > 0))
+    errors.push("tokens.charsPerToken: positive number required");
+  const density = c.density as Record<string, unknown> | undefined;
+  for (const k of ["sequential", "mixed", "judgment"]) {
+    if (density && !isNum(density[k])) errors.push(`density.${k}: number required`);
+  }
+  if (!isStrArray(c.externalCollections)) errors.push("externalCollections: string array required");
+  return errors;
+}
+
+/** Loads and validates the Harness config; throws with every problem listed. */
+export function loadConfig(path: string = DEFAULT_CONFIG_PATH): HarnessConfig {
+  const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
+  const errors = validateConfig(raw);
+  if (errors.length > 0) throw new Error(`Invalid config ${path}:\n- ${errors.join("\n- ")}`);
+  return raw as HarnessConfig;
+}
