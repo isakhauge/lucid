@@ -47,8 +47,8 @@ describe("cli", () => {
   });
 
   test("a planned command exits 1 and points at its issue", () => {
-    const r = run("lint");
+    const r = run("eval");
     expect(r.exitCode).toBe(1);
-    expect(r.stderr.toString()).toContain("github.com/isakhauge/skills/issues/26");
+    expect(r.stderr.toString()).toContain("github.com/isakhauge/skills/issues/36");
   });
 });

@@ -1,0 +1,56 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const CLI = join(import.meta.dir, "..", "src", "cli.ts");
+const run = (...args: string[]) => Bun.spawnSync(["bun", CLI, ...args]);
+
+const tmp = mkdtempSync(join(tmpdir(), "harness-lint-"));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+function skillsDir(skills: Record<string, Record<string, string>>): string {
+  const dir = mkdtempSync(join(tmp, "skills-"));
+  for (const [name, files] of Object.entries(skills)) {
+    for (const [path, text] of Object.entries(files)) {
+      const full = join(dir, name, path);
+      mkdirSync(join(full, ".."), { recursive: true });
+      writeFileSync(full, text);
+    }
+  }
+  return dir;
+}
+
+describe("harness lint", () => {
+  test("the repo's skills pass", () => {
+    const r = run("lint");
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.toString()).toContain("0 error(s)");
+  });
+
+  test("an error finding exits 1 and names the rule", () => {
+    const dir = skillsDir({ good: { "SKILL.md": "---\nname: good\n---\n" }, bad: { "SKILL.md": "# no frontmatter\n" } });
+    const r = run("lint", "--dir", dir);
+    expect(r.exitCode).toBe(1);
+    const out = r.stderr.toString();
+    expect(out).toContain("bad/SKILL.md: error FM-001");
+    expect(out).not.toContain("good/");
+  });
+
+  test("--json prints the report", () => {
+    const dir = skillsDir({ bad: { "notes.md": "x" } });
+    const report = JSON.parse(run("lint", "--dir", dir, "--json").stderr.toString());
+    expect(report).toMatchObject({ skills: 1, errors: 1, profile: "claude-code" });
+    expect(report.findings[0].ruleId).toBe("FM-001");
+  });
+
+  test("names filter the skills, and an unknown name fails", () => {
+    const dir = skillsDir({ good: { "SKILL.md": "---\nname: good\n---\n" }, bad: { "SKILL.md": "x" } });
+    expect(run("lint", "--dir", dir, "good").exitCode).toBe(0);
+    expect(run("lint", "--dir", dir, "nope").exitCode).toBe(1);
+  });
+
+  test("an unknown profile fails", () => {
+    expect(run("lint", "--profile", "nope").exitCode).toBe(1);
+  });
+});

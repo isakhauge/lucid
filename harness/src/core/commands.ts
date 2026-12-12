@@ -1,4 +1,9 @@
 import pkg from "../../package.json" with { type: "json" };
+import { formatReport, lint } from "../lint/lint";
+import type { Profile } from "../lint/registry";
+import { RULES } from "../lint/rules";
+import { loadSkills } from "../lint/skill";
+import { SKILLS_DIR } from "./paths";
 
 export interface CommandResult {
   ok: boolean;
@@ -40,7 +45,35 @@ export const COMMANDS: Command[] = [
       return { ok: true, message: VERSION, data: { version: VERSION } };
     },
   },
-  planned(["lint"], "Check skills against the Skill Standard.", 26, "lint"),
+  {
+    path: ["lint"],
+    summary: "Check skills against the Skill Standard: lint [name...] [--profile claude-code|portable] [--dir <skills dir>] [--json].",
+    tool: "lint",
+    async run(args) {
+      let profile: Profile = "claude-code";
+      let dir = SKILLS_DIR;
+      let json = false;
+      const names: string[] = [];
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i]!;
+        if (a === "--json") json = true;
+        else if (a === "--profile") {
+          const p = args[++i];
+          if (p !== "claude-code" && p !== "portable") return { ok: false, message: `Unknown profile: ${p}` };
+          profile = p;
+        } else if (a === "--dir") {
+          const d = args[++i];
+          if (!d) return { ok: false, message: "--dir needs a path" };
+          dir = d;
+        } else names.push(a);
+      }
+      const skills = loadSkills(dir, names);
+      const missing = names.filter((n) => !skills.some((s) => s.name === n));
+      if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
+      const report = lint(skills, RULES, profile);
+      return { ok: report.errors === 0, message: json ? JSON.stringify(report) : formatReport(report), data: report };
+    },
+  },
   planned(["eval"], "Run Evals through the Eval Runner.", 36, "eval"),
   planned(["export"], "Write the Portable Export to dist/portable/<domain>/.", 46),
   planned(["standard", "build"], "Rewrite the Skill Standard's generated blocks.", 33),

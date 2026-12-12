@@ -31,8 +31,15 @@ describe("mcp protocol", () => {
   });
 
   test("a planned tool returns isError", async () => {
-    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "lint", arguments: { args: [] } } });
+    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "eval", arguments: { args: [] } } });
     expect((r?.result as { isError: boolean }).isError).toBe(true);
+  });
+
+  test("the lint tool returns the report as JSON", async () => {
+    const r = await handleMessage({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "lint", arguments: { args: [] } } });
+    const result = r?.result as { content: { text: string }[]; isError: boolean };
+    expect(result.isError).toBe(false);
+    expect(JSON.parse(result.content[0]!.text)).toMatchObject({ profile: "claude-code", errors: 0 });
   });
 
   test("bad tool arguments and unknown methods return JSON-RPC errors", async () => {
