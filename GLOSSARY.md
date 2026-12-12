@@ -125,6 +125,14 @@ The Eval Runner's call on a judged score change against the Baseline: no regress
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
 _Avoid_: telemetry DB, telemetry database
 
+**Invocation**:
+One run of a skill as the Store counts it: from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session.
+_Avoid_: skill span, skill call record
+
+**Fingerprint**:
+A SimHash or MinHash sketch of a prompt that lets the Store group similar prompts without keeping their text.
+_Avoid_: prompt hash
+
 ## Improvement
 
 **Improvement Loop**:
