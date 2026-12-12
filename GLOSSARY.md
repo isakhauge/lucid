@@ -110,6 +110,17 @@ _Avoid_: skill validator, skill checker
 A model-run test of a skill's behavior, such as whether it triggers when it should or whether its output meets a rubric.
 _Avoid_: skill benchmark, skill test
 
+**Eval Runner**:
+The part of the Harness that runs Evals by wrapping `claude plugin eval`, and adds per-skill tags, Baselines, Verdicts and Store writes.
+_Avoid_: eval harness
+
+**Baseline**:
+The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect.
+_Avoid_: score snapshot
+
+**Verdict**:
+The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.
+
 **Store**:
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
 _Avoid_: telemetry DB, telemetry database
