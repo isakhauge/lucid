@@ -63,7 +63,7 @@ domains:
 
   - id: planning
     purpose: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
-    status: planned
+    status: active
     capabilities:
       - name: planning-chart-map
         deliverable: a map of decision tickets toward a destination, with fog
