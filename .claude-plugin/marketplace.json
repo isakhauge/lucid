@@ -8,7 +8,8 @@
     {
       "name": "isakhauge-skills",
       "source": "./plugins/isakhauge-skills",
-      "description": "Isak Hauge's collection of Claude Code skills."
+      "description": "Isak Hauge's collection of Claude Code skills.",
+      "version": "0.1.0"
     }
   ]
 }
