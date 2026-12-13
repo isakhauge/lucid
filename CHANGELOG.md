@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.0 - 2026-12-13
+
+### Skills
+- authoring-scope-skill: 0.1.1 → 0.2.0 (minor: minor by Conventional Commit)
+- inquiry-grill-plan: 0.1.0 → 0.2.0 (minor: wording; minor by Conventional Commit)
+- language-simplify-prose: 0.1.0 → 0.2.0 (minor: wording; minor by Conventional Commit)
+- planning: new at 0.1.0
+- planning-chart-map: new at 0.1.0
+- planning-record-decision: new at 0.1.0
+- planning-slice-plan: new at 0.1.0
+- planning-weigh-options: new at 0.1.0
+- thinking: new at 0.1.0
+- thinking-critique-idea: new at 0.1.0
+- thinking-decompose-problem: new at 0.1.0
+- thinking-explain-concept: new at 0.1.0
+- thinking-premortem-plan: new at 0.1.0
+
+### Standard
+- 0.1.0 (unchanged)
+
 ## 0.3.0 - 2026-12-13
 
 ### Skills
