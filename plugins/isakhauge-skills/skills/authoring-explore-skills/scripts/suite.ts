@@ -1,0 +1,298 @@
+// A folder of skills as its files say it: every skill, script and declared MCP server, the groups they fall in, and
+// the links between them, read live from disk. browse.ts serves it to the graph page as /api/suite.
+//
+//   import { suite } from './suite.ts'
+//   const { plugin, nodes, edges, domains, warnings } = suite(root)
+//
+// Needs Bun 1.3.8 or newer. No packages.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve } from 'node:path'
+
+export type Skill = { name: string, dir: string, text: string, front: Record<string, string>, meta: Record<string, string>, body: string }
+
+const unquote = (value = '') => value.replace(/^(["'])(.*)\1$/, '$2')
+
+/** The front matter of a SKILL.md as flat key and value, `metadata` apart (a nested block or inline JSON), and the body after it. */
+export function frontmatter(text: string): { front: Record<string, string>, meta: Record<string, string>, body: string } {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)
+  if (!match) return { front: {}, meta: {}, body: text }
+  const front: Record<string, string> = {}
+  const meta: Record<string, string> = {}
+  let last = ''
+  for (const line of match[1]!.split(/\r?\n/)) {
+    const pair = /^([\w-]+):\s*(.*)$/.exec(line)
+    if (pair) { last = pair[1]!; front[last] = pair[2]!.trim(); continue }
+    const nested = /^\s+([\w-]+):\s*(.*)$/.exec(line)
+    if (nested && last === 'metadata') meta[nested[1]!] = unquote(nested[2]!.trim())
+  }
+  if (front.metadata?.startsWith('{')) {
+    try { for (const [key, value] of Object.entries(JSON.parse(front.metadata) as Record<string, unknown>)) meta[key] = String(value) } catch {}
+  }
+  return { front, meta, body: text.slice(match[0].length) }
+}
+
+/** The plugin's manifest, `.claude-plugin/plugin.json`; null when there is none or it does not parse. */
+function manifest(root: string, warnings: string[]): Record<string, unknown> | null {
+  const path = join(root, '.claude-plugin', 'plugin.json')
+  if (!existsSync(path)) return null
+  try { return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> }
+  catch (error) { warnings.push(`.claude-plugin/plugin.json does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
+}
+
+/** The title and lead of the landing page: the plugin's name and description, or the folder's name. */
+export function pluginInfo(root: string, warnings: string[] = []): { name: string, description: string } {
+  const plugin = manifest(root, warnings)
+  const name = typeof plugin?.displayName === 'string' ? plugin.displayName : typeof plugin?.name === 'string' ? plugin.name : basename(resolve(root))
+  return { name, description: typeof plugin?.description === 'string' ? plugin.description : '' }
+}
+
+const SKIP = new Set(['node_modules', '.git'])
+const isDir = (path: string) => { try { return statSync(path).isDirectory() } catch { return false } }
+const hasSkill = (dir: string) => existsSync(join(dir, 'SKILL.md'))
+
+/** Every folder under `dir` that holds a SKILL.md. A skill folder is not searched further, so the fixtures in its evals stay out. */
+function walk(dir: string): string[] {
+  if (hasSkill(dir)) return [dir]
+  let entries: string[] = []
+  try { entries = readdirSync(dir) } catch { return [] }
+  return entries.filter(name => !SKIP.has(name) && isDir(join(dir, name))).flatMap(name => walk(join(dir, name)))
+}
+
+/** Where the skills of `root` are: the plugin's `skills` paths and its `skills/` folder when it is a plugin, else every
+ *  SKILL.md under it. The containers are the searched folders that are no skill themselves: a skill directly in one has
+ *  no group by folder, since the folder only holds skills. */
+export function located(root: string, warnings: string[] = []): { dirs: string[], containers: Set<string> } {
+  const plugin = manifest(root, warnings)
+  const listed = plugin?.skills
+  const paths = typeof listed === 'string' ? [listed] : Array.isArray(listed) ? listed.filter((p): p is string => typeof p === 'string') : []
+  const searched = (plugin || existsSync(join(root, 'skills')) ? ['skills', ...paths] : ['.']).map(path => resolve(root, path)).filter(isDir)
+  const containers = new Set(searched.filter(dir => !hasSkill(dir)))
+  const found = searched.flatMap(dir => {
+    if (hasSkill(dir)) return [dir]
+    return dir === resolve(root) ? walk(dir) : readdirSync(dir).map(name => join(dir, name)).filter(path => isDir(path) && hasSkill(path))
+  })
+  return { dirs: [...new Set(found)].sort(), containers }
+}
+
+/** The skill folders of `root`. */
+export const skillDirs = (root: string, warnings: string[] = []) => located(root, warnings).dirs
+
+export function skillsIn(root: string, warnings: string[] = []): Skill[] {
+  return skillDirs(root, warnings).map(dir => {
+    const text = readFileSync(join(dir, 'SKILL.md'), 'utf8')
+    return { name: basename(dir), dir, text, ...frontmatter(text) }
+  })
+}
+
+/** The skills a text names: in backticks (`name`, `/name`, `plugin:name`, `/plugin:name args`) or as a link to their SKILL.md. */
+export function named(text: string, names: Set<string>): string[] {
+  const found: string[] = []
+  for (const match of text.matchAll(/`([^`\n]+)`/g)) {
+    const token = match[1]!.trim().split(/\s/)[0]!.replace(/^\//, '').replace(/^[\w.-]+:/, '')
+    if (names.has(token)) found.push(token)
+  }
+  for (const match of text.matchAll(/\]\(([^)\s]*?)([\w.-]+)\/SKILL\.md\)/g)) if (names.has(match[2]!)) found.push(match[2]!)
+  return [...new Set(found)]
+}
+
+/** A skill's `Intent:` line: why it exists and what it never trades away. */
+export function intentOf(body: string): string | undefined {
+  return /^Intent:\s*(.+)$/m.exec(body)?.[1]?.trim()
+}
+
+/** The text of a skill's "Next" step: from `**Next**` to the next numbered step or heading. */
+export function nextStep(body: string): string | null {
+  const match = /^\d+\. \*\*Next\*\*[\s\S]*?(?=^\d+\. |^#|(?![\s\S]))/m.exec(body)
+  return match ? match[0] : null
+}
+
+const SCRIPT = /\.(?:tsx?|m?js|py|sh|ps1)$/
+/** Every script under a folder, tests, node_modules and evals left out. */
+export function scriptsIn(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return SKIP.has(entry.name) || entry.name === 'evals' ? [] : scriptsIn(path)
+    return SCRIPT.test(entry.name) && !/\.test\.\w+$/.test(entry.name) ? [path] : []
+  })
+}
+
+/** The text under a `## <heading>`, up to the next `## ` heading; null when there is no such heading. */
+export function section(body: string, heading: string): string | null {
+  const match = new RegExp(`^## ${heading}\\r?\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, 'm').exec(body)
+  return match ? match[1]! : null
+}
+
+export type Kind = 'door' | 'typed' | 'internal' | 'script' | 'server'
+export type Node = {
+  id: string, kind: Kind, domain: string, label: string, hint: string,
+  path?: string, files?: string[], takes?: string, intent?: string, warnings: string[],
+  /** A skill's whole description, and its other front matter fields as label and values, for the details panel. */
+  about?: string, fields?: [string, string[]][]
+}
+export type Edge = { a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports' }
+export type Domain = { id: string, title: string, text: string, row: number, warnings: string[] }
+
+/** The groups per row of the map; scripts and MCP servers share the last row. */
+const PER_ROW = 4
+
+/** The group of each skill: its `metadata.domain`; else its parent folder, when that folder groups skills rather than
+ *  only holding them (not a container); else a name prefix that two or more skills share; else its container's name. */
+export function groupsOf(skills: Skill[], containers: Set<string> = new Set()): Map<string, string> {
+  const out = new Map<string, string>()
+  const rest = skills.filter(skill => {
+    if (skill.meta.domain) out.set(skill.name, skill.meta.domain)
+    else if (!containers.has(dirname(skill.dir))) out.set(skill.name, basename(dirname(skill.dir)))
+    return !out.has(skill.name)
+  })
+  // The shortest prefix depth that gives a shared group; a prefix of one skill does not count, nor one that every skill has.
+  for (const depth of [1, 2]) {
+    const prefix = (name: string) => name.split('-').length > depth ? name.split('-').slice(0, depth).join('-') : null
+    const count = new Map<string, number>()
+    for (const skill of rest) { const p = prefix(skill.name); if (p) count.set(p, (count.get(p) ?? 0) + 1) }
+    const shared = new Set([...count].filter(([, n]) => n >= 2).map(([p]) => p))
+    if (!shared.size || (shared.size === 1 && count.get([...shared][0]!) === skills.length)) continue
+    for (const skill of rest) { const p = prefix(skill.name); if (p && shared.has(p)) out.set(skill.name, p) }
+    break
+  }
+  for (const skill of rest) if (!out.has(skill.name)) out.set(skill.name, basename(dirname(skill.dir)))
+  return out
+}
+
+/** The MCP servers `.mcp.json` and the plugin's `mcpServers` declare, by name, with how each starts. They are never started. */
+function serversIn(root: string, warnings: string[]): { name: string, how: string }[] {
+  const out = new Map<string, string>()
+  const read = (path: string, label: string) => {
+    if (!existsSync(path)) return null
+    try { return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> }
+    catch (error) { warnings.push(`${label} does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
+  }
+  const add = (servers: unknown) => {
+    if (!servers || typeof servers !== 'object') return
+    for (const [name, value] of Object.entries(servers as Record<string, Record<string, unknown>>)) {
+      const how = typeof value?.url === 'string' ? value.url : [value?.command, ...Array.isArray(value?.args) ? value.args : []].filter(Boolean).join(' ')
+      out.set(name, String(how))
+    }
+  }
+  add(read(join(root, '.mcp.json'), '.mcp.json')?.mcpServers)
+  const declared = manifest(root, [])?.mcpServers
+  if (typeof declared === 'string') add(read(resolve(root, declared), declared)?.mcpServers)
+  else add(declared)
+  return [...out].map(([name, how]) => ({ name, how }))
+}
+
+const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0] ?? ''
+const repoPath = (root: string, path: string) => relative(root, path).replaceAll('\\', '/')
+
+const FIELD: Record<string, string> = { 'user-invocable': 'Invocable', 'disable-model-invocation': 'Model-invoked', 'allowed-tools': 'Allowed tools', 'argument-hint': 'Argument hint', metadata: 'Metadata', model: 'Model', effort: 'Effort' }
+/** The front matter fields past name and description, as label and values: a YAML list or map gives one value per item. Invocable is always there, yes unless the skill says false. */
+export function fields(text: string): [string, string[]][] {
+  const head = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)?.[1] ?? ''
+  const found = new Map<string, string[]>()
+  let last = ''
+  for (const line of head.split(/\r?\n/)) {
+    const pair = /^([\w-]+):\s*(.*)$/.exec(line)
+    if (pair) { last = pair[1]!; found.set(last, pair[2]!.trim() ? [unquote(pair[2]!.trim())] : []); continue }
+    const item = /^\s+-\s+(.*)$/.exec(line) ?? /^\s+([\w-]+:\s*.*)$/.exec(line)
+    if (item && last) found.get(last)!.push(unquote(item[1]!.trim()))
+  }
+  found.delete('name')
+  found.delete('description')
+  found.set('user-invocable', [found.get('user-invocable')?.[0] === 'false' ? 'no' : 'yes'])
+  if (found.has('disable-model-invocation')) found.set('disable-model-invocation', [found.get('disable-model-invocation')?.[0] === 'true' ? 'no' : 'yes'])
+  const order = Object.keys(FIELD)
+  return [...found].filter(([, values]) => values.length)
+    .sort(([a], [b]) => (order.indexOf(a) + 1 || order.length + 1) - (order.indexOf(b) + 1 || order.length + 1))
+    .map(([key, values]) => [FIELD[key] ?? key, values])
+}
+
+/** Every skill, script and declared MCP server under `root`, their groups, and the links between them. A file that does not parse gives warnings, never a throw. */
+export function suite(root: string): { plugin: { name: string, description: string }, nodes: Node[], edges: Edge[], domains: Domain[], warnings: string[] } {
+  const warnings: string[] = []
+  const plugin = pluginInfo(root, warnings)
+  const skills = skillsIn(root, [])
+  const names = new Set(skills.map(skill => skill.name))
+  const group = groupsOf(skills, located(root).containers)
+  const nodes: Node[] = []
+  const edges: Edge[] = []
+  const seen = new Set<string>()
+  const link = (a: string, b: string, k: Edge['k']) => {
+    if (a === b || seen.has(`${a}\n${b}`)) return
+    seen.add(`${a}\n${b}`)
+    edges.push({ a, b, k })
+  }
+
+  // MCP servers, as declared; a skill calls one when it names its tools (mcp__<server>__) or the server in backticks.
+  const servers = serversIn(root, warnings)
+  for (const server of servers) nodes.push({ id: `mcp:${server.name}`, kind: 'server', domain: ':tools', label: server.name, hint: server.how, warnings: [] })
+
+  // Skills and their scripts
+  const scripts: { id: string, path: string }[] = []
+  for (const skill of skills) {
+    const own: string[] = []
+    if (!Object.keys(skill.front).length) own.push('SKILL.md has no front matter.')
+    else if (unquote(skill.front.name) !== skill.name) own.push(`The front matter names it ${unquote(skill.front.name) || 'nothing'}, not ${skill.name}.`)
+    const requires = (skill.meta.requires ?? '').split(/\s+/).filter(Boolean).map(ref => ref.replace(/^[\w.-]+:/, ''))
+    for (const name of requires.filter(name => !names.has(name))) own.push(`Requires ${name}, which does not exist.`)
+
+    let files: string[] = []
+    try {
+      files = readdirSync(skill.dir, { recursive: true, encoding: 'utf8' }).map(file => file.replaceAll('\\', '/'))
+        .filter(file => file.endsWith('.md') && file !== 'SKILL.md' && !file.startsWith('evals/')).sort().map(file => repoPath(root, join(skill.dir, file)))
+    } catch {}
+    const domain = group.get(skill.name)!
+    const description = unquote(skill.front.description)
+    nodes.push({
+      id: skill.name, kind: skill.name === domain ? 'door' : skill.front['user-invocable'] === 'false' ? 'internal' : 'typed', domain,
+      label: skill.name, hint: intentOf(skill.body) ?? firstSentence(description), path: repoPath(root, join(skill.dir, 'SKILL.md')),
+      files, takes: /^Takes:\s*(.*)$/m.exec(skill.body)?.[1]?.trim(), intent: intentOf(skill.body), warnings: own,
+      about: description || undefined, fields: fields(skill.text),
+    })
+
+    // A group's head routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.
+    const routes = skill.name === domain ? named(skill.body, names) : named(section(skill.body, 'Routes') ?? '', names)
+    routes.forEach(name => link(skill.name, name, 'routes'))
+    named(nextStep(skill.body) ?? '', names).forEach(name => link(skill.name, name, 'next'))
+    ;[...named(skill.body, names), ...requires.filter(name => names.has(name))].forEach(name => link(skill.name, name, 'uses'))
+    for (const server of servers) {
+      if (skill.text.includes(`mcp__${server.name}__`) || skill.body.includes(`\`${server.name}\``)) link(skill.name, `mcp:${server.name}`, 'calls')
+    }
+    for (const path of scriptsIn(skill.dir)) {
+      const id = repoPath(root, path)
+      scripts.push({ id, path })
+      link(skill.name, id, 'runs')
+    }
+  }
+  // A skill may run another skill's script: its `allowed-tools` names it as Bash(bun */<folder>/<script> ...).
+  for (const skill of skills) {
+    const head = skill.text.split(/\r?\n---\r?\n/)[0]!
+    for (const match of head.matchAll(/Bash\(\w+ [^)]*?\/([\w.-]+\/(?:scripts\/)?[\w.-]+\.\w+)/g)) {
+      const target = scripts.find(script => script.id.endsWith(`/${match[1]}`))
+      if (target && !target.id.startsWith(repoPath(root, skill.dir) + '/')) link(skill.name, target.id, 'runs')
+    }
+  }
+  const scriptIds = new Set(scripts.map(script => script.id))
+  for (const { id, path } of scripts) {
+    let text = ''
+    try { text = readFileSync(path, 'utf8') } catch { continue }
+    nodes.push({ id, kind: 'script', domain: ':scripts', label: id.split('/').slice(-2).join('/'), hint: /^(?:\/\/|#) (.*)$/m.exec(text)?.[1]?.trim() ?? '', path: id, warnings: [] })
+    for (const match of text.matchAll(/from ['"](\.[^'"]+\.(?:tsx?|m?js))['"]/g)) {
+      const target = repoPath(root, resolve(dirname(path), match[1]!))
+      if (scriptIds.has(target)) link(id, target, 'imports')
+    }
+  }
+
+  // The groups, ids starting with a colon for the two that are not skill groups, so no folder name clashes with them.
+  // One per skill group, largest first, PER_ROW to a row; then scripts and MCP servers on a row of their own.
+  const sizes = new Map<string, number>()
+  for (const name of group.values()) sizes.set(name, (sizes.get(name) ?? 0) + 1)
+  const ids = [...sizes.keys()].sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))
+  const domains: Domain[] = ids.map((id, i) => {
+    const head = nodes.find(node => node.id === id && node.kind === 'door')
+    const count = sizes.get(id)!
+    return { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
+  })
+  const last = Math.ceil(ids.length / PER_ROW)
+  if (scripts.length) domains.push({ id: ':scripts', title: 'Scripts', text: 'The code the skills run.', row: last, warnings: [] })
+  if (servers.length) domains.push({ id: ':tools', title: 'MCP servers', text: 'The servers the plugin declares; they are not started here.', row: last, warnings: [] })
+  return { plugin, nodes, edges, domains, warnings }
+}

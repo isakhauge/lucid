@@ -1,6 +1,6 @@
 ---
 name: inquiry-explore-codebase
-description: Explores an area of code and maps how it works, by its symbols, call paths and data flow.
+description: Explores an area of code and maps how it works, by its symbols, call paths and data flow. Not for a map of skills, see authoring-explore-skills.
 disable-model-invocation: true
 argument-hint: "[the area, feature or question about the code]"
 metadata:
