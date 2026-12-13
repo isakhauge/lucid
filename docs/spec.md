@@ -194,8 +194,8 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
 `taxonomy.yaml` sits at the repo root. It holds:
 
 - **Domains**: `id`, `purpose`, `status` (`planned` | `active` | `retired`), and `export` (`false` for repo-bound Domains).
-- **Capabilities** for each Domain: name, a one-line deliverable, and status (`planned` while it is a Gap, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
-- **The closed verb list**: for each verb, a one-line meaning and the synonyms banned in skill names. Banned synonyms apply only to skill names, so words like "lint" stay valid in prose.
+- **Capabilities** for each Domain: name, a one-line deliverable, and status (`planned` while it is a Gap, `active` once a skill covers it, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
+- **The closed verb list**: for each verb, a one-line meaning and the synonyms banned in skill names. Banned synonyms apply only to the verb of a skill name, so words like "lint" stay valid in prose, and a banned word may be an object (`inquiry-grill-plan`).
 
 A planned capability that no skill covers is a Gap. Adding a verb needs an edit to the list.
 

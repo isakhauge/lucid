@@ -1,0 +1,148 @@
+/** taxonomy.yaml: the Domains, their capabilities and the closed verb list (spec section 5.3). */
+
+export const DOMAIN_STATUSES = ["planned", "active", "retired"] as const;
+export const CAPABILITY_STATUSES = ["planned", "active", "retired"] as const;
+
+export interface Capability {
+  name: string;
+  deliverable: string;
+  status: (typeof CAPABILITY_STATUSES)[number];
+  successor?: string;
+  "prior-art"?: string;
+}
+
+export interface Domain {
+  id: string;
+  purpose: string;
+  status: (typeof DOMAIN_STATUSES)[number];
+  /** False for a repo-bound Domain, which gets no Portable Export. */
+  export: boolean;
+  capabilities: Capability[];
+}
+
+export interface Verb {
+  meaning: string;
+  /** Synonyms banned in skill names only; prose may use them. */
+  banned: string[];
+}
+
+export interface Taxonomy {
+  domains: Domain[];
+  verbs: Map<string, Verb>;
+}
+
+export const TAXONOMY_PATH = "taxonomy.yaml";
+export const DOMAIN_ID = /^[a-z]{1,12}$/;
+const WORD = /^[a-z]+$/;
+const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isStr = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+
+/** Splits a skill or capability name into Domain, verb and object; a bare Domain id (a Front Door) has no verb. */
+export function splitName(name: string): { domain: string; verb?: string; object?: string } {
+  const [domain = "", verb, ...object] = name.split("-");
+  return { domain, verb, object: object.length > 0 ? object.join("-") : undefined };
+}
+
+/** The verb whose banned list holds this word, if any. */
+export function verbForBanned(t: Taxonomy, word: string): string | undefined {
+  for (const [verb, v] of t.verbs) if (v.banned.includes(word)) return verb;
+  return undefined;
+}
+
+/**
+ * Parses and validates taxonomy.yaml. Returns the taxonomy whenever its shape can be read, so rules that
+ * depend on it still run, plus one message per problem.
+ */
+export function parseTaxonomy(text: string): { taxonomy?: Taxonomy; errors: string[] } {
+  let raw: unknown;
+  try {
+    raw = Bun.YAML.parse(text);
+  } catch (err) {
+    return { errors: [`does not parse: ${(err as Error).message}`] };
+  }
+  if (!isObj(raw)) return { errors: ["is not a mapping"] };
+  const errors: string[] = [];
+  for (const key of Object.keys(raw)) if (key !== "domains" && key !== "verbs") errors.push(`unknown top-level key \`${key}\``);
+
+  const verbs = new Map<string, Verb>();
+  if (!isObj(raw.verbs)) errors.push("`verbs` must be a mapping of verb to { meaning, banned }");
+  else {
+    for (const [verb, v] of Object.entries(raw.verbs)) {
+      if (!WORD.test(verb)) errors.push(`verb \`${verb}\` must be one lowercase word`);
+      if (!isObj(v) || !isStr(v.meaning)) {
+        errors.push(`verb \`${verb}\` needs a one-line \`meaning\``);
+        continue;
+      }
+      for (const key of Object.keys(v)) if (key !== "meaning" && key !== "banned") errors.push(`verb \`${verb}\`: unknown key \`${key}\``);
+      const banned = v.banned ?? [];
+      if (!Array.isArray(banned) || !banned.every((b) => typeof b === "string" && WORD.test(b)))
+        errors.push(`verb \`${verb}\`: \`banned\` must be a list of lowercase words`);
+      verbs.set(verb, { meaning: v.meaning, banned: Array.isArray(banned) ? banned.filter((b): b is string => typeof b === "string") : [] });
+    }
+    const owner = new Map<string, string>();
+    for (const [verb, v] of verbs) {
+      for (const b of v.banned) {
+        if (verbs.has(b)) errors.push(`verb \`${verb}\`: banned synonym \`${b}\` is itself a verb on the list`);
+        const prev = owner.get(b);
+        if (prev) errors.push(`banned synonym \`${b}\` is listed under both \`${prev}\` and \`${verb}\``);
+        owner.set(b, verb);
+      }
+    }
+  }
+
+  const domains: Domain[] = [];
+  if (!Array.isArray(raw.domains) || raw.domains.length === 0) errors.push("`domains` must be a non-empty list");
+  else {
+    const capabilityNames = new Set<string>();
+    for (const [i, d] of raw.domains.entries()) {
+      if (!isObj(d) || !isStr(d.id)) {
+        errors.push(`domain #${i + 1} needs an \`id\``);
+        continue;
+      }
+      const at = `domain \`${d.id}\``;
+      for (const key of Object.keys(d))
+        if (!["id", "purpose", "status", "export", "capabilities"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
+      if (!DOMAIN_ID.test(d.id)) errors.push(`${at}: an id is one lowercase noun of at most 12 letters`);
+      if (domains.some((x) => x.id === d.id)) errors.push(`${at} is listed twice`);
+      if (!isStr(d.purpose)) errors.push(`${at} needs a \`purpose\``);
+      if (!DOMAIN_STATUSES.includes(d.status as never)) errors.push(`${at}: \`status\` must be one of ${DOMAIN_STATUSES.join(", ")}`);
+      if (d.export !== undefined && typeof d.export !== "boolean") errors.push(`${at}: \`export\` must be true or false`);
+      const capabilities: Capability[] = [];
+      if (d.capabilities !== undefined && !Array.isArray(d.capabilities)) errors.push(`${at}: \`capabilities\` must be a list`);
+      for (const c of Array.isArray(d.capabilities) ? d.capabilities : []) {
+        if (!isObj(c) || !isStr(c.name)) {
+          errors.push(`${at}: every capability needs a \`name\``);
+          continue;
+        }
+        const cat = `capability \`${c.name}\``;
+        for (const key of Object.keys(c))
+          if (!["name", "deliverable", "status", "successor", "prior-art"].includes(key)) errors.push(`${cat}: unknown key \`${key}\``);
+        const parts = splitName(c.name);
+        if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <domain>-<verb>-<object>`);
+        else {
+          if (parts.domain !== d.id) errors.push(`${cat}: the prefix must be its Domain \`${d.id}\``);
+          if (verbs.size > 0 && !verbs.has(parts.verb!)) errors.push(`${cat}: verb \`${parts.verb}\` is not on the closed verb list`);
+        }
+        if (capabilityNames.has(c.name)) errors.push(`${cat} is listed twice`);
+        capabilityNames.add(c.name);
+        if (!isStr(c.deliverable) || /\n/.test(c.deliverable)) errors.push(`${cat} needs a one-line \`deliverable\``);
+        if (!CAPABILITY_STATUSES.includes(c.status as never)) errors.push(`${cat}: \`status\` must be one of ${CAPABILITY_STATUSES.join(", ")}`);
+        if (c.status === "retired" && !isStr(c.successor)) errors.push(`${cat} is retired and needs a \`successor\` (a name, or none)`);
+        if (c.status !== "retired" && c.successor !== undefined) errors.push(`${cat}: only a retired capability has a \`successor\``);
+        if (c["prior-art"] !== undefined && !(isStr(c["prior-art"]) && /^https:\/\/\S+$/.test(c["prior-art"])))
+          errors.push(`${cat}: \`prior-art\` must be a public https URL`);
+        capabilities.push(c as unknown as Capability);
+      }
+      domains.push({
+        id: d.id,
+        purpose: isStr(d.purpose) ? d.purpose : "",
+        status: d.status as Domain["status"],
+        export: d.export !== false,
+        capabilities,
+      });
+    }
+  }
+  return { taxonomy: { domains, verbs }, errors };
+}
