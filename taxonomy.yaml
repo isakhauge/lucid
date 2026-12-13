@@ -33,7 +33,7 @@ domains:
     capabilities:
       - name: language-define-term
         deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
-        status: planned
+        status: active
       - name: language-compress-prose
         deliverable: denser text with no fact lost
         status: active
@@ -42,7 +42,7 @@ domains:
         status: planned
       - name: language-name-concept
         deliverable: candidate names, checked against the Glossary
-        status: planned
+        status: active
 
   - id: inquiry
     purpose: Finding knowledge by asking or searching. Its output is knowledge.
