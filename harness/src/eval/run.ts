@@ -65,6 +65,10 @@ export interface EvalReport {
   reportFile: string;
 }
 
+/** Tools a run withholds unless granted: Write, Edit and Bash always, and the web tools when a case lists them. */
+const WEB_TOOLS = ["WebFetch", "WebSearch"];
+export const grants = (cases: { tools: string[] }[]) => ["Write", "Edit", "Bash", ...WEB_TOOLS.filter((t) => cases.some((c) => c.tools.includes(t)))];
+
 interface RunJson {
   costUsd?: number;
   partial?: boolean;
@@ -147,7 +151,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         "--trust-plugin",
         "--json", resultFile,
         ...(staged.scaffold ? ["--scaffold"] : []),
-        "--allow-tools", "Write", "Edit", "Bash",
+        "--allow-tools", ...grants(staged.cases.filter((c) => c.kind === kind)),
       ];
       const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
       if (!existsSync(resultFile)) {

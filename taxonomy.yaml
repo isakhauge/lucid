@@ -50,10 +50,10 @@ domains:
     capabilities:
       - name: inquiry-grill-plan
         deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
-        status: planned
+        status: active
       - name: inquiry-research-question
         deliverable: findings from high-trust primary sources, with citations
-        status: planned
+        status: active
       - name: inquiry-explore-codebase
         deliverable: a map of how an area of code works (symbols, call paths, data flow)
         status: planned

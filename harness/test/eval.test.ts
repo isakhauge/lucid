@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
-import { estimateEvals, formatEstimate, runEvals } from "../src/eval/run";
+import { estimateEvals, formatEstimate, grants, runEvals } from "../src/eval/run";
 import { stage, tagsOf, withTags } from "../src/eval/stage";
 import { skillFromFiles } from "../src/lint/skill";
 
@@ -31,6 +31,13 @@ function plugin(baseline?: object): string {
 
 const config = (models: string[], local: number) => ({ ...loadConfig(), targetModels: models, budgetUsd: { ...loadConfig().budgetUsd, local } });
 
+describe("tool grants", () => {
+  test("Write, Edit and Bash always, and the web tools only when a case lists them", () => {
+    expect(grants([{ tools: ["Read"] }])).toEqual(["Write", "Edit", "Bash"]);
+    expect(grants([{ tools: ["Read"] }, { tools: ["WebFetch"] }])).toEqual(["Write", "Edit", "Bash", "WebFetch"]);
+  });
+});
+
 describe("stage", () => {
   test("stages cases outside skills/ with skill and kind tags", () => {
     const s = stage(plugin(), ["a-skill"]);
@@ -38,6 +45,7 @@ describe("stage", () => {
     const prompt = readFileSync(join(s.root, "eval-staged", "a-skill--trigger--one", "prompt.md"), "utf8");
     expect(prompt).toContain('tags: ["smoke","skill:a-skill","trigger"]');
     expect(prompt).toContain("max_turns: 5");
+    expect(s.cases[0]!.tools).toBeArray();
     rmSync(s.root, { recursive: true, force: true });
   });
 
