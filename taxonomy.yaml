@@ -46,7 +46,7 @@ domains:
 
   - id: inquiry
     purpose: Finding knowledge by asking or searching. Its output is knowledge.
-    status: planned
+    status: active
     capabilities:
       - name: inquiry-grill-plan
         deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
