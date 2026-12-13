@@ -1,0 +1,112 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadConfig } from "../src/core/config";
+import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
+import { runEvals } from "../src/eval/run";
+import { stage, withTags } from "../src/eval/stage";
+import { skillFromFiles } from "../src/lint/skill";
+
+const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
+const tmp = mkdtempSync(join(tmpdir(), "harness-eval-test-"));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+
+/** A plugin with one skill, two trigger cases and one quality case, and optionally a Baseline. */
+function plugin(baseline?: object): string {
+  const root = mkdtempSync(join(tmp, "plugin-"));
+  const write = (path: string, text: string) => {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  write(".claude-plugin/plugin.json", '{"name":"p"}');
+  write("skills/a-skill/SKILL.md", "---\nname: a-skill\n---\nBody.\n");
+  for (const [kind, c] of [["trigger", "one"], ["trigger", "two"], ["quality", "three"]] as const) {
+    write(`skills/a-skill/evals/${kind}/${c}/prompt.md`, "---\nmax_turns: 5\ntags: [smoke]\n---\n/p:a-skill go\n");
+    write(`skills/a-skill/evals/${kind}/${c}/graders/g.md`, "---\ntype: regex\npattern: x\n---\n");
+  }
+  if (baseline) write("skills/a-skill/evals/baseline.json", JSON.stringify(baseline));
+  return root;
+}
+
+const config = (models: string[], local: number) => ({ ...loadConfig(), targetModels: models, budgetUsd: { ...loadConfig().budgetUsd, local } });
+
+describe("stage", () => {
+  test("stages cases outside skills/ with skill and kind tags", () => {
+    const s = stage(plugin(), ["a-skill"]);
+    expect(s.cases.map((c) => c.name)).toEqual(["a-skill--trigger--one", "a-skill--trigger--two", "a-skill--quality--three"]);
+    const prompt = readFileSync(join(s.root, "eval-staged", "a-skill--trigger--one", "prompt.md"), "utf8");
+    expect(prompt).toContain('tags: ["smoke","skill:a-skill","trigger"]');
+    expect(prompt).toContain("max_turns: 5");
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("withTags adds frontmatter when there is none", () => {
+    expect(withTags("Hi\n", ["x"])).toBe('---\ntags: ["x"]\n---\nHi\n');
+  });
+});
+
+describe("Baseline and Verdict", () => {
+  test("judged entry and the three Verdicts", () => {
+    const base = judgedEntry([1, 1, 0.5, 1, 0.5, 1], ["m"]);
+    expect(base.mean).toBeCloseTo(0.8333, 3);
+    expect(base.mde).toBeGreaterThan(0);
+    expect(verdict(base, 0.9)).toBe("no regression");
+    expect(verdict(base, base.mean - base.mde / 2)).toBe("inconclusive");
+    expect(verdict(base, base.mean - base.mde)).toBe("confirmed");
+    expect(verdict(undefined, 0.5)).toBe("no baseline");
+  });
+
+  test("the static entry is gated by the content hash", () => {
+    const skill = skillFromFiles("a", { "SKILL.md": "x" });
+    const entry = { static: { hash: contentHash(skill), errors: 0, warnings: 1 } };
+    expect(checkStatic(skill, entry, { errors: 0, warnings: 1 })).toBe("match");
+    expect(checkStatic(skill, entry, { errors: 0, warnings: 0 })).toBe("mismatch");
+    expect(checkStatic(skillFromFiles("a", { "SKILL.md": "y" }), entry, { errors: 0, warnings: 0 })).toBe("stale");
+    expect(checkStatic(skill, undefined, { errors: 0, warnings: 0 })).toBe("none");
+  });
+});
+
+describe("runEvals", () => {
+  test("writes results and a Verdict", () => {
+    const base = judgedEntry([1, 1, 1, 0.5, 1, 1], ["m1"]);
+    const outDir = join(tmp, "out-ok");
+    const r = runEvals({ pluginRoot: plugin({ judged: base }), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+    expect(r.invocations.map((i) => `${i.kind}/${i.model}/${i.status}`)).toEqual(["trigger/m1/ran", "quality/m1/ran"]);
+    expect(r.skills[0]!.cases.map((c) => [c.name, c.runs, c.passed])).toEqual([
+      ["a-skill--trigger--one", 3, true],
+      ["a-skill--trigger--two", 3, true],
+      ["a-skill--quality--three", 3, true],
+    ]);
+    expect(r.skills[0]!.verdict).toBe("no regression");
+    expect(JSON.parse(readFileSync(r.reportFile, "utf8")).skills[0].verdict).toBe("no regression");
+  });
+
+  test("a low score against the Baseline is a confirmed regression", () => {
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    const prev = process.env.FAKE_SCORE;
+    process.env.FAKE_SCORE = "0";
+    try {
+      const r = runEvals({ pluginRoot: plugin({ judged: base }), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, "out-bad"), claude: FAKE });
+      expect(r.skills[0]!.verdict).toBe("confirmed");
+      expect(r.skills[0]!.cases.every((c) => !c.passed)).toBe(true);
+    } finally {
+      if (prev === undefined) delete process.env.FAKE_SCORE;
+      else process.env.FAKE_SCORE = prev;
+    }
+  });
+
+  test("a run stops at its cap", () => {
+    // Each invocation costs $0.5; the cap of $0.4 lets the first start, which spends past it, and skips the rest.
+    const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 0.4), budget: "local", outDir: join(tmp, "out-cap"), claude: FAKE });
+    expect(r.invocations.map((i) => `${i.kind}/${i.model}/${i.status}`)).toEqual(["trigger/m1/partial", "trigger/m2/skipped", "quality/m1/skipped"]);
+    expect(r.partial).toBe(true);
+    expect(r.spentUsd).toBe(0.5);
+  });
+});
+
+test("harness eval --static runs free and passes on the repo", () => {
+  const r = Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "--static"]);
+  expect(r.exitCode).toBe(0);
+  expect(r.stdout.toString() + r.stderr.toString()).toContain("static Baseline");
+});

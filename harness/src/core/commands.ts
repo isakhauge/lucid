@@ -3,7 +3,12 @@ import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
 import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
-import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
+import { join } from "node:path";
+import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
+import { type Budget, formatEvalReport, runEvals } from "../eval/run";
+import type { Kind } from "../eval/stage";
+import { loadConfig } from "./config";
+import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
 import { ruleLink } from "../standard/areas";
 import { writeStandard } from "./standard";
@@ -91,7 +96,61 @@ export const COMMANDS: Command[] = [
       }
     },
   },
-  planned(["eval"], "Run Evals through the Eval Runner.", 36, "eval"),
+  {
+    path: ["eval"],
+    summary:
+      "Run Evals: eval [skill...] [--budget local|ci|nightly] [--kind trigger|quality] [--runs n] [--json]; eval --static checks the static Baselines for free.",
+    tool: "eval",
+    async run(args) {
+      let budget: Budget = "local";
+      let runs: number | undefined;
+      let json = false;
+      let staticOnly = false;
+      const kinds: Kind[] = [];
+      const names: string[] = [];
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i]!;
+        if (a === "--json") json = true;
+        else if (a === "--static") staticOnly = true;
+        else if (a === "--budget") {
+          const b = args[++i];
+          if (b !== "local" && b !== "ci" && b !== "nightly") return { ok: false, message: `Unknown budget: ${b}` };
+          budget = b;
+        } else if (a === "--kind") {
+          const k = args[++i];
+          if (k !== "trigger" && k !== "quality") return { ok: false, message: `Unknown kind: ${k}` };
+          kinds.push(k);
+        } else if (a === "--runs") {
+          runs = Number(args[++i]);
+          if (!Number.isInteger(runs) || runs < 1) return { ok: false, message: "--runs needs a whole number of at least 1" };
+        } else names.push(a);
+      }
+      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const missing = names.filter((n) => !collection.skills.some((s) => s.name === n));
+      if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
+      const skills = names.length > 0 ? names : collection.skills.map((s) => s.name);
+
+      if (staticOnly) {
+        const report = lint(collection, RULES);
+        const results = collection.skills
+          .filter((s) => skills.includes(s.name))
+          .map((s) => {
+            const own = report.findings.filter((f) => f.skill === s.name);
+            const counts = { errors: own.filter((f) => f.severity === "error").length, warnings: own.filter((f) => f.severity === "warning").length };
+            return { skill: s.name, result: checkStatic(s, parseBaseline(s.files.get(BASELINE_FILE)), counts), ...counts };
+          });
+        const bad = results.filter((r) => r.result === "mismatch");
+        const message = json ? JSON.stringify(results) : results.map((r) => `${r.skill}: static Baseline ${r.result}`).join("\n") || "no skills";
+        return { ok: bad.length === 0, message, data: results };
+      }
+
+      const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
+      const outDir = join(REPO_ROOT, "dist", "evals", new Date().toISOString().replace(/[:.]/g, "-"));
+      const report = runEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
+      const failed = report.invocations.filter((i) => i.status === "failed");
+      return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
+    },
+  },
   planned(["export"], "Write the Portable Export to dist/portable/<domain>/.", 46),
   {
     path: ["standard", "build"],

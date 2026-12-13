@@ -375,7 +375,9 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 - It wraps `claude plugin eval`.
 - `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants the write tools the cases need with `--allow-tools`.
 - It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Collection-wide trigger matrix and Store writes.
-- Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)).
+- Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)): a case passes when most of its runs pass.
+- `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.
+- `harness eval --static` runs only the free static Baseline check.
 
 ### 8.5 Models
 
@@ -410,9 +412,9 @@ The caps are config values, passed as `--max-cost-usd`.
 `skills/<name>/evals/baseline.json` holds two entries:
 
 - a static entry, gated by content hash, that must match exactly;
-- a judged entry with the mean, the 95% CI and the MDE.
+- a judged entry with the mean, the 95% CI and the MDE, over case scores. The MDE is 2.8 × √2 × the standard error (a two-sample comparison at 80% power and α = 0.05).
 
-A judged change gets a Verdict: no regression, inconclusive (below the MDE) or confirmed.
+A judged change gets a Verdict: no regression (no drop), inconclusive (a drop below the MDE) or confirmed (a drop of at least the MDE). A skill without a judged entry gets "no baseline".
 
 - A confirmed regression opens an Improvement Proposal. It never blocks a merge.
 - A confirmed regression blocks the Release PR (section 13).
