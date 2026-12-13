@@ -51,15 +51,18 @@ export const LAY_002 = defineRule({
   id: "LAY-002",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts`.",
+  statement: "Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts` or `.tsx`.",
   rationale: "One script language keeps the Harness able to run and check every script (spec section 3.8).",
   fixtures: {
-    pass: [{ note: "TypeScript script", files: files(undefined, undefined, { "scripts/run.ts": "export {};\n" }) }],
+    pass: [
+      { note: "TypeScript script", files: files(undefined, undefined, { "scripts/run.ts": "export {};\n" }) },
+      { note: "TSX script", files: files(undefined, undefined, { "scripts/page.tsx": "export {};\n" }) },
+    ],
     fail: [{ note: "Python script", files: files(undefined, undefined, { "scripts/run.py": "print(1)\n" }) }],
   },
   check(skill) {
     return [...skill.files.keys()]
-      .filter((p) => p.startsWith("scripts/") && !p.endsWith(".ts"))
+      .filter((p) => p.startsWith("scripts/") && !/\.tsx?$/.test(p))
       .map((p) => violation(`\`${p}\` is not a Bun TypeScript file`, p));
   },
 });

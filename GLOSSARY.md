@@ -30,6 +30,10 @@ _Avoid_: auto skill, discoverable skill
 A skill with `disable-model-invocation: true`: only a human typing its name loads it. The default.
 _Avoid_: manual skill
 
+**Script Skill**:
+A skill whose body only runs its own script. The script's tests stand in for quality Evals.
+_Avoid_: app skill, tool skill
+
 **Domain**:
 An area of concern that groups skills. Every skill belongs to exactly one Domain, and each Domain has one Front Door.
 _Avoid_: skill category, skill bucket

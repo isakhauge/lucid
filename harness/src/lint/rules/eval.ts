@@ -119,3 +119,30 @@ export const EVAL_001 = defineRule({
     return out;
   },
 });
+
+export const EVAL_002 = defineRule({
+  id: "EVAL-002",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement:
+    "A skill with scripts and no `evals/quality/` case is a Script Skill: it has a test file `scripts/*.test.ts`, whose tests stand in for its quality cases.",
+  rationale:
+    "A Script Skill's body only runs its own script, so a model-run quality case would grade a deterministic program at a model's price. Its Bun tests check the same behavior for free, so the Linter asks for them instead (spec section 3.8).",
+  fixtures: {
+    pass: [
+      { note: "a quality case", files: files(undefined, undefined, { "evals/quality/one/prompt.md": PROMPT, "evals/quality/one/graders/done.md": REGEX }) },
+      { note: "no scripts", files: okCase() },
+      { note: "a Script Skill with a test", files: okCase({ "scripts/run.ts": "export {};\n", "scripts/run.test.ts": "export {};\n" }) },
+    ],
+    fail: [
+      { note: "no quality case and no test", files: okCase({ "scripts/run.ts": "export {};\n" }) },
+      { note: "a test in a subfolder of scripts/", files: okCase({ "scripts/run.ts": "export {};\n", "scripts/lib/run.test.ts": "export {};\n" }) },
+    ],
+  },
+  check(skill) {
+    const keys = [...skill.files.keys()];
+    if (!keys.some((p) => p.startsWith("scripts/")) || keys.some((p) => p.startsWith("evals/quality/"))) return [];
+    if (keys.some((p) => /^scripts\/[^/]+\.test\.ts$/.test(p))) return [];
+    return [violation("a skill with no quality case needs a test file `scripts/*.test.ts`", "evals/quality")];
+  },
+});

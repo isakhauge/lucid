@@ -10,7 +10,7 @@ A skill folder has a closed layout: `SKILL.md`, `references/`, `scripts/`, `asse
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
 | [LAY-001](#lay-001) | error | claude-code | A skill folder holds only `SKILL.md`, `references/`, `scripts/`, `assets/` and `evals/` (with `trigger/`, `quality/` and `baseline.json`). |
-| [LAY-002](#lay-002) | error | claude-code | Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts`. |
+| [LAY-002](#lay-002) | error | claude-code | Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts` or `.tsx`. |
 <!-- /generated -->
 
 ## Rationale
@@ -24,7 +24,7 @@ A closed layout lets the Harness find every part of every skill, and keeps stray
 
 ### LAY-002
 
-Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts`.
+Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts` or `.tsx`.
 
 One script language keeps the Harness able to run and check every script (spec section 3.8).
 <!-- /generated -->
@@ -48,6 +48,7 @@ Failing example, `README.md`:
 ### LAY-002 examples
 
 - Passes: TypeScript script.
+- Passes: TSX script.
 - Fails: Python script.
 
 Failing example, `scripts/run.py`:
