@@ -73,10 +73,10 @@ domains:
         status: active
       - name: planning-record-decision
         deliverable: an ADR for a trade-off that is hard to reverse
-        status: planned
+        status: active
       - name: planning-weigh-options
         deliverable: options compared against stated criteria, ending in one recommendation
-        status: planned
+        status: active
 
   - id: thinking
     purpose: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
