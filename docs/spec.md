@@ -454,23 +454,28 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/skil
 - **Location**: `~/.skills-harness/store.sqlite`. It uses `bun:sqlite` in WAL mode. Migrations are versioned with `PRAGMA user_version`. The Store is never committed.
 - **Capture**:
   - One idempotent transcript importer reads `~/.claude/projects/**/*.jsonl`.
-  - Its checkpoint per file is the last record uuid plus a content hash, so a compaction rewrite forces a safe re-read.
-  - A user-level SessionEnd hook triggers the importer, and `harness store import` runs it by hand.
+  - Its checkpoint per file is the last record uuid plus a content hash, so a compaction rewrite forces a safe re-read. A file with the same size and mtime is skipped without a read.
+  - A changed file replaces every row that came from it: each such row carries `source`, the hashed transcript path. So a re-import adds no rows.
+  - It also imports Eval Runner `report.json` files, from local runs or CI artifacts, keyed by their content hash.
+  - `SKILLS_HARNESS_HOME` moves the Store folder, and `SKILLS_HARNESS_TRANSCRIPTS` moves the transcripts root, for tests.
+  - A user-level SessionEnd hook triggers the importer, and `harness store import` runs it by hand. `harness store install-hook` adds the hook to the user settings once and keeps every other setting. The hook runs `store import --hook`, which imports the session's transcript and its subagent transcripts.
   - There are no hook-time writes.
 - **Scope**: Invocations of all skills from every plugin, plus tool sequences with no skill. The importer needs both for missed-trigger audits and uncovered-workflow mining.
 - **Content floor**:
   - The Store keeps no prompt, file or tool-argument text.
-  - Paths and branch names are hashed.
+  - Paths and branch names are hashed with a per-Store salt.
   - Prompts are kept only as Fingerprints (SimHash or MinHash).
   - Mining reads live transcripts in memory and discards the text.
   - The only free text stored is skill descriptions, which are public.
-- **Retention**: rows are kept forever. `harness store purge --before <date>` deletes on demand. Claude Code deletes transcripts after 30 days by default, so text that was not stored cannot be recovered.
+- **Retention**: rows are kept forever. `harness store purge --before <date>` deletes on demand, and records the date so a re-import does not bring the rows back. Claude Code deletes transcripts after 30 days by default, so text that was not stored cannot be recovered.
 - **Schema**:
-  - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls`, `feedback_events`, `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
+  - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls` (every tool call; a call outside a span has no Invocation), `feedback_events`, `prompt_fingerprints`, `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
   - Harness tables: `lint_runs`, `eval_runs`, `eval_results`, `compression_attempts`, `suggestion_candidates`, `proposals`.
 
   The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/skills/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).
 - **Invocation**: a span from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. `attributionSkill` only confirms that the turns inside the span belong to the skill.
+  - A typed command is an anchor only when the next assistant record's `attributionSkill` names it, so built-in commands such as `/clear` are not.
+  - The outcome is `interrupted`, `denied` (`toolDenialKind`), `error` (`is_error`) or `success`, in that order. `userModified` counts as a correction. A new span of a skill after one that did not succeed counts as a retry.
 - **Public boundary**:
   - Only per-skill aggregates for `isakhauge-skills:*`, at day granularity, and Eval results may reach the repo, PR bodies or issues.
   - Session ids, hashes, Fingerprints, paths, project and branch names, and other plugins' skill names never leave the Store.

@@ -14,6 +14,9 @@ import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
 import { ruleLink } from "../standard/areas";
 import { writeStandard } from "./standard";
+import { closeStore, openStore, storePath } from "../store/db";
+import { importFiles, purge, sessionFiles } from "../store/import";
+import { installHook, transcriptFromHookInput } from "../store/hook";
 
 export interface CommandResult {
   ok: boolean;
@@ -197,9 +200,53 @@ export const COMMANDS: Command[] = [
       return { ok: true, message: [...written.map((w) => `wrote ${w}`), `${written.length} file(s) changed`].join("\n"), data: { written } };
     },
   },
-  planned(["store", "import"], "Import transcripts and CI artifacts into the Store.", 40, "store_import"),
-  planned(["store", "install-hook"], "Install the user-level SessionEnd hook.", 40),
-  planned(["store", "purge"], "Delete Store rows before a date (--before <date>).", 40),
+  {
+    path: ["store", "import"],
+    summary: "Import transcripts and Eval reports into the Store: store import [path...] [--json]. With no path it reads every transcript; --hook reads the SessionEnd hook input.",
+    tool: "store_import",
+    async run(args) {
+      const json = args.includes("--json");
+      let paths = args.filter((a) => !a.startsWith("--"));
+      if (args.includes("--hook")) {
+        const transcript = transcriptFromHookInput(await Bun.stdin.text());
+        if (!transcript) return { ok: true, message: "no transcript_path in the hook input" };
+        paths = sessionFiles(transcript);
+      }
+      const db = openStore();
+      try {
+        const s = importFiles(db, paths.length ? paths : undefined);
+        const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}`;
+        return { ok: s.failed === 0, message: json ? JSON.stringify(s) : message, data: s };
+      } finally {
+        closeStore(db);
+      }
+    },
+  },
+  {
+    path: ["store", "install-hook"],
+    summary: "Install the user-level SessionEnd hook that imports each session into the Store.",
+    async run() {
+      const result = installHook(join(REPO_ROOT, "harness", "src", "cli.ts"));
+      return { ok: true, message: `SessionEnd hook ${result}.` };
+    },
+  },
+  {
+    path: ["store", "purge"],
+    summary: "Delete Store rows from before a date: store purge --before <YYYY-MM-DD>.",
+    async run(args) {
+      const i = args.indexOf("--before");
+      const date = i >= 0 ? new Date(`${args[i + 1]}T00:00:00Z`) : undefined;
+      if (!date || Number.isNaN(date.getTime())) return { ok: false, message: "store purge needs --before <YYYY-MM-DD>" };
+      const db = openStore();
+      try {
+        const counts = purge(db, date);
+        const total = Object.values(counts).reduce((a, b) => a + b, 0);
+        return { ok: true, message: `${total} row(s) deleted from before ${date.toISOString().slice(0, 10)}.`, data: counts };
+      } finally {
+        closeStore(db);
+      }
+    },
+  },
   planned(["improve"], "Turn queued Findings into Improvement Proposals.", 43),
   planned(["suggest"], "Review Skill Suggestions and Gaps.", 44),
   planned(["suggest", "add"], "Add an idea to the Skill Suggestion inbox.", 44, "suggest_add"),

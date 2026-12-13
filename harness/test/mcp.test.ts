@@ -31,7 +31,7 @@ describe("mcp protocol", () => {
   });
 
   test("a planned tool returns isError", async () => {
-    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "store_import", arguments: { args: [] } } });
+    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "suggest_add", arguments: { args: [] } } });
     expect((r?.result as { isError: boolean }).isError).toBe(true);
   });
 
