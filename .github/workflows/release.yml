@@ -1,11 +1,12 @@
 name: release
 
-# A merged Release PR changes plugin.json. When its version has no tag yet,
-# tag the merge commit and publish one GitHub Release with the CHANGELOG.md section.
+# A merged Release PR changes CHANGELOG.md, and plugin.json unless the version stays,
+# as in the first Release. When the version has no tag yet, tag the merge commit and
+# publish one GitHub Release with the CHANGELOG.md section.
 on:
   push:
     branches: [main]
-    paths: [plugins/isakhauge-skills/.claude-plugin/plugin.json]
+    paths: [plugins/isakhauge-skills/.claude-plugin/plugin.json, CHANGELOG.md]
 
 permissions:
   contents: write

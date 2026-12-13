@@ -713,7 +713,7 @@ The Harness reads the diff (frontmatter and file changes) and the Conventional C
 - The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's Notes.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
 - The first Release has no tag to compare with: it keeps every version as it is.
-- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json`. If the version has no tag, it tags the commit and publishes the GitHub Release.
+- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no tag, it tags the commit and publishes the GitHub Release.
 
 **Linter**: a rule fails any version mismatch across `SKILL.md`, `plugin.json`, `marketplace.json` and `CHANGELOG.md`.
 
