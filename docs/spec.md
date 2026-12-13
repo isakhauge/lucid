@@ -748,6 +748,9 @@ Source: [Decide the migration path for existing and imported skills](https://git
 
 - **`example-skill`**: deleted in the first Harness PR. Its role as a template passes to `authoring-scope-skill` and to the Standard's generated examples.
 - **The user's own skills**: `harness import <path>` copies the folder in with `metadata.status: migrating` at 0.1.0. `authoring-refine-skill` brings it to the Standard and sets it to `active`.
+  - `--name <name>` renames the skill, and `--domain <id>` sets `metadata.domain`. Other frontmatter keys and `metadata` values are kept, as strings, for the refine step to sort out.
+  - Dot folders such as `.git` are not copied. A binary file is refused, because the privacy rules cannot read it.
+  - `--dry-run` runs every check and copies nothing.
 - **Outside skills**: their text is never copied. `authoring-scope-skill` starts from the Gap and links the outside skill as Prior Art.
 - **Grace**: there is no allowlist file.
   - A `migrating` skill gets warnings, not errors, for body and size rules. Frontmatter, naming and privacy rules stay errors.
