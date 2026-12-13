@@ -5,6 +5,9 @@ import { basename, dirname, join, sep } from "node:path";
 import { getMeta, setMeta } from "./db";
 import { contentHash, hashId } from "./fingerprint";
 import { parseTranscript } from "./transcript";
+import { ingest } from "../suggest/candidates";
+import { externalCandidates, type ExternalSkill } from "../suggest/external";
+import { OWN_PLUGIN } from "./registry";
 
 /** Where Claude Code keeps transcripts. SKILLS_HARNESS_TRANSCRIPTS overrides it, then CLAUDE_CONFIG_DIR. */
 export function transcriptsRoot(): string {
@@ -20,6 +23,17 @@ export function salt(db: Database): string {
     setMeta(db, "salt", s);
   }
   return s;
+}
+
+/** The weekly external-collection scan's artifact (`harness suggest scan --out external-skills.json`). */
+export const EXTERNAL_FILE = "external-skills.json";
+
+/** Imports an external scan as Skill Suggestion candidates; a known URL adds nothing. */
+function importExternal(db: Database, file: string): number | "unchanged" {
+  const skills = JSON.parse(readFileSync(file, "utf8")) as ExternalSkill[];
+  const own = db.query("SELECT skill_name AS name, description FROM skill_registry WHERE source = ?").all(OWN_PLUGIN) as { name: string; description: string }[];
+  const r = ingest(db, externalCandidates(skills), own.map((o) => ({ name: o.name.slice(o.name.indexOf(":") + 1), description: o.description })), []);
+  return r.added + r.merged === 0 ? "unchanged" : r.added;
 }
 
 /** Rows older than this (unix ms) were purged; a re-import keeps them out. */
@@ -42,7 +56,7 @@ function walk(dir: string, out: string[] = []): string[] {
     const p = join(dir, name);
     const s = statSync(p);
     if (s.isDirectory()) walk(p, out);
-    else if (name.endsWith(".jsonl") || name === "report.json") out.push(p);
+    else if (name.endsWith(".jsonl") || name === "report.json" || name === EXTERNAL_FILE) out.push(p);
   }
   return out;
 }
@@ -55,7 +69,7 @@ export function importFiles(db: Database, paths: string[] = [transcriptsRoot()])
     for (const file of statSync(p).isDirectory() ? walk(p) : [p]) {
       summary.files++;
       try {
-        const r = file.endsWith(".jsonl") ? importTranscript(db, file) : importEvalReport(db, file);
+        const r = file.endsWith(".jsonl") ? importTranscript(db, file) : file.endsWith(EXTERNAL_FILE) ? importExternal(db, file) : importEvalReport(db, file);
         if (r === "unchanged") summary.unchanged++;
         else {
           summary.imported++;

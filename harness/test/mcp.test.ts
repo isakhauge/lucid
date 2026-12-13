@@ -30,8 +30,8 @@ describe("mcp protocol", () => {
     expect(r?.result).toEqual({ content: [{ type: "text", text: JSON.stringify({ version: VERSION }) }], isError: false });
   });
 
-  test("a planned tool returns isError", async () => {
-    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "suggest_add", arguments: { args: [] } } });
+  test("a failing tool call returns isError", async () => {
+    const r = await handleMessage({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "standard_rule", arguments: { args: ["NOPE-999"] } } });
     expect((r?.result as { isError: boolean }).isError).toBe(true);
   });
 
