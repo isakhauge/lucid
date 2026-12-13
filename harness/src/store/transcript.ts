@@ -54,7 +54,8 @@ export interface ParsedTranscript {
   invocations: ParsedInvocation[];
   toolCalls: ParsedToolCall[];
   feedback: ParsedFeedback[];
-  prompts: { seq: number; fingerprint: string; at: number }[];
+  /** `text` is set only with `withText`, for in-memory audits; the importer never asks for it. */
+  prompts: { seq: number; fingerprint: string; at: number; text?: string }[];
 }
 
 type Block = { type?: string; name?: string; id?: string; input?: Record<string, unknown>; text?: string; tool_use_id?: string; is_error?: boolean };
@@ -90,7 +91,7 @@ export function sameSkill(attribution: string | null | undefined, skill: string)
   return attribution === skill || bare(attribution) === bare(skill);
 }
 
-export function parseTranscript(text: string, opts: { isSubagent?: boolean } = {}): ParsedTranscript {
+export function parseTranscript(text: string, opts: { isSubagent?: boolean; withText?: boolean } = {}): ParsedTranscript {
   const out: ParsedTranscript = {
     isSubagent: opts.isSubagent ?? false,
     totals: { inputTokens: 0, outputTokens: 0 },
@@ -226,7 +227,7 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean } = {
     if (prompt) {
       close("turn_end");
       const text = blocks.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
-      out.prompts.push({ seq: out.prompts.length, fingerprint: simhash(text), at: lastAt });
+      out.prompts.push({ seq: out.prompts.length, fingerprint: simhash(text), at: lastAt, ...(opts.withText ? { text } : {}) });
     }
   }
   close("session_end");

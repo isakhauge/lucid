@@ -4,6 +4,8 @@ import { join } from "node:path";
 export interface HarnessConfig {
   targetModels: string[];
   judgeModel: string;
+  /** The cheap judge for the nightly missed-trigger audit. */
+  storeJudgeModel: string;
   budgetUsd: { local: number; ci: number; nightly: number; storeJudge: number };
   tokens: { charsPerToken: number };
   density: { sequential: number; mixed: number; judgment: number };
@@ -33,6 +35,13 @@ export function validateConfig(raw: unknown): string[] {
     errors.push("targetModels: non-empty string array required");
   if (typeof c.judgeModel !== "string" || c.judgeModel === "")
     errors.push("judgeModel: string required");
+  if (typeof c.storeJudgeModel !== "string" || c.storeJudgeModel === "")
+    errors.push("storeJudgeModel: string required");
+  const imp = c.improvement as Record<string, unknown> | undefined;
+  for (const k of ["weakRateMultiple", "weakMinInvocations", "weakWindowDays", "unusedDays", "mergeCoInvocationShare", "mergeMinSpans", "missedTriggerMin", "missedTriggerWindowDays"])
+    if (imp && !isNum(imp[k])) errors.push(`improvement.${k}: number required`);
+  const sug = c.suggestion as Record<string, unknown> | undefined;
+  for (const k of ["minSessions", "minDays", "minProjects"]) if (sug && !isNum(sug[k])) errors.push(`suggestion.${k}: number required`);
   for (const key of ["budgetUsd", "tokens", "density", "prose", "improvement", "suggestion"] as const) {
     if (!isNumRecord(c[key])) errors.push(`${key}: object of numbers required`);
   }

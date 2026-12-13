@@ -386,7 +386,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 Models come from config:
 
 - Trigger Evals run on each model in `target-models` (default: Claude Sonnet 5.5).
-- The judge is Claude Opus 5.5.
+- The Eval judge is Claude Opus 5.5. The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: Claude Haiku 5.5).
 
 ### 8.6 Budget caps
 
@@ -480,13 +480,21 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/skil
   - Only per-skill aggregates for `isakhauge-skills:*`, at day granularity, and Eval results may reach the repo, PR bodies or issues.
   - Session ids, hashes, Fingerprints, paths, project and branch names, and other plugins' skill names never leave the Store.
   - Suggestion paraphrases leave it only after a human review.
-- **Named queries**:
-  - weak skills: error, denial, interrupt, correction and retry rates against the Collection median, plus cost and duration outliers, over 30 days;
-  - unused skills: zero Invocations in 60 days;
-  - merge candidates: skill pairs invoked together in most of their spans;
-  - missed-trigger hotspots;
-  - top uncovered workflows by session support.
-- **Nightly pass**: the SessionEnd hook imports the session. If the last nightly pass is more than 24 hours old, the hook also starts one in the background. A pass runs the rollups, the missed-trigger audit, workflow mining, the named queries and the token recalibration. Judge passes stop at the $1 cap and report how many candidates were left unjudged.
+- **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
+  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Collection median, plus token and duration outliers, over 30 days. A median of 0 is floored at one event in `weakMinInvocations`.
+  - `unused-skills`: the Collection's own registered skills with zero Invocations in 60 days.
+  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans).
+  - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
+  - `uncovered-workflows`: the top patterns by session support.
+- **Public boundary in code**: `--public` keeps only the Collection's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.
+- **Nightly pass** (`harness store nightly [--no-judge]`): the SessionEnd hook imports the session. If the last nightly pass is more than 24 hours old, the hook also starts one in the background. A pass runs these steps:
+  - It refreshes `skill_registry` from the installed plugins, `~/.claude/skills` and this repo's plugin.
+  - It runs the rollups into `skill_metrics_daily`.
+  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Collection's own skills, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
+  - It runs the workflow mining. It takes contiguous tool patterns of 3 to 6 steps outside every span. Repeats of one tool collapse to one step, and a pattern needs `suggestion.minSessions`, `minDays` and `minProjects`. A sub-pattern with the same support as a longer one is dropped.
+  - It runs the named queries.
+  - It runs the token recalibration: `count_tokens` on the Collection's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
+  - Harness runs set `SKILLS_HARNESS_NO_HOOK`, so their own sessions start no hook work.
 
 ## 10. Improvement Loop
 

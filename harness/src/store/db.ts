@@ -225,6 +225,11 @@ const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // 2: the prompt time of a missed-trigger candidate, for the query window and purge.
+  `
+  ALTER TABLE missed_trigger_candidates ADD COLUMN prompt_at INTEGER;
+  CREATE UNIQUE INDEX idx_missed_trigger_turn ON missed_trigger_candidates(turn_fingerprint, candidate_skill);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
