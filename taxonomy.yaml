@@ -56,10 +56,10 @@ domains:
         status: active
       - name: inquiry-explore-codebase
         deliverable: a map of how an area of code works (symbols, call paths, data flow)
-        status: planned
+        status: active
       - name: inquiry-diagnose-bug
         deliverable: a root cause with evidence, and no fix
-        status: planned
+        status: active
 
   - id: planning
     purpose: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
