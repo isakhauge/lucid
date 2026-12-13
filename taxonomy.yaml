@@ -10,10 +10,10 @@ domains:
     capabilities:
       - name: authoring-scope-skill
         deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
-        status: planned
+        status: active
       - name: authoring-draft-skill
         deliverable: the full skill folder, written from a Skill Brief
-        status: planned
+        status: active
       - name: authoring-check-skill
         deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
         status: planned
