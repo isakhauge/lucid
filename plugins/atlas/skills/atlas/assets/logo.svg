@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" role="img" aria-label="Skill map">
+  <!-- A neutral mark: three linked nodes on a rounded square. -->
+  <rect x="40" y="40" width="200" height="200" rx="50" ry="50" fill="#0A66D8"/>
+  <path d="M100 110L180 100M100 110L140 180M180 100L140 180" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="10" stroke-linecap="round" fill="none"/>
+  <circle cx="100" cy="110" r="20" fill="#FFFFFF"/>
+  <circle cx="180" cy="100" r="16" fill="#FFFFFF"/>
+  <circle cx="140" cy="180" r="22" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,10 @@
+{
+  "name": "atlas",
+  "displayName": "Atlas",
+  "version": "0.1.0",
+  "description": "A local map of any folder of Claude Code skills: every skill, script and MCP server, grouped, with the links between them.",
+  "license": "MIT",
+  "author": {
+    "name": "Isak Hauge"
+  }
+}
