@@ -42,6 +42,10 @@ export interface CaseResult {
   passedRuns: number;
   /** A majority of the runs passed. */
   passed: boolean;
+  /** Runs that ended in an error, such as a refused start; their score says nothing about the skill. */
+  errors: number;
+  /** The first run error, if any. */
+  error?: string;
 }
 
 export interface SkillResult {
@@ -65,14 +69,17 @@ export interface EvalReport {
   reportFile: string;
 }
 
-/** Tools a run withholds unless granted: Write, Edit and Bash always, and the web tools when a case lists them. */
-const WEB_TOOLS = ["WebFetch", "WebSearch"];
-export const grants = (cases: { tools: string[] }[]) => ["Write", "Edit", "Bash", ...WEB_TOOLS.filter((t) => cases.some((c) => c.tools.includes(t)))];
+/**
+ * Tools a run withholds unless granted: Write and Edit always, and Bash and the web tools only when a case lists them.
+ * A shell grant needs a sandbox, and Claude Code refuses every run of the invocation where it has none (Windows).
+ */
+const LISTED_TOOLS = ["Bash", "WebFetch", "WebSearch"];
+export const grants = (cases: { tools: string[] }[]) => ["Write", "Edit", ...LISTED_TOOLS.filter((t) => cases.some((c) => c.tools.includes(t)))];
 
 interface RunJson {
   costUsd?: number;
   partial?: boolean;
-  cases?: { name: string; arms?: { with?: { score?: number; passed?: boolean }[] }; aggregates?: { score?: number } }[];
+  cases?: { name: string; arms?: { with?: { score?: number; passed?: boolean; error?: string }[] }; aggregates?: { score?: number } }[];
 }
 
 export interface Estimate {
@@ -175,6 +182,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
           runs: withRuns.length,
           passedRuns,
           passed: withRuns.length > 0 && passedRuns * 2 > withRuns.length,
+          errors: withRuns.filter((run) => run.error).length,
+          ...(withRuns.find((run) => run.error)?.error ? { error: withRuns.find((run) => run.error)!.error } : {}),
         });
       }
     }
@@ -205,6 +214,11 @@ export function formatEvalReport(r: EvalReport): string {
     const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)})` : "";
     return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}`;
   });
+  const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
+  if (errored.length > 0) {
+    const runs = errored.reduce((n, c) => n + c.errors, 0);
+    lines.push(`${runs} run(s) in ${errored.length} case(s) ended in an error, so their scores do not measure the skill: ${errored[0]!.error!.split("\n")[0]!.slice(0, 200)}`);
+  }
   for (const i of r.invocations.filter((x) => x.status !== "ran"))
     lines.push(`${i.kind} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
   lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.partial ? ", stopped at the cap: results are partial" : ""}. Report: ${r.reportFile}`);
