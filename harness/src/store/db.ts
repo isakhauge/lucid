@@ -255,6 +255,21 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_finding_memory ON finding_memory(skill, kind);
   `,
+  // 4: the Skill Suggestion pipeline: dedupe keys, sources, review state and rejection memory.
+  `
+  ALTER TABLE suggestion_candidates ADD COLUMN key TEXT;
+  ALTER TABLE suggestion_candidates ADD COLUMN sources TEXT;      -- JSON list of origins
+  ALTER TABLE suggestion_candidates ADD COLUMN title TEXT;
+  ALTER TABLE suggestion_candidates ADD COLUMN url TEXT;          -- an external skill's public URL
+  ALTER TABLE suggestion_candidates ADD COLUMN terms TEXT;        -- trigger terms, space-separated
+  ALTER TABLE suggestion_candidates ADD COLUMN collision TEXT;    -- the own skill it collides with
+  ALTER TABLE suggestion_candidates ADD COLUMN last_seen_at INTEGER;
+  ALTER TABLE suggestion_candidates ADD COLUMN defer_until INTEGER;
+  ALTER TABLE suggestion_candidates ADD COLUMN rejected_support INTEGER;
+  ALTER TABLE suggestion_candidates ADD COLUMN reason TEXT;
+  ALTER TABLE suggestion_candidates ADD COLUMN updated_at INTEGER;
+  CREATE UNIQUE INDEX idx_suggestion_key ON suggestion_candidates(key);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

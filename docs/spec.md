@@ -565,24 +565,27 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 |---|---|
 | Store | An uncovered workflow is a mined pattern with support in 5 or more sessions, on 3 or more days, across 2 or more hashed projects, so one project's work never counts alone. A judge-confirmed missed trigger that no own skill fits is also a candidate. If an own skill fits, it is an Improvement Loop Finding instead. |
 | External collections | A weekly job, next to the spec-drift watcher, reads only the name, description and URL of each skill in the configured public collections. It matches them against the Taxonomy with the collision check. A skill with no match becomes a candidate. The Store keeps the URL and our own paraphrase, never their body text. |
-| Idea inbox | `harness suggest add`, also available as the MCP tool `suggest_add`, writes a candidate with source `manual`. |
+| Idea inbox | `harness suggest add`, also available as the MCP tool `suggest_add`, writes a candidate with source `manual`. The idea is the user's own text, so the Store keeps it. |
+
+- The audit judges only own skills, so a judge-confirmed miss is always an Improvement Loop Finding today.
+- The external scan is `harness suggest scan`. The weekly workflow `.github/workflows/external-collections.yml` runs it with `--out external-skills.json` and uploads the file as an artifact. `harness store import <dir>` brings that file into the local Store. It keeps each skill's name and URL, the trigger terms and a Fingerprint of its description, and never the description or body text.
 
 ### 11.2 Dedupe and ranking
 
-- **Dedupe**: candidates merge when their Fingerprints cluster or when the collision check pairs them. A candidate that collides with an existing own skill goes to the Improvement Loop.
+- **Dedupe**: candidates merge when their Fingerprints are within 3 bits, or when they share 2 or more trigger terms (workflow candidates merge by Fingerprint only). A candidate that collides with an existing own skill goes to the Improvement Loop: it is kept with status `improvement` and the skill's name, and `harness suggest` lists it for `authoring-refine-skill`.
 - **Ranking**: score = sessions of support × recency decay (30-day half-life) × a boost per distinct source. Manual ideas rank as if they had the median support.
 
 ### 11.3 Review
 
 - Review is private and local, in `harness suggest`.
 - Each candidate shows its source, its evidence counts, the proposed Domain and name from the Taxonomy, and the collision result.
-- The actions are accept, reject and defer.
+- The actions are `harness suggest accept <id> --name <domain-verb-object> --text "<deliverable>" [--purpose "<new Domain purpose>"]`, `reject <id> --reason "<why>"` and `defer <id> [--days n]` (14 days by default).
 - `harness suggest` also lists open Gaps, ranked by Store evidence.
 - Only text the user approves leaves the Store.
 
 ### 11.4 Accept
 
-- Accepting writes a planned capability with the approved one-line paraphrase to `taxonomy.yaml`, which creates a Gap.
+- Accepting checks the scope bar in code first (section 11.5; the third reason checks the local denylist). Then it writes a planned capability with the approved one-line paraphrase to `taxonomy.yaml`, which creates a Gap.
 - `authoring-scope-skill` starts from that Gap.
 - A candidate that fits no Domain adds a planned Domain and its Glossary term.
 
@@ -595,7 +598,7 @@ Reject a candidate when any of these is true:
 3. It is tied to one employer, product or private system.
 4. It cannot be named with one verb and one deliverable.
 
-**Rejection memory**: the Store keeps the cluster key and the reason. The candidate stays suppressed until its support doubles. A rejected candidate never leaves the Store.
+**Rejection memory**: the Store keeps the cluster key, the reason and the support at rejection. The candidate stays suppressed until its support doubles. A rejected candidate never leaves the Store.
 
 ## 12. The authoring Domain
 
