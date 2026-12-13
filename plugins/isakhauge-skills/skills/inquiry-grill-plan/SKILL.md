@@ -12,7 +12,7 @@ metadata:
 ---
 Input: a plan, an idea or a design, as text or as a file.
 
-1. Classify the input. If the user needs facts from outside sources, name `inquiry-research-question` and stop. If the user needs to know how code works, name `inquiry-explore-codebase` and stop. If something is broken and the user needs the cause, name `inquiry-diagnose-bug` and stop. Done when the input is a plan to grill.
+1. Classify the input. If the user wants the idea judged rather than drawn out, name `thinking-critique-idea` and stop. If the user needs facts from outside sources, name `inquiry-research-question` and stop. If the user needs to know how code works, name `inquiry-explore-codebase` and stop. If something is broken and the user needs the cause, name `inquiry-diagnose-bug` and stop. Done when the input is a plan to grill.
 2. Read the plan and every document, ticket or code it names. Done when you can say the plan back in three sentences.
 3. List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material, and keep only the questions that need the person. Done when each heading has its open questions, or says that the material answers it.
 4. Ask one round: at most four questions, most important first. Put your recommended answer first in each question, and say why in one line. If the platform has a question dialog, use it. Done when the round is sent.

@@ -69,7 +69,7 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
-  test("a repo case's skills/ folder is laid over the copy's skills folder, outside the staged case", () => {
+  test("a repo case's skills/ folder replaces the same-name skill folders of the copy, outside the staged case", () => {
     const root = plugin();
     writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo]\n---\n/p:a-skill go\n");
     mkdirSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill"), { recursive: true });
@@ -86,7 +86,11 @@ describe("stage", () => {
     expect(existsSync(join(dir, "skills"))).toBe(false);
     expect(readFileSync(join(overlay, "b-skill", "SKILL.md"), "utf8")).toBe("x\n");
     const to = relative(repo, join(root, "skills")).split(sep).join("/");
-    expect(readFileSync(join(dir, "scaffold.sh"), "utf8")).toContain(`cp -R "${overlay.replace(/\\/g, "/")}/." "${to}/"`);
+    const script = readFileSync(join(dir, "scaffold.sh"), "utf8");
+    const from = overlay.replace(/\\/g, "/");
+    // A skill folder of the overlay replaces the copy's folder of the same name before the copy.
+    expect(script.indexOf(`for d in "${from}"/*/; do rm -rf "${to}/$(basename "$d")"; done`)).toBeGreaterThan(-1);
+    expect(script.indexOf(`cp -R "${from}/." "${to}/"`)).toBeGreaterThan(script.indexOf("rm -rf"));
     rmSync(s.root, { recursive: true, force: true });
   });
 
