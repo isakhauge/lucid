@@ -1,0 +1,6 @@
+---
+tags: [quality]
+max_turns: 30
+allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
+---
+/isakhauge-skills:authoring-draft-skill language-compress-prose

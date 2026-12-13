@@ -167,7 +167,7 @@ Tokens are counted with the calibrated local estimate (section 8.10).
 
 - **Atomicity**: one main verb in the what-clause and one checkable deliverable. Branches are cases of that one job. The Linter checks the verb; Evals and review check the rest.
 - **Shared Files**: a Shared File lives once in `shared/references/`, `shared/scripts/` or `shared/assets/`. `harness vendor <shared/part/file> <skill...>` copies it to the same path in each consumer as a committed copy. The copy's first line is a generated-from header in the file's comment syntax, so a Shared File must be a type that can hold a comment. `harness vendor` with no arguments refreshes every copy. Drift between the copy and the source is a Linter error.
-- **Cross-skill references**: the body names `isakhauge-skills:<name>`, and the skill declares the reference in `metadata.requires`. The Linter checks that the target exists, that the graph has no cycle, and that every body reference is declared. The export rewrites references to the bare name.
+- **Cross-skill references**: the body names `isakhauge-skills:<name>`, and the skill declares the reference in `metadata.requires`. The Linter checks that the target exists, that the graph has no cycle, and that every body reference is declared. The export rewrites references to the bare name. A skill names its next skill in the namespaced form. A redirect back to an earlier skill (for example from draft to scope) uses the bare name and is not declared, so the graph stays acyclic.
 - **Split** a skill when it fails the atomicity test, when its body is still over 5,000 tokens after disclosure, or when a branch needs its own invocation.
 - **Merge** two skills when the Improvement Loop finds a collision that "Not for" cannot fix, or high co-invocation in the Store. A human decides.
 
@@ -373,6 +373,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 ### 8.4 Eval Runner
 
 - It wraps `claude plugin eval`.
+- `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants the write tools the cases need with `--allow-tools`.
 - It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Collection-wide trigger matrix and Store writes.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)).
 
