@@ -37,6 +37,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [The Standard itself](standard.md) | `STD` | STD-001, STD-002 |
 | [Privacy](privacy.md) | `PRIV` | PRIV-001, PRIV-002 |
 | [Evals](evals.md) | `EVAL` | EVAL-001 |
+| [Collisions](collisions.md) | `COLL` | COLL-001, COLL-002 |
 <!-- /generated -->
 
 ## Versions
