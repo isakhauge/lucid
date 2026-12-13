@@ -204,12 +204,12 @@ A planned capability that no skill covers is a Gap. Adding a verb needs an edit 
 | Domain | Status | Capabilities |
 |---|---|---|
 | `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
-| `language` | planned, goes active next | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
-| `inquiry` | planned | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug` |
-| `planning` | planned | `planning-chart-map`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
-| `thinking` | planned | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
+| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
+| `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug` |
+| `planning` | active | `planning-chart-map`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
+| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
 
-`language` goes active next because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
+`language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 Deliverables of the planned capabilities:
 

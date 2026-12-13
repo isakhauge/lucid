@@ -18,10 +18,10 @@ describe("the repo's taxonomy.yaml", () => {
     expect(taxonomy!.verbs.size).toBe(22);
   });
 
-  test("authoring, language, inquiry and planning are active, and only authoring is repo-bound", () => {
+  test("every Domain is active, and only authoring is repo-bound", () => {
     const authoring = taxonomy!.domains.find((d) => d.id === "authoring")!;
     expect([authoring.status, authoring.export]).toEqual(["active", false]);
-    expect(taxonomy!.domains.filter((d) => d.status === "active").map((d) => d.id)).toEqual(["authoring", "language", "inquiry", "planning"]);
+    expect(taxonomy!.domains.filter((d) => d.status === "active").map((d) => d.id)).toEqual(["authoring", "language", "inquiry", "planning", "thinking"]);
     expect(taxonomy!.domains.filter((d) => !d.export).map((d) => d.id)).toEqual(["authoring"]);
     expect(taxonomy!.domains.filter((d) => !d.export)).toHaveLength(1);
   });
