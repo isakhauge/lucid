@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 - 2026-12-13
+
+### Skills
+- inquiry: new at 0.1.0
+- inquiry-diagnose-bug: new at 0.1.0
+- inquiry-explore-codebase: new at 0.1.0
+- inquiry-grill-plan: new at 0.1.0
+- inquiry-research-question: new at 0.1.0
+
+### Standard
+- 0.1.0 (unchanged)
+
 ## 0.2.0 - 2026-12-13
 
 ### Skills
