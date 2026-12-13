@@ -1,0 +1,60 @@
+name: paid-evals
+
+# Paid Evals run after a merge to main, or when a maintainer labels a same-repo PR `run-evals`.
+# Same-repo PRs get secrets on a plain pull_request event, so this needs no pull_request_target;
+# fork PRs never reach the job, and they run the free checks in harness-test.yml instead.
+on:
+  push:
+    branches: [main]
+    paths: ["plugins/**", "shared/**", "harness/**"]
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paid-evals
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.label.name == 'run-evals' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Check for the API key
+        id: key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::The ANTHROPIC_API_KEY secret is not set, so paid Evals are skipped."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ok == 'true'
+        uses: actions/checkout@v5
+      - if: steps.key.outputs.ok == 'true'
+        uses: oven-sh/setup-bun@v2
+      - if: steps.key.outputs.ok == 'true'
+        run: bun install --frozen-lockfile
+      - name: Install Claude Code and the shell sandbox
+        if: steps.key.outputs.ok == 'true'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat
+          npm install -g @anthropic-ai/claude-code
+      - name: Run Evals within the CI cap
+        if: steps.key.outputs.ok == 'true'
+        run: bun run harness eval --budget ci
+      - if: always() && steps.key.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: evals-${{ github.run_id }}
+          path: dist/evals/
+          if-no-files-found: ignore

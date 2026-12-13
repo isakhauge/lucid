@@ -399,11 +399,11 @@ The caps are config values, passed as `--max-cost-usd`.
 
 ### 8.7 CI
 
-- Every PR, forks included, runs these without secrets:
+- Every PR, forks included, runs these without secrets (`.github/workflows/harness-test.yml`):
   - the Linter;
-  - the free graders (`regex`, `tool_used`, `tool_order`, `file_exists`);
-  - the static Baseline check.
-- Paid Evals run only after a merge to `main`, or when a maintainer adds a label on a same-repo branch.
+  - the free graders (`regex`, `tool_used`, `tool_order`, `file_exists`). A grader needs an agent run, which needs a secret, so a PR checks every case and grader statically with `EVAL-001`;
+  - the static Baseline check (`harness eval --static`).
+- Paid Evals (`.github/workflows/paid-evals.yml`) run only after a merge to `main`, or when a maintainer adds the `run-evals` label on a same-repo branch. Same-repo PRs get secrets on a plain `pull_request` event, so the workflow needs no `pull_request_target`. They need the `ANTHROPIC_API_KEY` secret, and they skip with a notice without it.
 - `bun test` and the Linter run on Ubuntu and Windows. Paid Evals run on Ubuntu.
 - CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store.
 
@@ -433,7 +433,7 @@ The Harness uses a calibrated local characters-per-token estimate, kept in confi
 
 ### 8.11 Spec drift
 
-A weekly scheduled Action diffs the Agent Skills spec repo. It opens or updates a `spec-drift` issue when the spec changes, or when the first versioned release ships. It makes no model call.
+A weekly scheduled Action (`.github/workflows/spec-drift.yml`) compares `docs/specification.mdx` in `agentskills/agentskills` with the state in `.github/spec-drift.json`. It opens or updates a `spec-drift` issue when the spec changes, or when the first versioned release ships. It makes no model call. A human resolves the issue by updating `.github/spec-drift.json`.
 
 ### 8.12 Config
 
@@ -739,7 +739,6 @@ The first Harness PR also deletes `example-skill`.
 
 These details are small. Settle each one in the build, and change no decision to do it:
 
-- **Spec drift and `pull_request_target`**: secondary sources report that GitHub blocked `pull_request_target` by default on public repos from 2026-12-02. Check GitHub's own changelog before you design the label-gated paid Eval workflow ([deep-dive-skill-regression](https://github.com/isakhauge/skills/blob/research/deep-dive-skill-regression/docs/research/deep-dive-skill-regression.md)).
 - **Areas of the Standard**: the list in section 7 is an example. The final area set follows the rule id prefixes in the registry.
 
 ## 17. Sources

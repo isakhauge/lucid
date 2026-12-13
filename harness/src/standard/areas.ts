@@ -13,6 +13,7 @@ export const AREAS: Record<string, { file: string; title: string }> = {
   REQ: { file: "requires.md", title: "Cross-skill references" },
   STD: { file: "standard.md", title: "The Standard itself" },
   PRIV: { file: "privacy.md", title: "Privacy" },
+  EVAL: { file: "evals.md", title: "Evals" },
 };
 
 export const STANDARD_DIR = "standard/";
