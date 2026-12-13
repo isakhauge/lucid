@@ -7,6 +7,8 @@ export interface HarnessConfig {
   budgetUsd: { local: number; ci: number; nightly: number; storeJudge: number };
   tokens: { charsPerToken: number };
   density: { sequential: number; mixed: number; judgment: number };
+  /** LANG-004: a prose metric warns above factor x the Collection median, once there are minSkills skills. */
+  prose: { minSkills: number; factor: number };
   improvement: Record<string, number>;
   suggestion: Record<string, number>;
   externalCollections: string[];
@@ -29,7 +31,7 @@ export function validateConfig(raw: unknown): string[] {
     errors.push("targetModels: non-empty string array required");
   if (typeof c.judgeModel !== "string" || c.judgeModel === "")
     errors.push("judgeModel: string required");
-  for (const key of ["budgetUsd", "tokens", "density", "improvement", "suggestion"] as const) {
+  for (const key of ["budgetUsd", "tokens", "density", "prose", "improvement", "suggestion"] as const) {
     if (!isNumRecord(c[key])) errors.push(`${key}: object of numbers required`);
   }
   const budget = c.budgetUsd as Record<string, unknown> | undefined;
@@ -43,6 +45,9 @@ export function validateConfig(raw: unknown): string[] {
   for (const k of ["sequential", "mixed", "judgment"]) {
     if (density && !isNum(density[k])) errors.push(`density.${k}: number required`);
   }
+  const prose = c.prose as Record<string, unknown> | undefined;
+  if (prose && !(isNum(prose.minSkills) && prose.minSkills >= 2)) errors.push("prose.minSkills: number of at least 2 required");
+  if (prose && !(isNum(prose.factor) && prose.factor > 1)) errors.push("prose.factor: number above 1 required");
   if (!isStrArray(c.externalCollections)) errors.push("externalCollections: string array required");
   return errors;
 }
