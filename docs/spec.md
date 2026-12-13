@@ -292,10 +292,10 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/skill
 | **Task Type**: `metadata.task-type` is required. | error |
 | **Emphasis**: ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT is banned everywhere. A lowercase "never" in a guardrail stays allowed. | error |
 | **Negation**: steer by the positive target. A prohibition is only a guardrail that cannot be phrased positively, and it comes with its positive target. | warning on 2+ qualifying clauses or on cyclic exceptions; routes to a reorder Eval |
-| **Glossary aliases**: any `_Avoid_` alias, in any file. The Linter parses the `**Term**:` / `_Avoid_:` format in GLOSSARY.md directly. | error |
+| **Glossary aliases**: any `_Avoid_` alias, in any tracked file. The Linter parses the `**Term**:` / `_Avoid_:` format in GLOSSARY.md directly. It matches any case, hyphens for spaces and plurals. A snake_case identifier is code and is not matched. | error |
 | **Filler**: no-op phrases such as "please", "make sure to", "it is important to", "basically", "simply", "in order to". | error |
 | **Prose metrics**: hedges, passive voice, nominalizations, sentence length and noun stacks, relative to the Collection's own baseline. | warning, routes to Eval |
-| **Leading Words**: a Leading Word used by two or more skills is a Glossary term. | error |
+| **Leading Words**: a Leading Word used by two or more skills is a Glossary term. A skill marks a Leading Word in italics (`_tight_`). | error |
 | **Output Register**: a skill that writes text for people (docs, PRs, issues, commit messages) names that text's register separately. That text is never terse. | review |
 | **Spelling**: American English. | warning on British variants |
 
@@ -364,6 +364,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 
 - Rules live in a code registry. Ids are `<AREA>-<NNN>` (for example `FM-001`, `LANG-020`).
 - Each rule has a severity, a Profile scope, a one-line statement, a rationale, and an optional `promotes-in` value.
+- A rule checks one skill, or the Collection as a whole: every tracked file, or what two or more skills share.
 - Every rule needs at least one passing and one failing fixture, run by `bun test`. The registry refuses a rule without them.
 - The Linter is deterministic and calls no model.
 

@@ -1,9 +1,13 @@
+import type { Collection } from "./collection";
 import type { Skill } from "./skill";
 
 export type Severity = "error" | "warning";
 export type Profile = "claude-code" | "portable";
 
-/** A skill given as files, for fixtures: { "SKILL.md": "...", "references/x.md": "..." }. */
+/**
+ * Files for a fixture. A skill rule reads them as one skill: { "SKILL.md": "...", "references/x.md": "..." }.
+ * A Collection rule reads them as repo files: { "GLOSSARY.md": "...", "skills/<name>/SKILL.md": "..." }.
+ */
 export interface Fixture {
   /** Folder name; defaults to "fixture-skill". */
   name?: string;
@@ -15,13 +19,24 @@ export interface Fixture {
 export interface Finding {
   ruleId: string;
   severity: Severity;
+  /** Skill name; "" for a repo file outside every skill. */
   skill: string;
-  /** Relative file path inside the skill, e.g. "SKILL.md". */
+  /** Path inside the skill, e.g. "SKILL.md"; the repo path when skill is "". */
   file: string;
   message: string;
 }
 
-export interface RuleSpec {
+export interface Violation {
+  file: string;
+  message: string;
+}
+
+/** A Collection rule's violation; skill and file come from `locate`. */
+export interface CollectionViolation extends Violation {
+  skill: string;
+}
+
+interface RuleBase {
   /** `<AREA>-<NNN>`, e.g. FM-001. */
   id: string;
   severity: Severity;
@@ -35,13 +50,23 @@ export interface RuleSpec {
   /** Skill statuses in which an error is reported as a warning (spec section 14: `migrating` body and size rules). */
   relaxIn?: ("scoped" | "migrating")[];
   fixtures: { pass: Fixture[]; fail: Fixture[] };
-  /** Returns one message per violation; an empty list means the skill passes. */
-  check(skill: Skill): { file: string; message: string }[];
 }
 
-export interface Rule extends RuleSpec {
-  area: string;
+/** A rule that checks one skill at a time. */
+export interface SkillRuleSpec extends RuleBase {
+  /** Returns one violation per problem; an empty list means the skill passes. */
+  check(skill: Skill): Violation[];
 }
+
+/** A rule that checks the Collection as a whole: every repo file, or what skills share. */
+export interface CollectionRuleSpec extends RuleBase {
+  checkCollection(collection: Collection): CollectionViolation[];
+}
+
+export type RuleSpec = SkillRuleSpec | CollectionRuleSpec;
+export type Rule = RuleSpec & { area: string };
+
+export const isCollectionRule = (r: RuleSpec): r is CollectionRuleSpec & { area: string } => "checkCollection" in r;
 
 export const RULE_ID = /^([A-Z]{2,5})-(\d{3})$/;
 
@@ -69,11 +94,26 @@ export function createRegistry(rules: Rule[]): Rule[] {
   return [...rules].sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Runs one rule on one skill. */
-export function runRule(rule: Rule, skill: Skill): Finding[] {
-  const meta = skill.frontmatter?.metadata as Record<string, unknown> | undefined;
+/** The rule's severity for a finding in this skill: relaxIn turns an error into a warning. */
+function severityFor(rule: Rule, skill: Skill | undefined): Severity {
+  const meta = skill?.frontmatter?.metadata as Record<string, unknown> | undefined;
   const status = typeof meta === "object" && meta !== null ? meta.status : undefined;
-  const relaxed = rule.relaxIn?.some((s) => s === status) ?? false;
-  const severity: Severity = relaxed ? "warning" : rule.severity;
+  return rule.relaxIn?.some((s) => s === status) ? "warning" : rule.severity;
+}
+
+/** Runs one skill rule on one skill; a Collection rule returns nothing here. */
+export function runRule(rule: Rule, skill: Skill): Finding[] {
+  if (isCollectionRule(rule)) return [];
+  const severity = severityFor(rule, skill);
   return rule.check(skill).map((v) => ({ ruleId: rule.id, severity, skill: skill.name, ...v }));
+}
+
+/** Runs one Collection rule; a skill rule returns nothing here. */
+export function runCollectionRule(rule: Rule, collection: Collection): Finding[] {
+  if (!isCollectionRule(rule)) return [];
+  return rule.checkCollection(collection).map((v) => ({
+    ruleId: rule.id,
+    severity: severityFor(rule, collection.skills.find((s) => s.name === v.skill)),
+    ...v,
+  }));
 }
