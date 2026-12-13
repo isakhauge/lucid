@@ -17,6 +17,8 @@ import { writeStandard } from "./standard";
 import { closeStore, openStore, storePath } from "../store/db";
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { installHook, transcriptFromHookInput } from "../store/hook";
+import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
+import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 
 export interface CommandResult {
   ok: boolean;
@@ -207,7 +209,10 @@ export const COMMANDS: Command[] = [
     async run(args) {
       const json = args.includes("--json");
       let paths = args.filter((a) => !a.startsWith("--"));
-      if (args.includes("--hook")) {
+      const hook = args.includes("--hook");
+      if (hook) {
+        // A judge run or a nightly pass sets this, so their own sessions do not start another pass.
+        if (process.env.SKILLS_HARNESS_NO_HOOK) return { ok: true, message: "hook skipped inside a Harness run" };
         const transcript = transcriptFromHookInput(await Bun.stdin.text());
         if (!transcript) return { ok: true, message: "no transcript_path in the hook input" };
         paths = sessionFiles(transcript);
@@ -215,8 +220,47 @@ export const COMMANDS: Command[] = [
       const db = openStore();
       try {
         const s = importFiles(db, paths.length ? paths : undefined);
+        if (hook && nightlyDue(db)) startNightlyInBackground(join(REPO_ROOT, "harness", "src", "cli.ts"));
         const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}`;
         return { ok: s.failed === 0, message: json ? JSON.stringify(s) : message, data: s };
+      } finally {
+        closeStore(db);
+      }
+    },
+  },
+  {
+    path: ["store", "nightly"],
+    summary: "Run the nightly pass now: store nightly [--no-judge] [--json]. The SessionEnd hook starts it when the last pass is over 24 hours old.",
+    async run(args) {
+      const db = openStore();
+      try {
+        const report = await runNightly(db, { config: loadConfig(), pluginRoot: PLUGIN_ROOT, judge: args.includes("--no-judge") ? null : undefined });
+        return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatNightly(report), data: report };
+      } finally {
+        closeStore(db);
+      }
+    },
+  },
+  {
+    path: ["store", "query"],
+    summary: `Run a named query: store query <${NAMED_QUERIES.join("|")}> [--public] [--json]. --public applies the public boundary.`,
+    async run(args) {
+      const name = args.find((a) => !a.startsWith("--")) as QueryName | undefined;
+      if (!name || !NAMED_QUERIES.includes(name)) return { ok: false, message: `Name a query: ${NAMED_QUERIES.join(", ")}` };
+      const db = openStore();
+      try {
+        let rows = runQuery(db, name, loadConfig().improvement as unknown as QueryConfig);
+        if (args.includes("--public")) {
+          try {
+            rows = toPublic(name, rows);
+          } catch (e) {
+            return { ok: false, message: (e as Error).message };
+          }
+          const bad = boundaryViolations(db, rows);
+          if (bad.length > 0) return { ok: false, message: `${bad.length} value(s) would break the public boundary; nothing was printed.` };
+        }
+        const text = rows.length === 0 ? `${name}: none` : rows.map((r) => JSON.stringify(r)).join("\n");
+        return { ok: true, message: args.includes("--json") ? JSON.stringify(rows) : text, data: rows };
       } finally {
         closeStore(db);
       }

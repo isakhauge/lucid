@@ -1,6 +1,7 @@
 {
   "targetModels": ["claude-sonnet-5-5"],
   "judgeModel": "claude-opus-5-5",
+  "storeJudgeModel": "claude-haiku-5-5",
   "budgetUsd": {
     "local": 1,
     "ci": 5,

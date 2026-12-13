@@ -1,0 +1,152 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import type { Database } from "bun:sqlite";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { loadConfig } from "../src/core/config";
+import type { Judge } from "../src/store/audit";
+import { closeStore, openStore } from "../src/store/db";
+import { mineWorkflows } from "../src/store/mining";
+import { nightlyDue, runNightly } from "../src/store/nightly";
+import { boundaryViolations, NAMED_QUERIES, type QueryConfig, runQuery, toPublic } from "../src/store/queries";
+
+const tmp = mkdtempSync(join(tmpdir(), "harness-nightly-test-"));
+const savedConfigDir = process.env.CLAUDE_CONFIG_DIR;
+beforeAll(() => {
+  // No real ~/.claude: the registry reads only the fixture plugin.
+  process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude-home");
+});
+afterAll(() => {
+  if (savedConfigDir === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+  else process.env.CLAUDE_CONFIG_DIR = savedConfigDir;
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+const NOW = Date.parse("2026-12-10T12:00:00Z");
+const DAY = 86_400_000;
+const OWN = "isakhauge-skills";
+const config = { ...loadConfig(), storeJudgeModel: "fake", budgetUsd: { ...loadConfig().budgetUsd, storeJudge: 1 } };
+const qcfg = config.improvement as unknown as QueryConfig;
+
+/** A plugin with three skills; `reviewing-invoices` is the one the prompts nearly match. */
+function plugin(): string {
+  const root = join(tmp, "plugin");
+  for (const [name, desc] of [
+    ["reviewing-invoices", "Reviews billing invoices for tax errors and missing totals."],
+    ["drafting-letters", "Drafts formal letters from a short brief."],
+    ["never-used", "Plans a garden layout."],
+  ]) {
+    mkdirSync(join(root, "skills", name!), { recursive: true });
+    writeFileSync(join(root, "skills", name!, "SKILL.md"), `---\nname: ${name}\ndescription: ${desc}\n---\nBody.\n`);
+  }
+  return root;
+}
+
+/** Five prompts that share words with reviewing-invoices, in turns that start no skill. */
+function transcripts(): string[] {
+  const file = join(tmp, "s-audit.jsonl");
+  const lines: string[] = [];
+  ["check these billing invoices for tax errors", "billing invoices totals look wrong, tax errors?", "find tax errors in billing invoices from march",
+    "are the billing invoices missing totals", "review billing invoices: tax errors and totals"].forEach((text, i) => {
+    const ts = new Date(NOW - (i + 1) * 3_600_000).toISOString();
+    lines.push(JSON.stringify({ type: "user", sessionId: "s-audit", uuid: `u${i}`, timestamp: ts, message: { role: "user", content: text } }));
+    lines.push(JSON.stringify({ type: "assistant", sessionId: "s-audit", uuid: `a${i}`, timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }));
+  });
+  writeFileSync(file, lines.join("\n"));
+  return [file];
+}
+
+/**
+ * Invocations: a weak skill (6 errors in 10), four healthy skills, a skill of another plugin, and two
+ * skills that always run in the same session. Tool calls outside spans hold one workflow in 6 sessions.
+ */
+function seed(db: Database): void {
+  const inv = db.query(
+    `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
+     VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'turn_end', ?, 1000)`,
+  );
+  const skills = ["weak", "ok-1", "ok-2", "ok-3", "ok-4"].map((s) => `${OWN}:${s}`);
+  for (let i = 0; i < 10; i++) {
+    const at = NOW - (i + 1) * DAY;
+    skills.forEach((s, k) => inv.run(`s${i}`, k, s, at, at + 1000, s.endsWith(":weak") && i < 6 ? "error" : "success"));
+    inv.run(`s${i}`, 9, "other-plugin:weak-too", at, at + 1000, i < 8 ? "error" : "success");
+  }
+  const call = db.query("INSERT INTO invocation_tool_calls (session_id, source, seq, tool_name, at) VALUES (?, ?, ?, ?, ?)");
+  const session = db.query("INSERT INTO sessions (session_id, source, cwd_hash, started_at) VALUES (?, ?, ?, ?)");
+  for (let s = 0; s < 6; s++) {
+    const at = NOW - s * DAY;
+    session.run(`w${s}`, `w${s}`, `project-${s % 2}`, at);
+    ["Grep", "Read", "Read", "Edit", "Bash"].forEach((tool, i) => call.run(`w${s}`, `w${s}`, i, tool, at + i));
+  }
+}
+
+describe("nightly pass", () => {
+  test("each named query returns results, and the judge stops at its cap", async () => {
+    const db = openStore(join(tmp, "store.sqlite"));
+    seed(db);
+    let calls = 0;
+    const judge: Judge = async () => {
+      calls++;
+      return { verdict: "plausible_miss", costUsd: 0.4 };
+    };
+    expect(nightlyDue(db, NOW)).toBe(true);
+    const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, countTokens: async (t) => Math.ceil(t.length / 3.5), now: NOW });
+
+    // The cap is $1 and each call costs $0.40: three calls run, the other two candidates wait.
+    expect(r.audit).toMatchObject({ prompts: 5, candidates: 5, judged: 3, unjudged: 2, stoppedAtCap: true });
+    expect(calls).toBe(3);
+    expect(r.audit.spentUsd).toBeCloseTo(1.2, 5);
+    expect(r.registry).toBe(3);
+    expect(r.workflows).toBeGreaterThan(0);
+    expect(r.recalibration).toMatchObject({ status: "measured" });
+    expect(nightlyDue(db, NOW)).toBe(false);
+
+    for (const q of NAMED_QUERIES) expect(runQuery(db, q, qcfg, NOW).length, q).toBeGreaterThan(0);
+    expect(runQuery(db, "weak-skills", qcfg, NOW).map((w) => (w as { skill: string }).skill)).toEqual([`${OWN}:weak`, "other-plugin:weak-too"]);
+    expect(runQuery(db, "unused-skills", qcfg, NOW)).toEqual([{ skill: `${OWN}:never-used`, lastUsedAt: null }, { skill: `${OWN}:drafting-letters`, lastUsedAt: null }, { skill: `${OWN}:reviewing-invoices`, lastUsedAt: null }].sort((a, b) => a.skill.localeCompare(b.skill)));
+    expect(runQuery(db, "missed-trigger-hotspots", qcfg, NOW)).toEqual([{ skill: `${OWN}:reviewing-invoices`, misses: 3, unjudged: 2 }]);
+    expect(runQuery(db, "uncovered-workflows", qcfg, NOW)[0]).toMatchObject({ pattern: "Grep,Read,Edit,Bash", sessions: 6 });
+
+    // A second pass judges what the cap left, and adds no duplicate candidates.
+    const again = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, countTokens: async () => 1, now: NOW + 2 * DAY });
+    expect(again.audit).toMatchObject({ candidates: 0, judged: 2, unjudged: 0 });
+    closeStore(db);
+  });
+
+  test("with no judge, every candidate stays unjudged and is reported", async () => {
+    const db = openStore(":memory:");
+    const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW });
+    expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
+    expect(r.recalibration.status).toBe("skipped");
+    db.close();
+  });
+});
+
+describe("public boundary", () => {
+  test("only the Collection's own aggregates pass, and uncovered workflows never do", async () => {
+    const db = openStore(":memory:");
+    seed(db);
+    await runNightly(db, { config, pluginRoot: plugin(), files: [], judge: null, now: NOW });
+    const weak = toPublic("weak-skills", runQuery(db, "weak-skills", qcfg, NOW));
+    expect(weak).toHaveLength(1);
+    expect(Object.keys(weak[0] as object).sort()).toEqual(["flags", "invocations", "rates", "skill"]);
+    expect(boundaryViolations(db, weak)).toEqual([]);
+    expect(() => toPublic("uncovered-workflows", [])).toThrow();
+    // The final check catches a value from the Store that a caller let through by mistake.
+    expect(boundaryViolations(db, { skill: "other-plugin:weak-too", session: "s1" })).toEqual(expect.arrayContaining(["other-plugin:weak-too", "s1"]));
+    db.close();
+  });
+});
+
+describe("workflow mining", () => {
+  test("keeps only patterns with enough sessions, days and projects", () => {
+    const db = openStore(":memory:");
+    seed(db);
+    expect(mineWorkflows(db, { minSessions: 7, minDays: 1, minProjects: 1 })).toEqual([]);
+    expect(mineWorkflows(db, { minSessions: 6, minDays: 6, minProjects: 3 })).toEqual([]);
+    const kept = mineWorkflows(db, { minSessions: 6, minDays: 6, minProjects: 2 });
+    // Read,Read collapses to one Read; the shorter sub-patterns with the same support are dropped.
+    expect(kept.map((k) => k.pattern)).toEqual(["Grep,Read,Edit,Bash"]);
+    db.close();
+  });
+});

@@ -199,6 +199,7 @@ export function purge(db: Database, before: Date): Record<string, number> {
     db.query("UPDATE feedback_events SET invocation_id = NULL WHERE invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     del("skill_invocations", "started_at < ?", ms);
     del("sessions", "started_at < ?", ms);
+    del("missed_trigger_candidates", "COALESCE(prompt_at, 0) < ?", ms);
     del("skill_metrics_daily", "day < ?", day);
     del("lint_runs", "at < ?", ms);
     del("eval_runs", "started_at < ?", ms);
