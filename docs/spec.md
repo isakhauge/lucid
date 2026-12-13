@@ -159,9 +159,9 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/sk
 | Rule | Limit |
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
-| Reference file | over 100 lines: needs a table of contents; over 10,000 tokens: warning |
-| Model-invoked descriptions | 4,000 characters shared across the whole Collection |
-| Front Door body | under 1,000 tokens |
+| Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
+| Model-invoked descriptions | 4,000 characters shared across the whole Collection (error) |
+| Front Door body | under 1,000 tokens (error) |
 
 Tokens are counted with the calibrated local estimate (section 8.10).
 
