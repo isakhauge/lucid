@@ -235,8 +235,9 @@ Deliverables of the planned capabilities:
 How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
-- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text. Their descriptions name each other in "Not for … see <sibling>".
-- `inquiry-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea. They also name each other.
+- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text. The first step of each names the other.
+- `inquiry-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea. The first step of each also names the other.
+- These pairs use different verbs, so the collision rule does not flag them, and a "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.
 
 ### 5.5 Closed verb list
 
