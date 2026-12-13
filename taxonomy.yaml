@@ -26,9 +26,6 @@ domains:
       - name: authoring-retire-skill
         deliverable: a deprecated skill with a redirect to its successor
         status: active
-      - name: authoring-explore-skills
-        deliverable: a local page that maps a folder of skills and how they link
-        status: active
 
   - id: language
     purpose: Words, their meaning and their wording.
@@ -107,7 +104,7 @@ verbs:
   retire: { meaning: take a skill out of use, banned: [deprecate, delete, remove] }
   grill: { meaning: interview a person until shared understanding, banned: [quiz, interrogate] }
   research: { meaning: answer a question from primary sources, banned: [investigate, study] }
-  explore: { meaning: map how existing code or skills work, banned: [scan, browse] }
+  explore: { meaning: map how existing code works, banned: [scan, browse] }
   diagnose: { meaning: find a root cause with evidence, banned: [debug, troubleshoot] }
   chart: { meaning: lay out the decisions between here and a destination, banned: [roadmap] }
   slice: { meaning: split work into units that verify on their own, banned: [split, break] }

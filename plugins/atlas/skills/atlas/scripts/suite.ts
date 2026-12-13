@@ -31,47 +31,84 @@ export function frontmatter(text: string): { front: Record<string, string>, meta
   return { front, meta, body: text.slice(match[0].length) }
 }
 
-/** The plugin's manifest, `.claude-plugin/plugin.json`; null when there is none or it does not parse. */
-function manifest(root: string, warnings: string[]): Record<string, unknown> | null {
-  const path = join(root, '.claude-plugin', 'plugin.json')
+/** A JSON file; null when there is none, and a warning too when it does not parse. */
+function readJson(path: string, label: string, warnings: string[]): Record<string, unknown> | null {
   if (!existsSync(path)) return null
   try { return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> }
-  catch (error) { warnings.push(`.claude-plugin/plugin.json does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
+  catch (error) { warnings.push(`${label} does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
 }
 
-/** The title and lead of the landing page: the plugin's name and description, or the folder's name. */
+/** A plugin's manifest, `.claude-plugin/plugin.json`. */
+const manifest = (dir: string, warnings: string[], label = '.claude-plugin/plugin.json') => readJson(join(dir, '.claude-plugin', 'plugin.json'), label, warnings)
+/** A marketplace's manifest, `.claude-plugin/marketplace.json`. */
+const catalog = (root: string, warnings: string[]) => readJson(join(root, '.claude-plugin', 'marketplace.json'), '.claude-plugin/marketplace.json', warnings)
+
+const text = (value: unknown) => typeof value === 'string' ? value : undefined
+
+/** The title and lead of the landing page: the plugin's or the marketplace's name and description, or the folder's name. */
 export function pluginInfo(root: string, warnings: string[] = []): { name: string, description: string } {
   const plugin = manifest(root, warnings)
-  const name = typeof plugin?.displayName === 'string' ? plugin.displayName : typeof plugin?.name === 'string' ? plugin.name : basename(resolve(root))
-  return { name, description: typeof plugin?.description === 'string' ? plugin.description : '' }
+  const market = plugin ? null : catalog(root, warnings)
+  const about = market?.metadata as Record<string, unknown> | undefined
+  return {
+    name: text(plugin?.displayName) ?? text(plugin?.name) ?? text(market?.name) ?? basename(resolve(root)),
+    description: text(plugin?.description) ?? text(market?.description) ?? text(about?.description) ?? '',
+  }
 }
 
 const SKIP = new Set(['node_modules', '.git'])
 const isDir = (path: string) => { try { return statSync(path).isDirectory() } catch { return false } }
 const hasSkill = (dir: string) => existsSync(join(dir, 'SKILL.md'))
 
-/** Every folder under `dir` that holds a SKILL.md. A skill folder is not searched further, so the fixtures in its evals stay out. */
-function walk(dir: string): string[] {
+/** Every folder under `dir` that holds a SKILL.md. A skill folder is not searched further, so the fixtures in its evals
+ *  stay out, and neither is another git checkout inside it, such as a worktree. */
+function walk(dir: string, top = true): string[] {
   if (hasSkill(dir)) return [dir]
+  if (!top && existsSync(join(dir, '.git'))) return []
   let entries: string[] = []
   try { entries = readdirSync(dir) } catch { return [] }
-  return entries.filter(name => !SKIP.has(name) && isDir(join(dir, name))).flatMap(name => walk(join(dir, name)))
+  return entries.filter(name => !SKIP.has(name) && isDir(join(dir, name))).flatMap(name => walk(join(dir, name), false))
 }
 
-/** Where the skills of `root` are: the plugin's `skills` paths and its `skills/` folder when it is a plugin, else every
- *  SKILL.md under it. The containers are the searched folders that are no skill themselves: a skill directly in one has
- *  no group by folder, since the folder only holds skills. */
-export function located(root: string, warnings: string[] = []): { dirs: string[], containers: Set<string> } {
-  const plugin = manifest(root, warnings)
+export type Located = {
+  dirs: string[],
+  /** The searched folders that are no skill themselves, with the name a skill directly in one is grouped under. */
+  containers: Map<string, string>,
+  /** The plugins found, whose MCP servers count. */
+  plugins: string[],
+}
+
+/** Where the skills of one plugin are: its `skills/` folder and the paths in its manifest's `skills`. */
+function inPlugin(dir: string, warnings: string[], label?: string): Located {
+  const plugin = manifest(dir, warnings, label)
+  const name = text(plugin?.name) ?? basename(dir)
   const listed = plugin?.skills
   const paths = typeof listed === 'string' ? [listed] : Array.isArray(listed) ? listed.filter((p): p is string => typeof p === 'string') : []
-  const searched = (plugin || existsSync(join(root, 'skills')) ? ['skills', ...paths] : ['.']).map(path => resolve(root, path)).filter(isDir)
-  const containers = new Set(searched.filter(dir => !hasSkill(dir)))
-  const found = searched.flatMap(dir => {
-    if (hasSkill(dir)) return [dir]
-    return dir === resolve(root) ? walk(dir) : readdirSync(dir).map(name => join(dir, name)).filter(path => isDir(path) && hasSkill(path))
-  })
-  return { dirs: [...new Set(found)].sort(), containers }
+  const searched = ['skills', ...paths].map(path => resolve(dir, path)).filter(isDir)
+  const containers = new Map(searched.filter(one => !hasSkill(one)).map(one => [one, basename(one) === 'skills' ? name : basename(one)] as const))
+  const dirs = searched.flatMap(one => hasSkill(one) ? [one] : readdirSync(one).map(entry => join(one, entry)).filter(path => isDir(path) && hasSkill(path)))
+  return { dirs, containers, plugins: [dir] }
+}
+
+/** Where the skills of `root` are: as a plugin's when it is one, as each local plugin's of a marketplace, else every
+ *  SKILL.md under it. A skill directly in a container has no group by folder, since the folder only holds skills. */
+export function located(root: string, warnings: string[] = []): Located {
+  const at = resolve(root)
+  let parts: Located[]
+  const market = existsSync(join(at, '.claude-plugin', 'plugin.json')) || existsSync(join(at, 'skills')) ? null : catalog(at, warnings)
+  if (!market) parts = existsSync(join(at, '.claude-plugin', 'plugin.json')) || existsSync(join(at, 'skills'))
+    ? [inPlugin(at, warnings)]
+    : [{ dirs: walk(at), containers: new Map([[at, basename(at)]]), plugins: [at] }]
+  else {
+    const entries = Array.isArray(market.plugins) ? market.plugins as Record<string, unknown>[] : []
+    const sources = entries.map(entry => text(entry?.source)).filter((source): source is string => !!source && isDir(resolve(at, source)))
+    parts = sources.map(source => inPlugin(resolve(at, source), warnings, `${source}/.claude-plugin/plugin.json`))
+  }
+  return {
+    dirs: [...new Set(parts.flatMap(part => part.dirs))].sort(),
+    containers: new Map(parts.flatMap(part => [...part.containers])),
+    plugins: parts.flatMap(part => part.plugins),
+  }
 }
 
 /** The skill folders of `root`. */
@@ -137,7 +174,7 @@ const PER_ROW = 4
 
 /** The group of each skill: its `metadata.domain`; else its parent folder, when that folder groups skills rather than
  *  only holding them (not a container); else a name prefix that two or more skills share; else its container's name. */
-export function groupsOf(skills: Skill[], containers: Set<string> = new Set()): Map<string, string> {
+export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map()): Map<string, string> {
   const out = new Map<string, string>()
   const rest = skills.filter(skill => {
     if (skill.meta.domain) out.set(skill.name, skill.meta.domain)
@@ -154,18 +191,14 @@ export function groupsOf(skills: Skill[], containers: Set<string> = new Set()): 
     for (const skill of rest) { const p = prefix(skill.name); if (p && shared.has(p)) out.set(skill.name, p) }
     break
   }
-  for (const skill of rest) if (!out.has(skill.name)) out.set(skill.name, basename(dirname(skill.dir)))
+  for (const skill of rest) if (!out.has(skill.name)) out.set(skill.name, containers.get(dirname(skill.dir)) ?? basename(dirname(skill.dir)))
   return out
 }
 
-/** The MCP servers `.mcp.json` and the plugin's `mcpServers` declare, by name, with how each starts. They are never started. */
-function serversIn(root: string, warnings: string[]): { name: string, how: string }[] {
+/** The MCP servers each plugin's `.mcp.json` and `mcpServers` declare, by name, with how each starts. They are never started. */
+function serversIn(plugins: string[], root: string, warnings: string[]): { name: string, how: string }[] {
   const out = new Map<string, string>()
-  const read = (path: string, label: string) => {
-    if (!existsSync(path)) return null
-    try { return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown> }
-    catch (error) { warnings.push(`${label} does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
-  }
+  const label = (path: string) => relative(root, path).replaceAll('\\', '/') || path
   const add = (servers: unknown) => {
     if (!servers || typeof servers !== 'object') return
     for (const [name, value] of Object.entries(servers as Record<string, Record<string, unknown>>)) {
@@ -173,10 +206,12 @@ function serversIn(root: string, warnings: string[]): { name: string, how: strin
       out.set(name, String(how))
     }
   }
-  add(read(join(root, '.mcp.json'), '.mcp.json')?.mcpServers)
-  const declared = manifest(root, [])?.mcpServers
-  if (typeof declared === 'string') add(read(resolve(root, declared), declared)?.mcpServers)
-  else add(declared)
+  for (const dir of plugins) {
+    add(readJson(join(dir, '.mcp.json'), label(join(dir, '.mcp.json')), warnings)?.mcpServers)
+    const declared = manifest(dir, [])?.mcpServers
+    if (typeof declared === 'string') add(readJson(resolve(dir, declared), label(resolve(dir, declared)), warnings)?.mcpServers)
+    else add(declared)
+  }
   return [...out].map(([name, how]) => ({ name, how }))
 }
 
@@ -208,10 +243,11 @@ export function fields(text: string): [string, string[]][] {
 /** Every skill, script and declared MCP server under `root`, their groups, and the links between them. A file that does not parse gives warnings, never a throw. */
 export function suite(root: string): { plugin: { name: string, description: string }, nodes: Node[], edges: Edge[], domains: Domain[], warnings: string[] } {
   const warnings: string[] = []
-  const plugin = pluginInfo(root, warnings)
+  const plugin = pluginInfo(root, [])
+  const place = located(root, warnings)
   const skills = skillsIn(root, [])
   const names = new Set(skills.map(skill => skill.name))
-  const group = groupsOf(skills, located(root).containers)
+  const group = groupsOf(skills, place.containers)
   const nodes: Node[] = []
   const edges: Edge[] = []
   const seen = new Set<string>()
@@ -222,7 +258,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
   }
 
   // MCP servers, as declared; a skill calls one when it names its tools (mcp__<server>__) or the server in backticks.
-  const servers = serversIn(root, warnings)
+  const servers = serversIn(place.plugins, root, warnings)
   for (const server of servers) nodes.push({ id: `mcp:${server.name}`, kind: 'server', domain: ':tools', label: server.name, hint: server.how, warnings: [] })
 
   // Skills and their scripts

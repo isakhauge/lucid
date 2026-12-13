@@ -12,9 +12,9 @@ describe("the repo's taxonomy.yaml", () => {
     expect(errors).toEqual([]);
   });
 
-  test("holds the five Domains, 23 capabilities and the closed list of 22 verbs", () => {
+  test("holds the five Domains, 22 capabilities and the closed list of 22 verbs", () => {
     expect(taxonomy!.domains.map((d) => d.id)).toEqual(["authoring", "language", "inquiry", "planning", "thinking"]);
-    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(23);
+    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(22);
     expect(taxonomy!.verbs.size).toBe(22);
   });
 

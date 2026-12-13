@@ -1,4 +1,4 @@
-// The authoring-explore-skills server: a local page that maps a folder of skills, with every skill, script and
+// The atlas server: a local page that maps a folder of skills, with every skill, script and
 // declared MCP server, read live from the folder on every request. It listens on 127.0.0.1 only and writes nothing of
 // the user's, only its port file in the data folder.
 //
@@ -13,7 +13,7 @@ import { frontmatter, skillDirs, suite } from './suite.ts'
 
 const HERE = import.meta.dir
 const ASSETS = join(HERE, '..', 'assets')
-const APP = 'authoring-explore-skills'
+const APP = 'atlas'
 const PORT_FILE = `${APP}.json`
 const IDLE_MS = 2 * 60 * 60_000
 

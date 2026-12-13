@@ -16,8 +16,6 @@ const VARIABLES: [RegExp, string][] = [
   [/\$\{CLAUDE_SKILL_DIR\}\//g, ""],
   [/\$\{CLAUDE_SKILL_DIR\}/g, "this skill's folder"],
   [/\$\{CLAUDE_PLUGIN_ROOT\}\//g, ""],
-  [/\$\{CLAUDE_PLUGIN_ROOT\}/g, "the plugin's folder"],
-  [/\$\{CLAUDE_PLUGIN_DATA\}/g, "a data folder for the plugin"],
   [/\$\{CLAUDE_SESSION_ID\}/g, "the session id"],
   [/\$ARGUMENTS\b/g, "the user's input"],
 ];

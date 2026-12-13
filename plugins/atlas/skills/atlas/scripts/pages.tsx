@@ -1,6 +1,6 @@
 /** @jsx h */
 /** @jsxFrag Fragment */
-// The two pages of authoring-explore-skills as HTML strings, written as JSX: h() builds the string and escapes every text and
+// The two pages of atlas as HTML strings, written as JSX: h() builds the string and escapes every text and
 // attribute value. The landing page is all here; the graph page is its frame, which client.ts fills in.
 import type { Domain as Group, Node, suite } from './suite.ts'
 
@@ -56,7 +56,7 @@ const ICON = {
 // Before the first paint: the stored theme. Then what the bar's buttons call on both pages.
 const HEAD_SCRIPT = `const t=localStorage.getItem('sb-theme');if(t)document.documentElement.dataset.theme=t;
 function theme(){const r=document.documentElement,n=(r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark'?'light':'dark';r.dataset.theme=n;localStorage.setItem('sb-theme',n)}
-function stopServer(){if(!confirm('Stop the skill map server?'))return;fetch('/shutdown',{method:'POST'}).finally(()=>{document.body.className='';document.body.innerHTML='<p class="stopped">The server has stopped. You can close this tab.</p>'})}`
+function stopServer(){if(!confirm('Stop the atlas server?'))return;fetch('/shutdown',{method:'POST'}).finally(()=>{document.body.className='';document.body.innerHTML='<p class="stopped">The server has stopped. You can close this tab.</p>'})}`
 
 export function Page({ title, bodyClass, children }: Props & { title: string, bodyClass?: string }) {
   return raw('<!doctype html>' + (

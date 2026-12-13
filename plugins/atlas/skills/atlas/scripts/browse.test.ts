@@ -7,7 +7,7 @@ import { escape, h } from './pages.tsx'
 import { suite } from './suite.ts'
 
 const temps: string[] = []
-const temp = () => { const at = mkdtempSync(join(tmpdir(), 'explore-skills-')); temps.push(at); return at }
+const temp = () => { const at = mkdtempSync(join(tmpdir(), 'atlas-')); temps.push(at); return at }
 afterAll(() => { for (const at of temps) rmSync(at, { recursive: true, force: true }) })
 const write = (root: string, files: Record<string, string>) => {
   for (const [path, text] of Object.entries(files)) { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text) }
@@ -44,10 +44,10 @@ test('suite finds every skill under skills/, the scripts but tests, and the decl
   expect(found.warnings).toEqual([])
 })
 
-test('groups come from metadata.domain, then a shared name prefix, then the parent folder; scripts and servers come last', () => {
+test('groups come from metadata.domain, then a shared name prefix, then the plugin name; scripts and servers come last', () => {
   expect(found.nodes.filter(node => node.kind !== 'script' && node.kind !== 'server').map(node => `${node.id} ${node.domain}`).sort())
-    .toEqual(['alpha alpha', 'alpha-make-thing alpha', 'beta-help-x beta', 'beta-read-y beta', 'lone skills'])
-  expect(found.domains.map(domain => `${domain.id} ${domain.row}`)).toEqual(['alpha 0', 'beta 0', 'skills 0', ':scripts 1', ':tools 1'])
+    .toEqual(['alpha alpha', 'alpha-make-thing alpha', 'beta-help-x beta', 'beta-read-y beta', 'lone fixture-kit'])
+  expect(found.domains.map(domain => `${domain.id} ${domain.row}`)).toEqual(['alpha 0', 'beta 0', 'fixture-kit 0', ':scripts 1', ':tools 1'])
   expect(found.domains[0]!.text).toBe('Routes alpha work.')
   expect(found.domains[1]!.text).toBe('2 skills.')
 })
@@ -102,14 +102,28 @@ test('a folder that is not a plugin is searched for every SKILL.md, past node_mo
   expect(result.plugin.name).toBe(basename(loose))
 })
 
-test('this Collection groups by Domain, with each Front Door as its head', () => {
-  const root = join(import.meta.dir, '..', '..', '..')
-  const live = suite(root)
-  const folders = readdirSync(join(root, 'skills')).filter(name => existsSync(join(root, 'skills', name, 'SKILL.md')))
-  expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort()).toEqual(folders.sort())
-  expect(live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()).toEqual(live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id).sort())
-  expect(live.edges).toContainEqual({ a: 'authoring', b: 'authoring-explore-skills', k: 'routes' })
+test('this repo, a marketplace, maps each local plugin: the Collection by Domain under its Front Doors, and atlas apart', () => {
+  const repo = join(import.meta.dir, '..', '..', '..', '..', '..')
+  const live = suite(repo)
+  expect(live.plugin.name).toBe('isakhauge')
+  const skillsOf = (plugin: string) => readdirSync(join(repo, 'plugins', plugin, 'skills')).filter(name => existsSync(join(repo, 'plugins', plugin, 'skills', name, 'SKILL.md')))
+  expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort())
+    .toEqual([...skillsOf('isakhauge-skills'), ...skillsOf('atlas')].sort())
+  const doors = live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()
+  expect(live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id).sort()).toEqual(doors)
+  expect(live.nodes.find(node => node.id === 'atlas')!.kind).toBe('door')
+  expect(live.edges).toContainEqual({ a: 'authoring', b: 'authoring-scope-skill', k: 'routes' })
+  expect(live.nodes.some(node => node.label.includes('skills-harness'))).toBe(false)
   expect(live.warnings).toEqual([])
+})
+
+test('a walk skips another git checkout inside the folder, such as a worktree', () => {
+  const loose = write(temp(), {
+    'a/x-a/SKILL.md': '---\nname: x-a\n---\n',
+    'wt/.git': 'gitdir: elsewhere\n',
+    'wt/a/x-a/SKILL.md': '---\nname: x-a\n---\n',
+  })
+  expect(suite(loose).nodes.map(node => node.id)).toEqual(['x-a'])
 })
 
 test('a document is rendered without its front matter; a path outside the skill folders is not served', () => {
@@ -126,7 +140,7 @@ test('serve answers health, the script and both pages with the plugin name, and 
   const { server } = serve(plugin, data, { exit: () => { exited = true } })
   const at = (path: string, init?: RequestInit) => fetch(`http://127.0.0.1:${server.port}${path}`, init)
   expect(server.hostname).toBe('127.0.0.1')
-  expect(await (await at('/health')).json()).toEqual({ app: 'authoring-explore-skills', root: plugin })
+  expect(await (await at('/health')).json()).toEqual({ app: 'atlas', root: plugin })
   const script = await at('/client.js')
   expect(script.headers.get('content-type')).toStartWith('text/javascript')
   expect(await script.text()).not.toContain(': Node[]')
@@ -136,7 +150,7 @@ test('serve answers health, the script and both pages with the plugin name, and 
   expect(home).toContain('5 skills · 2 scripts · 1 MCP server')
   expect(home).toContain('href="/graph#/skill/alpha-make-thing">/alpha-make-thing</a>')
   expect(home).toContain('<p class="e-base">beta-read-y</p>')
-  for (const old of ['Skill Suite', 'Developer Plugin', 'By the team']) expect(home).not.toContain(old)
+  for (const old of ['Developer Plugin', 'By the team']) expect(home).not.toContain(old)
   expect(home).not.toContain('/api/team')
   const graphPage = await (await at('/graph')).text()
   expect(graphPage).toContain('<title>fixture-kit: graph</title>')
@@ -147,10 +161,10 @@ test('serve answers health, the script and both pages with the plugin name, and 
   expect((await at('/fonts/../scripts/browse.ts')).status).toBe(404)
   expect((await at('/api/doc?path=../package.json')).status).toBe(404)
   expect((await at('/api/doc?path=skills/beta-help-x/SKILL.md')).status).toBe(200)
-  expect(readdirSync(data)).toEqual(['authoring-explore-skills.json'])
+  expect(readdirSync(data)).toEqual(['atlas.json'])
   expect(await (await at('/shutdown', { method: 'POST' })).text()).toBe('bye')
   await Bun.sleep(150)
-  expect(existsSync(join(data, 'authoring-explore-skills.json'))).toBe(false)
+  expect(existsSync(join(data, 'atlas.json'))).toBe(false)
   expect(exited).toBe(true)
 })
 
@@ -160,7 +174,7 @@ test('open reuses a live server, and starts a new one when the port file names a
   const running = serve(plugin, data, { exit: () => {} })
   expect(await open(plugin, data, 'alpha', url => opened.push(url))).toBe(`http://127.0.0.1:${running.server.port}/graph#/skill/alpha`)
   running.stop()
-  writeFileSync(join(data, 'authoring-explore-skills.json'), JSON.stringify({ port: 9, pid: 0, root: plugin }))
+  writeFileSync(join(data, 'atlas.json'), JSON.stringify({ port: 9, pid: 0, root: plugin }))
   const url = await open(plugin, data, undefined, link => opened.push(link))
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/)
   expect(url).not.toBe(`http://127.0.0.1:${running.server.port}/`)
