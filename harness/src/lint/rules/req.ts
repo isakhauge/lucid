@@ -37,7 +37,7 @@ export const REQ_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement: "Every skill in `metadata.requires` exists in the Collection.",
-  rationale: "A reference to a missing skill fails at run time, after the agent has started the job (spec section 4).",
+  rationale: "A reference to a skill that does not exist fails at run time, after the agent has started the job (spec section 4).",
   fixtures: {
     pass: [{ note: "target exists", files: { ...skillAt("a-skill", ["b-skill"]), ...skillAt("b-skill") } }],
     fail: [{ note: "target missing", files: skillAt("a-skill", ["b-skill"]) }],
