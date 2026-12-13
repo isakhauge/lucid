@@ -14,3 +14,6 @@ export const SKILLS_PREFIX = "plugins/isakhauge-skills/skills/";
 
 /** The Glossary: the single source of meaning (GLOSSARY.md). */
 export const GLOSSARY_FILE = join(REPO_ROOT, "GLOSSARY.md");
+
+/** The Taxonomy: Domains, capabilities and the closed verb list (taxonomy.yaml). */
+export const TAXONOMY_FILE = join(REPO_ROOT, "taxonomy.yaml");

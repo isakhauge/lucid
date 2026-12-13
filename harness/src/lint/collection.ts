@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type Glossary, parseGlossary } from "./glossary";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
+import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
 
 /** What a Collection rule sees: the repo's text files, its skills and its Glossary. */
 export interface Collection {
@@ -11,6 +12,17 @@ export interface Collection {
   skillPrefix: string;
   skills: Skill[];
   glossary: Glossary;
+  /** taxonomy.yaml, when its shape can be read. */
+  taxonomy?: Taxonomy;
+  /** Problems in taxonomy.yaml, reported by TAX-001. */
+  taxonomyErrors: string[];
+}
+
+/** Parses taxonomy.yaml text, or reports it missing. */
+function taxonomyFields(text: string | undefined): Pick<Collection, "taxonomy" | "taxonomyErrors"> {
+  if (text === undefined) return { taxonomyErrors: ["is missing"] };
+  const { taxonomy, errors } = parseTaxonomy(text);
+  return { taxonomy, taxonomyErrors: errors };
 }
 
 export const GLOSSARY_PATH = "GLOSSARY.md";
@@ -29,12 +41,12 @@ export function collectionFromFiles(files: Record<string, string>, skillPrefix =
   const map = new Map(Object.entries(files));
   const bySkill = new Map<string, Record<string, string>>();
   for (const [path, text] of map) {
-    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] } }, path);
+    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] }, taxonomyErrors: [] }, path);
     if (skill === "") continue;
     bySkill.set(skill, { ...bySkill.get(skill), [file]: text });
   }
   const skills = [...bySkill.keys()].sort().map((n) => skillFromFiles(n, bySkill.get(n)!));
-  return { files: map, skillPrefix, skills, glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? "") };
+  return { files: map, skillPrefix, skills, glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? ""), ...taxonomyFields(map.get(TAXONOMY_PATH)) };
 }
 
 const isText = (bytes: Uint8Array) => !bytes.subarray(0, 8000).includes(0);
@@ -55,14 +67,20 @@ export function loadCollection(root: string, skillsDir: string, skillPrefix: str
     const bytes = readFileSync(full);
     if (isText(bytes)) files.set(path, bytes.toString("utf8"));
   }
-  return { files, skillPrefix, skills: loadSkills(skillsDir), glossary: parseGlossary(files.get(GLOSSARY_PATH) ?? "") };
+  return {
+    files,
+    skillPrefix,
+    skills: loadSkills(skillsDir),
+    glossary: parseGlossary(files.get(GLOSSARY_PATH) ?? ""),
+    ...taxonomyFields(files.get(TAXONOMY_PATH)),
+  };
 }
 
-/** A Collection made of one skills folder only, checked against the repo's Glossary (for `lint --dir`). */
-export function collectionFromSkillsDir(skillsDir: string, glossaryPath: string): Collection {
+/** A Collection made of one skills folder only, checked against the repo's Glossary and Taxonomy (for `lint --dir`). */
+export function collectionFromSkillsDir(skillsDir: string, glossaryPath: string, taxonomyPath: string): Collection {
   const skills = loadSkills(skillsDir);
   const files = new Map<string, string>();
   for (const s of skills) for (const [path, text] of s.files) files.set(`${s.name}/${path}`, text);
   const glossary = parseGlossary(existsSync(glossaryPath) ? readFileSync(glossaryPath, "utf8") : "");
-  return { files, skillPrefix: "", skills, glossary };
+  return { files, skillPrefix: "", skills, glossary, ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined) };
 }

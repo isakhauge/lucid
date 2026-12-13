@@ -3,7 +3,7 @@ import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
 import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
-import { GLOSSARY_FILE, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
+import { GLOSSARY_FILE, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, TAXONOMY_FILE } from "./paths";
 
 export interface CommandResult {
   ok: boolean;
@@ -47,7 +47,7 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["lint"],
-    summary: "Check skills against the Skill Standard: lint [name...] [--profile claude-code|portable] [--dir <skills dir>: lint that folder alone, against the repo's Glossary] [--json].",
+    summary: "Check skills against the Skill Standard: lint [name...] [--profile claude-code|portable] [--dir <skills dir>: lint that folder alone, against the repo's Glossary and Taxonomy] [--json].",
     tool: "lint",
     async run(args) {
       let profile: Profile = "claude-code";
@@ -67,7 +67,7 @@ export const COMMANDS: Command[] = [
           dir = d;
         } else names.push(a);
       }
-      const collection = dir ? collectionFromSkillsDir(dir, GLOSSARY_FILE) : loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const collection = dir ? collectionFromSkillsDir(dir, GLOSSARY_FILE, TAXONOMY_FILE) : loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
       const missing = names.filter((n) => !collection.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
       const report = lint(collection, RULES, profile, names);

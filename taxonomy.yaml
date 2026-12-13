@@ -1,0 +1,120 @@
+# The Taxonomy: Domains, their capabilities, and the closed verb list for skill names (docs/spec.md section 5).
+# A planned capability that no skill covers is a Gap. Adding a verb needs an edit to this list.
+# The Linter checks this file (TAX-001) and checks every skill name against it (NAME-*).
+
+domains:
+  - id: authoring
+    purpose: The skill lifecycle, skills about skills.
+    status: active
+    export: false
+    capabilities:
+      - name: authoring-scope-skill
+        deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
+        status: planned
+      - name: authoring-draft-skill
+        deliverable: the full skill folder, written from a Skill Brief
+        status: planned
+      - name: authoring-check-skill
+        deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
+        status: planned
+      - name: authoring-refine-skill
+        deliverable: a revised skill whose Verdict does not regress
+        status: planned
+      - name: authoring-reshape-skills
+        deliverable: a new skill set from a split or merge
+        status: planned
+      - name: authoring-retire-skill
+        deliverable: a deprecated skill with a redirect to its successor
+        status: planned
+
+  - id: language
+    purpose: Words, their meaning and their wording.
+    status: planned
+    capabilities:
+      - name: language-define-term
+        deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
+        status: planned
+      - name: language-compress-prose
+        deliverable: denser text with no fact lost
+        status: planned
+      - name: language-simplify-prose
+        deliverable: existing text rewritten for second-language readers, with its meaning kept
+        status: planned
+      - name: language-name-concept
+        deliverable: candidate names, checked against the Glossary
+        status: planned
+
+  - id: inquiry
+    purpose: Finding knowledge by asking or searching. Its output is knowledge.
+    status: planned
+    capabilities:
+      - name: inquiry-grill-plan
+        deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
+        status: planned
+      - name: inquiry-research-question
+        deliverable: findings from high-trust primary sources, with citations
+        status: planned
+      - name: inquiry-explore-codebase
+        deliverable: a map of how an area of code works (symbols, call paths, data flow)
+        status: planned
+      - name: inquiry-diagnose-bug
+        deliverable: a root cause with evidence, and no fix
+        status: planned
+
+  - id: planning
+    purpose: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
+    status: planned
+    capabilities:
+      - name: planning-chart-map
+        deliverable: a map of decision tickets toward a destination, with fog
+        status: planned
+      - name: planning-slice-plan
+        deliverable: tickets that can each be verified on their own
+        status: planned
+      - name: planning-record-decision
+        deliverable: an ADR for a trade-off that is hard to reverse
+        status: planned
+      - name: planning-weigh-options
+        deliverable: options compared against stated criteria, ending in one recommendation
+        status: planned
+
+  - id: thinking
+    purpose: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
+    status: planned
+    capabilities:
+      - name: thinking-critique-idea
+        deliverable: the weakest points, hidden assumptions and the strongest counter-argument
+        status: planned
+      - name: thinking-premortem-plan
+        deliverable: the likely causes of failure, worked back from an assumed failure
+        status: planned
+      - name: thinking-decompose-problem
+        deliverable: first principles and the smallest independent parts
+        status: planned
+      - name: thinking-explain-concept
+        deliverable: an explanation in the order a newcomer needs it, with each term defined before use
+        status: planned
+
+verbs:
+  scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }
+  draft: { meaning: write a skill body from a Skill Brief, banned: [write, create] }
+  check: { meaning: measure a skill against the Standard, banned: [lint, test, validate] }
+  refine: { meaning: improve a skill without changing its deliverable, banned: [fix, tune, optimize] }
+  reshape: { meaning: change skill boundaries, banned: [refactor, restructure] }
+  retire: { meaning: take a skill out of use, banned: [deprecate, delete, remove] }
+  grill: { meaning: interview a person until shared understanding, banned: [quiz, interrogate] }
+  research: { meaning: answer a question from primary sources, banned: [investigate, study] }
+  explore: { meaning: map how existing code works, banned: [scan, browse] }
+  diagnose: { meaning: find a root cause with evidence, banned: [debug, troubleshoot] }
+  chart: { meaning: lay out the decisions between here and a destination, banned: [roadmap] }
+  slice: { meaning: split work into units that verify on their own, banned: [split, break] }
+  record: { meaning: write down a decision that was made, banned: [log, document] }
+  weigh: { meaning: compare options to reach one recommendation, banned: [compare, evaluate] }
+  define: { meaning: "settle a term's meaning", banned: [gloss] }
+  compress: { meaning: raise density without losing facts, banned: [shorten, condense] }
+  simplify: { meaning: make text easy for second-language readers, banned: [dumb, plainify] }
+  name: { meaning: propose names for a concept, banned: [label, title] }
+  critique: { meaning: find weaknesses in an idea, banned: [review, roast] }
+  premortem: { meaning: find failure causes by assuming failure, banned: [stress, doom] }
+  decompose: { meaning: break a problem into first principles and parts, banned: [breakdown, analyze] }
+  explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }

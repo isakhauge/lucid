@@ -8,7 +8,9 @@ import { parseGlossary } from "../src/lint/glossary";
 import { skillMd, withFm } from "../src/lint/rules/fixture";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
-const GOOD = { "SKILL.md": skillMd(withFm({ name: "good" })) };
+// A skill that passes every rule: VALID drafts a fixture, so the name is authoring-draft-fixture.
+const GOOD_NAME = "authoring-draft-fixture";
+const GOOD = { "SKILL.md": skillMd(withFm({ name: GOOD_NAME })) };
 const run = (...args: string[]) => Bun.spawnSync(["bun", CLI, ...args]);
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-lint-"));
@@ -34,12 +36,12 @@ describe("harness lint", () => {
   });
 
   test("an error finding exits 1 and names the rule", () => {
-    const dir = skillsDir({ good: GOOD, bad: { "SKILL.md": "# no frontmatter\n" } });
+    const dir = skillsDir({ [GOOD_NAME]: GOOD, bad: { "SKILL.md": "# no frontmatter\n" } });
     const r = run("lint", "--dir", dir);
     expect(r.exitCode).toBe(1);
     const out = r.stderr.toString();
     expect(out).toContain("bad/SKILL.md: error FM-001");
-    expect(out).not.toContain("good/");
+    expect(out).not.toContain(`${GOOD_NAME}/`);
   });
 
   test("--json prints the report", () => {
@@ -50,18 +52,18 @@ describe("harness lint", () => {
   });
 
   test("names filter the skills, and an unknown name fails", () => {
-    const dir = skillsDir({ good: GOOD, bad: { "SKILL.md": "x" } });
-    expect(run("lint", "--dir", dir, "good").exitCode).toBe(0);
+    const dir = skillsDir({ [GOOD_NAME]: GOOD, bad: { "SKILL.md": "x" } });
+    expect(run("lint", "--dir", dir, GOOD_NAME).exitCode).toBe(0);
     expect(run("lint", "--dir", dir, "nope").exitCode).toBe(1);
   });
 
   test("an `_Avoid_` alias from the repo's Glossary fails with GLOS-001", () => {
     // Read the alias from GLOSSARY.md: spelling it here would fail GLOS-001 on this file.
     const alias = parseGlossary(readFileSync(GLOSSARY_FILE, "utf8")).terms.find((t) => t.aliases.length > 0)!.aliases[0]!;
-    const dir = skillsDir({ good: { "SKILL.md": skillMd(withFm({ name: "good" }), `1. Write the ${alias}.\n`) } });
+    const dir = skillsDir({ [GOOD_NAME]: { "SKILL.md": skillMd(withFm({ name: GOOD_NAME }), `1. Write the ${alias}.\n`) } });
     const r = run("lint", "--dir", dir);
     expect(r.exitCode).toBe(1);
-    expect(r.stderr.toString()).toContain("good/SKILL.md: error GLOS-001");
+    expect(r.stderr.toString()).toContain(`${GOOD_NAME}/SKILL.md: error GLOS-001`);
   });
 
   test("an unknown profile fails", () => {
