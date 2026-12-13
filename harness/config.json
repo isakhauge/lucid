@@ -38,5 +38,12 @@
     "minProjects": 2,
     "recencyHalfLifeDays": 30
   },
+  "collision": {
+    "embedding": {
+      "package": "@huggingface/transformers@3",
+      "model": "Xenova/all-MiniLM-L6-v2",
+      "revision": "751bff37182d3f1213fa05d7196b954e230abad9"
+    }
+  },
   "externalCollections": []
 }

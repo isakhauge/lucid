@@ -12,6 +12,8 @@ export interface HarnessConfig {
   improvement: Record<string, number>;
   suggestion: Record<string, number>;
   externalCollections: string[];
+  /** The pinned local embedding model behind `harness collisions --similarity`. */
+  collision: { embedding: { package: string; model: string; revision: string } };
 }
 
 export const DEFAULT_CONFIG_PATH = join(import.meta.dir, "..", "..", "config.json");
@@ -49,6 +51,10 @@ export function validateConfig(raw: unknown): string[] {
   if (prose && !(isNum(prose.minSkills) && prose.minSkills >= 2)) errors.push("prose.minSkills: number of at least 2 required");
   if (prose && !(isNum(prose.factor) && prose.factor > 1)) errors.push("prose.factor: number above 1 required");
   if (!isStrArray(c.externalCollections)) errors.push("externalCollections: string array required");
+  const emb = (c.collision as { embedding?: Record<string, unknown> } | undefined)?.embedding;
+  for (const k of ["package", "model", "revision"])
+    if (typeof emb?.[k] !== "string" || emb[k] === "") errors.push(`collision.embedding.${k}: string required`);
+  if (typeof emb?.revision === "string" && !/^[0-9a-f]{40}$/.test(emb.revision)) errors.push("collision.embedding.revision: a pinned 40-character commit hash required");
   return errors;
 }
 

@@ -8,6 +8,8 @@ import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
 import { type Budget, formatEvalReport, runEvals } from "../eval/run";
 import type { Kind } from "../eval/stage";
 import { loadConfig } from "./config";
+import { pairs } from "../lint/collision";
+import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
 import { ruleLink } from "../standard/areas";
@@ -149,6 +151,34 @@ export const COMMANDS: Command[] = [
       const report = runEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
       const failed = report.invocations.filter((i) => i.status === "failed");
       return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
+    },
+  },
+  {
+    path: ["collisions"],
+    summary: "List every skill pair the collision rule flags or vetoes: collisions [--similarity [--download]] [--json].",
+    async run(args) {
+      const json = args.includes("--json");
+      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const domainIds = collection.taxonomy?.domains.map((d) => d.id) ?? [];
+      const all = pairs(collection.skills, domainIds);
+      let note = "";
+      const scores = new Map<string, number>();
+      if (args.includes("--similarity")) {
+        const descs = collection.skills.map((s) => withoutDomainTerms(String(s.frontmatter?.description ?? ""), domainIds));
+        const r = await embed(descs, loadConfig().collision.embedding, args.includes("--download"));
+        if (r.vectors) {
+          const idx = new Map(collection.skills.map((s, i) => [s.name, i]));
+          for (const p of all) scores.set(`${p.a}|${p.b}`, cosine(r.vectors[idx.get(p.a)!]!, r.vectors[idx.get(p.b)!]!));
+        } else note = `similarity skipped: ${r.reason}`;
+      }
+      const rows = all.map((p) => ({ ...p, similarity: scores.get(`${p.a}|${p.b}`) }));
+      const lines = rows.map(
+        (p) =>
+          `${p.a} / ${p.b}: ${p.flagged ? "flagged" : p.vetoed ? "vetoed (different verbs)" : "clear"}; shared terms ${p.sharedTerms.join(", ") || "none"}; names ${p.nameDistance} edits apart${p.similarity === undefined ? "" : `; similarity ${p.similarity.toFixed(2)}`}`,
+      );
+      if (note) lines.push(note);
+      if (rows.length === 0) lines.push("fewer than two skills");
+      return { ok: true, message: json ? JSON.stringify({ pairs: rows, note }) : lines.join("\n"), data: rows };
     },
   },
   planned(["export"], "Write the Portable Export to dist/portable/<domain>/.", 46),

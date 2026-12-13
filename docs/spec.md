@@ -422,10 +422,10 @@ A judged change gets a Verdict: no regression (no drop), inconclusive (a drop be
 
 ### 8.9 Collision rule
 
-- A pair of skills is flagged by shared trigger terms, or by near-duplicate names (2 edits or fewer).
+- A pair of skills is flagged by shared trigger terms (2 or more content words of the `Use when …` clause, Domain ids removed), or by near-duplicate names (2 edits or fewer).
 - Different closed-list verbs veto the flag.
-- A pinned local embedding model adds a similarity score. It is cached and offline, and it runs after Domain terms are removed.
-- A flagged pair needs a "Not for" clause.
+- A pinned local embedding model adds a similarity score. It is cached and offline, and it runs after Domain terms are removed. `harness collisions --similarity` reports it. The model id and revision are pinned in config. The package is an opt-in install (`bun add --cwd harness --no-save @huggingface/transformers@3`), because it adds about 400 MB, and `--download` fills the cache once.
+- A flagged pair needs a "Not for" clause, both ways (`COLL-001`). A "Not for" clause on a pair that is not flagged is a warning (`COLL-002`).
 
 ### 8.10 Tokens
 
