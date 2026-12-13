@@ -1,5 +1,5 @@
 ---
 type: tool_used
 tool: Write
-input_match: 'language-compress-prose/SKILL\.md'
+input_match: 'thinking-critique-idea/SKILL\.md'
 ---

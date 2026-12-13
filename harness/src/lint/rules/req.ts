@@ -16,7 +16,8 @@ export function declared(skill: Skill): string[] {
 /** Skill names referenced as `isakhauge-skills:<name>` in the body and the skill's other markdown files, with the first file of each. */
 export function referenced(skill: Skill): Map<string, string> {
   const out = new Map<string, string>();
-  const texts: [string, string][] = [["SKILL.md", skill.body], ...[...skill.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md"))];
+  // Eval prompts are what a person types, not references the skill makes, so evals/ is left out.
+  const texts: [string, string][] = [["SKILL.md", skill.body], ...[...skill.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md") && !p.startsWith("evals/"))];
   for (const [file, text] of texts) for (const m of text.matchAll(REFERENCE)) if (m[1] !== skill.name && !out.has(m[1]!)) out.set(m[1]!, file);
   return out;
 }
@@ -97,7 +98,10 @@ export const REQ_003 = defineRule({
   statement: `Every \`${PLUGIN}:<name>\` reference in a skill's markdown is declared in its \`metadata.requires\`.`,
   rationale: "Declared references are what the Linter checks and what the Portable Export rewrites; an undeclared one escapes both (spec section 4).",
   fixtures: {
-    pass: [{ note: "declared", files: { ...skillAt("a-skill", ["b-skill"], `1. Run \`/${PLUGIN}:b-skill\`.\n`), ...skillAt("b-skill") } }],
+    pass: [
+      { note: "declared", files: { ...skillAt("a-skill", ["b-skill"], `1. Run \`/${PLUGIN}:b-skill\`.\n`), ...skillAt("b-skill") } },
+      { note: "an eval prompt is input, not a reference", files: { ...skillAt("a-skill"), "skills/a-skill/evals/trigger/one/prompt.md": `/${PLUGIN}:b-skill go\n`, ...skillAt("b-skill") } },
+    ],
     fail: [
       { note: "undeclared, in the body", files: { ...skillAt("a-skill", [], `1. Run \`/${PLUGIN}:b-skill\`.\n`), ...skillAt("b-skill") } },
       {

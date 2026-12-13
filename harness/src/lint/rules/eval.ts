@@ -82,6 +82,7 @@ export const EVAL_001 = defineRule({
   fixtures: {
     pass: [
       { note: "a case with a regex grader", files: okCase() },
+      { note: "skills/ in a repo case", files: okCase({ "evals/trigger/one/prompt.md": "---\ntags: [trigger, repo]\n---\nGo.\n", "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
       { note: "an llm grader with a rubric", files: okCase({ "evals/trigger/one/graders/rubric.md": "---\ntype: llm\n---\nPASS when the reply is short.\n" }) },
     ],
     fail: [
@@ -91,6 +92,7 @@ export const EVAL_001 = defineRule({
       { note: "missing option", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\n---\n" }) },
       { note: "bad regex", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: regex\npattern: '(['\n---\n" }) },
       { note: "llm grader without a rubric", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: llm\n---\n" }) },
+      { note: "skills/ in a case not tagged repo", files: okCase({ "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
     ],
   },
   check(skill) {
@@ -107,6 +109,9 @@ export const EVAL_001 = defineRule({
         const turns = fm?.max_turns;
         if (turns !== undefined && !(Number.isInteger(turns) && (turns as number) >= 1 && (turns as number) <= 200)) out.push(violation("`max_turns` is 1 to 200", `${dir}/prompt.md`));
       }
+      // A case's skills/ folder is laid over the repo copy's skills, so only a case tagged `repo` may have one.
+      const tags = prompt === undefined ? [] : ((parseSkillMd(prompt).frontmatter?.tags as unknown[] | undefined) ?? []).map(String);
+      if ([...f.keys()].some((p) => p.startsWith("skills/")) && !tags.includes("repo")) out.push(violation("only a case tagged `repo` may have a `skills/` folder", dir));
       const graders = [...f.keys()].filter((p) => /^graders\/[^/]+\.md$/.test(p));
       if (graders.length === 0 && !/^graders:/m.test(f.get("case.yaml") ?? "")) out.push(violation("a case needs at least one grader in `graders/`", dir));
       for (const g of graders) out.push(...checkGrader(`${dir}/${g}`, f.get(g)!));
