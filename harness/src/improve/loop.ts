@@ -85,7 +85,7 @@ export function fixPrompt(row: Pick<Row, "skill" | "kind" | "query" | "threshold
     case "missed-trigger":
       return `Rewrite only the \`description\` in ${skillMd} so the skill is chosen for the requests in its evals/trigger positive cases, which users sent without it being used. Keep it one line, under 1,024 characters, in the third person, verb first, and keep every "Not for" clause. Change no other file. ${finding} ${HEADLESS}`;
     case "over-budget":
-      return `Compress the body of ${skillMd} with no fact lost: shorten sentences, cut repetition, and move reference material to references/ one folder deep. Keep every step, its order and its "Done when" check. Then run \`bun run harness lint ${row.skill}\`. ${finding} ${HEADLESS}`;
+      return `Compress the body of ${skillMd} with no fact lost, by the three passes of shared/references/compression.md: list the facts, compress, then check every fact against the result. Move reference material to references/ one folder deep. Keep every step, its order and its "Done when" check. Then run \`bun run harness lint ${row.skill}\`. ${finding} ${HEADLESS}`;
   }
 }
 

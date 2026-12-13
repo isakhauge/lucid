@@ -36,7 +36,7 @@ domains:
         status: planned
       - name: language-compress-prose
         deliverable: denser text with no fact lost
-        status: planned
+        status: active
       - name: language-simplify-prose
         deliverable: existing text rewritten for second-language readers, with its meaning kept
         status: planned
