@@ -9,6 +9,7 @@ metadata:
   deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
   version: 0.1.0
   status: active
+  requires: isakhauge-skills:authoring-refine-skill
 ---
 This skill works in the isakhauge/skills repo, where the Harness runs. In any other repo, tell the user so and stop.
 
@@ -23,4 +24,4 @@ This skill reads and runs checks only. Keep every file of the skill as it is, an
 5. Run `eval` with `<name> --estimate`, which costs nothing. Show the user the agent runs and the cap from its output, and ask whether to run the paid Evals. Done when the user has said yes or no.
 6. If the user said yes, run `eval` with `<name>` (`bun run harness eval <name>`). Read the Verdict for the skill: `no regression`, `inconclusive`, `confirmed` or `no baseline`. If the run stopped at the cap, say that the results are partial. If the user said no, record that the Evals did not run. Done when you have the Verdict, or the reason there is none.
 7. Put the fixes in order. Lint errors come first, then a `confirmed` regression and each failed case, then the warnings, then an `inconclusive` Verdict. For each rule ID, read its statement with the Harness MCP tool `standard_rule` and give the fix it asks for. Done when each finding has one fix in the order.
-8. Report in three parts: the Linter findings, the Verdict against the Baseline, and the fix order. Write the report in full sentences. End by naming the next skill: `authoring-refine-skill`, which makes the fixes. Done when the user has the report.
+8. Report in three parts: the Linter findings, the Verdict against the Baseline, and the fix order. Write the report in full sentences. End by naming the next skill: `isakhauge-skills:authoring-refine-skill`, which makes the fixes. Done when the user has the report.

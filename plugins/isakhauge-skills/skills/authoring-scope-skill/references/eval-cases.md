@@ -8,14 +8,14 @@ The frontmatter sets the run, and the body is the message a person types:
 
 ```markdown
 ---
-tags: [trigger]
+tags: [trigger, repo]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
 /isakhauge-skills:<name> <the input, phrased as a person would type it>
 ```
 
-- Tag trigger cases `trigger` and quality cases `quality`.
+- Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo: the Eval Runner then runs it in a copy of the repo at its working state.
 - A User-invoked Skill loads only by its slash command, so every case starts with it. A trigger case then tests what the skill does with the input: a positive case does the job, and a near-miss negative, with input that belongs to a sibling skill, names that sibling and writes nothing.
 
 ## Graders

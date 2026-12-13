@@ -186,7 +186,7 @@ export const COMMANDS: Command[] = [
       const rows = all.map((p) => ({ ...p, similarity: scores.get(`${p.a}|${p.b}`) }));
       const lines = rows.map(
         (p) =>
-          `${p.a} / ${p.b}: ${p.flagged ? "flagged" : p.vetoed ? "vetoed (different verbs)" : "clear"}; shared terms ${p.sharedTerms.join(", ") || "none"}; names ${p.nameDistance} edits apart${p.similarity === undefined ? "" : `; similarity ${p.similarity.toFixed(2)}`}`,
+          `${p.a} / ${p.b}: ${p.flagged ? "flagged" : p.vetoed ? `vetoed (${p.vetoReason})` : "clear"}; shared terms ${p.sharedTerms.join(", ") || "none"}; names ${p.nameDistance} edits apart${p.similarity === undefined ? "" : `; similarity ${p.similarity.toFixed(2)}`}`,
       );
       if (note) lines.push(note);
       if (rows.length === 0) lines.push("fewer than two skills");

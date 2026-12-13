@@ -44,8 +44,10 @@ export interface PairResult {
   b: string;
   sharedTerms: string[];
   nameDistance: number;
-  /** True when both names carry a verb and the verbs differ: that vetoes the flag. */
+  /** True when the flag is vetoed: see `vetoReason`. */
   vetoed: boolean;
+  /** "different verbs" when both names carry a verb and the verbs differ; "Front Door" when one is the other's Front Door, which names its skills' situations by design. */
+  vetoReason?: "different verbs" | "Front Door";
   flagged: boolean;
 }
 
@@ -70,9 +72,12 @@ export function pairs(skills: Skill[], domainIds: string[], limits: CollisionLim
       const nameDistance = editDistance(a, b);
       const va = splitName(a).verb;
       const vb = splitName(b).verb;
-      const vetoed = va !== undefined && vb !== undefined && va !== vb;
+      // A Front Door is the bare Domain id; it routes to the skills named `<id>-…`.
+      const frontDoor = (!a.includes("-") && b.startsWith(`${a}-`)) || (!b.includes("-") && a.startsWith(`${b}-`));
+      const vetoReason = va !== undefined && vb !== undefined && va !== vb ? "different verbs" : frontDoor ? "Front Door" : undefined;
+      const vetoed = vetoReason !== undefined;
       const hit = sharedTerms.length >= limits.minSharedTerms || nameDistance <= limits.maxNameEdits;
-      out.push({ a, b, sharedTerms, nameDistance, vetoed, flagged: hit && !vetoed });
+      out.push({ a, b, sharedTerms, nameDistance, vetoed, ...(vetoReason ? { vetoReason } : {}), flagged: hit && !vetoed });
     }
   }
   return out;

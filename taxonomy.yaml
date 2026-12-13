@@ -19,13 +19,13 @@ domains:
         status: active
       - name: authoring-refine-skill
         deliverable: a revised skill whose Verdict does not regress
-        status: planned
+        status: active
       - name: authoring-reshape-skills
         deliverable: a new skill set from a split or merge
-        status: planned
+        status: active
       - name: authoring-retire-skill
         deliverable: a deprecated skill with a redirect to its successor
-        status: planned
+        status: active
 
   - id: language
     purpose: Words, their meaning and their wording.
