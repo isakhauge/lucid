@@ -18,6 +18,11 @@ import { closeStore, openStore, storePath } from "../store/db";
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { installHook, transcriptFromHookInput } from "../store/hook";
 import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
+import { detectAndQueue } from "../improve/local";
+import { formatImprove, improve } from "../improve/loop";
+import { defaultRunners } from "../improve/runners";
+import { bodyProblems } from "../improve/body";
+import { readFileSync } from "node:fs";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 
 export interface CommandResult {
@@ -114,6 +119,7 @@ export const COMMANDS: Command[] = [
       let json = false;
       let staticOnly = false;
       let estimate = false;
+      let cap: number | undefined;
       const kinds: Kind[] = [];
       const names: string[] = [];
       for (let i = 0; i < args.length; i++) {
@@ -121,6 +127,10 @@ export const COMMANDS: Command[] = [
         if (a === "--json") json = true;
         else if (a === "--static") staticOnly = true;
         else if (a === "--estimate") estimate = true;
+        else if (a === "--cap") {
+          cap = Number(args[++i]);
+          if (!Number.isFinite(cap) || cap < 0) return { ok: false, message: "--cap needs a dollar amount" };
+        }
         else if (a === "--budget") {
           const b = args[++i];
           if (b !== "local" && b !== "ci" && b !== "nightly") return { ok: false, message: `Unknown budget: ${b}` };
@@ -160,7 +170,10 @@ export const COMMANDS: Command[] = [
 
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       const outDir = join(REPO_ROOT, "dist", "evals", new Date().toISOString().replace(/[:.]/g, "-"));
-      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
+      const config = loadConfig();
+      // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
+      if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
+      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
       const failed = report.invocations.filter((i) => i.status === "failed");
       return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
     },
@@ -234,8 +247,12 @@ export const COMMANDS: Command[] = [
     async run(args) {
       const db = openStore();
       try {
-        const report = await runNightly(db, { config: loadConfig(), pluginRoot: PLUGIN_ROOT, judge: args.includes("--no-judge") ? null : undefined });
-        return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatNightly(report), data: report };
+        const config = loadConfig();
+        const report = await runNightly(db, { config, pluginRoot: PLUGIN_ROOT, judge: args.includes("--no-judge") ? null : undefined });
+        const queue = detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
+        const data = { ...report, findings: queue };
+        const text = `${formatNightly(report)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.suppressed} suppressed`;
+        return { ok: true, message: args.includes("--json") ? JSON.stringify(data) : text, data };
       } finally {
         closeStore(db);
       }
@@ -291,7 +308,37 @@ export const COMMANDS: Command[] = [
       }
     },
   },
-  planned(["improve"], "Turn queued Findings into Improvement Proposals.", 43),
+  {
+    path: ["improve"],
+    summary:
+      "Turn queued Findings into draft Improvement Proposal PRs, under the local cap: improve [--dry-run] [--json]. improve --check-body <file> checks a PR body against the template.",
+    async run(args) {
+      const i = args.indexOf("--check-body");
+      if (i >= 0) {
+        const file = args[i + 1];
+        if (!file) return { ok: false, message: "--check-body needs a file" };
+        const problems = bodyProblems(readFileSync(file, "utf8"));
+        return { ok: problems.length === 0, message: problems.length ? problems.map((p) => `- ${p}`).join("\n") : "The PR body follows the template.", data: problems };
+      }
+      const config = loadConfig();
+      const db = openStore();
+      try {
+        detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
+        const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
+        const report = await improve(db, {
+          repoRoot: REPO_ROOT,
+          capUsd: config.budgetUsd.local,
+          maxOpen: config.improvement.maxOpenProposals ?? 3,
+          maxOpenPerSkill: config.improvement.maxOpenProposalsPerSkill ?? 1,
+          runners: defaultRunners(claude),
+          dryRun: args.includes("--dry-run"),
+        });
+        return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatImprove(report), data: report };
+      } finally {
+        closeStore(db);
+      }
+    },
+  },
   planned(["suggest"], "Review Skill Suggestions and Gaps.", 44),
   planned(["suggest", "add"], "Add an idea to the Skill Suggestion inbox.", 44, "suggest_add"),
   planned(["release"], "Open a Release PR.", 45),

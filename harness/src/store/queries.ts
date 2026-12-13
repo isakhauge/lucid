@@ -24,6 +24,8 @@ export interface WeakSkill {
   medianTokens: number;
   /** What is above the multiple of the Collection median: a rate name, "duration" or "tokens". */
   flags: string[];
+  /** The largest value over its Collection median among the flags: the Finding's size. */
+  worst: number;
 }
 
 /**
@@ -53,16 +55,25 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
       medianDurationMs: median(spans.map((s) => s.duration_ms)),
       medianTokens: median(spans.map((s) => s.tokens)),
       flags: [] as string[],
+      worst: 0,
     };
   });
   const floor = 1 / cfg.weakMinInvocations;
   for (const k of RATES) {
     const m = Math.max(median(skills.map((s) => s.rates[k])), floor);
-    for (const s of skills) if (s.rates[k] > cfg.weakRateMultiple * m) s.flags.push(k);
+    for (const s of skills)
+      if (s.rates[k] > cfg.weakRateMultiple * m) {
+        s.flags.push(k);
+        s.worst = Math.max(s.worst, s.rates[k] / m);
+      }
   }
   for (const [flag, get] of [["duration", (s: WeakSkill) => s.medianDurationMs], ["tokens", (s: WeakSkill) => s.medianTokens]] as const) {
     const m = median(skills.map(get));
-    for (const s of skills) if (m > 0 && get(s) > cfg.weakRateMultiple * m) s.flags.push(flag);
+    for (const s of skills)
+      if (m > 0 && get(s) > cfg.weakRateMultiple * m) {
+        s.flags.push(flag);
+        s.worst = Math.max(s.worst, get(s) / m);
+      }
   }
   return skills.filter((s) => s.flags.length > 0).sort((a, b) => b.flags.length - a.flags.length || a.skill.localeCompare(b.skill));
 }

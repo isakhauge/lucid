@@ -230,6 +230,31 @@ const MIGRATIONS: string[] = [
   ALTER TABLE missed_trigger_candidates ADD COLUMN prompt_at INTEGER;
   CREATE UNIQUE INDEX idx_missed_trigger_turn ON missed_trigger_candidates(turn_fingerprint, candidate_skill);
   `,
+  // 3: the Improvement Loop's queue and its memory of rejected and failed attempts.
+  `
+  ALTER TABLE proposals ADD COLUMN kind TEXT;
+  ALTER TABLE proposals ADD COLUMN query TEXT;
+  ALTER TABLE proposals ADD COLUMN threshold TEXT;
+  ALTER TABLE proposals ADD COLUMN value REAL;
+  ALTER TABLE proposals ADD COLUMN gap REAL;
+  ALTER TABLE proposals ADD COLUMN evidence TEXT;   -- public, day-level aggregates for this skill only
+  ALTER TABLE proposals ADD COLUMN content_hash TEXT;
+  ALTER TABLE proposals ADD COLUMN cost_usd REAL NOT NULL DEFAULT 0;
+  ALTER TABLE proposals ADD COLUMN branch TEXT;
+  ALTER TABLE proposals ADD COLUMN note TEXT;
+  ALTER TABLE proposals ADD COLUMN updated_at INTEGER;
+  -- status: queued | proposed (a draft PR is open) | merged | rejected | failed
+  CREATE TABLE finding_memory (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    skill TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    content_hash TEXT NOT NULL,
+    value REAL NOT NULL,
+    outcome TEXT NOT NULL,             -- rejected | failed
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_finding_memory ON finding_memory(skill, kind);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

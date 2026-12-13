@@ -500,10 +500,11 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/skil
 
 Source: [Decide the Improvement Loop](https://github.com/isakhauge/skills/issues/18).
 
-- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI joins the same queue.
+- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI (an imported Eval `report.json`) joins the same queue, and so do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected` or `failed`.
 - **Fix**: `harness improve` runs by hand, under the $1 local cap.
-  - It takes Findings in priority order and runs each fix headlessly in a git worktree. A fix runs either as `claude -p` typing the User-invoked skill, or as a Harness command.
-  - A draft PR labeled `improvement` opens only when the fix passes its gate.
+  - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
+  - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` typing the User-invoked skill, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
+  - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails.
 
 ### 10.1 Thresholds
 
@@ -533,14 +534,15 @@ The thresholds are config values, and they apply to `isakhauge-skills:*` skills 
 ### 10.3 Limits and memory
 
 - **Rate limit**: at most 3 open Improvement Proposals, and at most 1 for each skill.
-- **Failed fix**: when the gate fails, no PR opens. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report.
+- **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report.
+- **Cap**: once the $1 local cap is spent, the rest of the queue waits for a later run.
 - **Memory**:
   - A PR closed without a merge, or a failed attempt, is stored as (skill, Finding kind, `SKILL.md` content hash).
   - The same Finding stays suppressed until the skill's content changes or its metric gets 50% worse.
 
 ### 10.4 Proposal PR body
 
-The PR body is a fixed template, and the Linter checks it:
+The PR body is a fixed template. `harness improve` checks it before it opens the PR, and CI checks it again on every PR labeled `improvement` (`harness improve --check-body <file>`). The check also refuses an id from the Store, and any other plugin's skill name:
 
 - **Finding**: kind, query, threshold and value.
 - **Evidence**: day-level aggregates for this skill only.
