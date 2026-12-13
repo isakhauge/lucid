@@ -16,7 +16,7 @@ domains:
         status: active
       - name: authoring-check-skill
         deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
-        status: planned
+        status: active
       - name: authoring-refine-skill
         deliverable: a revised skill whose Verdict does not regress
         status: planned

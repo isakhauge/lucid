@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
-import { runEvals } from "../src/eval/run";
-import { stage, withTags } from "../src/eval/stage";
+import { estimateEvals, formatEstimate, runEvals } from "../src/eval/run";
+import { stage, tagsOf, withTags } from "../src/eval/stage";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -41,6 +41,31 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
+  test("a case tagged repo gets a scaffold that copies the repo at its working state", () => {
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo]\n---\n/p:a-skill go\n");
+    const repo = mkdtempSync(join(tmp, "repo-"));
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
+    git("init", "-q");
+    writeFileSync(join(repo, "f.txt"), "1\n");
+    git("add", "-A");
+    git("commit", "-qm", "init");
+    const head = git("rev-parse", "HEAD").stdout.toString().trim();
+    const s = stage(root, ["a-skill"], ["trigger"], repo);
+    expect(s.scaffold).toBe(true);
+    const dir = join(s.root, "eval-staged", "a-skill--trigger--one");
+    expect(readFileSync(join(dir, "scaffold.sh"), "utf8")).toContain(`checkout --quiet ${head}`);
+    expect(readFileSync(join(dir, "case.yaml"), "utf8")).toContain("scaffold_script: scaffold.sh");
+    expect(() => readFileSync(join(s.root, "eval-staged", "a-skill--trigger--two", "case.yaml"))).toThrow();
+    expect(stage(root, ["a-skill"], ["trigger"]).scaffold).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("tagsOf reads frontmatter tags", () => {
+    expect(tagsOf("---\ntags: [a, b]\n---\nx")).toEqual(["a", "b"]);
+    expect(tagsOf("x")).toEqual([]);
+  });
+
   test("withTags adds frontmatter when there is none", () => {
     expect(withTags("Hi\n", ["x"])).toBe('---\ntags: ["x"]\n---\nHi\n');
   });
@@ -64,6 +89,19 @@ describe("Baseline and Verdict", () => {
     expect(checkStatic(skill, entry, { errors: 0, warnings: 0 })).toBe("mismatch");
     expect(checkStatic(skillFromFiles("a", { "SKILL.md": "y" }), entry, { errors: 0, warnings: 0 })).toBe("stale");
     expect(checkStatic(skill, undefined, { errors: 0, warnings: 0 })).toBe("none");
+  });
+});
+
+describe("estimateEvals", () => {
+  test("counts the invocations and agent runs, and spends nothing", () => {
+    const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 1), budget: "local" });
+    expect(e.invocations).toEqual([
+      { model: "m1", kind: "trigger", cases: 2, agentRuns: 6 },
+      { model: "m2", kind: "trigger", cases: 2, agentRuns: 6 },
+      { model: "m1", kind: "quality", cases: 1, agentRuns: 3 },
+    ]);
+    expect(e.agentRuns).toBe(15);
+    expect(formatEstimate(e)).toContain("The $1 local cap");
   });
 });
 

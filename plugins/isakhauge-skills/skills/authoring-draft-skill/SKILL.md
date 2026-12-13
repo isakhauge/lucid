@@ -9,6 +9,7 @@ metadata:
   deliverable: the full skill folder, written from a Skill Brief
   version: 0.1.0
   status: active
+  requires: isakhauge-skills:authoring-check-skill
 ---
 This skill works in the isakhauge/skills repo, where the Harness runs. In any other repo, tell the user so and stop.
 
@@ -24,4 +25,4 @@ Input: the name of a skill whose `SKILL.md` is a Skill Brief, in the form that [
 8. Add each new term to `GLOSSARY.md` in the same change, in its `**Term**:` and `_Avoid_:` form. List an alias only when it is wrong everywhere. Done when every term that two or more skills use is in the Glossary.
 9. Set `metadata.status` to `active`, and keep `metadata.version` at 0.1.0. Done when the frontmatter says so.
 10. Run the Harness MCP tool `lint` with the skill's name (`bun run harness lint <name>` from a shell). Done when it reports no errors, and each warning is fixed or explained to the user.
-11. Report what the body covers and which eval case each step serves. End by naming the next skill: `authoring-check-skill`, which runs the Evals. Until it exists, run `bun run harness lint` and review the evals by hand.
+11. Report what the body covers and which eval case each step serves. End by naming the next skill: `isakhauge-skills:authoring-check-skill`, which runs the lint and the Evals.

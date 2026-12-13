@@ -5,7 +5,7 @@ import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
 import { join } from "node:path";
 import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
-import { type Budget, formatEvalReport, runEvals } from "../eval/run";
+import { type Budget, estimateEvals, formatEstimate, formatEvalReport, runEvals } from "../eval/run";
 import type { Kind } from "../eval/stage";
 import { loadConfig } from "./config";
 import { pairs } from "../lint/collision";
@@ -101,19 +101,21 @@ export const COMMANDS: Command[] = [
   {
     path: ["eval"],
     summary:
-      "Run Evals: eval [skill...] [--budget local|ci|nightly] [--kind trigger|quality] [--runs n] [--json]; eval --static checks the static Baselines for free.",
+      "Run Evals: eval [skill...] [--budget local|ci|nightly] [--kind trigger|quality] [--runs n] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free.",
     tool: "eval",
     async run(args) {
       let budget: Budget = "local";
       let runs: number | undefined;
       let json = false;
       let staticOnly = false;
+      let estimate = false;
       const kinds: Kind[] = [];
       const names: string[] = [];
       for (let i = 0; i < args.length; i++) {
         const a = args[i]!;
         if (a === "--json") json = true;
         else if (a === "--static") staticOnly = true;
+        else if (a === "--estimate") estimate = true;
         else if (a === "--budget") {
           const b = args[++i];
           if (b !== "local" && b !== "ci" && b !== "nightly") return { ok: false, message: `Unknown budget: ${b}` };
@@ -146,9 +148,14 @@ export const COMMANDS: Command[] = [
         return { ok: bad.length === 0, message, data: results };
       }
 
+      if (estimate) {
+        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined });
+        return { ok: true, message: json ? JSON.stringify(e) : formatEstimate(e), data: e };
+      }
+
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       const outDir = join(REPO_ROOT, "dist", "evals", new Date().toISOString().replace(/[:.]/g, "-"));
-      const report = runEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
+      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
       const failed = report.invocations.filter((i) => i.status === "failed");
       return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
     },
