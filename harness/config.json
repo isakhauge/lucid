@@ -15,6 +15,10 @@
     "mixed": 5,
     "judgment": 3
   },
+  "prose": {
+    "minSkills": 3,
+    "factor": 2
+  },
   "improvement": {
     "weakRateMultiple": 2,
     "weakMinInvocations": 10,

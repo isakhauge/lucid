@@ -290,11 +290,11 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/skill
 |---|---|
 | **Register**: dense imperative, active voice, one instruction per sentence, Leading Words, no filler. Terse fragments only in `sequential` skills; `judgment` skills keep full sentences. | Eval, warnings |
 | **Task Type**: `metadata.task-type` is required. | error |
-| **Emphasis**: ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT is banned everywhere. A lowercase "never" in a guardrail stays allowed. | error |
+| **Emphasis**: ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT is banned everywhere. A bold span counts when it opens with the word. A lowercase "never" in a guardrail stays allowed. | error |
 | **Negation**: steer by the positive target. A prohibition is only a guardrail that cannot be phrased positively, and it comes with its positive target. | warning on 2+ qualifying clauses or on cyclic exceptions; routes to a reorder Eval |
 | **Glossary aliases**: any `_Avoid_` alias, in any tracked file. The Linter parses the `**Term**:` / `_Avoid_:` format in GLOSSARY.md directly. It matches any case, hyphens for spaces and plurals. A snake_case identifier is code and is not matched. | error |
-| **Filler**: no-op phrases such as "please", "make sure to", "it is important to", "basically", "simply", "in order to". | error |
-| **Prose metrics**: hedges, passive voice, nominalizations, sentence length and noun stacks, relative to the Collection's own baseline. | warning, routes to Eval |
+| **Filler**: no-op phrases such as "please", "make sure to", "it is important to", "basically", "simply", "in order to". The full list lives in the rule registry. | error |
+| **Prose metrics**: hedges, passive voice, nominalizations, sentence length and noun stacks, relative to the Collection's own baseline: the median across skills, once there are `prose.minSkills` skills. A skill warns above `prose.factor` times the median. | warning, routes to Eval |
 | **Leading Words**: a Leading Word used by two or more skills is a Glossary term. A skill marks a Leading Word in italics (`_tight_`). | error |
 | **Output Register**: a skill that writes text for people (docs, PRs, issues, commit messages) names that text's register separately. That text is never terse. | review |
 | **Spelling**: American English. | warning on British variants |
@@ -436,7 +436,7 @@ All tunable values live in config:
 
 - `target-models` and the budget caps;
 - the Improvement Loop thresholds and the Skill Suggestion thresholds;
-- the density budgets;
+- the density budgets and the prose-metric baseline (`prose.minSkills`, `prose.factor`);
 - the characters-per-token estimate;
 - the list of external collection repos.
 
