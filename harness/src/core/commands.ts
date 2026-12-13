@@ -3,7 +3,9 @@ import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
 import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
+import { exportDomain } from "../export/portable";
+import { mkdirSync, rmSync } from "node:fs";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
 import { applyRelease } from "../release/apply";
 import { BASELINE_FILE, checkStatic, contentHash, parseBaseline } from "../eval/baseline";
@@ -215,7 +217,46 @@ export const COMMANDS: Command[] = [
       return { ok: true, message: json ? JSON.stringify({ pairs: rows, note }) : lines.join("\n"), data: rows };
     },
   },
-  planned(["export"], "Write the Portable Export to dist/portable/<domain>/.", 46),
+  {
+    path: ["export"],
+    summary: "Write the Portable Export, one skill per Domain, and lint it against the portable Profile: export [domain...] [--out <dir>] [--repo-bound: also export Domains with export: false, for a check] [--json]. Default out: dist/portable.",
+    async run(args) {
+      const json = args.includes("--json");
+      const repoBound = args.includes("--repo-bound");
+      let out = join(REPO_ROOT, "dist", "portable");
+      const only: string[] = [];
+      for (let i = 0; i < args.length; i++) {
+        const a = args[i]!;
+        if (a === "--out") {
+          const d = args[++i];
+          if (!d) return { ok: false, message: "--out needs a folder" };
+          out = d;
+        } else if (!a.startsWith("--")) only.push(a);
+      }
+      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const unknown = only.filter((d) => !collection.taxonomy?.domains.some((x) => x.id === d));
+      if (unknown.length > 0) return { ok: false, message: `No such Domain: ${unknown.join(", ")}` };
+      const version = (JSON.parse(readFileSync(join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
+      const domains = (collection.taxonomy?.domains ?? []).filter((d) => only.length === 0 || only.includes(d.id));
+      const results = domains.map((d) => exportDomain(collection, d, version, { repoBound }));
+      const written = results.filter((r) => "files" in r);
+      for (const r of written) {
+        const dir = join(out, r.domain);
+        rmSync(dir, { recursive: true, force: true });
+        for (const [path, text] of Object.entries(r.files)) {
+          mkdirSync(dirname(join(dir, path)), { recursive: true });
+          writeFileSync(join(dir, path), text);
+        }
+      }
+      const report = written.length > 0 ? lint(collectionFromSkillsDir(out, REPO_ROOT), RULES, "portable", written.map((r) => r.domain)) : undefined;
+      const lines = results.map((r) =>
+        "skip" in r ? `${r.domain}: skipped, ${r.skip}` : `${r.domain}: ${r.skills.length} skill(s), ${Object.keys(r.files).length} file(s) in ${join(out, r.domain)}${r.nonPortable.length ? `; needs Bun for ${r.nonPortable.join(", ")}` : ""}`,
+      );
+      if (report) lines.push(formatReport(report));
+      const data = { version, out, domains: results.map((r) => ("skip" in r ? r : { domain: r.domain, skills: r.skills, files: Object.keys(r.files), nonPortable: r.nonPortable })), lint: report };
+      return { ok: (report?.errors ?? 0) === 0, message: json ? JSON.stringify(data) : lines.join("\n") || "no Domains", data };
+    },
+  },
   {
     path: ["standard", "build"],
     summary: "Rewrite the Skill Standard's generated blocks from the rule registry; create missing area files.",

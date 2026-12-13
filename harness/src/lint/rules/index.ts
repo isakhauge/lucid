@@ -13,6 +13,7 @@ import { SHARE_001, SHARE_002, SHARE_003 } from "./share";
 import { STD_001, STD_002, useRegistry } from "./std";
 import { SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006 } from "./size";
 import { NAME_001, NAME_002, NAME_003, NAME_004, TAX_001, TAX_002 } from "./tax";
+import { PORT_001 } from "./port";
 import { META_001, META_002, META_003, META_004, META_005, META_006 } from "./meta";
 
 /** Every rule of the Skill Standard. Add new rules here. */
@@ -33,6 +34,7 @@ export const RULES = createRegistry([
   EVAL_001,
   COLL_001, COLL_002,
   REL_001,
+  PORT_001,
 ]);
 
 useRegistry(RULES);

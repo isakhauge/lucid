@@ -1,0 +1,129 @@
+import type { Collection } from "../lint/collection";
+import type { Skill } from "../lint/skill";
+import type { Domain } from "../lint/taxonomy";
+import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
+
+/**
+ * The Portable Export (spec section 5.7, ADR 0002): one skill per Domain. The Front Door becomes SKILL.md,
+ * the Domain's other skills become references/<skill>.md, and their own files are flattened beside it.
+ */
+
+/** The plugin namespace in skill references, with the optional slash of a slash command and its backticks. */
+const NAMESPACED = /`?\/?isakhauge-skills:([a-z0-9]+(?:-[a-z0-9]+)*)`?/g;
+
+/** Claude Code variables the export can rewrite: each becomes the text that means the same outside Claude Code. */
+const VARIABLES: [RegExp, string][] = [
+  [/\$\{CLAUDE_SKILL_DIR\}\//g, ""],
+  [/\$\{CLAUDE_SKILL_DIR\}/g, "this skill's folder"],
+  [/\$\{CLAUDE_PLUGIN_ROOT\}\//g, ""],
+  [/\$\{CLAUDE_SESSION_ID\}/g, "the session id"],
+  [/\$ARGUMENTS\b/g, "the user's input"],
+];
+
+/** Statuses that ship. A `scoped` or `migrating` skill is not ready, so the export leaves it out. */
+const SHIPPED = ["active", "deprecated"];
+
+const RESOURCE_DIRS = ["references", "scripts", "assets"];
+
+export type DomainExport = { domain: string; files: Record<string, string>; skills: string[]; nonPortable: string[] } | { domain: string; skip: string };
+
+const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
+const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
+
+/** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
+function frontmatterText(fm: Record<string, unknown>): string {
+  return `---\n${Object.entries(fm)
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join("\n")}\n---\n`;
+}
+
+/** Where a file of a folded skill goes in the export, or undefined when it does not ship. */
+function flatPath(skill: string, file: string): string | undefined {
+  const [dir, ...rest] = file.split("/");
+  if (!dir || !RESOURCE_DIRS.includes(dir) || rest.length === 0) return undefined;
+  return `${dir}/${skill}-${rest.join("-")}`;
+}
+
+/**
+ * Rewrites one text of the export.
+ * - `at` is the folder of the file in the export ("" for SKILL.md, "references" for a reference), for relative links.
+ * - `moved` maps a resource path of the source skill (`references/x.md`) to its path in the export.
+ */
+export function rewrite(text: string, o: { at: string; moved: Map<string, string>; domainSkills: Set<string>; frontDoor: string }): string {
+  const rel = (target: string) => {
+    if (o.at === "") return target;
+    const [dir, ...rest] = target.split("/");
+    return dir === o.at ? rest.join("/") : `../${target}`;
+  };
+  let out = text;
+  for (const [re, to] of VARIABLES) out = out.replace(re, to);
+  out = out.replace(NAMESPACED, (_m, name: string) => {
+    if (name === o.frontDoor) return o.at === "" ? "this skill" : "[this skill](../SKILL.md)";
+    if (o.domainSkills.has(name)) return `[${name}](${rel(`references/${name}.md`)})`;
+    return `the \`${name}\` skill, which this export does not include`;
+  });
+  for (const [from, to] of o.moved) {
+    const local = from.replace(/^references\//, "");
+    // A Markdown link target: relative to the file that holds it.
+    out = out.replaceAll(`](${from})`, `](${rel(to)})`);
+    if (o.at === "references" && !from.includes("/", "references/".length) && from.startsWith("references/")) out = out.replaceAll(`](${local})`, `](${rel(to)})`);
+    // A path in prose or code: relative to the skill folder.
+    out = out.replace(new RegExp(`(?<![\\w/.-])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w/-])`, "g"), to);
+  }
+  return out;
+}
+
+/** The export of one Domain, from the Collection's skills. */
+export function exportDomain(c: Collection, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
+  if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
+  const skills = c.skills.filter((s) => metaOf(s)?.domain === domain.id && SHIPPED.includes(statusOf(s)));
+  const front = skills.find((s) => s.name === domain.id);
+  if (!front) return { domain: domain.id, skip: `no active Front Door named ${domain.id}` };
+  const others = skills.filter((s) => s !== front).sort((a, b) => a.name.localeCompare(b.name));
+  const domainSkills = new Set(others.map((s) => s.name));
+  const files: Record<string, string> = {};
+  const put = (path: string, text: string) => {
+    if (path in files) throw new Error(`The export of ${domain.id} writes ${path} twice`);
+    files[path] = text;
+  };
+
+  // The Front Door keeps its own resources where they are.
+  const frontMoved = new Map<string, string>();
+  for (const f of front.files.keys()) if (RESOURCE_DIRS.includes(f.split("/")[0]!)) frontMoved.set(f, f);
+  const nonPortable = skills.filter((s) => [...s.files.keys()].some((f) => f.startsWith("scripts/") && f.endsWith(".ts"))).map((s) => s.name);
+
+  const fm = front.frontmatter as Record<string, unknown>;
+  const kept = Object.fromEntries(Object.entries(fm).filter(([k]) => OPEN_STANDARD_KEYS.includes(k) && k !== "metadata"));
+  const m = metaOf(front) ?? {};
+  const metadata: Record<string, string> = {};
+  for (const k of ["domain", "task-type", "deliverable"]) if (m[k] !== undefined) metadata[k] = String(m[k]);
+  // A Domain's Portable Export takes the plugin version (spec section 13.1).
+  Object.assign(metadata, { version: pluginVersion, status: "active" });
+  if (nonPortable.length > 0) {
+    const note = `Needs Bun to run the TypeScript scripts of ${nonPortable.join(", ")}.`;
+    kept.compatibility = kept.compatibility ? `${kept.compatibility} ${note}` : note;
+  }
+  const ctx = { domainSkills, frontDoor: front.name };
+  put("SKILL.md", frontmatterText({ ...kept, name: domain.id, metadata }) + rewrite(front.body, { ...ctx, at: "", moved: frontMoved }));
+  for (const f of frontMoved.keys()) put(f, rewrite(front.files.get(f)!, { ...ctx, at: f.split("/")[0]!, moved: frontMoved }));
+
+  for (const s of others) {
+    const moved = new Map<string, string>();
+    for (const f of s.files.keys()) {
+      const to = flatPath(s.name, f);
+      if (to) moved.set(f, to);
+    }
+    const sfm = (s.frontmatter ?? {}) as Record<string, unknown>;
+    const head = [`# ${s.name}`, "", String(sfm.description ?? ""), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
+    if (sfm["argument-hint"]) head.push(`Input: ${String(sfm["argument-hint"])}`);
+    put(`references/${s.name}.md`, `${head.join("\n")}\n\n${rewrite(s.body, { ...ctx, at: "references", moved })}`);
+    for (const [from, to] of moved) put(to, rewrite(s.files.get(from)!, { ...ctx, at: to.split("/")[0]!, moved }));
+  }
+  return { domain: domain.id, files, skills: skills.map((s) => s.name), nonPortable };
+}
+
+/** Every Domain's export, in Taxonomy order. */
+export function exportAll(c: Collection, pluginVersion: string, only: string[] = []): DomainExport[] {
+  const domains = (c.taxonomy?.domains ?? []).filter((d) => only.length === 0 || only.includes(d.id));
+  return domains.map((d) => exportDomain(c, d, pluginVersion));
+}

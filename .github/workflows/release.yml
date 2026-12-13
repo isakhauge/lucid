@@ -17,6 +17,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
       - name: Tag and publish
         shell: bash
         env:
@@ -37,6 +39,16 @@ jobs:
             echo "CHANGELOG.md has no section for $version." >&2
             exit 1
           fi
+          # One Portable Export zip per exported Domain; a repo-bound Domain has none.
+          bun run harness export
+          zips=()
+          if [ -d dist/portable ]; then
+            for d in dist/portable/*/; do
+              domain=$(basename "$d")
+              (cd dist/portable && zip -qr "$domain-$tag.zip" "$domain")
+              zips+=("dist/portable/$domain-$tag.zip")
+            done
+          fi
           git tag "$tag"
           git push origin "$tag"
-          gh release create "$tag" --title "$tag" --notes-file notes.md
+          gh release create "$tag" --title "$tag" --notes-file notes.md "${zips[@]}"
