@@ -90,10 +90,10 @@ domains:
         status: active
       - name: thinking-decompose-problem
         deliverable: first principles and the smallest independent parts
-        status: planned
+        status: active
       - name: thinking-explain-concept
         deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-        status: planned
+        status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }
