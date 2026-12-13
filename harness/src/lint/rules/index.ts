@@ -6,6 +6,7 @@ import { LANG_001, LANG_002, LANG_003, LANG_004, LANG_005 } from "./lang";
 import { LAY_001, LAY_002 } from "./lay";
 import { REQ_001, REQ_002, REQ_003 } from "./req";
 import { SHARE_001, SHARE_002, SHARE_003 } from "./share";
+import { STD_001, STD_002, useRegistry } from "./std";
 import { SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006 } from "./size";
 import { NAME_001, NAME_002, NAME_003, NAME_004, TAX_001, TAX_002 } from "./tax";
 import { META_001, META_002, META_003, META_004, META_005, META_006 } from "./meta";
@@ -23,4 +24,7 @@ export const RULES = createRegistry([
   REQ_001, REQ_002, REQ_003,
   TAX_001, TAX_002,
   NAME_001, NAME_002, NAME_003, NAME_004,
+  STD_001, STD_002,
 ]);
+
+useRegistry(RULES);
