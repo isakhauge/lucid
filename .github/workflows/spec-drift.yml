@@ -1,0 +1,22 @@
+name: spec-drift
+
+# Weekly: compare the Agent Skills spec with .github/spec-drift.json, and open or update a
+# `spec-drift` issue when it changed or shipped its first versioned release. No model call.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun harness/src/ci/spec-drift.ts .github/spec-drift.json
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
