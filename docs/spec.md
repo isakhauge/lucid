@@ -378,6 +378,8 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)): a case passes when most of its runs pass.
 - `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.
 - `harness eval --static` runs only the free static Baseline check.
+- `harness eval --estimate` is free too. It shows each run's cases and agent runs, and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
+- A case tagged `repo` runs in a copy of this repo. The Runner gives the staged case a `case.yaml` whose `scaffold_script` clones the repo at its working state (`git stash create`, or HEAD when the tree is clean; untracked files are left out, so stage new files first), and passes `--scaffold`. `prompt.md` frontmatter has no scaffold key, so the scaffold must sit in `case.yaml`.
 
 ### 8.5 Models
 
@@ -619,7 +621,7 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/skil
 - **draft**: writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
 - **check**:
   - Always runs the free Linter.
-  - Runs paid Evals only when lint is clean, and only after it shows the cost estimate and the user agrees (local cap: $1).
+  - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:
   - Takes a check report, an Improvement Proposal or the user's feedback as input.

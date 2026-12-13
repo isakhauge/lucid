@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, verdict, type JudgedEntry, type Verdict } from "./baseline";
@@ -8,6 +8,8 @@ export type Budget = "local" | "ci" | "nightly";
 
 export interface EvalOptions {
   pluginRoot: string;
+  /** The repo, for cases tagged `repo` that run in a copy of it. */
+  repoRoot?: string;
   skills: string[];
   config: HarnessConfig;
   budget: Budget;
@@ -69,6 +71,38 @@ interface RunJson {
   cases?: { name: string; arms?: { with?: { score?: number; passed?: boolean }[] }; aggregates?: { score?: number } }[];
 }
 
+export interface Estimate {
+  budget: Budget;
+  capUsd: number;
+  /** Runs per case. */
+  runs: number;
+  invocations: { model: string; kind: Kind; cases: number; agentRuns: number }[];
+  /** Agent runs in all; each llm grader adds a judge call per run. */
+  agentRuns: number;
+}
+
+/** What a run would do, for free: the invocations, the cases and agent runs in each, and the cap that bounds the cost. */
+export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "repoRoot">): Estimate {
+  const kinds = opts.kinds ?? KINDS;
+  const runs = opts.runs ?? 3;
+  const count = (kind: Kind) =>
+    opts.skills.reduce((n, skill) => {
+      const dir = join(opts.pluginRoot, "skills", skill, "evals", kind);
+      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory()).length : 0);
+    }, 0);
+  const invocations = plan(opts.config, kinds)
+    .map(({ model, kind }) => ({ model, kind, cases: count(kind), agentRuns: count(kind) * runs }))
+    .filter((i) => i.cases > 0);
+  const agentRuns = invocations.reduce((n, i) => n + i.agentRuns, 0);
+  return { budget: opts.budget, capUsd: opts.config.budgetUsd[opts.budget], runs, invocations, agentRuns };
+}
+
+export function formatEstimate(e: Estimate): string {
+  const lines = e.invocations.map((i) => `${i.kind} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s)`);
+  lines.push(`${e.agentRuns} agent run(s) in all. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
+  return lines.join("\n");
+}
+
 /** One (model, kind) invocation per pair: trigger cases on every target model, quality cases on the first. */
 function plan(config: HarnessConfig, kinds: readonly Kind[]): { model: string; kind: Kind }[] {
   const out: { model: string; kind: Kind }[] = [];
@@ -86,7 +120,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const startedAt = new Date().toISOString();
   mkdirSync(opts.outDir, { recursive: true });
 
-  const staged = stage(opts.pluginRoot, opts.skills, kinds);
+  const staged = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot);
   const invocations: Invocation[] = [];
   const cases: CaseResult[] = [];
   let spent = 0;
@@ -112,6 +146,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         "--no-publish",
         "--trust-plugin",
         "--json", resultFile,
+        ...(staged.scaffold ? ["--scaffold"] : []),
         "--allow-tools", "Write", "Edit", "Bash",
       ];
       const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
