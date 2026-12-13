@@ -1,0 +1,173 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { HarnessConfig } from "../core/config";
+import { BASELINE_FILE, judgedEntry, parseBaseline, verdict, type JudgedEntry, type Verdict } from "./baseline";
+import { KINDS, type Kind, parseCaseName, STAGED_DIR, stage } from "./stage";
+
+export type Budget = "local" | "ci" | "nightly";
+
+export interface EvalOptions {
+  pluginRoot: string;
+  skills: string[];
+  config: HarnessConfig;
+  budget: Budget;
+  /** Where the report and the raw results go. */
+  outDir: string;
+  kinds?: readonly Kind[];
+  /** Runs per case; 3 gives the majority vote. */
+  runs?: number;
+  /** The command that starts Claude Code; tests pass a fake. */
+  claude?: string[];
+}
+
+export interface Invocation {
+  model: string;
+  kind: Kind;
+  /** "ran", "partial" (the cap stopped it inside) or "skipped" (the cap was spent before it started). */
+  status: "ran" | "partial" | "skipped" | "failed";
+  costUsd: number;
+  exitCode?: number;
+  error?: string;
+  resultFile?: string;
+}
+
+export interface CaseResult {
+  name: string;
+  kind: Kind;
+  model: string;
+  score: number;
+  runs: number;
+  passedRuns: number;
+  /** A majority of the runs passed. */
+  passed: boolean;
+}
+
+export interface SkillResult {
+  skill: string;
+  cases: CaseResult[];
+  mean: number;
+  judged: JudgedEntry;
+  baseline?: JudgedEntry;
+  verdict: Verdict;
+}
+
+export interface EvalReport {
+  startedAt: string;
+  budget: Budget;
+  capUsd: number;
+  spentUsd: number;
+  /** True when the cap stopped or skipped an invocation; scores are then incomplete. */
+  partial: boolean;
+  invocations: Invocation[];
+  skills: SkillResult[];
+  reportFile: string;
+}
+
+interface RunJson {
+  costUsd?: number;
+  partial?: boolean;
+  cases?: { name: string; arms?: { with?: { score?: number; passed?: boolean }[] }; aggregates?: { score?: number } }[];
+}
+
+/** One (model, kind) invocation per pair: trigger cases on every target model, quality cases on the first. */
+function plan(config: HarnessConfig, kinds: readonly Kind[]): { model: string; kind: Kind }[] {
+  const out: { model: string; kind: Kind }[] = [];
+  if (kinds.includes("trigger")) for (const model of config.targetModels) out.push({ model, kind: "trigger" });
+  if (kinds.includes("quality")) out.push({ model: config.targetModels[0]!, kind: "quality" });
+  return out;
+}
+
+/** Runs the skills' Evals within the budget cap, and gives each skill a Verdict against its Baseline. */
+export function runEvals(opts: EvalOptions): EvalReport {
+  const kinds = opts.kinds ?? KINDS;
+  const runs = opts.runs ?? 3;
+  const claude = opts.claude ?? ["claude"];
+  const capUsd = opts.config.budgetUsd[opts.budget];
+  const startedAt = new Date().toISOString();
+  mkdirSync(opts.outDir, { recursive: true });
+
+  const staged = stage(opts.pluginRoot, opts.skills, kinds);
+  const invocations: Invocation[] = [];
+  const cases: CaseResult[] = [];
+  let spent = 0;
+  try {
+    for (const { model, kind } of plan(opts.config, kinds)) {
+      if (!staged.cases.some((c) => c.kind === kind)) continue;
+      const remaining = capUsd - spent;
+      if (remaining <= 0) {
+        invocations.push({ model, kind, status: "skipped", costUsd: 0 });
+        continue;
+      }
+      const resultFile = join(opts.outDir, `${kind}-${model}.json`);
+      const args = [
+        "plugin", "eval", staged.root,
+        "--eval-dir", STAGED_DIR,
+        "--tag", kind,
+        "--model", model,
+        "--judge-model", opts.config.judgeModel,
+        "--runs", String(runs),
+        "--ablation", "none",
+        "--threshold", "0",
+        "--max-cost-usd", remaining.toFixed(4),
+        "--no-publish",
+        "--trust-plugin",
+        "--json", resultFile,
+        "--allow-tools", "Write", "Edit", "Bash",
+      ];
+      const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
+      if (!existsSync(resultFile)) {
+        invocations.push({ model, kind, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
+        continue;
+      }
+      const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
+      const cost = json.costUsd ?? 0;
+      spent += cost;
+      invocations.push({ model, kind, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile });
+      for (const c of json.cases ?? []) {
+        const parsed = parseCaseName(c.name);
+        if (!parsed) continue;
+        const withRuns = c.arms?.with ?? [];
+        const passedRuns = withRuns.filter((run) => run.passed).length;
+        cases.push({
+          name: c.name,
+          kind: parsed.kind,
+          model,
+          score: c.aggregates?.score ?? 0,
+          runs: withRuns.length,
+          passedRuns,
+          passed: withRuns.length > 0 && passedRuns * 2 > withRuns.length,
+        });
+      }
+    }
+  } finally {
+    rmSync(staged.root, { recursive: true, force: true });
+  }
+
+  const models = [...new Set(invocations.filter((i) => i.status !== "skipped").map((i) => i.model))];
+  const skills: SkillResult[] = opts.skills.map((skill) => {
+    const own = cases.filter((c) => parseCaseName(c.name)?.skill === skill);
+    const judged = judgedEntry(own.map((c) => c.score), models, startedAt);
+    const file = join(opts.pluginRoot, "skills", skill, ...BASELINE_FILE.split("/"));
+    const baseline = parseBaseline(existsSync(file) ? readFileSync(file, "utf8") : undefined)?.judged;
+    return { skill, cases: own, mean: judged.mean, judged, baseline, verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean) };
+  });
+
+  const reportFile = join(opts.outDir, "report.json");
+  const partial = invocations.some((i) => i.status === "partial" || i.status === "skipped");
+  const report: EvalReport = { startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, invocations, skills, reportFile };
+  writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`);
+  return report;
+}
+
+/** One line per skill, then the spend. */
+export function formatEvalReport(r: EvalReport): string {
+  const lines = r.skills.map((s) => {
+    const passed = s.cases.filter((c) => c.passed).length;
+    const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)})` : "";
+    return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}`;
+  });
+  for (const i of r.invocations.filter((x) => x.status !== "ran"))
+    lines.push(`${i.kind} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
+  lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.partial ? ", stopped at the cap: results are partial" : ""}. Report: ${r.reportFile}`);
+  return lines.join("\n");
+}
