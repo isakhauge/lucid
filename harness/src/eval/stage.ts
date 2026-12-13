@@ -1,6 +1,6 @@
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, rmSync, existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 export const KINDS = ["trigger", "quality"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -32,7 +32,7 @@ export function workingCommit(repoRoot: string): string {
 }
 
 /** A scaffold that clones the repo into the empty workspace and checks out the given commit. */
-export function scaffoldScript(repoRoot: string, commit: string): string {
+export function scaffoldScript(repoRoot: string, commit: string, overlay?: { from: string; to: string }): string {
   const src = repoRoot.replace(/\\/g, "/");
   return [
     "#!/usr/bin/env bash",
@@ -40,9 +40,16 @@ export function scaffoldScript(repoRoot: string, commit: string): string {
     "set -euo pipefail",
     `git clone --quiet --local --no-checkout "${src}" .`,
     `git -c advice.detachedHead=false checkout --quiet ${commit}`,
+    // The case's own skills, such as a Skill Brief to draft, laid over the copy's skills folder.
+    ...(overlay ? [`mkdir -p "${overlay.to}"`, `cp -R "${overlay.from.replace(/\\/g, "/")}/." "${overlay.to}/"`] : []),
     "",
   ].join("\n");
 }
+
+/** A repo case's folder of skill folders that the scaffold lays over the copy's skills folder. */
+export const OVERLAY_DIR = "skills";
+/** Where staging moves overlays, outside the cases, so the eval loader never sees them. */
+export const STAGED_OVERLAYS = "eval-overlays";
 
 /** case.yaml for a staged case: its staged name and, for a repo case, the scaffold. */
 function caseYaml(name: string, scaffold: boolean): string {
@@ -92,9 +99,17 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
         const text = existsSync(prompt) ? readFileSync(prompt, "utf8") : "";
         if (existsSync(prompt)) writeFileSync(prompt, withTags(text, [`skill:${skill}`, kind]));
         const repo = repoRoot !== undefined && tagsOf(text).includes(REPO_TAG);
+        const overlay = join(dest, OVERLAY_DIR);
+        let overlayAt: string | undefined;
+        if (existsSync(overlay)) {
+          overlayAt = join(root, STAGED_OVERLAYS, name);
+          cpSync(overlay, overlayAt, { recursive: true });
+          rmSync(overlay, { recursive: true, force: true });
+        }
         if (repo) {
           commit ??= workingCommit(repoRoot!);
-          writeFileSync(join(dest, "scaffold.sh"), scaffoldScript(repoRoot!, commit));
+          const skillsRel = relative(repoRoot!, join(pluginRoot, "skills")).split(sep).join("/");
+          writeFileSync(join(dest, "scaffold.sh"), scaffoldScript(repoRoot!, commit, overlayAt ? { from: overlayAt, to: skillsRel } : undefined));
           scaffold = true;
         }
         // The report keys on the case name, so a staged case.yaml carries the staged name.

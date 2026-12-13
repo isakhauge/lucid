@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, runEvals } from "../src/eval/run";
@@ -58,6 +58,27 @@ describe("stage", () => {
     expect(readFileSync(join(dir, "case.yaml"), "utf8")).toContain("scaffold_script: scaffold.sh");
     expect(() => readFileSync(join(s.root, "eval-staged", "a-skill--trigger--two", "case.yaml"))).toThrow();
     expect(stage(root, ["a-skill"], ["trigger"]).scaffold).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("a repo case's skills/ folder is laid over the copy's skills folder, outside the staged case", () => {
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo]\n---\n/p:a-skill go\n");
+    mkdirSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill"), { recursive: true });
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill/SKILL.md"), "x\n");
+    const repo = mkdtempSync(join(tmp, "repo-"));
+    const git = (...args: string[]) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo });
+    git("init", "-q");
+    writeFileSync(join(repo, "f.txt"), "1\n");
+    git("add", "-A");
+    git("commit", "-qm", "init");
+    const s = stage(root, ["a-skill"], ["trigger"], repo);
+    const dir = join(s.root, "eval-staged", "a-skill--trigger--one");
+    const overlay = join(s.root, "eval-overlays", "a-skill--trigger--one");
+    expect(existsSync(join(dir, "skills"))).toBe(false);
+    expect(readFileSync(join(overlay, "b-skill", "SKILL.md"), "utf8")).toBe("x\n");
+    const to = relative(repo, join(root, "skills")).split(sep).join("/");
+    expect(readFileSync(join(dir, "scaffold.sh"), "utf8")).toContain(`cp -R "${overlay.replace(/\\/g, "/")}/." "${to}/"`);
     rmSync(s.root, { recursive: true, force: true });
   });
 

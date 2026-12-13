@@ -77,6 +77,7 @@ metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.
 ### REQ-003 examples
 
 - Passes: declared.
+- Passes: an eval prompt is input, not a reference.
 - Fails: undeclared, in the body.
 - Fails: undeclared, in a reference.
 

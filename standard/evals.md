@@ -28,6 +28,7 @@ A malformed case fails only when a paid run loads it. Checking the format in the
 ### EVAL-001 examples
 
 - Passes: a case with a regex grader.
+- Passes: skills/ in a repo case.
 - Passes: an llm grader with a rubric.
 - Fails: no grader.
 - Fails: unknown prompt key.
@@ -35,6 +36,7 @@ A malformed case fails only when a paid run loads it. Checking the format in the
 - Fails: missing option.
 - Fails: bad regex.
 - Fails: llm grader without a rubric.
+- Fails: skills/ in a case not tagged repo.
 
 Failing example, `evals/trigger/one/prompt.md`:
 
