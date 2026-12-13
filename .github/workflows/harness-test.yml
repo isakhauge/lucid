@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    # edited and labeled re-check an Improvement Proposal's body.
+    types: [opened, synchronize, reopened, edited, labeled]
 
 permissions:
   contents: read
@@ -23,3 +25,11 @@ jobs:
       - run: bun run harness --help
       - run: bun run harness lint
       - run: bun run harness eval --static
+      - name: Check the Improvement Proposal body
+        if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'improvement')
+        shell: bash
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
+          bun run harness improve --check-body "$RUNNER_TEMP/body.md"
