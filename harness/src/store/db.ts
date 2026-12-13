@@ -1,0 +1,262 @@
+import { Database } from "bun:sqlite";
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+/** The Harness's per-user folder. SKILLS_HARNESS_HOME overrides it, for tests. */
+export const harnessHome = () => process.env.SKILLS_HARNESS_HOME || join(homedir(), ".skills-harness");
+
+export const storePath = () => join(harnessHome(), "store.sqlite");
+
+/**
+ * Each migration moves the Store one `PRAGMA user_version` up. Append new ones; never edit an applied one.
+ * Every row that comes from a transcript carries `source`, the hashed transcript path, so a re-import
+ * replaces that file's rows and adds none.
+ */
+const MIGRATIONS: string[] = [
+  `
+  CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+  CREATE TABLE sessions (
+    session_id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    cwd_hash TEXT,
+    git_branch_hash TEXT,
+    entrypoint TEXT,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    total_cost_usd REAL,
+    total_tool_ms INTEGER,
+    total_lines_added INTEGER,
+    total_lines_removed INTEGER,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_sessions_source ON sessions(source);
+
+  CREATE TABLE skill_invocations (
+    invocation_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    skill_name TEXT NOT NULL,
+    invoked_by TEXT NOT NULL,          -- user | claude
+    anchor_kind TEXT NOT NULL,         -- skill_tool_use | typed_command
+    is_subagent INTEGER NOT NULL DEFAULT 0,
+    confirmed INTEGER NOT NULL DEFAULT 0, -- attributionSkill named the skill inside the span
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER NOT NULL,
+    end_kind TEXT NOT NULL,            -- next_anchor | turn_end | session_end
+    outcome TEXT NOT NULL,             -- success | error | denied | interrupted
+    duration_ms INTEGER NOT NULL,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    tool_call_count INTEGER NOT NULL DEFAULT 0,
+    error_count INTEGER NOT NULL DEFAULT 0,
+    denial_count INTEGER NOT NULL DEFAULT 0,
+    correction_count INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX idx_invocations_skill ON skill_invocations(skill_name, started_at);
+  CREATE INDEX idx_invocations_source ON skill_invocations(source);
+
+  -- Every tool call, inside a span or not: tool sequences with no skill feed the uncovered-workflow mining.
+  CREATE TABLE invocation_tool_calls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    invocation_id INTEGER REFERENCES skill_invocations(invocation_id),
+    seq INTEGER NOT NULL,
+    tool_name TEXT NOT NULL,
+    is_error INTEGER NOT NULL DEFAULT 0,
+    denied INTEGER NOT NULL DEFAULT 0,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_tool_calls_invocation ON invocation_tool_calls(invocation_id);
+  CREATE INDEX idx_tool_calls_source ON invocation_tool_calls(source);
+
+  CREATE TABLE feedback_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    invocation_id INTEGER REFERENCES skill_invocations(invocation_id),
+    kind TEXT NOT NULL,                -- interrupt | denial | correction | retry
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_feedback_source ON feedback_events(source);
+
+  -- A prompt is kept only as its Fingerprint, never as text.
+  CREATE TABLE prompt_fingerprints (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    fingerprint TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_prompts_source ON prompt_fingerprints(source);
+
+  -- Skill descriptions are public, so they are the only free text the Store keeps.
+  CREATE TABLE skill_registry (
+    skill_name TEXT PRIMARY KEY,
+    description TEXT NOT NULL,
+    source TEXT NOT NULL,
+    registered_at INTEGER NOT NULL
+  );
+  CREATE VIRTUAL TABLE skill_registry_fts USING fts5(skill_name UNINDEXED, description, content='skill_registry', content_rowid='rowid');
+  CREATE TRIGGER skill_registry_ai AFTER INSERT ON skill_registry BEGIN
+    INSERT INTO skill_registry_fts(rowid, skill_name, description) VALUES (new.rowid, new.skill_name, new.description);
+  END;
+  CREATE TRIGGER skill_registry_ad AFTER DELETE ON skill_registry BEGIN
+    INSERT INTO skill_registry_fts(skill_registry_fts, rowid, skill_name, description) VALUES ('delete', old.rowid, old.skill_name, old.description);
+  END;
+  CREATE TRIGGER skill_registry_au AFTER UPDATE ON skill_registry BEGIN
+    INSERT INTO skill_registry_fts(skill_registry_fts, rowid, skill_name, description) VALUES ('delete', old.rowid, old.skill_name, old.description);
+    INSERT INTO skill_registry_fts(rowid, skill_name, description) VALUES (new.rowid, new.skill_name, new.description);
+  END;
+
+  CREATE TABLE missed_trigger_candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL,
+    turn_fingerprint TEXT NOT NULL,
+    candidate_skill TEXT NOT NULL,
+    cosine_score REAL,
+    bm25_score REAL,
+    judge_verdict TEXT,                -- plausible_miss | not_a_miss | unjudged
+    judge_model TEXT,
+    judged_at INTEGER
+  );
+
+  CREATE TABLE uncovered_patterns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pattern TEXT NOT NULL,             -- tool names, comma-separated
+    support_sessions INTEGER NOT NULL,
+    support_occurrences INTEGER NOT NULL,
+    prompt_cluster_fingerprint TEXT,
+    paraphrase TEXT,
+    first_seen_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'candidate'
+  );
+
+  CREATE TABLE transcript_ingest_state (
+    source TEXT PRIMARY KEY,           -- the hashed transcript path
+    last_uuid TEXT,
+    content_hash TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    mtime_ms INTEGER NOT NULL,         -- with size, lets an untouched file skip the read
+    imported_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE skill_metrics_daily (
+    skill_name TEXT NOT NULL,
+    day TEXT NOT NULL,
+    invocations INTEGER NOT NULL,
+    successes INTEGER NOT NULL,
+    errors INTEGER NOT NULL,
+    denials INTEGER NOT NULL,
+    interrupts INTEGER NOT NULL,
+    corrections INTEGER NOT NULL,
+    median_duration_ms INTEGER,
+    total_tokens INTEGER,
+    distinct_sessions INTEGER NOT NULL,
+    PRIMARY KEY (skill_name, day)
+  );
+
+  CREATE TABLE lint_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at INTEGER NOT NULL,
+    profile TEXT NOT NULL,
+    standard_version TEXT,
+    skills INTEGER NOT NULL,
+    errors INTEGER NOT NULL,
+    warnings INTEGER NOT NULL
+  );
+
+  CREATE TABLE eval_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_key TEXT NOT NULL UNIQUE,      -- content hash of the report
+    started_at INTEGER NOT NULL,
+    budget TEXT NOT NULL,
+    cap_usd REAL NOT NULL,
+    spent_usd REAL NOT NULL,
+    partial INTEGER NOT NULL
+  );
+
+  CREATE TABLE eval_results (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    eval_run_id INTEGER NOT NULL REFERENCES eval_runs(id) ON DELETE CASCADE,
+    skill TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    model TEXT NOT NULL,
+    case_name TEXT NOT NULL,
+    score REAL NOT NULL,
+    runs INTEGER NOT NULL,
+    passed_runs INTEGER NOT NULL,
+    passed INTEGER NOT NULL,
+    verdict TEXT
+  );
+
+  CREATE TABLE compression_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    skill TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    tokens_before INTEGER NOT NULL,
+    tokens_after INTEGER NOT NULL,
+    verdict TEXT,
+    accepted INTEGER NOT NULL DEFAULT 0
+  );
+
+  CREATE TABLE suggestion_candidates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    origin TEXT NOT NULL,              -- transcript | taxonomy | manual
+    fingerprint TEXT,
+    paraphrase TEXT,                   -- leaves the Store only after a human review
+    support_sessions INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'candidate',
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE proposals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    skill TEXT NOT NULL,
+    finding TEXT NOT NULL,
+    pr_url TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    created_at INTEGER NOT NULL
+  );
+  `,
+];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+/** Opens the Store in WAL mode and applies the migrations it has not seen. */
+export function openStore(path = storePath()): Database {
+  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  const db = new Database(path, { create: true });
+  db.run("PRAGMA journal_mode = WAL");
+  db.run("PRAGMA synchronous = NORMAL");
+  db.run("PRAGMA foreign_keys = ON");
+  db.run("PRAGMA busy_timeout = 5000");
+  const current = (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
+  for (let v = current; v < MIGRATIONS.length; v++) {
+    db.transaction(() => {
+      db.run(MIGRATIONS[v]!);
+      db.run(`PRAGMA user_version = ${v + 1}`);
+    })();
+  }
+  return db;
+}
+
+/** Checkpoints the WAL and closes the Store, so no sidecar files stay behind. */
+export function closeStore(db: Database): void {
+  db.run("PRAGMA wal_checkpoint(TRUNCATE)");
+  db.close();
+}
+
+export function getMeta(db: Database, key: string): string | undefined {
+  return (db.query("SELECT value FROM meta WHERE key = ?").get(key) as { value: string } | null)?.value;
+}
+
+export function setMeta(db: Database, key: string, value: string): void {
+  db.query("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+}
