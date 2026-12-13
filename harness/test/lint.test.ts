@@ -66,6 +66,21 @@ describe("harness lint", () => {
     expect(r.stderr.toString()).toContain(`${GOOD_NAME}/SKILL.md: error GLOS-001`);
   });
 
+  test("a term from the local denylist fails with PRIV-001, and the finding does not print the term", () => {
+    const denylist = join(tmp, "denylist.txt");
+    writeFileSync(denylist, "# private names\nzanzibarco\n");
+    const dir = skillsDir({ [GOOD_NAME]: { "SKILL.md": skillMd(withFm({ name: GOOD_NAME }), "1. Ship it for ZanzibarCo.\n") } });
+    const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: denylist } });
+    const out = r.stderr.toString();
+    expect(r.exitCode).toBe(1);
+    expect(out).toContain(`${GOOD_NAME}/SKILL.md: error PRIV-001`);
+    expect(out).toContain("denylist entry on line 2");
+    expect(out.toLowerCase()).not.toContain("zanzibarco");
+    // Without the file, as in CI, the same skill passes.
+    const ci = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: join(tmp, "none.txt") } });
+    expect(ci.exitCode).toBe(0);
+  });
+
   test("an unknown profile fails", () => {
     expect(run("lint", "--profile", "nope").exitCode).toBe(1);
   });

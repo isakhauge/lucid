@@ -14,6 +14,8 @@ export interface Fixture {
   /** What the fixture shows; used as the Standard's example caption. */
   note: string;
   files: Record<string, string>;
+  /** For a Collection rule: the local denylist the fixture runs with (PRIV-001). */
+  denylist?: string[];
 }
 
 export interface Finding {

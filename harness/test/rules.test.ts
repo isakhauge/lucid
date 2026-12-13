@@ -7,7 +7,7 @@ import { skillFromFiles } from "../src/lint/skill";
 /** A skill rule reads a fixture as one skill; a Collection rule reads it as repo files. */
 const run = (rule: Rule, f: Fixture) =>
   isCollectionRule(rule)
-    ? runCollectionRule(rule, collectionFromFiles(f.files))
+    ? runCollectionRule(rule, collectionFromFiles(f.files, "skills/", f.denylist))
     : runRule(rule, skillFromFiles(f.name ?? "fixture-skill", f.files));
 
 // Every rule proves itself on its own fixtures: passing ones raise nothing, failing ones raise at least one finding.

@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import { type Glossary, parseGlossary } from "./glossary";
 import { README } from "../standard/areas";
 import { standardVersion } from "../standard/generate";
+import { type DenyEntry, loadDenylist, parseDenylist } from "./privacy";
 import { SHARED_DIR } from "./shared";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
 import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
@@ -23,6 +24,8 @@ export interface Collection {
   shared: Map<string, string>;
   /** The Skill Standard's version, from standard/README.md. */
   standardVersion?: string;
+  /** The local denylist; undefined when there is none, as in CI. */
+  denylist?: DenyEntry[];
 }
 
 const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
@@ -46,7 +49,7 @@ export function locate(c: Collection, path: string): { skill: string; file: stri
 }
 
 /** Builds a Collection from in-memory repo files (used by fixtures). Skills are the folders under skillPrefix. */
-export function collectionFromFiles(files: Record<string, string>, skillPrefix = "skills/"): Collection {
+export function collectionFromFiles(files: Record<string, string>, skillPrefix = "skills/", denylist?: string[]): Collection {
   const map = new Map(Object.entries(files));
   const bySkill = new Map<string, Record<string, string>>();
   for (const [path, text] of map) {
@@ -63,6 +66,7 @@ export function collectionFromFiles(files: Record<string, string>, skillPrefix =
     ...taxonomyFields(map.get(TAXONOMY_PATH)),
     shared: sharedOf(map),
     standardVersion: standardVersion(map.get(README)),
+    denylist: denylist && parseDenylist(denylist.join("\n")),
   };
 }
 
@@ -92,6 +96,7 @@ export function loadCollection(root: string, skillsDir: string, skillPrefix: str
     ...taxonomyFields(files.get(TAXONOMY_PATH)),
     shared: sharedOf(files),
     standardVersion: standardVersion(files.get(README)),
+    denylist: loadDenylist(),
   };
 }
 
@@ -126,5 +131,6 @@ export function collectionFromSkillsDir(skillsDir: string, repoRoot: string): Co
     ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined),
     shared: readShared(repoRoot),
     standardVersion: standardVersion(existsSync(join(repoRoot, README)) ? readFileSync(join(repoRoot, README), "utf8") : undefined),
+    denylist: loadDenylist(),
   };
 }
