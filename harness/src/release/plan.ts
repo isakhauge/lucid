@@ -100,7 +100,9 @@ export function diffLevel(oldMd: string, newMd: string, added: string[]): { leve
     level = "minor";
     reasons.push(`new ${resources.join(", ")}`);
   }
-  if (level === "none" && oldMd.replace(/\r\n/g, "\n") !== newMd.replace(/\r\n/g, "\n")) {
+  // Line endings and trailing whitespace are not wording; git() trims the end of what it reads.
+  const norm = (t: string) => t.replace(/\r\n/g, "\n").replace(/\s+$/, "");
+  if (level === "none" && norm(oldMd) !== norm(newMd)) {
     level = "patch";
     reasons.push("wording");
   }
@@ -128,7 +130,9 @@ export function planRelease(o: PlanOptions): ReleasePlan {
   const changelogPath = join(root, "CHANGELOG.md");
   const changelog = existsSync(changelogPath) ? readFileSync(changelogPath, "utf8") : undefined;
   const unreleased = unreleasedLines(changelog);
-  const skills = git(root, "ls-files", skillsRel).out.split("\n").filter((f) => f.endsWith("/SKILL.md")).map((f) => f.split("/").at(-2)!);
+  // Only skills/<name>/SKILL.md: an eval case may hold a SKILL.md fixture deeper down.
+  const top = new RegExp(`^${skillsRel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/([^/]+)/SKILL\\.md$`);
+  const skills = git(root, "ls-files", skillsRel).out.split("\n").flatMap((f) => top.exec(f)?.[1] ?? []);
   const plans: SkillPlan[] = [];
   const blocked: string[] = [];
 
@@ -194,7 +198,8 @@ export function planRelease(o: PlanOptions): ReleasePlan {
   plans.sort((a, b) => a.skill.localeCompare(b.skill));
   for (const [skill] of Object.entries(o.raise ?? {})) if (!skills.includes(skill)) blocked.push(`--raise names ${skill}, which is not a skill`);
 
-  const level = maxLevel(...plans.map((p) => p.level), plans.some((p) => p.remove) ? "minor" : "none");
+  // A new or removed skill changes what the plugin can do: at least a MINOR bump (spec section 13.1).
+  const level = maxLevel(...plans.map((p) => p.level), plans.some((p) => p.remove || p.isNew) ? "minor" : "none");
   const pluginNext = since ? bump(plugin.version, level) : plugin.version;
   if (since && level === "none") blocked.push(`nothing to release since ${since}`);
   const standardNow = existsSync(join(root, "standard", "README.md")) ? standardVersionOf(readFileSync(join(root, "standard", "README.md"), "utf8")) : undefined;

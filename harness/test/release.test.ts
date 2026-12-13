@@ -49,6 +49,8 @@ function fixtureRepo(): string {
   put(`${S}/beta-skill/SKILL.md`, skillMd("beta-skill", { version: "1.2.3" }));
   put(`${S}/gamma-skill/SKILL.md`, skillMd("gamma-skill", { version: "0.3.0" }));
   put(`${S}/still-skill/SKILL.md`, skillMd("still-skill"));
+  // A Skill Brief fixture inside an eval case is not a skill of the Release.
+  put(`${S}/still-skill/evals/trigger/one/skills/fixture-brief/SKILL.md`, skillMd("fixture-brief", { status: "scoped" }));
   put(`${S}/old-skill/SKILL.md`, skillMd("old-skill", { status: "deprecated", successor: "alpha-skill" }));
   put(`${S}/d/SKILL.md`, skillMd("d", { requires: "p:alpha-skill isakhauge-skills:old-skill", body: "| when | skill |\n|---|---|\n| a | `isakhauge-skills:alpha-skill` |\n| old | `isakhauge-skills:old-skill` |\n" }));
   put("CHANGELOG.md", "# Changelog\n\n## 0.2.0 - 2026-01-01\n\n### Skills\n- alpha-skill: new at 1.0.0\n");
@@ -88,6 +90,7 @@ describe("bump levels", () => {
     expect(diffLevel(a, a, ["references/r.md"]).level).toBe("minor");
     expect(diffLevel(a, skillMd("x", { body: "2. Other." }), []).level).toBe("patch");
     expect(diffLevel(a, a, []).level).toBe("none");
+    expect(diffLevel(`${a}\n\n`, a.replace(/\n/g, "\r\n"), []).level).toBe("none");
   });
 
   test("bump", () => {
@@ -169,6 +172,22 @@ describe("blocks", () => {
     const root = fixtureRepo();
     writeFileSync(join(root, S, "new-skill", "SKILL.md"), skillMd("new-skill", { status: "scoped" }));
     expect(planRelease({ repoRoot: root, pluginDir: P }).blocked.join()).toContain("new-skill is scoped");
+  }, SLOW);
+
+  test("a new skill alone is a MINOR Release", () => {
+    const root = fixtureRepo();
+    git(root, "tag", "v1.0.0");
+    rmSync(join(root, S, "old-skill"), { recursive: true });
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "chore: drop");
+    git(root, "tag", "v1.0.1");
+    mkdirSync(join(root, S, "fresh-skill"));
+    writeFileSync(join(root, S, "fresh-skill", "SKILL.md"), skillMd("fresh-skill", { version: "0.1.0" }));
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "feat(fresh-skill): add");
+    const plan = planRelease({ repoRoot: root, pluginDir: P });
+    expect(plan.skills.map((s) => s.skill)).toEqual(["fresh-skill"]);
+    expect(plan).toMatchObject({ level: "minor", pluginNext: "0.3.0" });
   }, SLOW);
 
   test("nothing to release", () => {

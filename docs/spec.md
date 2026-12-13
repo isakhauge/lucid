@@ -682,7 +682,7 @@ Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/skills/
 ### 13.1 Versions
 
 - Each skill carries `metadata.version` (SemVer), even though users install the whole plugin.
-- The plugin has its own SemVer, bumped by the largest skill bump in a Release.
+- The plugin has its own SemVer, bumped by the largest skill bump in a Release. A new or removed skill makes it at least MINOR.
 - A Domain's Portable Export takes the plugin version.
 - Git tags exist only for the plugin (`v0.2.0`).
 

@@ -29,7 +29,7 @@ domains:
 
   - id: language
     purpose: Words, their meaning and their wording.
-    status: planned
+    status: active
     capabilities:
       - name: language-define-term
         deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
@@ -39,7 +39,7 @@ domains:
         status: active
       - name: language-simplify-prose
         deliverable: existing text rewritten for second-language readers, with its meaning kept
-        status: planned
+        status: active
       - name: language-name-concept
         deliverable: candidate names, checked against the Glossary
         status: active
