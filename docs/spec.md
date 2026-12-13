@@ -166,7 +166,7 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/sk
 Tokens are counted with the calibrated local estimate (section 8.10).
 
 - **Atomicity**: one main verb in the what-clause and one checkable deliverable. Branches are cases of that one job. The Linter checks the verb; Evals and review check the rest.
-- **Shared Files**: a Shared File lives once in `shared/`. The Harness vendors it into each consumer's `references/`, `scripts/` or `assets/` as a committed copy with a generated-from header. Drift between the copy and the source is a Linter error.
+- **Shared Files**: a Shared File lives once in `shared/references/`, `shared/scripts/` or `shared/assets/`. `harness vendor <shared/part/file> <skill...>` copies it to the same path in each consumer as a committed copy. The copy's first line is a generated-from header in the file's comment syntax, so a Shared File must be a type that can hold a comment. `harness vendor` with no arguments refreshes every copy. Drift between the copy and the source is a Linter error.
 - **Cross-skill references**: the body names `isakhauge-skills:<name>`, and the skill declares the reference in `metadata.requires`. The Linter checks that the target exists, that the graph has no cycle, and that every body reference is declared. The export rewrites references to the bare name.
 - **Split** a skill when it fails the atomicity test, when its body is still over 5,000 tokens after disclosure, or when a branch needs its own invocation.
 - **Merge** two skills when the Improvement Loop finds a collision that "Not for" cannot fix, or high co-invocation in the Store. A human decides.
@@ -348,6 +348,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/skills/issues
 | `harness lint` | run the Linter | 8.3 |
 | `harness eval` | run Evals through the Eval Runner | 8.4 |
 | `harness export` | write `dist/portable/<domain>/` | 5.7 |
+| `harness vendor` | copy a Shared File into skills, or refresh every copy | 4 |
 | `harness standard build` | rewrite the Standard's generated blocks | 7 |
 | `harness store import` | import transcripts and CI artifacts into the Store | 9 |
 | `harness store install-hook` | install the user-level SessionEnd hook | 9 |
