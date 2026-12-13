@@ -6,6 +6,8 @@ export interface GlossaryTerm {
   aliases: string[];
   /** 1-based line of the `**Term**:` line. */
   line: number;
+  /** The definition: the lines after the term, up to its `_Avoid_:` line or a blank line. */
+  definition: string;
 }
 
 export interface Glossary {
@@ -18,11 +20,13 @@ export const AVOID = /^_Avoid_:\s*(.*)$/;
 export function parseGlossary(text: string): Glossary {
   const terms: GlossaryTerm[] = [];
   let current: GlossaryTerm | undefined;
+  let defining = false;
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.trim();
     const term = TERM.exec(line);
     if (term) {
-      current = { term: term[1]!.trim(), aliases: [], line: i + 1 };
+      current = { term: term[1]!.trim(), aliases: [], line: i + 1, definition: "" };
+      defining = true;
       terms.push(current);
       return;
     }
@@ -30,6 +34,8 @@ export function parseGlossary(text: string): Glossary {
     if (avoid && current) {
       current.aliases.push(...avoid[1]!.split(",").map((a) => a.trim()).filter((a) => a !== ""));
     }
+    if (avoid || line === "") defining = false;
+    else if (defining && current && !line.startsWith("#")) current.definition = `${current.definition} ${line}`.trim();
     // A heading ends the current term, so an `_Avoid_:` line after it attaches to nothing.
     if (line.startsWith("#")) current = undefined;
   });

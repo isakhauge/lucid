@@ -308,16 +308,16 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/skill
 Source: [Decide the Skill Standard document form](https://github.com/isakhauge/skills/issues/22).
 
 - **Location**: the `standard/` folder.
-  - `standard/README.md` holds the index, the scope, how to read a rule, and the Standard's own SemVer.
-  - Each rule area has one file named for its id prefix (for example `frontmatter.md` for `FM`, plus `size.md`, `naming.md`, `language.md`, `evals.md`, `lifecycle.md`).
+  - `standard/README.md` holds the index, the scope, how to read a rule, and the Standard's own SemVer in a `Version: x.y.z` line.
+  - Each rule area has one file named for its id prefix (for example `frontmatter.md` for `FM`, plus `size.md`, `naming.md`, `language.md`). The map from prefix to file is in `harness/src/standard/areas.ts`.
 - **Sections of an area file**, in order:
   1. **Intent**: one paragraph on what the area protects.
   2. **Rules**: the generated table (id, severity, Profile, statement).
-  3. **Rationale**: one short paragraph per rule id, citing ADRs and research.
+  3. **Rationale**: one short paragraph per rule id, citing ADRs and research. It is generated from the registry's `rationale` field, so the rationale has one source. Each rule's heading is its anchor.
   4. **Examples**: generated from the registry's passing and failing fixtures.
 
   The Standard follows its own language rules.
-- **Generated blocks**: they sit between `<!-- generated:rules <AREA> -->` and `<!-- /generated -->`. `harness standard build` rewrites only these blocks. A Linter drift rule fails CI when a block differs from the registry.
+- **Generated blocks**: they sit between `<!-- generated:<kind> <AREA> -->` and `<!-- /generated -->`, each marker on its own line. The kinds are `rules`, `rationale` and `examples`, plus one `<!-- generated:index -->` block in the README. `harness standard build` rewrites only these blocks, and creates the file of a new area. A Linter drift rule (`STD-001`) fails CI when a block differs from the registry.
 - **Links**: the Standard links to Glossary terms, `taxonomy.yaml` keys and ADRs, and never copies them. A Linter rule flags a Glossary definition repeated in `standard/`.
 - **Rule references**: Linter findings print the rule id with a link to its anchor (for example `standard/frontmatter.md#fm-001`). Authoring Skills cite ids and fetch a rule's text through the Harness MCP tool `standard_rule`.
 - **Versioning**:
@@ -350,6 +350,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/skills/issues
 | `harness export` | write `dist/portable/<domain>/` | 5.7 |
 | `harness vendor` | copy a Shared File into skills, or refresh every copy | 4 |
 | `harness standard build` | rewrite the Standard's generated blocks | 7 |
+| `harness standard rule <id>` | print one rule's text (also the `standard_rule` MCP tool) | 7 |
 | `harness store import` | import transcripts and CI artifacts into the Store | 9 |
 | `harness store install-hook` | install the user-level SessionEnd hook | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |

@@ -5,6 +5,8 @@ import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
 import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
+import { ruleLink } from "../standard/areas";
+import { writeStandard } from "./standard";
 
 export interface CommandResult {
   ok: boolean;
@@ -91,7 +93,14 @@ export const COMMANDS: Command[] = [
   },
   planned(["eval"], "Run Evals through the Eval Runner.", 36, "eval"),
   planned(["export"], "Write the Portable Export to dist/portable/<domain>/.", 46),
-  planned(["standard", "build"], "Rewrite the Skill Standard's generated blocks.", 33),
+  {
+    path: ["standard", "build"],
+    summary: "Rewrite the Skill Standard's generated blocks from the rule registry; create missing area files.",
+    async run() {
+      const written = writeStandard(REPO_ROOT, RULES);
+      return { ok: true, message: [...written.map((w) => `wrote ${w}`), `${written.length} file(s) changed`].join("\n"), data: { written } };
+    },
+  },
   planned(["store", "import"], "Import transcripts and CI artifacts into the Store.", 40, "store_import"),
   planned(["store", "install-hook"], "Install the user-level SessionEnd hook.", 40),
   planned(["store", "purge"], "Delete Store rows before a date (--before <date>).", 40),
@@ -100,7 +109,28 @@ export const COMMANDS: Command[] = [
   planned(["suggest", "add"], "Add an idea to the Skill Suggestion inbox.", 44, "suggest_add"),
   planned(["release"], "Open a Release PR.", 45),
   planned(["import"], "Bring one of your own skills into the Collection.", 47),
-  planned(["standard", "rule"], "Print one rule of the Skill Standard by id.", 33, "standard_rule"),
+  {
+    path: ["standard", "rule"],
+    summary: "Print one rule of the Skill Standard by id: standard rule <ID>.",
+    tool: "standard_rule",
+    async run(args) {
+      const id = args[0]?.toUpperCase();
+      const rule = RULES.find((r) => r.id === id);
+      if (!rule) return { ok: false, message: `No such rule: ${args[0] ?? "(none)"}` };
+      const data = {
+        id: rule.id,
+        severity: rule.severity,
+        profiles: rule.profiles,
+        statement: rule.statement,
+        rationale: rule.rationale,
+        promotesIn: rule.promotesIn,
+        relaxIn: rule.relaxIn,
+        link: ruleLink(rule.id),
+      };
+      const text = [`${rule.id} (${rule.severity}; ${rule.profiles.join(", ")})`, rule.statement, "", rule.rationale, "", ruleLink(rule.id)].join("\n");
+      return { ok: true, message: text, data };
+    },
+  },
 ];
 
 /** Finds the command whose path is the longest prefix of argv; returns it with the remaining args. */

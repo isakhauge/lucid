@@ -16,7 +16,7 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe("parseGlossary", () => {
   test("reads terms, aliases and lines, and drops an `_Avoid_:` line after a heading", () => {
-    expect(parseGlossary(SYNTHETIC).terms).toEqual([{ term: "Widget", aliases: ["gizmo", "thing-a-ma-bob"], line: 3 }]);
+    expect(parseGlossary(SYNTHETIC).terms).toEqual([{ term: "Widget", aliases: ["gizmo", "thing-a-ma-bob"], line: 3, definition: "A part." }]);
   });
 
   test("reads every `_Avoid_:` line of the repo's GLOSSARY.md", () => {

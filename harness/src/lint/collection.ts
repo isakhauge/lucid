@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { type Glossary, parseGlossary } from "./glossary";
+import { README } from "../standard/areas";
+import { standardVersion } from "../standard/generate";
 import { SHARED_DIR } from "./shared";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
 import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
@@ -19,6 +21,8 @@ export interface Collection {
   taxonomyErrors: string[];
   /** Shared Files by repo path (`shared/references/x.md`). */
   shared: Map<string, string>;
+  /** The Skill Standard's version, from standard/README.md. */
+  standardVersion?: string;
 }
 
 const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
@@ -58,6 +62,7 @@ export function collectionFromFiles(files: Record<string, string>, skillPrefix =
     glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? ""),
     ...taxonomyFields(map.get(TAXONOMY_PATH)),
     shared: sharedOf(map),
+    standardVersion: standardVersion(map.get(README)),
   };
 }
 
@@ -86,6 +91,7 @@ export function loadCollection(root: string, skillsDir: string, skillPrefix: str
     glossary: parseGlossary(files.get(GLOSSARY_PATH) ?? ""),
     ...taxonomyFields(files.get(TAXONOMY_PATH)),
     shared: sharedOf(files),
+    standardVersion: standardVersion(files.get(README)),
   };
 }
 
@@ -119,5 +125,6 @@ export function collectionFromSkillsDir(skillsDir: string, repoRoot: string): Co
     glossary,
     ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined),
     shared: readShared(repoRoot),
+    standardVersion: standardVersion(existsSync(join(repoRoot, README)) ? readFileSync(join(repoRoot, README), "utf8") : undefined),
   };
 }

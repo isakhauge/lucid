@@ -24,6 +24,8 @@ export interface Finding {
   /** Path inside the skill, e.g. "SKILL.md"; the repo path when skill is "". */
   file: string;
   message: string;
+  /** The rule's anchor in the Standard, e.g. standard/frontmatter.md#fm-001. */
+  link?: string;
 }
 
 export interface Violation {
