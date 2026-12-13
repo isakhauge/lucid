@@ -1,6 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
 import { type Glossary, parseGlossary } from "./glossary";
+import { SHARED_DIR } from "./shared";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
 import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
 
@@ -16,7 +17,11 @@ export interface Collection {
   taxonomy?: Taxonomy;
   /** Problems in taxonomy.yaml, reported by TAX-001. */
   taxonomyErrors: string[];
+  /** Shared Files by repo path (`shared/references/x.md`). */
+  shared: Map<string, string>;
 }
+
+const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
 
 /** Parses taxonomy.yaml text, or reports it missing. */
 function taxonomyFields(text: string | undefined): Pick<Collection, "taxonomy" | "taxonomyErrors"> {
@@ -41,12 +46,19 @@ export function collectionFromFiles(files: Record<string, string>, skillPrefix =
   const map = new Map(Object.entries(files));
   const bySkill = new Map<string, Record<string, string>>();
   for (const [path, text] of map) {
-    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] }, taxonomyErrors: [] }, path);
+    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] }, taxonomyErrors: [], shared: new Map() }, path);
     if (skill === "") continue;
     bySkill.set(skill, { ...bySkill.get(skill), [file]: text });
   }
   const skills = [...bySkill.keys()].sort().map((n) => skillFromFiles(n, bySkill.get(n)!));
-  return { files: map, skillPrefix, skills, glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? ""), ...taxonomyFields(map.get(TAXONOMY_PATH)) };
+  return {
+    files: map,
+    skillPrefix,
+    skills,
+    glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? ""),
+    ...taxonomyFields(map.get(TAXONOMY_PATH)),
+    shared: sharedOf(map),
+  };
 }
 
 const isText = (bytes: Uint8Array) => !bytes.subarray(0, 8000).includes(0);
@@ -73,14 +85,39 @@ export function loadCollection(root: string, skillsDir: string, skillPrefix: str
     skills: loadSkills(skillsDir),
     glossary: parseGlossary(files.get(GLOSSARY_PATH) ?? ""),
     ...taxonomyFields(files.get(TAXONOMY_PATH)),
+    shared: sharedOf(files),
   };
 }
 
-/** A Collection made of one skills folder only, checked against the repo's Glossary and Taxonomy (for `lint --dir`). */
-export function collectionFromSkillsDir(skillsDir: string, glossaryPath: string, taxonomyPath: string): Collection {
+/** Every file under a repo's shared/ folder on disk, by repo path. */
+function readShared(repoRoot: string): Map<string, string> {
+  const out = new Map<string, string>();
+  const walk = (dir: string) => {
+    if (!existsSync(dir)) return;
+    for (const e of readdirSync(dir)) {
+      const full = join(dir, e);
+      if (statSync(full).isDirectory()) walk(full);
+      else out.set(relative(repoRoot, full).split(sep).join("/"), readFileSync(full, "utf8"));
+    }
+  };
+  walk(join(repoRoot, SHARED_DIR));
+  return out;
+}
+
+/** A Collection made of one skills folder only, checked against the repo's Glossary, Taxonomy and Shared Files (for `lint --dir`). */
+export function collectionFromSkillsDir(skillsDir: string, repoRoot: string): Collection {
+  const glossaryPath = join(repoRoot, GLOSSARY_PATH);
+  const taxonomyPath = join(repoRoot, TAXONOMY_PATH);
   const skills = loadSkills(skillsDir);
   const files = new Map<string, string>();
   for (const s of skills) for (const [path, text] of s.files) files.set(`${s.name}/${path}`, text);
   const glossary = parseGlossary(existsSync(glossaryPath) ? readFileSync(glossaryPath, "utf8") : "");
-  return { files, skillPrefix: "", skills, glossary, ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined) };
+  return {
+    files,
+    skillPrefix: "",
+    skills,
+    glossary,
+    ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined),
+    shared: readShared(repoRoot),
+  };
 }

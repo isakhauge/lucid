@@ -3,7 +3,8 @@ import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
 import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
-import { GLOSSARY_FILE, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, TAXONOMY_FILE } from "./paths";
+import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
+import { vendor } from "./vendor";
 
 export interface CommandResult {
   ok: boolean;
@@ -47,7 +48,7 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["lint"],
-    summary: "Check skills against the Skill Standard: lint [name...] [--profile claude-code|portable] [--dir <skills dir>: lint that folder alone, against the repo's Glossary and Taxonomy] [--json].",
+    summary: "Check skills against the Skill Standard: lint [name...] [--profile claude-code|portable] [--dir <skills dir>: lint that folder alone, against the repo's Glossary, Taxonomy and Shared Files] [--json].",
     tool: "lint",
     async run(args) {
       let profile: Profile = "claude-code";
@@ -67,11 +68,25 @@ export const COMMANDS: Command[] = [
           dir = d;
         } else names.push(a);
       }
-      const collection = dir ? collectionFromSkillsDir(dir, GLOSSARY_FILE, TAXONOMY_FILE) : loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const collection = dir ? collectionFromSkillsDir(dir, REPO_ROOT) : loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
       const missing = names.filter((n) => !collection.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
       const report = lint(collection, RULES, profile, names);
       return { ok: report.errors === 0, message: json ? JSON.stringify(report) : formatReport(report), data: report };
+    },
+  },
+  {
+    path: ["vendor"],
+    summary: "Copy Shared Files into skills: vendor <shared/part/file> <skill...>; with no args, refresh every copy from its source.",
+    async run(args) {
+      const [path, ...skills] = args;
+      try {
+        const r = vendor(REPO_ROOT, SKILLS_DIR, path, skills);
+        const lines = [...r.written.map((w) => `wrote ${w}`), `${r.written.length} written, ${r.unchanged.length} unchanged`];
+        return { ok: true, message: lines.join("\n"), data: r };
+      } catch (err) {
+        return { ok: false, message: (err as Error).message };
+      }
     },
   },
   planned(["eval"], "Run Evals through the Eval Runner.", 36, "eval"),
