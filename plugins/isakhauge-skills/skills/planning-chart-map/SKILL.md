@@ -1,0 +1,22 @@
+---
+name: planning-chart-map
+description: Charts a map of the decisions between here and a destination, as decision tickets with the fog left open.
+disable-model-invocation: true
+argument-hint: "[the destination]"
+metadata:
+  domain: planning
+  task-type: judgment
+  deliverable: a map of decision tickets toward a destination, with fog
+  version: 0.1.0
+  status: active
+---
+Input: a destination: a goal that needs several decisions before anyone can build it.
+
+1. Classify the input. If the decisions are made and the plan needs to become work, name `planning-slice-plan` and stop. If there is one decision between known options, name `planning-weigh-options` and stop. If a decision is made and needs a record, name `planning-record-decision` and stop. Done when the input is a destination that needs several decisions.
+2. Write the destination in one paragraph: what exists when the map ends, in the terms of the project's Glossary. Ask the user to confirm it, and list what is out of scope. Done when the user confirms the destination.
+3. Collect the notes: the constraints, conventions and sources that every ticket must respect. Done when each note is one line.
+4. List the decisions that stand between here and the destination. Write each one as a ticket with one question and the parts its answer must settle. Where a decision needs knowledge that nobody has, add a research ticket before it. Done when each ticket has one question.
+5. Order the tickets. Mark each ticket that waits for another as blocked by it, and put the ones that can start now first. Done when the order has no cycle.
+6. Leave the fog open. Put each area whose question cannot be asked until earlier tickets close under "Not yet specified", and write no ticket for it. Done when every area is a ticket, fog, or out of scope.
+7. Write the map in [the map form](references/map-form.md). Ask the user where it goes, such as an issue tracker or a file, and create the tickets only when the user agrees. Done when the map and its tickets exist where the user chose.
+8. Report the destination, the tickets in order with what blocks each one, and the fog. Done when the report is given.
