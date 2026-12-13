@@ -715,9 +715,9 @@ Source: [Decide the migration path for existing and imported skills](https://git
   - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit, and the README lists the collections the Collection learned from.
   - An imported skill of the user's own needs no credit.
 - **Privacy rule**: a Linter error in every status.
-  - **Locally**, it checks every file against a denylist in `~/.skills-harness/denylist.txt`. That file is never committed, so the names it guards never appear in the repo.
+  - **Locally**, it checks every file against a denylist in `~/.skills-harness/denylist.txt` (one term per line; `SKILLS_HARNESS_DENYLIST` overrides the path). That file is never committed, so the names it guards never appear in the repo. A finding cites the denylist line, never the term.
   - **On import**, `harness import` runs the rule before it copies anything, and refuses any hit.
-  - **In CI**, the rule runs a committed generic pattern set only (email addresses, internal hostnames).
+  - **In CI**, the rule runs a committed generic pattern set only (email addresses, internal hostnames). Placeholder domains (`example.com`) and GitHub no-reply addresses are allowed. Locally, the generic set runs too.
 
 ## 15. Bootstrap order
 

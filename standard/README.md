@@ -35,6 +35,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Shared Files](shared-files.md) | `SHARE` | SHARE-001, SHARE-002, SHARE-003 |
 | [Cross-skill references](requires.md) | `REQ` | REQ-001, REQ-002, REQ-003 |
 | [The Standard itself](standard.md) | `STD` | STD-001, STD-002 |
+| [Privacy](privacy.md) | `PRIV` | PRIV-001, PRIV-002 |
 <!-- /generated -->
 
 ## Versions

@@ -12,6 +12,7 @@ export const AREAS: Record<string, { file: string; title: string }> = {
   SHARE: { file: "shared-files.md", title: "Shared Files" },
   REQ: { file: "requires.md", title: "Cross-skill references" },
   STD: { file: "standard.md", title: "The Standard itself" },
+  PRIV: { file: "privacy.md", title: "Privacy" },
 };
 
 export const STANDARD_DIR = "standard/";
