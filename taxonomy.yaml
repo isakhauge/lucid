@@ -67,10 +67,10 @@ domains:
     capabilities:
       - name: planning-chart-map
         deliverable: a map of decision tickets toward a destination, with fog
-        status: planned
+        status: active
       - name: planning-slice-plan
         deliverable: tickets that can each be verified on their own
-        status: planned
+        status: active
       - name: planning-record-decision
         deliverable: an ADR for a trade-off that is hard to reverse
         status: planned
