@@ -4,6 +4,11 @@
   "workspaces": ["harness"],
   "scripts": {
     "harness": "bun harness/src/cli.ts",
-    "test": "bun test harness"
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test harness plugins"
+  },
+  "devDependencies": {
+    "@types/bun": "1.4.5",
+    "typescript": "7.0.2"
   }
 }
