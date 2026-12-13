@@ -25,6 +25,8 @@ jobs:
       - run: bun run harness --help
       - run: bun run harness lint
       - run: bun run harness eval --static
+      # The portable Profile: export every Domain, the repo-bound ones too, and lint the export.
+      - run: bun run harness export --repo-bound
       - name: Check the Improvement Proposal body
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'improvement')
         shell: bash

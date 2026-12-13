@@ -282,6 +282,15 @@ One skill per Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 - Frontmatter is stripped to the six open-standard keys, and Claude Code variables and namespaced references are rewritten.
 - Domains with `export: false` (today, `authoring`) get no export.
 
+`harness export [domain...]` writes `dist/portable/<domain>/` and lints it against the `portable` Profile:
+
+- Only `active` and `deprecated` skills ship. A Domain without an active Front Door named after it is skipped.
+- Each folded skill becomes `references/<skill>.md`: its name, description, deliverable and input, then its body. Its own `references/`, `scripts/` and `assets/` files move beside it as `<dir>/<skill>-<file>`, and its links follow them. Evals stay in the source.
+- A reference to a skill of the Domain becomes a link to its reference file. A reference to a skill outside the Domain becomes plain text that says the export does not include it.
+- `${CLAUDE_SKILL_DIR}/` and `${CLAUDE_PLUGIN_ROOT}/` are dropped, so paths are relative to the skill folder. `$ARGUMENTS` becomes "the user's input". PORT-001 fails any variable the export cannot rewrite.
+- `metadata.version` is the plugin version. A skill with TypeScript scripts adds a `compatibility` note that the export needs Bun.
+- CI runs `harness export --repo-bound`, which also exports repo-bound Domains, so the `portable` Profile checks real content on every PR. The release workflow zips each export and attaches it to the GitHub Release.
+
 ## 6. Language and style
 
 Source: [Decide the language and style rules](https://github.com/isakhauge/skills/issues/12).
