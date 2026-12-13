@@ -383,7 +383,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 ### 8.4 Eval Runner
 
 - It wraps `claude plugin eval`.
-- `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants the write tools the cases need with `--allow-tools`.
+- `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants `Write` and `Edit` with `--allow-tools`, and `Bash` and the web tools only when a case lists them. A shell grant needs a sandbox, and on a machine without one (Windows) Claude Code refuses every run of the invocation.
 - It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Collection-wide trigger matrix and Store writes.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)): a case passes when most of its runs pass.
 - `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.

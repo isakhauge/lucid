@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
-import { estimateEvals, formatEstimate, grants, runEvals } from "../src/eval/run";
+import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
 import { stage, tagsOf, withTags } from "../src/eval/stage";
 import { skillFromFiles } from "../src/lint/skill";
 
@@ -32,9 +32,9 @@ function plugin(baseline?: object): string {
 const config = (models: string[], local: number) => ({ ...loadConfig(), targetModels: models, budgetUsd: { ...loadConfig().budgetUsd, local } });
 
 describe("tool grants", () => {
-  test("Write, Edit and Bash always, and the web tools only when a case lists them", () => {
-    expect(grants([{ tools: ["Read"] }])).toEqual(["Write", "Edit", "Bash"]);
-    expect(grants([{ tools: ["Read"] }, { tools: ["WebFetch"] }])).toEqual(["Write", "Edit", "Bash", "WebFetch"]);
+  test("Write and Edit always, and Bash and the web tools only when a case lists them", () => {
+    expect(grants([{ tools: ["Read"] }])).toEqual(["Write", "Edit"]);
+    expect(grants([{ tools: ["Read"] }, { tools: ["WebFetch", "Bash"] }])).toEqual(["Write", "Edit", "Bash", "WebFetch"]);
   });
 });
 
@@ -164,6 +164,17 @@ describe("runEvals", () => {
     } finally {
       if (prev === undefined) delete process.env.FAKE_SCORE;
       else process.env.FAKE_SCORE = prev;
+    }
+  });
+
+  test("runs that end in an error are counted and reported", () => {
+    process.env.FAKE_ERROR = "exit 1: sandbox required but unavailable\nmore detail";
+    try {
+      const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, "out-err"), claude: FAKE });
+      expect(r.skills[0]!.cases.every((c) => c.errors === c.runs && c.error?.startsWith("exit 1"))).toBe(true);
+      expect(formatEvalReport(r)).toContain("ended in an error, so their scores do not measure the skill: exit 1: sandbox required but unavailable");
+    } finally {
+      delete process.env.FAKE_ERROR;
     }
   });
 
