@@ -84,10 +84,10 @@ domains:
     capabilities:
       - name: thinking-critique-idea
         deliverable: the weakest points, hidden assumptions and the strongest counter-argument
-        status: planned
+        status: active
       - name: thinking-premortem-plan
         deliverable: the likely causes of failure, worked back from an assumed failure
-        status: planned
+        status: active
       - name: thinking-decompose-problem
         deliverable: first principles and the smallest independent parts
         status: planned

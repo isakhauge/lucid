@@ -33,6 +33,11 @@ export function workingCommit(repoRoot: string): string {
   return git("stash", "create") || git("rev-parse", "HEAD");
 }
 
+/** Shell lines that replace each skill folder of the copy with the overlay's folder of the same name. */
+function overlayLines(from: string, to: string): string[] {
+  return [`mkdir -p "${to}"`, `for d in "${from}"/*/; do rm -rf "${to}/$(basename "$d")"; done`, `cp -R "${from}/." "${to}/"`];
+}
+
 /** A scaffold that clones the repo into the empty workspace and checks out the given commit. */
 export function scaffoldScript(repoRoot: string, commit: string, overlay?: { from: string; to: string }): string {
   const src = repoRoot.replace(/\\/g, "/");
@@ -43,7 +48,8 @@ export function scaffoldScript(repoRoot: string, commit: string, overlay?: { fro
     `git clone --quiet --local --no-checkout "${src}" .`,
     `git -c advice.detachedHead=false checkout --quiet ${commit}`,
     // The case's own skills, such as a Skill Brief to draft, laid over the copy's skills folder.
-    ...(overlay ? [`mkdir -p "${overlay.to}"`, `cp -R "${overlay.from.replace(/\\/g, "/")}/." "${overlay.to}/"`] : []),
+    // Each overlay skill folder replaces the copy's folder of the same name, so no file of the real skill stays.
+    ...(overlay ? overlayLines(overlay.from.replace(/\\/g, "/"), overlay.to) : []),
     "",
   ].join("\n");
 }

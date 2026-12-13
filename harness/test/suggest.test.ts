@@ -86,7 +86,10 @@ describe("ranking", () => {
     const ranked = rankCandidates(db, taxonomy(), 30, NOW);
     expect(ranked).toHaveLength(1);
     expect(ranked[0]).toMatchObject({ proposedDomain: "thinking", proposedName: "thinking-critique-plan" });
-    expect(rankGaps(db, taxonomy())[0]!.name).toBe("thinking-critique-idea");
+    // The repo may have no Gap left, so the test reopens one capability as a Gap.
+    const t = taxonomy();
+    const gapped = { ...t, domains: t.domains.map((d) => ({ ...d, capabilities: d.capabilities.map((x) => (x.name === "thinking-critique-idea" ? { ...x, status: "planned" as const } : x)) })) };
+    expect(rankGaps(db, gapped)[0]!.name).toBe("thinking-critique-idea");
     db.close();
   });
 });
