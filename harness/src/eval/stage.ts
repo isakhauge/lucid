@@ -12,6 +12,8 @@ export interface StagedCase {
   name: string;
   skill: string;
   kind: Kind;
+  /** The case's `allowed_tools` in prompt.md. */
+  tools: string[];
 }
 
 export interface Stage {
@@ -58,7 +60,7 @@ function caseYaml(name: string, scaffold: boolean): string {
 
 export const caseName = (skill: string, kind: Kind, name: string) => `${skill}--${kind}--${name}`;
 
-export function parseCaseName(name: string): StagedCase | undefined {
+export function parseCaseName(name: string): Omit<StagedCase, "tools"> | undefined {
   const [skill, kind, ...rest] = name.split("--");
   if (!skill || !KINDS.includes(kind as Kind) || rest.length === 0) return undefined;
   return { name, skill, kind: kind as Kind };
@@ -114,11 +116,23 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
         }
         // The report keys on the case name, so a staged case.yaml carries the staged name.
         if (repo || existsSync(join(dest, "case.yaml"))) writeFileSync(join(dest, "case.yaml"), mergeCaseYaml(join(dest, "case.yaml"), name, repo));
-        cases.push({ name, skill, kind });
+        const allowed = (parseFrontmatter(text)?.allowed_tools ?? []) as unknown[];
+        cases.push({ name, skill, kind, tools: Array.isArray(allowed) ? allowed.map(String) : [] });
       }
     }
   }
   return { root, cases, scaffold };
+}
+
+/** prompt.md frontmatter, or undefined. */
+function parseFrontmatter(promptMd: string): Record<string, unknown> | undefined {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(promptMd);
+  if (!m) return undefined;
+  try {
+    return (Bun.YAML.parse(m[1]!) ?? undefined) as Record<string, unknown> | undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** The tags in prompt.md frontmatter. */
