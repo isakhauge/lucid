@@ -80,7 +80,7 @@ domains:
 
   - id: thinking
     purpose: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
-    status: planned
+    status: active
     capabilities:
       - name: thinking-critique-idea
         deliverable: the weakest points, hidden assumptions and the strongest counter-argument
