@@ -697,6 +697,15 @@ The Harness reads the diff (frontmatter and file changes) and the Conventional C
 4. A skill with status `scoped` or `migrating` does not ship in a Release.
 5. Merging the PR tags the plugin and publishes one GitHub Release, which copies the changelog section and attaches the Portable Export zips.
 
+**Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR.
+
+- `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused.
+- `--raise <skill>=<level>` raises one skill's bump.
+- The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's Notes.
+- A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
+- The first Release has no tag to compare with: it keeps every version as it is.
+- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json`. If the version has no tag, it tags the commit and publishes the GitHub Release.
+
 **Linter**: a rule fails any version mismatch across `SKILL.md`, `plugin.json`, `marketplace.json` and `CHANGELOG.md`.
 
 **Changelog**: one root `CHANGELOG.md`, with one section per Release. Entries are grouped by skill and show old → new version, and each section has a Standard part. The skill folder layout stays closed.

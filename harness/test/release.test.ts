@@ -1,0 +1,216 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import type { EvalReport } from "../src/eval/run";
+import { applyRelease, dropFromFrontDoor, retireCapability, setSkillVersion, writeChangelog } from "../src/release/apply";
+import { bump, changelogSection, commitLevel, diffLevel, git, planRelease, unreleasedLines } from "../src/release/plan";
+
+const tmp: string[] = [];
+afterAll(() => tmp.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
+const P = "plugins/p";
+const S = `${P}/skills`;
+
+function skillMd(name: string, o: { version?: string; status?: string; deliverable?: string; successor?: string; requires?: string; body?: string } = {}) {
+  const meta = [
+    "  domain: d",
+    `  deliverable: ${o.deliverable ?? "a thing"}`,
+    `  version: ${o.version ?? "1.0.0"}`,
+    `  status: ${o.status ?? "active"}`,
+    ...(o.successor ? [`  successor: ${o.successor}`] : []),
+    ...(o.requires ? [`  requires: ${o.requires}`] : []),
+  ];
+  return ["---", `name: ${name}`, "description: Does a thing. Use when testing.", "metadata:", ...meta, "---", o.body ?? "1. Do it.", ""].join("\n");
+}
+
+/** A repo at tag v0.2.0, then the commits of the next Release. */
+function fixtureRepo(): string {
+  const root = mkdtempSync(join(tmpdir(), "release-"));
+  tmp.push(root);
+  const put = (path: string, text: string) => {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  };
+  const run = (...a: string[]) => expect(git(root, ...a).ok).toBe(true);
+  const commit = (msg: string) => {
+    run("add", "-A");
+    run("commit", "-q", "-m", msg);
+  };
+  run("init", "-q", "-b", "main");
+  run("config", "user.name", "Test");
+  run("config", "user.email", "test@example.com");
+  run("config", "core.autocrlf", "false");
+  put(`${P}/.claude-plugin/plugin.json`, `${JSON.stringify({ name: "p", version: "0.2.0" }, null, 2)}\n`);
+  put(".claude-plugin/marketplace.json", `${JSON.stringify({ name: "m", plugins: [{ name: "p", source: "./plugins/p" }] }, null, 2)}\n`);
+  put("standard/README.md", "# Standard\n\nVersion: 0.1.0\n");
+  put("taxonomy.yaml", ["domains:", "  - id: d", "    capabilities:", "      - name: old-skill", "        deliverable: a thing", "        status: active", "      - name: alpha-skill", "        deliverable: a thing", "        status: active", ""].join("\n"));
+  put(`${S}/alpha-skill/SKILL.md`, skillMd("alpha-skill"));
+  put(`${S}/beta-skill/SKILL.md`, skillMd("beta-skill", { version: "1.2.3" }));
+  put(`${S}/gamma-skill/SKILL.md`, skillMd("gamma-skill", { version: "0.3.0" }));
+  put(`${S}/still-skill/SKILL.md`, skillMd("still-skill"));
+  put(`${S}/old-skill/SKILL.md`, skillMd("old-skill", { status: "deprecated", successor: "alpha-skill" }));
+  put(`${S}/d/SKILL.md`, skillMd("d", { requires: "p:alpha-skill isakhauge-skills:old-skill", body: "| when | skill |\n|---|---|\n| a | `isakhauge-skills:alpha-skill` |\n| old | `isakhauge-skills:old-skill` |\n" }));
+  put("CHANGELOG.md", "# Changelog\n\n## 0.2.0 - 2026-01-01\n\n### Skills\n- alpha-skill: new at 1.0.0\n");
+  commit("chore: start");
+  run("tag", "v0.2.0");
+
+  put(`${S}/alpha-skill/SKILL.md`, skillMd("alpha-skill", { body: "1. Do it well." }));
+  commit("feat(alpha-skill): do it well");
+  put(`${S}/beta-skill/SKILL.md`, skillMd("beta-skill", { version: "1.2.3", deliverable: "another thing" }));
+  commit("fix(beta-skill): new deliverable");
+  put(`${S}/gamma-skill/references/more.md`, "# More\n");
+  commit("docs(gamma-skill): add a reference");
+  put(`${S}/new-skill/SKILL.md`, skillMd("new-skill", { version: "0.1.0" }));
+  commit("feat(new-skill): add");
+  put("CHANGELOG.md", "# Changelog\n\n## Unreleased\n\n- Faster alpha.\n\n## 0.2.0 - 2026-01-01\n\n### Skills\n- alpha-skill: new at 1.0.0\n");
+  commit("docs: note");
+  return root;
+}
+
+/** Each fixture repo takes several git calls, which are slow on Windows. */
+const SLOW = 60_000;
+
+const NOW = new Date("2026-12-13T12:00:00Z");
+
+describe("bump levels", () => {
+  test("Conventional Commits", () => {
+    expect(commitLevel("feat(x): y", "")).toBe("minor");
+    expect(commitLevel("fix(x): y", "")).toBe("patch");
+    expect(commitLevel("feat(x)!: y", "")).toBe("major");
+    expect(commitLevel("fix: y", "BREAKING CHANGE: z")).toBe("major");
+    expect(commitLevel("whatever", "")).toBe("patch");
+  });
+
+  test("the diff", () => {
+    const a = skillMd("x");
+    expect(diffLevel(a, skillMd("x", { deliverable: "b" }), []).level).toBe("major");
+    expect(diffLevel(a, a, ["references/r.md"]).level).toBe("minor");
+    expect(diffLevel(a, skillMd("x", { body: "2. Other." }), []).level).toBe("patch");
+    expect(diffLevel(a, a, []).level).toBe("none");
+  });
+
+  test("bump", () => {
+    expect(bump("1.2.3", "major")).toBe("2.0.0");
+    expect(bump("1.2.3", "minor")).toBe("1.3.0");
+    expect(bump("1.2.3", "patch")).toBe("1.2.4");
+    expect(bump("1.2.3", "none")).toBe("1.2.3");
+  });
+});
+
+describe("a dry run on a fixture repo", () => {
+  const root = fixtureRepo();
+
+  test("produces the expected bumps", () => {
+    const plan = planRelease({ repoRoot: root, pluginDir: P, now: NOW });
+    expect(plan.blocked).toEqual([]);
+    expect(plan.since).toBe("v0.2.0");
+    const by = Object.fromEntries(plan.skills.map((s) => [s.skill, s]));
+    expect(by["alpha-skill"]).toMatchObject({ old: "1.0.0", next: "1.1.0", level: "minor" });
+    expect(by["beta-skill"]).toMatchObject({ old: "1.2.3", next: "2.0.0", level: "major" });
+    expect(by["gamma-skill"]).toMatchObject({ old: "0.3.0", next: "0.4.0", level: "minor" });
+    expect(by["new-skill"]).toMatchObject({ isNew: true, next: "0.1.0" });
+    expect(by["old-skill"]).toMatchObject({ remove: true, successor: "alpha-skill" });
+    expect(by["still-skill"]).toBeUndefined();
+    expect(by.d).toMatchObject({ old: "1.0.0", next: "1.0.1", level: "patch", reasons: ["drops old-skill"] });
+    expect(plan.level).toBe("major");
+    expect(plan.pluginNext).toBe("1.0.0");
+  });
+
+  test("produces the expected changelog section", () => {
+    expect(changelogSection(planRelease({ repoRoot: root, pluginDir: P, now: NOW }))).toBe(
+      [
+        "## 1.0.0 - 2026-12-13",
+        "",
+        "### Skills",
+        "- alpha-skill: 1.0.0 → 1.1.0 (minor: wording; minor by Conventional Commit)",
+        "- beta-skill: 1.2.3 → 2.0.0 (major: the deliverable changed)",
+        "- d: 1.0.0 → 1.0.1 (patch: drops old-skill)",
+        "- gamma-skill: 0.3.0 → 0.4.0 (minor: new references/more.md)",
+        "- new-skill: new at 0.1.0",
+        "- old-skill: removed (deprecated; successor alpha-skill)",
+        "",
+        "### Standard",
+        "- 0.1.0 (unchanged)",
+        "",
+        "### Notes",
+        "- Faster alpha.",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("a human raises a bump, never lowers it", () => {
+    const plan = planRelease({ repoRoot: root, pluginDir: P, now: NOW, raise: { "alpha-skill": "major", "beta-skill": "patch" } });
+    const by = Object.fromEntries(plan.skills.map((s) => [s.skill, s]));
+    expect(by["alpha-skill"]!.next).toBe("2.0.0");
+    expect(by["beta-skill"]!.next).toBe("2.0.0");
+    expect(planRelease({ repoRoot: root, pluginDir: P, raise: { nope: "major" } }).blocked[0]).toContain("nope");
+  });
+
+  test("a passing Eval report takes a 0.x skill to 1.0.0 and records a judged Baseline", () => {
+    const report = { skills: [{ skill: "gamma-skill", cases: [{ passed: true }], verdict: "no baseline" }] } as unknown as EvalReport;
+    const g = planRelease({ repoRoot: root, pluginDir: P, report }).skills.find((s) => s.skill === "gamma-skill")!;
+    expect(g).toMatchObject({ next: "1.0.0", level: "major" });
+  });
+});
+
+describe("blocks", () => {
+  test("a confirmed regression blocks until an override line", () => {
+    const root = fixtureRepo();
+    const report = { skills: [{ skill: "beta-skill", cases: [{ passed: false }], verdict: "confirmed" }] } as unknown as EvalReport;
+    expect(planRelease({ repoRoot: root, pluginDir: P, report }).blocked.join()).toContain("beta-skill has a confirmed regression");
+    const cl = join(root, "CHANGELOG.md");
+    writeFileSync(cl, readFileSync(cl, "utf8").replace("- Faster alpha.", "- Faster alpha.\n- Override beta-skill: the judge misreads the new format."));
+    expect(planRelease({ repoRoot: root, pluginDir: P, report }).blocked).toEqual([]);
+  }, SLOW);
+
+  test("a scoped or migrating skill blocks", () => {
+    const root = fixtureRepo();
+    writeFileSync(join(root, S, "new-skill", "SKILL.md"), skillMd("new-skill", { status: "scoped" }));
+    expect(planRelease({ repoRoot: root, pluginDir: P }).blocked.join()).toContain("new-skill is scoped");
+  }, SLOW);
+
+  test("nothing to release", () => {
+    const root = fixtureRepo();
+    git(root, "tag", "v1.0.0");
+    // old-skill is still deprecated at v1.0.0, so it alone makes the Release.
+    rmSync(join(root, S, "old-skill"), { recursive: true });
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "chore: drop");
+    git(root, "tag", "v1.0.1");
+    expect(planRelease({ repoRoot: root, pluginDir: P }).blocked).toEqual(["nothing to release since v1.0.1"]);
+  }, SLOW);
+});
+
+describe("applyRelease", () => {
+  test("writes versions, manifests, CHANGELOG.md, Baselines and removals", () => {
+    const root = fixtureRepo();
+    const plan = planRelease({ repoRoot: root, pluginDir: P, now: NOW });
+    const changed = applyRelease(plan, { repoRoot: root, pluginDir: P, staticEntry: (s) => ({ hash: `h-${s}`, errors: 0, warnings: 1 }) });
+    const read = (p: string) => readFileSync(join(root, p), "utf8");
+    expect(read(`${S}/beta-skill/SKILL.md`)).toContain("version: 2.0.0");
+    expect(read(`${S}/still-skill/SKILL.md`)).toContain("version: 1.0.0");
+    expect(JSON.parse(read(`${P}/.claude-plugin/plugin.json`)).version).toBe("1.0.0");
+    expect(JSON.parse(read(".claude-plugin/marketplace.json")).plugins[0].version).toBe("1.0.0");
+    const cl = read("CHANGELOG.md");
+    expect(cl).not.toContain("## Unreleased");
+    expect(cl.indexOf("## 1.0.0")).toBeLessThan(cl.indexOf("## 0.2.0"));
+    expect(JSON.parse(read(`${S}/alpha-skill/evals/baseline.json`)).static).toEqual({ hash: "h-alpha-skill", errors: 0, warnings: 1 });
+    expect(existsSync(join(root, S, "old-skill"))).toBe(false);
+    expect(read("taxonomy.yaml")).toContain("      - name: old-skill\n        deliverable: a thing\n        status: retired\n        successor: alpha-skill");
+    const fd = read(`${S}/d/SKILL.md`);
+    expect(fd).not.toContain("old-skill");
+    expect(fd).toContain("isakhauge-skills:alpha-skill");
+    expect(fd).toContain("version: 1.0.1");
+    expect(changed).toContain("CHANGELOG.md");
+  }, SLOW);
+
+  test("helpers", () => {
+    expect(setSkillVersion(skillMd("x"), "3.0.0")).toContain("  version: 3.0.0");
+    expect(writeChangelog(undefined, "## 1.0.0 - d\n")).toBe("# Changelog\n\n## 1.0.0 - d\n");
+    expect(unreleasedLines("# C\n\n## Unreleased\n\n- a\n- b\n\n## 1.0.0\n- c\n")).toEqual(["- a", "- b"]);
+    expect(dropFromFrontDoor("requires: isakhauge-skills:a isakhauge-skills:b\n| x | `isakhauge-skills:b` |\n", "b")).toBe("requires: isakhauge-skills:a\n");
+    expect(retireCapability("      - name: z\n        status: active\n", "y", "none")).toBe("      - name: z\n        status: active\n");
+  });
+});

@@ -38,6 +38,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Privacy](privacy.md) | `PRIV` | PRIV-001, PRIV-002 |
 | [Evals](evals.md) | `EVAL` | EVAL-001 |
 | [Collisions](collisions.md) | `COLL` | COLL-001, COLL-002 |
+| [Releases](releases.md) | `REL` | REL-001 |
 <!-- /generated -->
 
 ## Versions
