@@ -146,9 +146,7 @@ Anything else in the folder fails the Linter.
 
 ### 3.8 Scripts
 
-Scripts are Bun TypeScript, in `.ts` files or `.tsx` files for JSX. No sandbox surface confirms Bun ([Research: script runtimes available in skill sandboxes](https://github.com/isakhauge/skills/issues/16)), so a skill with scripts is marked non-portable in its export until a sandbox runtime is verified.
-
-A Script Skill's body only runs its own script, such as a local app. It may have no `evals/quality/` cases: its `scripts/*.test.ts` tests stand in for them, because a model-run quality case would grade a deterministic program at a model's price. It keeps its trigger cases, which test its description (`EVAL-002`).
+Scripts are Bun TypeScript. No sandbox surface confirms Bun ([Research: script runtimes available in skill sandboxes](https://github.com/isakhauge/skills/issues/16)), so a skill with scripts is marked non-portable in its export until a sandbox runtime is verified.
 
 ### 3.9 Invocation
 

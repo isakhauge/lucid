@@ -36,7 +36,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Cross-skill references](requires.md) | `REQ` | REQ-001, REQ-002, REQ-003 |
 | [The Standard itself](standard.md) | `STD` | STD-001, STD-002 |
 | [Privacy](privacy.md) | `PRIV` | PRIV-001, PRIV-002 |
-| [Evals](evals.md) | `EVAL` | EVAL-001, EVAL-002 |
+| [Evals](evals.md) | `EVAL` | EVAL-001 |
 | [Collisions](collisions.md) | `COLL` | COLL-001, COLL-002 |
 | [Releases](releases.md) | `REL` | REL-001 |
 | [Portable Export](portable.md) | `PORT` | PORT-001 |

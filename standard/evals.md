@@ -10,7 +10,6 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
 | [EVAL-001](#eval-001) | error | claude-code | Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes. |
-| [EVAL-002](#eval-002) | error | claude-code | A skill with scripts and no `evals/quality/` case is a Script Skill: it has a test file `scripts/*.test.ts`, whose tests stand in for its quality cases. |
 <!-- /generated -->
 
 ## Rationale
@@ -21,12 +20,6 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes.
 
 A malformed case fails only when a paid run loads it. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).
-
-### EVAL-002
-
-A skill with scripts and no `evals/quality/` case is a Script Skill: it has a test file `scripts/*.test.ts`, whose tests stand in for its quality cases.
-
-A Script Skill's body only runs its own script, so a model-run quality case would grade a deterministic program at a model's price. Its Bun tests check the same behavior for free, so the Linter asks for them instead (spec section 3.8).
 <!-- /generated -->
 
 ## Examples
@@ -53,19 +46,5 @@ tags: [trigger]
 max_turns: 10
 ---
 /plugin:fixture-skill go
-```
-
-### EVAL-002 examples
-
-- Passes: a quality case.
-- Passes: no scripts.
-- Passes: a Script Skill with a test.
-- Fails: no quality case and no test.
-- Fails: a test in a subfolder of scripts/.
-
-Failing example, `scripts/run.ts`:
-
-```text
-export {};
 ```
 <!-- /generated -->

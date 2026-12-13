@@ -1,7 +1,7 @@
 import { createRegistry } from "../registry";
 import { BODY_001, BODY_002, BODY_003 } from "./body";
 import { COLL_001, COLL_002 } from "./coll";
-import { EVAL_001, EVAL_002 } from "./eval";
+import { EVAL_001 } from "./eval";
 import { REL_001 } from "./rel";
 import { GLOS_001, GLOS_002 } from "./glos";
 import { FM_001, FM_002, FM_003, FM_004, FM_005, FM_006, FM_007, FM_008 } from "./fm";
@@ -31,7 +31,7 @@ export const RULES = createRegistry([
   NAME_001, NAME_002, NAME_003, NAME_004,
   STD_001, STD_002,
   PRIV_001, PRIV_002,
-  EVAL_001, EVAL_002,
+  EVAL_001,
   COLL_001, COLL_002,
   REL_001,
   PORT_001,
