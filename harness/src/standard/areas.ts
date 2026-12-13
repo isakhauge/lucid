@@ -15,6 +15,7 @@ export const AREAS: Record<string, { file: string; title: string }> = {
   PRIV: { file: "privacy.md", title: "Privacy" },
   EVAL: { file: "evals.md", title: "Evals" },
   COLL: { file: "collisions.md", title: "Collisions" },
+  REL: { file: "releases.md", title: "Releases" },
 };
 
 export const STANDARD_DIR = "standard/";

@@ -1,0 +1,118 @@
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import type { Baseline, JudgedEntry, StaticEntry } from "../eval/baseline";
+import { BASELINE_FILE } from "../eval/baseline";
+import type { EvalReport } from "../eval/run";
+import { changelogSection, type ReleasePlan } from "./plan";
+
+/** Sets `metadata.version` in a SKILL.md's frontmatter, and nothing else. */
+export function setSkillVersion(md: string, version: string): string {
+  const end = md.indexOf("\n---", 3);
+  const head = md.slice(0, end).replace(/^(\s+version:\s*).*$/m, `$1${version}`);
+  return head + md.slice(end);
+}
+
+/** Puts the new section above the last Release, drops `## Unreleased`, and creates the file when it is missing. */
+export function writeChangelog(existing: string | undefined, section: string): string {
+  const text = (existing ?? "# Changelog\n").replace(/\r\n/g, "\n");
+  const lines = text.split("\n");
+  const start = lines.findIndex((l) => /^## Unreleased\s*$/i.test(l));
+  if (start >= 0) {
+    const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
+    lines.splice(start, (end < 0 ? lines.length : end) - start);
+  }
+  const first = lines.findIndex((l) => /^## /.test(l));
+  const at = first < 0 ? lines.length : first;
+  const before = lines.slice(0, at).join("\n").replace(/\n+$/, "");
+  const after = lines.slice(at).join("\n").replace(/^\n+/, "");
+  return `${before}\n\n${section}${after ? `\n${after}` : ""}`.replace(/\n+$/, "\n");
+}
+
+/** Removes the skill from a Front Door: its routing rows, and its entry in `metadata.requires`. */
+export function dropFromFrontDoor(md: string, skill: string): string {
+  return md
+    .split("\n")
+    .filter((l) => !(l.startsWith("|") && l.includes(`:${skill}\``)))
+    .join("\n")
+    .replace(new RegExp(`(requires:.*?)\\s*isakhauge-skills:${skill}(?=\\s|$)`, "m"), "$1");
+}
+
+/** Marks a capability `retired` with its successor in taxonomy.yaml text. */
+export function retireCapability(taxonomy: string, skill: string, successor: string): string {
+  const lines = taxonomy.replace(/\r\n/g, "\n").split("\n");
+  const i = lines.findIndex((l) => l.trim() === `- name: ${skill}`);
+  if (i < 0) return taxonomy;
+  let j = i + 1;
+  while (j < lines.length && /^\s{8}\S/.test(lines[j]!)) {
+    if (/^\s+status:/.test(lines[j]!)) lines[j] = lines[j]!.replace(/status:.*/, "status: retired");
+    if (/^\s+successor:/.test(lines[j]!)) lines.splice(j--, 1);
+    j++;
+  }
+  lines.splice(j, 0, `        successor: ${successor}`);
+  return lines.join("\n");
+}
+
+export interface ApplyOptions {
+  repoRoot: string;
+  pluginDir: string;
+  report?: EvalReport;
+  /** The static Baseline entry for a skill as it is now: its content hash and lint counts. */
+  staticEntry(skill: string): StaticEntry;
+}
+
+/** Writes the Release into the working tree: versions, CHANGELOG.md, Baselines and removals. Returns the files it changed. */
+export function applyRelease(plan: ReleasePlan, o: ApplyOptions): string[] {
+  const changed: string[] = [];
+  const write = (rel: string, text: string) => {
+    mkdirSync(dirname(join(o.repoRoot, rel)), { recursive: true });
+    writeFileSync(join(o.repoRoot, rel), text);
+    changed.push(rel);
+  };
+  const skillsRel = `${o.pluginDir}/skills`;
+  for (const s of plan.skills) {
+    const dir = `${skillsRel}/${s.skill}`;
+    if (s.remove) {
+      rmSync(join(o.repoRoot, dir), { recursive: true, force: true });
+      changed.push(`${dir}/`);
+      const tax = join(o.repoRoot, "taxonomy.yaml");
+      if (existsSync(tax)) write("taxonomy.yaml", retireCapability(readFileSync(tax, "utf8"), s.skill, s.successor ?? "none"));
+      for (const fd of readdirSync(join(o.repoRoot, skillsRel)).filter((d) => !d.includes("-"))) {
+        const p = `${skillsRel}/${fd}/SKILL.md`;
+        if (!existsSync(join(o.repoRoot, p))) continue;
+        const before = readFileSync(join(o.repoRoot, p), "utf8");
+        const after = dropFromFrontDoor(before, s.skill);
+        if (after !== before) write(p, after);
+      }
+      continue;
+    }
+    if (s.next !== (s.old ?? s.next) || s.isNew) {
+      const md = readFileSync(join(o.repoRoot, dir, "SKILL.md"), "utf8");
+      const next = setSkillVersion(md, s.next);
+      if (next !== md) write(`${dir}/SKILL.md`, next);
+    }
+  }
+  const pluginJson = `${o.pluginDir}/.claude-plugin/plugin.json`;
+  const plugin = JSON.parse(readFileSync(join(o.repoRoot, pluginJson), "utf8")) as Record<string, unknown>;
+  write(pluginJson, `${JSON.stringify({ ...plugin, version: plan.pluginNext }, null, 2)}\n`);
+  const marketplace = ".claude-plugin/marketplace.json";
+  if (existsSync(join(o.repoRoot, marketplace))) {
+    const m = JSON.parse(readFileSync(join(o.repoRoot, marketplace), "utf8")) as { plugins: Record<string, unknown>[] };
+    const name = plugin.name as string;
+    m.plugins = m.plugins.map((p) => (p.name === name ? { ...p, version: plan.pluginNext } : p));
+    write(marketplace, `${JSON.stringify(m, null, 2)}\n`);
+  }
+  const cl = join(o.repoRoot, "CHANGELOG.md");
+  write("CHANGELOG.md", writeChangelog(existsSync(cl) ? readFileSync(cl, "utf8") : undefined, changelogSection(plan)));
+  // Baselines last: the static entry hashes the skill and lints the Collection as the Release leaves them.
+  for (const s of plan.skills.filter((x) => !x.remove)) {
+    const rel = `${skillsRel}/${s.skill}/${BASELINE_FILE}`;
+    const basePath = join(o.repoRoot, rel);
+    const baseline: Baseline = existsSync(basePath) ? (JSON.parse(readFileSync(basePath, "utf8")) as Baseline) : {};
+    baseline.static = o.staticEntry(s.skill);
+    // A judged entry only from a run whose Verdict allows it.
+    const judged: JudgedEntry | undefined = s.baseline === "judged" ? o.report?.skills.find((r) => r.skill === s.skill)?.judged : undefined;
+    if (judged) baseline.judged = judged;
+    write(rel, `${JSON.stringify(baseline, null, 2)}\n`);
+  }
+  return changed;
+}
