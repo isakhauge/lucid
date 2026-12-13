@@ -1,7 +1,7 @@
 {
   "name": "isakhauge-skills",
   "displayName": "Isak Hauge Skills",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Isak Hauge's collection of Claude Code skills.",
   "license": "MIT",
   "author": {
