@@ -7,7 +7,7 @@ metadata:
   domain: authoring
   task-type: mixed
   deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: isakhauge-skills:authoring-draft-skill
 ---

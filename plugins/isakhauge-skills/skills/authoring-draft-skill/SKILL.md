@@ -7,7 +7,7 @@ metadata:
   domain: authoring
   task-type: mixed
   deliverable: the full skill folder, written from a Skill Brief
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: isakhauge-skills:authoring-check-skill
 ---

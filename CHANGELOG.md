@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.2.0 - 2026-12-13
+
+### Skills
+- authoring-draft-skill: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- authoring-scope-skill: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- language: new at 0.1.0
+- language-compress-prose: new at 0.1.0
+- language-define-term: new at 0.1.0
+- language-name-concept: new at 0.1.0
+- language-simplify-prose: new at 0.1.0
+
+### Standard
+- 0.1.0 (unchanged)
+
 ## 0.1.0 - 2026-12-13
 
 ### Skills
