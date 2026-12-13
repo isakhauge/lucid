@@ -7,7 +7,7 @@ metadata:
   domain: inquiry
   task-type: judgment
   deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a plan, an idea or a design, as text or as a file.
