@@ -46,9 +46,9 @@ describe("cli", () => {
     expect(run("frobnicate").exitCode).toBe(2);
   });
 
-  test("a planned command exits 1 and points at its issue", () => {
+  test("a failing command exits 1 with its message on stderr", () => {
     const r = run("import");
     expect(r.exitCode).toBe(1);
-    expect(r.stderr.toString()).toContain("github.com/isakhauge/skills/issues/47");
+    expect(r.stderr.toString()).toContain("import needs a skill folder");
   });
 });

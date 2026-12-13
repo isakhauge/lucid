@@ -5,6 +5,7 @@ import { RULES } from "../lint/rules";
 import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
 import { dirname, join, relative, sep } from "node:path";
 import { exportDomain } from "../export/portable";
+import { importSkill } from "../import/skill";
 import { mkdirSync, rmSync } from "node:fs";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
 import { applyRelease } from "../release/apply";
@@ -52,20 +53,6 @@ export interface Command {
 }
 
 export const VERSION: string = pkg.version;
-
-const ISSUES = "https://github.com/isakhauge/skills/issues";
-
-/** A command that exists in the interface but is not built yet. */
-function planned(path: string[], summary: string, issue: number, tool?: string): Command {
-  return {
-    path,
-    summary,
-    tool,
-    async run() {
-      return { ok: false, message: `\`harness ${path.join(" ")}\` is not built yet: ${ISSUES}/${issue}` };
-    },
-  };
-}
 
 export const COMMANDS: Command[] = [
   {
@@ -573,7 +560,36 @@ export const COMMANDS: Command[] = [
       return { ok: true, message: `${done}\nRelease PR: ${pr.stdout.toString().trim()}`, data: { plan, changed } };
     },
   },
-  planned(["import"], "Bring one of your own skills into the Collection.", 47),
+  {
+    path: ["import"],
+    summary: "Bring one of your own skills into the Collection as migrating at 0.1.0: import <folder> [--name <name>] [--domain <id>] [--dry-run] [--json]. The privacy rules run first, and any hit refuses the import.",
+    async run(args) {
+      const json = args.includes("--json");
+      const opt = (flag: string) => {
+        const i = args.indexOf(flag);
+        return i >= 0 ? args[i + 1] : undefined;
+      };
+      const values = new Set(["--name", "--domain"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
+      const from = args.find((a, i) => !a.startsWith("--") && !values.has(i));
+      if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <name>] [--domain <id>]" };
+      const domain = opt("--domain");
+      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      if (domain && !collection.taxonomy?.domains.some((d) => d.id === domain)) return { ok: false, message: `No such Domain: ${domain}` };
+      const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), domain, denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
+      if (!r.ok) {
+        const lines = [`Refused: ${r.reason}.`, ...(r.privacy ?? []).map((h) => `${h.file}: ${h.rule} ${h.message}`)];
+        return { ok: false, message: json ? JSON.stringify(r) : lines.join("\n"), data: r };
+      }
+      if (args.includes("--dry-run")) return { ok: true, message: json ? JSON.stringify(r) : `Would import ${r.files.length} file(s) as ${r.name}, migrating at 0.1.0.`, data: r };
+      const report = lint(loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES, "claude-code", [r.name]);
+      const message = [
+        `Imported ${r.files.length} file(s) to ${r.to}, as migrating at 0.1.0.`,
+        `Lint: ${report.errors} error(s), ${report.warnings} warning(s). Body and size rules only warn while the skill is migrating.`,
+        `Next: stage it with git add, then run /isakhauge-skills:authoring-refine-skill ${r.name} to bring it to the Standard and set it to active.`,
+      ].join("\n");
+      return { ok: true, message: json ? JSON.stringify({ ...r, lint: report }) : message, data: { ...r, lint: report } };
+    },
+  },
   {
     path: ["standard", "rule"],
     summary: "Print one rule of the Skill Standard by id: standard rule <ID>.",
