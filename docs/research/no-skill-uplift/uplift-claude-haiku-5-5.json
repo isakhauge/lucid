@@ -1,0 +1,227 @@
+{
+  "model": "claude-haiku-5-5",
+  "spentUsd": 2.7455956400000003,
+  "partial": false,
+  "rows": [
+    {
+      "skill": "inquiry-grill-plan",
+      "with": 0.8333333333333333,
+      "without": 0.5,
+      "delta": 0.33333333333333326,
+      "cases": [
+        {
+          "case": "first-round",
+          "with": 1,
+          "without": 0.5,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "uses-material",
+          "with": 0.6666666666666666,
+          "without": 0.5,
+          "withPass": false,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "inquiry-research-question",
+      "with": 1,
+      "without": 0.75,
+      "delta": 0.25,
+      "cases": [
+        {
+          "case": "answer-first",
+          "with": 1,
+          "without": 0.6666666666666666,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "cites-opened",
+          "with": 1,
+          "without": 0.8333333333333334,
+          "withPass": true,
+          "withoutPass": true
+        }
+      ]
+    },
+    {
+      "skill": "language-compress-prose",
+      "with": 0.8333333333333333,
+      "without": 0.75,
+      "delta": 0.08333333333333326,
+      "cases": [
+        {
+          "case": "all-facts",
+          "with": 0.6666666666666666,
+          "without": 0.5,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "keeps-code",
+          "with": 1,
+          "without": 1,
+          "withPass": true,
+          "withoutPass": true
+        }
+      ]
+    },
+    {
+      "skill": "language-simplify-prose",
+      "with": 0.75,
+      "without": 0.5,
+      "delta": 0.25,
+      "cases": [
+        {
+          "case": "explains-terms",
+          "with": 0.5,
+          "without": 0.5,
+          "withPass": false,
+          "withoutPass": false
+        },
+        {
+          "case": "meaning-kept",
+          "with": 1,
+          "without": 0.5,
+          "withPass": true,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "planning-slice-plan",
+      "with": 0.75,
+      "without": 0.3333333333333333,
+      "delta": 0.4166666666666667,
+      "cases": [
+        {
+          "case": "coverage",
+          "with": 1,
+          "without": 0.16666666666666666,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "vertical",
+          "with": 0.5,
+          "without": 0.5,
+          "withPass": false,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "planning-weigh-options",
+      "with": 0.5833333333333334,
+      "without": 0.5,
+      "delta": 0.08333333333333337,
+      "cases": [
+        {
+          "case": "must-have",
+          "with": 0.16666666666666666,
+          "without": 0.5,
+          "withPass": false,
+          "withoutPass": false
+        },
+        {
+          "case": "next-skill",
+          "with": 1,
+          "without": 0.5,
+          "withPass": true,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "thinking-critique-idea",
+      "with": 0.9166666666666667,
+      "without": 0.25,
+      "delta": 0.6666666666666667,
+      "cases": [
+        {
+          "case": "checked-assumptions",
+          "with": 0.8333333333333334,
+          "without": 0.5,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "steelman",
+          "with": 1,
+          "without": 0,
+          "withPass": true,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "thinking-decompose-problem",
+      "with": 1,
+      "without": 0.6666666666666666,
+      "delta": 0.33333333333333337,
+      "cases": [
+        {
+          "case": "dependencies",
+          "with": 1,
+          "without": 0.3333333333333333,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "fact-or-convention",
+          "with": 1,
+          "without": 1,
+          "withPass": true,
+          "withoutPass": true
+        }
+      ]
+    },
+    {
+      "skill": "thinking-explain-concept",
+      "with": 0.5,
+      "without": 0,
+      "delta": 0.5,
+      "cases": [
+        {
+          "case": "no-reader",
+          "with": 1,
+          "without": 0,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "term-order",
+          "with": 0,
+          "without": 0,
+          "withPass": false,
+          "withoutPass": false
+        }
+      ]
+    },
+    {
+      "skill": "thinking-premortem-plan",
+      "with": 1,
+      "without": 0.16666666666666666,
+      "delta": 0.8333333333333334,
+      "cases": [
+        {
+          "case": "evidence",
+          "with": 1,
+          "without": 0.3333333333333333,
+          "withPass": true,
+          "withoutPass": false
+        },
+        {
+          "case": "no-goal",
+          "with": 1,
+          "without": 0,
+          "withPass": true,
+          "withoutPass": false
+        }
+      ]
+    }
+  ]
+}
