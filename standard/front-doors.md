@@ -78,6 +78,7 @@ disable-model-invocation: true
 
 - Passes: no catalog skill.
 - Passes: an up-to-date catalog.
+- Passes: an up-to-date catalog in a CRLF checkout.
 - Fails: a stale catalog.
 
 Failing example, `skills/ask-suggest-skills/references/front-doors.md`:

@@ -43,7 +43,8 @@ export function vendoredFrom(text: string): string | undefined {
   return HEADER.exec(text.split("\n", 1)[0] ?? "")?.[1];
 }
 
-const lf = (s: string) => s.replace(/\r\n/g, "\n");
+/** Text with LF line ends: a Windows checkout may hold CRLF. */
+export const lf = (s: string) => s.replace(/\r\n/g, "\n");
 
 /** The exact text of a vendored copy: the header, then the source. */
 export function vendoredText(sharedPath: string, source: string): string {

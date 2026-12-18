@@ -1,5 +1,6 @@
 import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../catalog";
 import { defineRule, type CorpusViolation } from "../registry";
+import { lf } from "../shared";
 import type { Skill } from "../skill";
 import { LAYERS_PATH, TAXONOMY_PATH, type Taxonomy } from "../taxonomy";
 import { delegatedBy, files, frontDoor, skillMd, VALID, VALID_METADATA, withFm, type Frontmatter } from "./fixture";
@@ -249,6 +250,7 @@ export const FD_003 = defineRule({
     pass: [
       { note: "no catalog skill", files: PLUGIN_FILES },
       { note: "an up-to-date catalog", files: withCatalog(PLUGIN_FILES, true) },
+      { note: "an up-to-date catalog in a CRLF checkout", files: withCrlfCatalog(PLUGIN_FILES) },
     ],
     fail: [{ note: "a stale catalog", files: withCatalog(PLUGIN_FILES, false) }],
   },
@@ -256,7 +258,7 @@ export const FD_003 = defineRule({
     const skill = c.skills.find((s) => s.name === CATALOG_SKILL);
     if (!skill) return [];
     const out: CorpusViolation[] = [];
-    if (skill.files.get(CATALOG_FILE) !== catalogText(c.skills)) out.push({ skill: CATALOG_SKILL, file: CATALOG_FILE, message: "the Front Door catalog is stale or edited by hand; run `harness catalog`" });
+    if (lf(skill.files.get(CATALOG_FILE) ?? "") !== catalogText(c.skills)) out.push({ skill: CATALOG_SKILL, file: CATALOG_FILE, message: "the Front Door catalog is stale or edited by hand; run `harness catalog`" });
     const has = new Set(String((fm(skill)?.metadata as Record<string, unknown> | undefined)?.requires ?? "").split(/\s+/));
     const missing = catalogRequires(c.skills).split(" ").filter((r) => r !== "" && !has.has(r));
     if (missing.length > 0) out.push({ skill: CATALOG_SKILL, file: "SKILL.md", message: `\`metadata.requires\` misses ${missing.join(", ")}; run \`harness catalog\`` });
@@ -277,4 +279,11 @@ function withCatalog(base: Record<string, string>, current: boolean): Record<str
     [`skills/${CATALOG_SKILL}/SKILL.md`]: skillMd({ ...VALID, name: CATALOG_SKILL, description: `Suggests skills. ${delegatedBy("ask")}`, metadata: { ...VALID_METADATA, requires } }, "1. Read the catalog.\n"),
     [`skills/${CATALOG_SKILL}/${CATALOG_FILE}`]: current ? text : text.replace("- `lucid:top`", "- `lucid:gone`"),
   };
+}
+
+/** The current catalog as a Windows checkout holds it. */
+function withCrlfCatalog(base: Record<string, string>): Record<string, string> {
+  const files = withCatalog(base, true);
+  const path = `skills/${CATALOG_SKILL}/${CATALOG_FILE}`;
+  return { ...files, [path]: files[path]!.replace(/\n/g, "\r\n") };
 }

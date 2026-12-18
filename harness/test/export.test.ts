@@ -101,9 +101,11 @@ describe("exportDomain", () => {
   });
 });
 
-test("the authoring Domain, exported for a check, passes the portable Profile", () => {
+test("every Skill Domain of the repo, repo-bound ones too, passes the portable Profile, as CI checks it", () => {
   const c = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-  const e = exportDomain(c, c.taxonomy!.domains.find((d) => d.id === "authoring")!, "0.1.0", { repoBound: true });
-  if ("skip" in e) throw new Error(e.skip);
-  expect(lintExport("authoring", e.files).findings.filter((f) => f.ruleId !== "PRIV-001")).toEqual([]);
+  for (const domain of c.taxonomy!.domains.filter((d) => d.status === "active")) {
+    const e = exportDomain(c, domain, "0.1.0", { repoBound: true });
+    if ("skip" in e) throw new Error(`${domain.id}: ${e.skip}`);
+    expect(lintExport(domain.id, e.files).findings.filter((f) => f.ruleId !== "PRIV-001")).toEqual([]);
+  }
 });
