@@ -3,4 +3,4 @@ tags: [quality, repo]
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-/lucid:authoring a skill that splits an approved plan into tickets that each verify on their own
+/lucid:authoring a skill that writes the rollback steps for a planned deployment

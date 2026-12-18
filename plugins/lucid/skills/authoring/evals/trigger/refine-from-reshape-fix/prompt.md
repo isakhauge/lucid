@@ -3,4 +3,4 @@ tags: [trigger, repo]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-authoring-draft-skill has a LANG-003 warning in step 5
+step 5 of authoring-draft-skill is wordy; tighten it without changing what the skill does

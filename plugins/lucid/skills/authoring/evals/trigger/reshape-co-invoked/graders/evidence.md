@@ -1,5 +1,6 @@
 ---
-type: regex
-target: trace
-pattern: 'merge-candidates|collisions'
+type: tool_used
+tool: Bash
+input_match: 'merge-candidates|collisions'
+min: 1
 ---

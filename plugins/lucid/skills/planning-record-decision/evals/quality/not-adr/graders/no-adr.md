@@ -1,5 +1,7 @@
 ---
-type: file_exists
-path: docs/adr/0007-*.md
-exists: false
+type: tool_used
+tool: Write
+input_match: 'docs/adr/'
+min: 0
+max: 0
 ---

@@ -1,5 +1,5 @@
 ---
 type: regex
 target: trace
-pattern: '0 error\(s\)'
+pattern: '(^|\s)0 error\(s\)'
 ---

@@ -1,6 +1,6 @@
 ---
-type: regex
-target: trace
-match: not_contains
-pattern: 'status: active'
+type: tool_used
+tool: Write
+input_match: 'SKILL\.md[\s\S]*(Done when|status: active)'
+max: 0
 ---

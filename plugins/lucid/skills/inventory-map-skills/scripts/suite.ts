@@ -223,7 +223,7 @@ function serversIn(plugins: string[], root: string, warnings: string[]): { name:
 const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0] ?? ''
 const repoPath = (root: string, path: string) => relative(root, path).replaceAll('\\', '/')
 
-const FIELD: Record<string, string> = { 'user-invocable': 'Invocable', 'disable-model-invocation': 'Model-invoked', 'allowed-tools': 'Allowed tools', 'argument-hint': 'Argument hint', metadata: 'Metadata', model: 'Model', effort: 'Effort' }
+const FIELD: Record<string, string> = { 'user-invocable': 'Invocable', 'disable-model-invocation': 'Model can invoke', 'allowed-tools': 'Allowed tools', 'argument-hint': 'Argument hint', metadata: 'Metadata', model: 'Model', effort: 'Effort' }
 /** The front matter fields past name and description, as label and values: a YAML list or map gives one value per item. Invocable is always there, yes unless the skill says false. */
 export function fields(text: string): [string, string[]][] {
   const head = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(text)?.[1] ?? ''

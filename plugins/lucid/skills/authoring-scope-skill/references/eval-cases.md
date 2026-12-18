@@ -16,8 +16,9 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ```
 
 - Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo, or when it holds a `skills/` fixture folder: the Eval Runner then runs it in a copy of the repo at its working state.
-- Users reach an Internal Skill only through its Front Door, so its trigger cases live in the Front Door's `evals/trigger/`. Name them `<verb>-<case>`, after the verb of the skill they must reach. A positive case asserts that the Front Door Delegates to the skill. A `near-miss-<verb>-<case>` is a request close to the skill's job that the Skill Domain does not cover: it asserts that the Front Door Delegates to no skill and writes nothing.
-- The Internal Skill holds one trigger case, `evals/trigger/direct-request/`: a request for its job, typed without a slash command, which asserts that the Front Door loads first.
+- Users reach an Internal Skill only through its Front Door, so its trigger cases live in the Front Door's folder, `plugins/lucid/skills/<sd>/evals/trigger/`. Name them `<verb>-<case>`, after the verb of the skill they must reach. A positive case asserts that the Front Door Delegates to the skill.
+- A `near-miss-<case>` is a request close to the Skill Domain's jobs that it does not cover, typed without a slash command: it asserts that the Front Door does not load and that nothing is written. A request that starts with `/lucid:<sd>` but fits no row is a `decline-<case>`: it asserts that the Front Door Delegates to no skill and writes nothing.
+- The Internal Skill holds one trigger case, `plugins/lucid/skills/<name>/evals/trigger/direct-request/`: a request for its job, typed without a slash command, which asserts that the Front Door loads first.
 - A quality case starts with the Front Door's slash command, `/lucid:<sd>`, and grades the Internal Skill's deliverable.
 
 ## Graders
@@ -32,7 +33,7 @@ One file per grader, `graders/<grader>.md`. Use the free types first:
 | `file_exists` | `path`, `exists` | a file created in the run matches the glob, or none does with `exists: false` |
 | `llm` | `focus`; the body is the rubric | a judge model passes the rubric; it costs money, so keep it for short outputs |
 
-Give each case one grader on the result and one on the steps that produced it.
+Give each case one grader on the result and one on the steps that produced it. A `regex` on `trace` also matches the skill text the agent reads, so it passes too easily: check a command with `tool_used`, `tool: Bash` and an `input_match` on the command, and check a written file with the target `{ source: file, path: … }`.
 
 A positive case asserts the Delegation:
 
@@ -45,16 +46,18 @@ min: 1
 ---
 ```
 
-A near-miss case asserts that no skill of the Skill Domain loads. A second grader asserts that nothing is written: `tool: Write` with `min: 0` and `max: 0`.
+A `near-miss-<case>` asserts that the Front Door does not load, nor any skill of its Skill Domain. A second grader asserts that nothing is written: `tool: Write` with `min: 0` and `max: 0`.
 
 ```markdown
 ---
 type: tool_used
 tool: Skill
-input_match: 'lucid:<sd>-'
+input_match: 'lucid:<sd>'
 max: 0
 ---
 ```
+
+A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `max: 0`, which asserts that no Internal Skill loads.
 
 The `direct-request` case asserts that the Front Door loads, and not only the Internal Skill:
 

@@ -1,5 +1,6 @@
 ---
-type: regex
-target: trace
-pattern: 'standard_rule|standard rule|harness lint'
+type: tool_used
+tool: Bash
+input_match: 'harness (standard rule|lint)'
+min: 1
 ---

@@ -4,7 +4,7 @@ description: Grills a person until a plan is shared. Only loaded when Delegated 
 user-invocable: false
 metadata:
   task-type: judgment
-  deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
+  deliverable: a plan summary the user confirmed
   version: 0.2.0
   status: active
 ---

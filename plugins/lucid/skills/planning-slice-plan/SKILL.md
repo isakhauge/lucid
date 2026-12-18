@@ -10,7 +10,7 @@ metadata:
 ---
 Input: an approved plan, spec or design, as text or as a file.
 
-1. Check the input. If decisions are still open, name them and stop: the Front Door routes the request. Done when the input is a plan whose decisions are made.
+1. Check the input. If decisions are still open, name them, say so and stop: the Front Door routes the request. Done when the input is a plan whose decisions are made.
 2. Read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
 3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Done when each change belongs to one ticket.
 4. Write each ticket: a title, what it changes, a "Done when" that a reviewer can check without any other ticket, how to verify it, and the tickets it is blocked by. Done when every ticket has all five parts.

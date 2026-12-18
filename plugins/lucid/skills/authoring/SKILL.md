@@ -16,11 +16,11 @@ This Front Door routes each request to the authoring skill that does the work, c
 | a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
 | a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
 | a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
-| a check report, an Improvement Proposal or feedback on a skill | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
+| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
 | overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
-| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor | check the successor, if there is one |
+| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
-1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain covers the skill lifecycle and does not cover the request, and stop. Done when one row is chosen.
+1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain works on the skill lifecycle and does not cover the request, and stop. Done when one row is chosen.
 2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If a part is missing, say which. Done when the user has the result.
 4. Name the next step from the row, as a request the user can make, such as `/lucid:authoring check <name>`. Leave it to the user's next request: one request runs one step. Done when the reply ends with the next step, or says that the row has none.

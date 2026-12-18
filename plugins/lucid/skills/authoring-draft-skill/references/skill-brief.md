@@ -5,21 +5,21 @@ A Skill Brief is a scoped skill before its body is written. The scope step of th
 
 ## Form
 
-`skills/<name>/SKILL.md` holds:
+`plugins/lucid/skills/<name>/SKILL.md` holds:
 
 - Full frontmatter, with every key the skill will ship with: `name`, `description`, `user-invocable: false` for an Internal Skill, and `metadata`. A Front Door sets none of `disable-model-invocation`, `user-invocable` or `context: fork`.
 - A description in the form its kind needs. An Internal Skill's follows `FM-009`, as in the example below, with a what-clause that starts with its verb. A Front Door's is a what-clause, then "Use when …".
 - `metadata.status: scoped` and `metadata.version: 0.1.0`.
 - `metadata.deliverable`: one line that names the skill's one deliverable.
-- A body of one line: the deliverable again, as a sentence. Nothing else.
+- A body of one line: the deliverable again, as a sentence. An Internal Skill's line then gives its planned routing row, as `Planned row: <Situation> | <Expect back> | <Next step>.` Nothing else: `META-006` fails a Skill Brief whose body has a second line.
 
-The Skill Domain is the first word of the name; no key repeats it.
+The Skill Domain is the first word of the name; no key repeats it. A Skill Brief has no row in its Front Door's routing table and no entry in its `metadata.requires`: the draft step adds both from the planned row when the skill goes `active`.
 
 The evals:
 
-- `skills/<sd>/evals/trigger/<verb>-<case>/`: requests that the Front Door must Delegate to the skill, and a `near-miss-<verb>-<case>/` that it must not.
-- `skills/<name>/evals/trigger/direct-request/`: a request for the skill's job that must reach the Front Door first.
-- `skills/<name>/evals/quality/<case>/`: cases that grade the deliverable, each started with `/lucid:<sd>`.
+- `plugins/lucid/skills/<sd>/evals/trigger/<verb>-<case>/`: requests that the Front Door must Delegate to the skill. A `near-miss-<case>/` is a request typed without a slash command that must not reach the Front Door.
+- `plugins/lucid/skills/<name>/evals/trigger/direct-request/`: a request for the skill's job that must reach the Front Door first.
+- `plugins/lucid/skills/<name>/evals/quality/<case>/`: cases that grade the deliverable, each started with `/lucid:<sd>`.
 
 ## Example
 
@@ -36,7 +36,7 @@ metadata:
   version: 0.1.0
   status: scoped
 ---
-Denser text with no fact lost.
+Denser text with no fact lost. Planned row: wordy text to shorten | denser text with no fact lost | none.
 ```
 
 The Linter reports `BODY-003` as a warning on a Skill Brief and does not fail it. A Skill Brief may sit in the repo, and it does not ship until the draft step writes its body.

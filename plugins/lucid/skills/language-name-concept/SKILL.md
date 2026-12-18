@@ -21,4 +21,4 @@ Input: a concept that needs a name, or a name to check for a concept.
    - It reads well in a sentence and as an identifier in the project's code style.
 
    Done when each candidate has a verdict: keep, flag or drop, with one reason.
-7. Recommend one name, with the reason. Done when the reply holds the concept sentence, a table of the candidates with their verdicts and reasons, and the recommendation. End by offering to settle the recommended name as a Glossary entry.
+7. Recommend one name, with the reason, and end by offering to settle it as a Glossary entry. Done when the reply holds the concept sentence, the recommendation, and the candidate table, with each verdict and reason, when steps 5 and 6 ran.

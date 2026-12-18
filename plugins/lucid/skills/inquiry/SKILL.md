@@ -1,6 +1,6 @@
 ---
 name: inquiry
-description: Finds knowledge by asking or searching. Use when a plan needs questioning, a question needs sources, or code or a bug needs explaining.
+description: Finds knowledge by asking or searching. Use when a plan needs questioning, a question needs sources, code needs mapping, or a bug its root cause.
 argument-hint: "[what you want to find out]"
 metadata:
   task-type: judgment
@@ -18,6 +18,6 @@ This Front Door routes each request to the inquiry skill that does the work, and
 | code whose workings the user needs to understand | `lucid:inquiry-explore-codebase` | a map of the code, step by `file:line` step |
 | something broken, and the user needs the cause | `lucid:inquiry-diagnose-bug` | the root cause with its evidence chain, and no fix |
 
-1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain finds knowledge and does not cover the request, and stop. Done when one row is chosen.
+1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say that this Skill Domain finds knowledge and does not cover the request, and stop. Done when one row is chosen.
 2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If a part is missing, say which. Done when the user has the result.
+3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.

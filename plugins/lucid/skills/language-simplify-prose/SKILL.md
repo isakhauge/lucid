@@ -11,7 +11,7 @@ metadata:
 Input: a text, or the path of a file that holds it.
 
 1. Check the input. If it names a concept to explain rather than a text to rewrite, asks for a shorter text with every fact kept, or asks what a term means or for a new name, say so and stop: the Front Door routes the request. Done when the input is an existing text to simplify.
-2. List the facts of the text: every claim, number, name, condition, negation, command, path and warning, one on each line. Done when every sentence maps to at least one fact.
+2. List the facts of the text: every claim, number, name, condition, negation, command, path and warning, one on each line. Done when every sentence maps to at least one fact, or is marked as filler.
 3. Read [the plain English rules](references/plain-english.md), and read the project's Glossary if it has one. Done when you know the rules and the terms to keep.
 4. Rewrite the text by those rules. Split long sentences, put conditions first, use the active voice and common words, and turn parallel items into lists. Explain each term the reader may not know the first time it appears. The text may grow. Done when every sentence follows the rules.
 5. Check every fact of the list against the result. Put back any fact that is missing, and restore any condition or negation that changed. Done when every fact is present with the same meaning.

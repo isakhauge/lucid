@@ -58,7 +58,7 @@ capabilities:
       status: active
   inquiry:
     - name: inquiry-grill-plan
-      deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
+      deliverable: a plan summary the user confirmed
       status: active
     - name: inquiry-research-question
       deliverable: findings from high-trust primary sources, with citations
