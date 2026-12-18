@@ -1,7 +1,5 @@
 # Lucid
 
-Isak Hauge's Claude Code skills, packaged as the `lucid` plugin.
-
 Every skill runs under the plugin's namespace, for example `lucid:inquiry`. The namespace keeps the skills apart from Claude Code's built-in skills and from other plugins.
 
 ## How it works
