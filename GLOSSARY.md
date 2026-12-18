@@ -105,6 +105,9 @@ _Avoid_: freedom level
 **Leading Word**:
 A compact concept the model already knows from pretraining (such as _fog of war_ or _tight_) that a skill repeats to anchor a behavior in few tokens. A skill marks it in italics. A leading word that two or more skills use is a Glossary term.
 
+**Concept**:
+An idea that a domain treats as one thing, with its own meaning and boundary. It can exist before it has a name, and one word can stand for two Concepts.
+
 **Output Register**:
 The style of the text a skill tells the agent to write for people, such as docs, pull requests, issues and commit messages. It is named apart from the body's register and is never terse.
 
