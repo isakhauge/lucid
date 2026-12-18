@@ -1,5 +1,6 @@
 import type { Corpus } from "../lint/corpus";
 import type { Skill } from "../lint/skill";
+import { CATALOG_FILE, CATALOG_SKILL } from "../lint/catalog";
 import { type Domain, splitName } from "../lint/taxonomy";
 import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
 
@@ -59,6 +60,8 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
   };
   // Other surfaces have no Skill tool: a folded skill is a reference file to read and follow.
   let out = text.replace(/ with the Skill tool, by the name in the row,/g, " from the row's link,");
+  // A slash command with a placeholder name: other surfaces start a skill by its name alone.
+  out = out.replace(/`\/[a-z0-9-]+:(<[a-z]+>[^`]*)`/g, "`$1`");
   for (const [re, to] of VARIABLES) out = out.replace(re, to);
   out = out.replace(NAMESPACED, (_m, name: string) => {
     if (name === o.frontDoor) return o.at === "" ? "this skill" : "[this skill](../SKILL.md)";
@@ -77,6 +80,19 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
 }
 
 /** The export of one Domain, from the Plugin's skills. */
+/**
+ * The ask catalog in an export: each Skill Domain exports as its own skill, named by its id, so a Front Door
+ * that is exported is named as that skill, and one that is not (export: false) is dropped.
+ */
+function portableCatalog(text: string, c: Corpus): string {
+  const exported = new Set((c.taxonomy?.domains ?? []).filter((d) => d.export).map((d) => d.id));
+  return text
+    .split("\n")
+    .filter((line) => !/^- `[a-z0-9-]+:([a-z0-9]+)`/.test(line) || exported.has(/^- `[a-z0-9-]+:([a-z0-9]+)`/.exec(line)![1]!))
+    .map((line) => line.replace(/^- `[a-z0-9-]+:([a-z0-9]+)`/, "- the `$1` skill"))
+    .join("\n");
+}
+
 export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
   if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
   const skills = c.skills.filter((s) => splitName(s.name).domain === domain.id && SHIPPED.includes(statusOf(s)));
@@ -120,7 +136,10 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
     const head = [`# ${s.name}`, "", String(sfm.description ?? "").replace(DELEGATION_SENTENCE, "").trim(), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
     if (sfm["argument-hint"]) head.push(`Input: ${String(sfm["argument-hint"])}`);
     put(`references/${s.name}.md`, `${head.join("\n")}\n\n${rewrite(s.body, { ...ctx, at: "references", moved })}`);
-    for (const [from, to] of moved) put(to, rewrite(s.files.get(from)!, { ...ctx, at: to.split("/")[0]!, moved }));
+    for (const [from, to] of moved) {
+      const text = s.name === CATALOG_SKILL && from === CATALOG_FILE ? portableCatalog(s.files.get(from)!, c) : s.files.get(from)!;
+      put(to, rewrite(text, { ...ctx, at: to.split("/")[0]!, moved }));
+    }
   }
   return { domain: domain.id, files, skills: skills.map((s) => s.name), nonPortable };
 }

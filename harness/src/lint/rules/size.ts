@@ -150,7 +150,7 @@ export const SIZE_006 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement: `A Front Door's body is under ${FRONT_DOOR_MAX_TOKENS.toLocaleString("en-US")} tokens.`,
-  rationale: "A Front Door only routes: it names the Domain's skills and when to use each, and holds no procedure (spec sections 4 and 5.1).",
+  rationale: "A Front Door only routes: it names the Skill Domain's skills and when to use each, and holds no procedure (spec sections 4 and 5.1).",
   relaxIn: ["migrating"],
   fixtures: {
     pass: [

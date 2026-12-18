@@ -117,13 +117,15 @@ describe("a dry run on a fixture repo", () => {
     expect(by["still-skill"]).toBeUndefined();
     expect(by.d).toMatchObject({ old: "1.0.0", next: "1.0.1", level: "patch", reasons: ["drops old-skill"] });
     expect(plan.level).toBe("major");
-    expect(plan.pluginNext).toBe("1.0.0");
+    expect(plan.level).toBe("major");
+    // Below 1.0.0, a MAJOR skill bump is a MINOR plugin bump.
+    expect(plan.pluginNext).toBe("0.3.0");
   });
 
   test("produces the expected changelog section", () => {
     expect(changelogSection(planRelease({ repoRoot: root, pluginDir: P, now: NOW }))).toBe(
       [
-        "## 1.0.0 - 2026-12-13",
+        "## 0.3.0 - 2026-12-13",
         "",
         "### Skills",
         "- alpha-skill: 1.0.0 → 1.1.0 (minor: wording; minor by Conventional Commit)",
@@ -174,6 +176,17 @@ describe("blocks", () => {
     expect(planRelease({ repoRoot: root, pluginDir: P }).blocked.join()).toContain("new-skill is scoped");
   }, SLOW);
 
+  test("a renamed plugin folder keeps each skill's lineage, and a 0.x skill's breaking change bumps MINOR", () => {
+    const root = fixtureRepo();
+    git(root, "mv", P, "plugins/q");
+    git(root, "commit", "-q", "-m", "refactor: rename the plugin");
+    const plan = planRelease({ repoRoot: root, pluginDir: "plugins/q", now: NOW });
+    const by = Object.fromEntries(plan.skills.map((s) => [s.skill, s]));
+    expect(by["alpha-skill"]).toMatchObject({ isNew: false, old: "1.0.0", next: "1.1.0" });
+    expect(by["new-skill"]).toMatchObject({ isNew: true });
+    expect(bump("0.3.0", "minor")).toBe("0.4.0");
+  }, SLOW);
+
   test("a new skill alone is a MINOR Release", () => {
     const root = fixtureRepo();
     git(root, "tag", "v1.0.0");
@@ -210,11 +223,11 @@ describe("applyRelease", () => {
     const read = (p: string) => readFileSync(join(root, p), "utf8");
     expect(read(`${S}/beta-skill/SKILL.md`)).toContain("version: 2.0.0");
     expect(read(`${S}/still-skill/SKILL.md`)).toContain("version: 1.0.0");
-    expect(JSON.parse(read(`${P}/.claude-plugin/plugin.json`)).version).toBe("1.0.0");
-    expect(JSON.parse(read(".claude-plugin/marketplace.json")).plugins[0].version).toBe("1.0.0");
+    expect(JSON.parse(read(`${P}/.claude-plugin/plugin.json`)).version).toBe("0.3.0");
+    expect(JSON.parse(read(".claude-plugin/marketplace.json")).plugins[0].version).toBe("0.3.0");
     const cl = read("CHANGELOG.md");
     expect(cl).not.toContain("## Unreleased");
-    expect(cl.indexOf("## 1.0.0")).toBeLessThan(cl.indexOf("## 0.2.0"));
+    expect(cl.indexOf("## 0.3.0")).toBeLessThan(cl.indexOf("## 0.2.0"));
     expect(JSON.parse(read(`${S}/alpha-skill/evals/baseline.json`)).static).toEqual({ hash: "h-alpha-skill", errors: 0, warnings: 1 });
     expect(existsSync(join(root, S, "old-skill"))).toBe(false);
     expect(read("taxonomy.yaml")).toContain("      - name: old-skill\n        deliverable: a thing\n        status: retired\n        successor: alpha-skill");

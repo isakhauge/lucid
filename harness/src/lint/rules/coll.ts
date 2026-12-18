@@ -18,7 +18,7 @@ export const COLL_001 = defineRule({
   id: "COLL-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: `Two skills that share ${DEFAULT_LIMITS.minSharedTerms} or more trigger terms, or whose names are ${DEFAULT_LIMITS.maxNameEdits} edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Domain.`,
+  statement: `Two skills that share ${DEFAULT_LIMITS.minSharedTerms} or more trigger terms, or whose names are ${DEFAULT_LIMITS.maxNameEdits} edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain.`,
   rationale:
     "The agent picks a skill from its description alone; two descriptions that answer the same request split the triggers between them. A Not-for clause sends each request to one skill (spec sections 3.5 and 8.9).",
   fixtures: {
@@ -35,7 +35,7 @@ export const COLL_001 = defineRule({
         files: { ...skillAt("a-compress-prose", COMPRESS), ...skillAt("a-simplify-prose", "Simplifies prose. Use when a draft is too long, or when a design doc needs fewer words.") },
       },
       {
-        note: "a Front Door and a skill of its Domain",
+        note: "a Front Door and a skill of its Skill Domain",
         files: { ...skillAt("a-compress-prose", COMPRESS), ...skillAt("a", "Routes prose work. Use when a draft is too long, or when a design doc needs fewer words.") },
       },
       {

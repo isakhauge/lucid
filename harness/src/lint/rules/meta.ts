@@ -130,7 +130,7 @@ export const META_006 = defineRule({
   id: "META-006",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body.",
+  statement: "A `scoped` skill's body is one line: its deliverable and, for an Internal Skill, its planned row; a skill with another status has a written body.",
   rationale: "A Skill Brief is a stub SKILL.md: its status must match its body, so a stub never ships (spec section 12.3).",
   fixtures: {
     pass: [

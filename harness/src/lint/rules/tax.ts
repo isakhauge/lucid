@@ -205,13 +205,14 @@ export const NAME_004 = defineRule({
   id: "NAME-004",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "The verb in a name equals the description's main verb, its first word.",
+  statement: "The verb in a name equals the description's main verb, its first word, after a leading `Deprecated: …` sentence.",
   rationale: "The name and the description name the same action, so a reader and the model see one deliverable (spec section 5.2).",
   fixtures: {
     pass: [
       { note: "Checks for check", files: { ...BASE, ...skillAt("widget-check-part") } },
       { note: "Diagnoses for diagnose", files: { ...BASE, ...skillAt("widget-diagnose-fault", "Diagnoses a fault. Use when testing.") } },
       { note: "Front Door has no verb", files: { ...BASE, ...skillAt("widget", "Routes to the widget skills.") } },
+      { note: "a deprecated skill's redirect comes first", files: { ...BASE, ...skillAt("widget-check-part", "Deprecated: use lucid:widget-test-part. Checks a part. Use when testing.") } },
     ],
     fail: [{ note: "description leads with another verb", files: { ...BASE, ...skillAt("widget-check-part", "Diagnoses a part. Use when testing.") } }],
   },
@@ -219,7 +220,7 @@ export const NAME_004 = defineRule({
     const { verb, object } = splitName(nameOf(s));
     const d = fm(s)?.description;
     if (verb === undefined || object === undefined || typeof d !== "string") return [];
-    const first = d.trim().split(/\s+/)[0] ?? "";
+    const first = d.trim().replace(/^Deprecated:[^.]*\.\s*/, "").split(/\s+/)[0] ?? "";
     return baseForms(first).includes(verb) ? [] : [`description starts with "${first}", but the name's verb is \`${verb}\``];
   }),
 });
