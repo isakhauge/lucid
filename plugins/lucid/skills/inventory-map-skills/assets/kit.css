@@ -11,6 +11,7 @@
  --k-shadow:light-dark(rgba(40,52,76,0.10),rgba(0,0,0,0.35));--k-shadow2:light-dark(rgba(40,52,76,0.08),rgba(0,0,0,0.35));
  --k-card-shadow:0 1px 2px var(--k-shadow),0 6px 14px var(--k-shadow2);
  --k-out:light-dark(#2F5F9E,#6FA3E6);--k-in:light-dark(rgba(29,29,31,0.40),rgba(255,255,255,0.45));
+ --k-bad:light-dark(#C9302C,#FF6B63);
  --k-sans:Inter,system-ui,sans-serif;--k-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box}
@@ -106,13 +107,26 @@ code,.mono{font-family:var(--k-mono)}
 .gh h2{margin:0 0 6px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.02em;color:var(--k-ink)}
 .gh p{margin:0;font-size:15px;line-height:22px;color:var(--k-muted)}
 .gh .chip{margin-top:10px;white-space:normal;height:auto;min-height:26px;padding:4px 10px}
+/* with Layers: one band per Layer behind its groups, its label at the left; a group's text stays left of its cards */
+.band{position:absolute;z-index:0;border-radius:26px;border:1px solid var(--k-hair);background:light-dark(rgba(255,255,255,0.72),rgba(31,34,40,0.60))}
+.band.none{border:1px dashed var(--k-line);background:none}
+.band span{position:absolute;left:0;top:0;bottom:0;width:110px;display:grid;place-items:center;font:600 18px var(--k-mono);color:var(--k-muted)}
+.band~.k-glass .gh{width:280px}
+/* arrows between Skill Domains, red when a link behind one breaks the Layer rule; .e-hit is the wide line the pointer meets */
+.e-dm{fill:none;stroke-width:2.5}.e-dm.dom{stroke:var(--k-dim)}.e-dm.bad{stroke:var(--k-bad);stroke-width:3.5}
+.mk-dom{fill:var(--k-dim)}.mk-bad{fill:var(--k-bad)}
+.e-hit{fill:none;stroke:transparent;stroke-width:16;pointer-events:stroke}
+.tip{position:absolute;z-index:4;max-width:420px;padding:10px 14px;pointer-events:none;font-size:13px;line-height:20px}.tip[hidden]{display:none}
+.tip b:not(:first-child){display:block;margin-top:8px}.tip p{margin:0;font-family:var(--k-mono);font-size:12px;color:var(--k-muted)}
+.tip p.bad{color:var(--k-bad)}.tip small{display:block;font:12px/16px var(--k-sans);color:var(--k-ink)}
+.notes{position:absolute;left:50%;top:12px;z-index:3;transform:translateX(-50%);display:grid;gap:6px;justify-items:center;max-width:60%}.notes .chip{white-space:normal;height:auto;min-height:26px;padding:4px 10px}
 /* links: out in blue, in grey; dashes flow toward the target unless the user asks for less motion */
-.e-ln{fill:none;stroke-linecap:round}.e-ln.out{stroke:var(--k-out);stroke-width:2}.e-ln.in{stroke:var(--k-in);stroke-width:1.75}
+.e-ln{fill:none;stroke-linecap:round}.e-ln.out{stroke:var(--k-out);stroke-width:2}.e-ln.in{stroke:var(--k-in);stroke-width:1.75}.e-ln.bad{stroke:var(--k-bad)}
 .mk-out{fill:var(--k-out)}.mk-in{fill:var(--k-in)}
 @media(prefers-reduced-motion:no-preference){.e-ln{stroke-dasharray:8 6;animation:flow 1s linear infinite}}
 @keyframes flow{to{stroke-dashoffset:-14}}
 .legend{position:absolute;left:12px;bottom:12px;z-index:3;display:grid;grid-template-columns:repeat(4,auto);gap:6px 16px;padding:12px 14px}
-.legend span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.legend .ico{width:14px;height:14px}
+.legend.right{left:auto;right:12px}.legend span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.legend .ico{width:14px;height:14px}
 .legend svg.ln{width:36px;height:10px;overflow:visible}
 .zoom{position:absolute;right:12px;top:12px;z-index:3;display:flex;gap:4px}.zoom .k-sec,.clear .k-sec{box-shadow:var(--k-card-shadow)}
 .clear{position:absolute;left:12px;top:12px;z-index:3}.clear .k-sec{font-family:var(--k-mono)}

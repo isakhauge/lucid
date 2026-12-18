@@ -138,7 +138,9 @@ export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
 export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): string {
   const skills = nodes.filter(node => node.kind === 'door' || node.kind === 'typed' || node.kind === 'internal')
   const count = (kind: Node['kind']) => nodes.filter(node => node.kind === kind).length
-  const groups = domains.filter(group => !group.id.startsWith(':'))
+  // Largest first, whatever rows the graph puts them on; a registered group with no skills is only on the graph.
+  const size = (group: Group) => skills.filter(node => node.domain === group.id).length
+  const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => size(b) - size(a) || a.id.localeCompare(b.id))
   const byName = (a: Node, b: Node) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
   return String(
     <Page title={plugin.name}>

@@ -5,9 +5,13 @@ export {}
 
 type Kind = 'door' | 'typed' | 'internal' | 'script' | 'server'
 type Node = { id: string, kind: Kind, domain: string, label: string, hint: string, path?: string, files?: string[], takes?: string, intent?: string, warnings: string[], about?: string, fields?: [string, string[]][] }
-type Edge = { a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports' }
-type Domain = { id: string, title: string, text: string, row: number, warnings: string[] }
+type Edge = { a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports', breaks?: string }
+type Domain = { id: string, title: string, text: string, row: number, warnings: string[], layer?: number | null, concern?: string, note?: string }
 type Box = { d: Domain, x: number, y: number, w: number, h: number }
+/** A row of the map with Layers, full width; the one for scripts and MCP servers has no label. */
+type Band = { label: string, x: number, y: number, w: number, h: number }
+/** Every link from the skills of one Skill Domain to those of another, drawn as one arrow. */
+type Arc = { a: string, b: string, links: Edge[], bad: boolean }
 
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!
 const esc = (text: unknown) => String(text ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
@@ -30,6 +34,7 @@ const ico = (kind: Kind) => glyph(ICON[kind])
 const COPY = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2', DONE = 'M20 6 9 17l-5-5'
 
 let nodes: Node[] = [], edges: Edge[] = [], N: Record<string, Node> = {}, D: Record<string, Domain> = {}, domains: Domain[] = []
+let arcs: Arc[] = [], warnings: string[] = []
 let sel: string | null = null, tab = 0
 
 // ---------- selection ----------
@@ -53,8 +58,9 @@ function clearSel() {
 const W = 280, H = 60, G = 36, PAD = 20, GAP = 80, OUTER = 30
 const view = { x: 0, y: 0, k: 0.7, fitted: false }
 let P: Record<string, { x: number, y: number }> = {}, world = { w: 0, h: 0 }
+let bands: Band[] = []
 
-const header = (d: Domain) => `<div class="gh"><h2>${esc(d.title)}</h2><p>${esc(d.text)}</p>${d.warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>`
+const header = (d: Domain) => `<div class="gh"><h2>${esc(d.title)}</h2><p>${esc(d.concern ?? d.text)}</p>${d.note ? `<span class="chip">${esc(d.note)}</span>` : ''}${d.warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>`
 /** The group header's real height at the group's width, measured, so wrapped text never runs into the cards. */
 function headerHeight(d: Domain, w: number) {
   const probe = document.createElement('div')
@@ -66,15 +72,95 @@ function headerHeight(d: Domain, w: number) {
   probe.remove()
   return h
 }
+/** The cards of a group, its front door first. */
+const membersOf = (d: Domain) => nodes.filter(n => n.domain === d.id).sort((a, b) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label))
+
+// With Layers: one band per Layer, each group's text at the left of its cards, so a band stays low. Domain arrows run
+// only in the space between bands and in lanes left of them, so they never cross a card. Each source has its own lane
+// and its own height in that space, and the arrows of one source share them.
+const LABEL = 110, INSET = 16, LANE = 14, ACROSS = 7
+const banded = () => domains.some(d => d.layer !== undefined)
+const lanes = () => [...new Set(arcs.map(arc => arc.a))]
+const between = () => Math.max(56, lanes().length * 8 + 32)
+function layoutBands(): Box[] {
+  P = {}; bands = []
+  const boxes: Box[] = [], left = OUTER + (arcs.length ? lanes().length * LANE + 20 : 0)
+  let y = OUTER, right = 0
+  for (const row of [...new Set(domains.map(d => d.row))].sort((a, b) => a - b)) {
+    const inRow = domains.filter(d => d.row === row), across = Math.max(2, Math.floor(ACROSS / inRow.length))
+    const sized = inRow.map(d => {
+      const members = membersOf(d), cols = Math.min(across, members.length), lines = cols ? Math.ceil(members.length / cols) : 0
+      return { d, members, cols, cards: Math.max(0, lines * (H + G) - G), head: headerHeight(d, W + PAD * 2) }
+    })
+    const h = PAD * 2 + Math.max(...sized.map(one => Math.max(one.cards, one.head)))
+    let x = left + LABEL
+    for (const { d, members, cols, cards } of sized) {
+      const w = PAD * 2 + W + cols * (W + G), top = y + INSET + (h - cards) / 2
+      members.forEach((n, i) => P[n.id] = { x: x + PAD + (1 + i % cols) * (W + G), y: top + Math.floor(i / cols) * (H + G) })
+      boxes.push({ d, x, y: y + INSET, w, h })
+      x += w + G
+    }
+    right = Math.max(right, x - G)
+    const layer = inRow[0]!.layer
+    bands.push({ label: layer === undefined ? '' : layer === null ? 'No Layer' : `Layer ${layer}`, x: left, y, w: 0, h: h + INSET * 2 })
+    y += h + INSET * 2 + between()
+  }
+  for (const band of bands) band.w = right + INSET - left
+  world = { w: right + INSET + OUTER, h: y - between() + OUTER }
+  return boxes
+}
+/** A domain arrow: out of one box, along the space between bands, by its lane past the bands it skips, into the other. */
+function route(arc: Arc, boxes: Box[]) {
+  const s = boxes.find(b => b.d.id === arc.a)!, t = boxes.find(b => b.d.id === arc.b)!
+  const all = lanes(), i = all.indexOf(arc.a), part = (i + 1) / (all.length + 1)
+  const up = t.d.row < s.d.row, down = t.d.row > s.d.row
+  const first = up ? s.d.row - 1 : s.d.row, last = down ? t.d.row - 1 : t.d.row
+  const space = (row: number) => bands[row]!.y + bands[row]!.h + part * between()
+  const sx = s.x + PAD + part * W, tx = t.x + PAD + part * W, lane = OUTER + i * LANE
+  return rounded([
+    [sx, up ? s.y : s.y + s.h], [sx, space(first)],
+    ...first === last ? [] : [[lane, space(first)], [lane, space(last)]] as [number, number][],
+    [tx, space(last)], [tx, down ? t.y : t.y + t.h],
+  ])
+}
+/** A path through points with its corners rounded. */
+function rounded(points: [number, number][]) {
+  const at = points.filter((p, i) => !i || p[0] !== points[i - 1]![0] || p[1] !== points[i - 1]![1])
+  const toward = (p: [number, number], q: [number, number]) => {
+    const size = Math.hypot(q[0] - p[0], q[1] - p[1]), r = Math.min(10, size / 2) / size
+    return `${p[0] + (q[0] - p[0]) * r},${p[1] + (q[1] - p[1]) * r}`
+  }
+  return at.map((p, i) => !i ? `M${p}` : i === at.length - 1 ? `L${p}` : `L${toward(p, at[i - 1]!)} Q${p} ${toward(p, at[i + 1]!)}`).join(' ')
+}
+/** The arrows between Skill Domains: all of them with nothing selected, else only those that break the Layer rule. */
+const arcPaths = (boxes: Box[]) => arcs.map((arc, i) => {
+  if (sel && !arc.bad) return ''
+  const d = route(arc, boxes), k = arc.bad ? 'bad' : 'dom'
+  return `<path class="e-dm ${k}" d="${d}" marker-end="url(#ar-${k})"/><path class="e-hit" data-arc="${i}" d="${d}"/>`
+}).join('')
+/** The skill links behind the arrows under the pointer, as arrows of one source share a lane; none hides the list. */
+function tip(e: PointerEvent | null) {
+  const box = document.getElementById('tip')
+  if (!box) return
+  const over = e ? document.elementsFromPoint(e.clientX, e.clientY).flatMap(one => (one as SVGElement).dataset?.arc ?? []).map(i => arcs[Number(i)]!) : []
+  box.hidden = !over.length
+  if (!e || !over.length) return
+  box.innerHTML = over.map(arc => `<b>${esc(arc.a)} → ${esc(arc.b)}</b>${arc.links.map(l => `<p${l.breaks ? ' class="bad"' : ''}>${esc(l.a)} → ${esc(l.b)}${l.breaks ? `<small>${esc(l.breaks)}</small>` : ''}</p>`).join('')}`).join('')
+  const r = $('#vp').getBoundingClientRect()
+  box.style.left = `${Math.max(8, Math.min(e.clientX - r.left + 14, r.width - box.offsetWidth - 8))}px`
+  box.style.top = `${Math.max(8, Math.min(e.clientY - r.top + 14, r.height - box.offsetHeight - 8))}px`
+}
+
 function layout(): Box[] {
-  P = {}
+  if (banded()) return layoutBands()
+  P = {}; bands = []
   const boxes: Box[] = []
   const rows = [...new Set(domains.map(d => d.row))].sort((a, b) => a - b)
   let y = OUTER, right = 0
   for (const row of rows) {
     let x = OUTER, tallest = 0
     for (const d of domains.filter(one => one.row === row)) {
-      const members = nodes.filter(n => n.domain === d.id).sort((a, b) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label))
+      const members = membersOf(d)
       const cols = Math.min(3, Math.max(1, Math.ceil(members.length / 6)))
       const w = PAD * 2 + cols * (W + G) - G, top = PAD + headerHeight(d, w) + 48
       // Front doors get their own line at the top of the group; the rest start on the next line, 12 px further down.
@@ -103,8 +189,8 @@ function curve(a: string, b: string) {
   return `M${x1 + s * W / 2},${y1} C${mx},${y1} ${mx},${y2} ${x2 - s * W / 2},${y2}`
 }
 /** Arrowheads in user space, so their size does not follow the stroke; one per direction, in its colour. */
-const markers = (prefix: string) => `<defs>${['out', 'in'].map(k => `<marker id="${prefix}-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-${k}" d="M0,1L9,5L0,9z"/></marker>`).join('')}</defs>`
-const sample = (k: string) => `<svg class="ln" viewBox="0 0 36 10">${markers('lg')}<path class="e-ln ${k}" d="M1,5H30" marker-end="url(#lg-${k})"/></svg>`
+const markers = (prefix: string) => `<defs>${['out', 'in', 'dom', 'bad'].map(k => `<marker id="${prefix}-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-${k}" d="M0,1L9,5L0,9z"/></marker>`).join('')}</defs>`
+const sample = (k: string, line = 'e-ln') => `<svg class="ln" viewBox="0 0 36 10">${markers('lg')}<path class="${line} ${k}" d="M1,5H30" marker-end="url(#lg-${k})"/></svg>`
 
 function card(n: Node, lit: Set<string>) {
   const p = P[n.id]!
@@ -113,20 +199,25 @@ function card(n: Node, lit: Set<string>) {
   return `<button type="button" class="${classes}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" title="${esc(n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(n.label)}</span><small>${KIND[n.kind]}</small></span>${warn}</button>`
 }
 
+/** A link of the selected card, red when it breaks the Layer rule. */
+const link = (e: Edge, way: 'out' | 'in') => `<path class="e-ln ${way}${e.breaks ? ' bad' : ''}" d="${curve(e.a, e.b)}" marker-end="url(#ar-${e.breaks ? 'bad' : way})"/>`
+
 function render() {
   const boxes = layout(), { out, inn } = linksOf(sel)
   const lit = new Set(sel ? [sel, ...out.map(e => e.b), ...inn.map(e => e.a)] : nodes.map(n => n.id))
   const app = $('#app')
   app.className = sel ? 'app' : 'app none'
   app.innerHTML = `<div class="vp" id="vp"><div class="world" id="world">${
+    bands.filter(b => b.label).map(b => `<div class="band${b.label === 'No Layer' ? ' none' : ''}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><span>${b.label}</span></div>`).join('')
+  }${
     boxes.map(b => `<div class="k-glass" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px">${header(b.d)}</div>`).join('')
-  }<svg id="edges">${markers('ar')}${
-    out.map(e => `<path class="e-ln out" d="${curve(e.a, e.b)}" marker-end="url(#ar-out)"/>`).join('')
-  }${inn.map(e => `<path class="e-ln in" d="${curve(e.a, e.b)}" marker-end="url(#ar-in)"/>`).join('')}</svg>${
+  }<svg id="edges">${markers('ar')}${arcPaths(boxes)}${
+    out.map(e => link(e, 'out')).join('')
+  }${inn.map(e => link(e, 'in')).join('')}</svg>${
     nodes.map(n => card(n, lit)).join('')
-  }</div>${sel ? '<div class="clear"><button type="button" class="k-sec mono" data-clear aria-label="Clear the selection" title="Clear the selection, Esc">Esc</button></div>' : ''}<div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><div class="legend k-card cap">${
+  }</div>${sel ? '<div class="clear"><button type="button" class="k-sec mono" data-clear aria-label="Clear the selection" title="Clear the selection, Esc">Esc</button></div>' : ''}<div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><div class="legend k-card cap${bands.length ? ' right' : ''}">${
     (Object.keys(KIND) as Kind[]).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
-  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span></div></div>${sel ? panel(N[sel]!) : ''}`
+  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div>${sel ? panel(N[sel]!) : ''}`
   if (sel) {
     app.style.setProperty('--pw', `${Number(localStorage.getItem('sb-pw')) || 840}px`)
     app.insertAdjacentHTML('beforeend', '<div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" title="Drag to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>')
@@ -209,6 +300,7 @@ function panAndZoom() {
   let from: { x: number, y: number } | null = null, moved = 0
   vp.onpointerdown = e => { if ((e.target as Element).closest('.zoom,.clear,.legend')) return; halt(); from = { x: e.clientX, y: e.clientY }; moved = 0 }
   vp.onpointermove = e => {
+    tip(from || (e.target as Element).closest('.zoom,.clear,.legend') ? null : e)
     if (!from) return
     moved += Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y)
     view.x += e.clientX - from.x; view.y += e.clientY - from.y
@@ -216,7 +308,8 @@ function panAndZoom() {
     if (moved > 4) vp.classList.add('drag')
     apply()
   }
-  vp.onpointerup = vp.onpointerleave = () => { from = null; setTimeout(() => vp.classList.remove('drag'), 0) }
+  vp.onpointerup = () => { from = null; setTimeout(() => vp.classList.remove('drag'), 0) }
+  vp.onpointerleave = e => { vp.onpointerup!(e); tip(null) }
   vp.onclick = e => {
     const target = e.target as Element
     const z = target.closest<HTMLElement>('[data-zoom]')
@@ -425,14 +518,28 @@ document.addEventListener('keydown', e => {
 window.addEventListener('hashchange', () => { const id = hashId(); if (id && id !== sel && N[id]) { sel = id; tab = 0; render(); jump(id) } })
 
 async function load() {
-  const data = await fetch('/api/suite').then(answer => answer.ok ? answer.json() as Promise<{ nodes: Node[], edges: Edge[], domains: Domain[] }> : null, () => null)
+  // The boxes are measured from their text, so the fonts come first; after 3 seconds at most, or not at all if one fails.
+  const fonts = Promise.race([Promise.allSettled([...document.fonts].map(font => font.load())), new Promise(done => setTimeout(done, 3000))])
+  const data = await fetch('/api/suite').then(answer => answer.ok ? answer.json() as Promise<{ nodes: Node[], edges: Edge[], domains: Domain[], warnings: string[] }> : null, () => null)
   if (!data) {
     $('#app').innerHTML = '<div class="k-loading k-error" role="status" aria-live="assertive">The map could not be loaded. Reload the page to try again.</div>'
     return
   }
-  ;({ nodes, edges, domains } = data)
+  ;({ nodes, edges, domains, warnings } = data)
   N = Object.fromEntries(nodes.map(n => [n.id, n]))
   D = Object.fromEntries(domains.map(d => [d.id, d]))
+  // Only with Layers, and only between Skill Domains: scripts and MCP servers have no Layer.
+  const pairs = new Map<string, Arc>()
+  for (const e of edges) {
+    const a = N[e.a]!.domain, b = N[e.b]!.domain
+    if (a === b || D[a]!.layer === undefined || D[b]!.layer === undefined) continue
+    const arc = pairs.get(`${a}\n${b}`) ?? { a, b, links: [], bad: false }
+    arc.links.push(e); arc.bad ||= !!e.breaks
+    pairs.set(`${a}\n${b}`, arc)
+  }
+  // Those that break the rule last, so they are drawn on top.
+  arcs = [...pairs.values()].sort((x, y) => Number(x.bad) - Number(y.bad))
+  await fonts
   const id = hashId()
   sel = id && N[id] ? id : null
   render()

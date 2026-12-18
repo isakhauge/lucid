@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, portFileOf, serve } from './browse.ts'
 import { escape, h } from './pages.tsx'
-import { suite } from './suite.ts'
+import { registryOf, suite } from './suite.ts'
 
 const temps: string[] = []
 const temp = () => { const at = mkdtempSync(join(tmpdir(), 'inventory-')); temps.push(at); return at }
@@ -113,8 +113,66 @@ test('this repo, a marketplace, maps the Plugin by Skill Domain under its Front 
   expect(live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id).sort()).toEqual(doors)
   expect(live.nodes.find(node => node.id === 'inventory-map-skills')!.kind).toBe('internal')
   expect(live.edges).toContainEqual({ a: 'authoring', b: 'authoring-scope-skill', k: 'routes' })
+  expect(live.domains.find(d => d.id === 'ask')!.row).toBe(0)
+  expect(live.domains.find(d => d.id === 'language')!.layer).toBe(0)
+  expect(live.edges.filter(edge => edge.breaks)).toEqual([])
   expect(live.nodes.some(node => node.label.includes('skills-harness'))).toBe(false)
   expect(live.warnings).toEqual([])
+})
+
+const skill = (name: string, body = 'Body.', front = '') => ({ [`skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${name} works.\n${front}---\n${body}\n` })
+const LAYERS = '- id: top\n  layer: 2\n  concern: The apex.\n  status: active\n- id: mid\n  layer: 1\n  concern: The middle.\n  status: active\n- id: side\n  layer: 1\n  concern: Beside it.\n  status: active\n- id: base\n  layer: 0\n  concern: The foundation.\n  status: active\n- id: idea\n  layer: 4\n  concern: Not built.\n  status: planned\n'
+
+test('with a Layer Registry there is a row per Layer, highest first, then unlisted groups, then scripts', () => {
+  const at = write(temp(), {
+    'layers.yaml': LAYERS, ...skill('top'), ...skill('mid'), ...skill('mid-do-x'), ...skill('side'), ...skill('base-lone-y'),
+    ...skill('extra'), ...skill('extra-do-z', 'Use `top`.'), 'skills/mid-do-x/scripts/run.ts': '// Runs.\n',
+  })
+  const { domains, edges, warnings } = suite(at)
+  expect(domains.map(d => `${d.row} ${d.id} ${d.layer}`).sort()).toEqual(['0 idea 4', '1 top 2', '2 mid 1', '2 side 1', '3 base 0', '4 extra null', '5 :scripts undefined'])
+  const by = (id: string) => domains.find(d => d.id === id)!
+  expect(by('mid').concern).toBe('The middle.')
+  expect(by('mid').note).toBeUndefined()
+  expect(by('idea').note).toBe('No skills in this folder, status planned.')
+  expect(by('extra').warnings).toEqual(['Not listed in layers.yaml.'])
+  expect(edges.find(e => e.a === 'extra-do-z')!.breaks).toBeUndefined()
+  expect(warnings).toEqual([])
+})
+
+test('a link breaks the Layer rule when it goes up, sideways, or past a Front Door', () => {
+  const at = write(temp(), {
+    'layers.yaml': LAYERS, ...skill('top', 'Use `mid` and `base-do-y`.'), ...skill('mid', 'Use `mid-do-x`, `side` and `base`.'), ...skill('mid-do-x', 'Use `top`.'),
+    ...skill('side'), ...skill('base'), ...skill('base-do-y'),
+  })
+  const { nodes, edges } = suite(at)
+  expect(edges.filter(e => e.breaks).map(e => `${e.a} ${e.b}`).sort()).toEqual(['mid side', 'mid-do-x top', 'top base-do-y'])
+  const warned = (id: string) => nodes.find(node => node.id === id)!.warnings
+  expect(warned('mid')).toEqual(['Links to side on Layer 1, which is not below its own Layer 1.'])
+  expect(warned('mid-do-x')).toEqual(['Links to top on Layer 2, which is not below its own Layer 1.'])
+  expect(warned('top')).toEqual(['Links to base-do-y, an Internal Skill of base, not to the Front Door.'])
+})
+
+test('the Layer Registry is the nearest one up to the git root, and none above it or outside a checkout', () => {
+  const at = write(temp(), {
+    'layers.yaml': LAYERS, 'repo/.git/HEAD': 'x', 'repo/layers.yaml': LAYERS, 'repo/plugins/one/skills/mid/SKILL.md': '---\nname: mid\n---\n',
+    'bare/.git/HEAD': 'x', 'bare/skills/mid/SKILL.md': '---\nname: mid\n---\n', 'repo/other/skills/zed/SKILL.md': '---\nname: zed\n---\n',
+  })
+  expect(registryOf(join(at, 'repo/plugins/one'))!.path).toBe(join(at, 'repo/layers.yaml'))
+  expect(registryOf(join(at, 'bare'))).toBeNull()
+  expect(suite(join(at, 'repo/plugins/one')).domains.find(d => d.id === 'mid')!.layer).toBe(1)
+  // Skills the registry above says nothing of get the map without Layers.
+  expect(suite(join(at, 'repo/other')).domains.map(d => `${d.id} ${d.layer}`)).toEqual(['other undefined'])
+  const loose = write(temp(), { 'layers.yaml': LAYERS, 'in/skills/mid/SKILL.md': '---\nname: mid\n---\n' })
+  expect(registryOf(join(loose, 'in'))).toBeNull()
+})
+
+test('a layers.yaml that does not parse or is something else gives a warning and the map without Layers', () => {
+  for (const text of ['- id: [', 'layers:\n  - base\n', '- id: mid\n  layer: high\n', '']) {
+    const { domains, warnings } = suite(write(temp(), { 'layers.yaml': text, ...skill('mid') }))
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toStartWith('layers.yaml ')
+    expect(domains.every(d => d.layer === undefined)).toBe(true)
+  }
 })
 
 test('a walk skips another git checkout inside the folder, such as a worktree', () => {
