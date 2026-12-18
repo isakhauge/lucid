@@ -1,14 +1,14 @@
 {
-  "name": "isakhauge",
-  "description": "Isak Hauge's Claude Code plugins.",
+  "name": "lucid",
+  "description": "Lucid: Isak Hauge's Claude Code skills.",
   "owner": {
     "name": "Isak Hauge"
   },
   "plugins": [
     {
-      "name": "isakhauge-skills",
-      "source": "./plugins/isakhauge-skills",
-      "description": "Isak Hauge's collection of Claude Code skills.",
+      "name": "lucid",
+      "source": "./plugins/lucid",
+      "description": "Lucid: Skill Domains of agent skills behind one Front Door each.",
       "version": "0.4.0"
     },
     {

@@ -3,4 +3,4 @@ tags: [quality]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
-/isakhauge-skills:thinking-explain-concept explain eventual consistency
+/lucid:thinking-explain-concept explain eventual consistency

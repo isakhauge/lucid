@@ -47,7 +47,7 @@ export function renderBody(b: ProposalBody): string {
 }
 
 const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
-const OTHER_SKILL = /\b(?!isakhauge-skills:)[a-z0-9-]+:[a-z0-9]+(?:-[a-z0-9]+)+\b/;
+const OTHER_SKILL = /\b(?!lucid:)[a-z0-9-]+:[a-z0-9]+(?:-[a-z0-9]+)+\b/;
 
 /** The problems with a PR body: missing or empty sections, a missing footer, or Store data that must not leave it. */
 export function bodyProblems(body: string): string[] {
@@ -72,6 +72,6 @@ export function bodyProblems(body: string): string[] {
   if (!new RegExp(`^${FOOTER} \`[^\`]+ [^\`]+ [0-9a-f]{6,}\`$`, "m").test(text)) out.push(`footer has no "${FOOTER} \`<skill> <kind> <hash>\`" line`);
   if (UUID.test(text)) out.push("holds an id from the Store; only day-level aggregates may leave it");
   const other = OTHER_SKILL.exec(text.replace(/`[^`]*`/g, ""));
-  if (other) out.push(`names another plugin's skill (${other[0]}); only isakhauge-skills aggregates may leave the Store`);
+  if (other) out.push(`names another plugin's skill (${other[0]}); only lucid aggregates may leave the Store`);
   return out;
 }

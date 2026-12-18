@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:authoring-check-skill'
+pattern: '/lucid:authoring-check-skill'
 ---

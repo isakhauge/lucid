@@ -1,8 +1,8 @@
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
-import { collectionFromFiles } from "../lint/collection";
+import { corpusFromFiles } from "../lint/corpus";
 import type { DenyEntry } from "../lint/privacy";
-import type { CollectionViolation } from "../lint/registry";
+import type { CorpusViolation } from "../lint/registry";
 import { NAME_PATTERN } from "../lint/rules/fm";
 import { PRIV_001, PRIV_002 } from "../lint/rules/priv";
 import { parseSkillMd } from "../lint/skill";
@@ -12,7 +12,7 @@ import { parseSkillMd } from "../lint/skill";
 export interface ImportOptions {
   /** The skill folder to import. */
   from: string;
-  /** The Collection's skills folder. */
+  /** The Plugin's skills folder. */
   skillsDir: string;
   /** The new name; the folder name when absent. */
   name?: string;
@@ -55,9 +55,9 @@ export function privacyHits(dir: string, name: string, denylist: DenyEntry[] | u
     if (isText(bytes)) files[`skills/x/${f}`] = bytes.toString("utf8");
     else hits.push({ rule: "PRIV", file: f, message: "a binary file, which the privacy rules cannot read" });
   }
-  const c = { ...collectionFromFiles(files), denylist };
+  const c = { ...corpusFromFiles(files), denylist };
   for (const rule of [PRIV_001, PRIV_002]) {
-    for (const v of ("checkCollection" in rule ? rule.checkCollection(c) : []) as CollectionViolation[]) hits.push({ rule: rule.id, file: v.file === "NAME" ? "(the skill name)" : v.file, message: v.message });
+    for (const v of ("checkCorpus" in rule ? rule.checkCorpus(c) : []) as CorpusViolation[]) hits.push({ rule: rule.id, file: v.file === "NAME" ? "(the skill name)" : v.file, message: v.message });
   }
   return hits;
 }

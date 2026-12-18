@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:planning-slice-plan'
+pattern: '/lucid:planning-slice-plan'
 ---

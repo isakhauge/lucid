@@ -52,7 +52,7 @@ A reference that large costs as much as several bodies when read; split it by co
 
 The descriptions of all Model-invoked Skills together are at most 4,000 characters.
 
-Every Model-invoked description sits in the agent's context in every session, and the skill listing is truncated past its budget; the Collection shares one budget (spec section 4).
+Every Model-invoked description sits in the agent's context in every session, and the skill listing is truncated past its budget; the Plugin shares one budget (spec section 4).
 
 ### SIZE-006
 

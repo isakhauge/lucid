@@ -1,6 +1,6 @@
-import { GLOSSARY_PATH } from "../collection";
+import { GLOSSARY_PATH } from "../corpus";
 import { isTerm } from "../glossary";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
 import { splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
@@ -33,7 +33,7 @@ function skillAt(name: string, domain = splitName(name).domain, description = "C
 
 /** Runs a per-skill check over every skill, once the Taxonomy can be read. */
 function eachSkill(check: (skill: Skill, t: Taxonomy) => string[]) {
-  return (c: { skills: Skill[]; taxonomy?: Taxonomy }): CollectionViolation[] => {
+  return (c: { skills: Skill[]; taxonomy?: Taxonomy }): CorpusViolation[] => {
     const t = c.taxonomy;
     if (!t) return [];
     return c.skills.flatMap((s) => check(s, t).map((message) => ({ skill: s.name, file: "SKILL.md", message })));
@@ -62,7 +62,7 @@ export const TAX_001 = defineRule({
       { note: "Domain id not a Glossary term", files: { ...BASE, [GLOSSARY_PATH]: "**widget**:\nThe Domain of parts.\n" } },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const out = c.taxonomyErrors.map((e) => `\`${TAXONOMY_PATH}\` ${e}`);
     for (const d of c.taxonomy?.domains ?? []) if (!isTerm(c.glossary, d.id)) out.push(`Domain \`${d.id}\` is not a Glossary term`);
     return out.map((message) => ({ skill: "", file: TAXONOMY_PATH, message }));
@@ -82,7 +82,7 @@ export const TAX_002 = defineRule({
       { note: "a retired Domain", files: { ...BASE, ...skillAt("gadget-check-part") } },
     ],
   },
-  checkCollection: eachSkill((s, t) => {
+  checkCorpus: eachSkill((s, t) => {
     const dom = domainOf(s);
     if (dom === undefined) return [];
     const d = t.domains.find((x) => x.id === dom);
@@ -109,7 +109,7 @@ export const NAME_001 = defineRule({
       { note: "bare id of another Domain", files: { ...BASE, ...skillAt("gadget", "widget") } },
     ],
   },
-  checkCollection: eachSkill((s) => {
+  checkCorpus: eachSkill((s) => {
     const dom = domainOf(s);
     if (dom === undefined) return [];
     const name = nameOf(s);
@@ -131,7 +131,7 @@ export const NAME_002 = defineRule({
     pass: [{ note: "listed verb", files: { ...BASE, ...skillAt("widget-check-part") } }],
     fail: [{ note: "unlisted verb", files: { ...BASE, ...skillAt("widget-paint-part", undefined, "Paints a part. Use when testing a rule.") } }],
   },
-  checkCollection: eachSkill((s, t) => {
+  checkCorpus: eachSkill((s, t) => {
     const { verb, object } = splitName(nameOf(s));
     if (verb === undefined || object === undefined || t.verbs.has(verb) || verbForBanned(t, verb)) return []; // NAME-003 reports a banned synonym
     return [`verb \`${verb}\` is not on the closed verb list; pick one, or add it to ${TAXONOMY_PATH}`];
@@ -148,7 +148,7 @@ export const NAME_003 = defineRule({
     pass: [{ note: "banned word as the object", files: { ...BASE, ...skillAt("widget-check-test") } }],
     fail: [{ note: "banned synonym as the verb", files: { ...BASE, ...skillAt("widget-lint-part", undefined, "Lints a part. Use when testing a rule.") } }],
   },
-  checkCollection: eachSkill((s, t) => {
+  checkCorpus: eachSkill((s, t) => {
     const { verb, object } = splitName(nameOf(s));
     const listed = verb !== undefined && object !== undefined ? verbForBanned(t, verb) : undefined;
     return listed ? [`verb \`${verb}\` is a banned synonym; use \`${listed}\``] : [];
@@ -179,7 +179,7 @@ export const NAME_004 = defineRule({
     ],
     fail: [{ note: "description leads with another verb", files: { ...BASE, ...skillAt("widget-check-part", undefined, "Diagnoses a part. Use when testing.") } }],
   },
-  checkCollection: eachSkill((s) => {
+  checkCorpus: eachSkill((s) => {
     const { verb, object } = splitName(nameOf(s));
     const d = fm(s)?.description;
     if (verb === undefined || object === undefined || typeof d !== "string") return [];

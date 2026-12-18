@@ -46,7 +46,7 @@ export interface ReleasePlan {
 
 export interface PlanOptions {
   repoRoot: string;
-  /** e.g. plugins/isakhauge-skills */
+  /** e.g. plugins/lucid */
   pluginDir: string;
   report?: EvalReport;
   /** A human may raise a bump, never lower it. */

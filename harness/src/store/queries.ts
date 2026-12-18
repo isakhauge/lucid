@@ -22,15 +22,15 @@ export interface WeakSkill {
   rates: Record<(typeof RATES)[number], number>;
   medianDurationMs: number;
   medianTokens: number;
-  /** What is above the multiple of the Collection median: a rate name, "duration" or "tokens". */
+  /** What is above the multiple of the Plugin median: a rate name, "duration" or "tokens". */
   flags: string[];
-  /** The largest value over its Collection median among the flags: the Finding's size. */
+  /** The largest value over its Plugin median among the flags: the Finding's size. */
   worst: number;
 }
 
 /**
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
- * Collection median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
+ * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
  * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill.
  */
 export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): WeakSkill[] {
@@ -78,7 +78,7 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
   return skills.filter((s) => s.flags.length > 0).sort((a, b) => b.flags.length - a.flags.length || a.skill.localeCompare(b.skill));
 }
 
-/** Unused skills: the Collection's own registered skills with no Invocation in `unusedDays`. */
+/** Unused skills: the Plugin's own registered skills with no Invocation in `unusedDays`. */
 export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): { skill: string; lastUsedAt: number | null }[] {
   const since = now - cfg.unusedDays * DAY;
   const rows = db
@@ -160,7 +160,7 @@ export function runQuery(db: Database, name: QueryName, cfg: QueryConfig, now = 
 
 /**
  * The public boundary: what may reach the repo, a PR body or an issue. Only per-skill aggregates of the
- * Collection's own skills pass, with whitelisted fields. Uncovered workflows never pass: they describe
+ * Plugin's own skills pass, with whitelisted fields. Uncovered workflows never pass: they describe
  * the user's own work, and a Skill Suggestion leaves the Store only after a human review.
  */
 export function toPublic(name: QueryName, rows: unknown[]): unknown[] {

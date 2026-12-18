@@ -2,7 +2,7 @@
 
 export interface GlossaryTerm {
   term: string;
-  /** Aliases that are wrong everywhere in the Collection. */
+  /** Aliases that are wrong everywhere in the Plugin. */
   aliases: string[];
   /** 1-based line of the `**Term**:` line. */
   line: number;

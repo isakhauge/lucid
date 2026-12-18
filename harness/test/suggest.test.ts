@@ -59,9 +59,9 @@ describe("sources and dedupe", () => {
           : "---\nname: lint-helper\ndescription: Lints skills. Use when a skill needs lint findings and an eval verdict.\n---\nbody";
       },
     };
-    const found = await scanExternal(["https://github.com/someone/collection"], reader, OWN, taxonomy());
+    const found = await scanExternal(["https://github.com/someone/corpus"], reader, OWN, taxonomy());
     expect(found.map((f) => f.name)).toEqual(["meeting-notes"]);
-    expect(found[0]!.url).toBe("https://github.com/someone/collection/blob/HEAD/skills/meeting-notes/SKILL.md");
+    expect(found[0]!.url).toBe("https://github.com/someone/corpus/blob/HEAD/skills/meeting-notes/SKILL.md");
     expect(JSON.stringify(found)).not.toContain("Summarizes meeting");
     const db = openStore(":memory:");
     ingest(db, externalCandidates(found), OWN, DOMAINS, NOW);
@@ -122,7 +122,7 @@ describe("review actions", () => {
     expect(accept(db, { id, name: "cooking-chart-menu", deliverable: "a weekly menu", purpose: "Food and meals.", own: OWN, ...f })).toEqual({ ok: true });
     const d = parseTaxonomy(readFileSync(f.taxonomyFile, "utf8")).taxonomy!.domains.find((x) => x.id === "cooking")!;
     expect(d).toMatchObject({ status: "planned", purpose: "Food and meals." });
-    expect(readFileSync(f.glossaryFile, "utf8")).toContain("**cooking**:\nThe Domain of food and meals.");
+    expect(readFileSync(f.glossaryFile, "utf8")).toContain("**cooking**:\nThe Skill Domain of food and meals.");
     db.close();
   });
 

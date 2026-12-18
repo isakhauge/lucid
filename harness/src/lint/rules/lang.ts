@@ -1,6 +1,6 @@
 import { loadConfig } from "../../core/config";
 import { proseTexts, sentences, where, words, type ProseText } from "../prose";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
 import { files, skillMd, VALID, VALID_METADATA, withFm } from "./fixture";
 import { violation } from "./util";
@@ -211,7 +211,7 @@ export function proseMetrics(skill: Skill): ProseMetrics {
   return { words: wordCount, hedges: per100(hedges), passive: passive / n, nominalizations: per100(nominal), sentenceLength: wordCount / n, nounStacks: stacks / n };
 }
 
-/** The metrics LANG-004 compares, with the floor under the Collection median so a near-zero median does not flag one stray hedge. */
+/** The metrics LANG-004 compares, with the floor under the Plugin median so a near-zero median does not flag one stray hedge. */
 const METRICS: { key: Exclude<keyof ProseMetrics, "words">; label: string; floor: number }[] = [
   { key: "hedges", label: "hedges per 100 words", floor: 0.5 },
   { key: "passive", label: "passive sentences per sentence", floor: 0.1 },
@@ -239,9 +239,9 @@ export const LANG_004 = defineRule({
   severity: "warning",
   profiles: ["claude-code"],
   statement:
-    "A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Collection's median, once the Collection holds `prose.minSkills` skills.",
+    "A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Plugin's median, once the Plugin holds `prose.minSkills` skills.",
   rationale:
-    "Prose quality is relative: the Collection's own median is the baseline, and an outlier goes to an Eval rather than failing the build (spec section 6).",
+    "Prose quality is relative: the Plugin's own median is the baseline, and an outlier goes to an Eval rather than failing the build (spec section 6).",
   fixtures: {
     pass: [
       { note: "skills alike", files: { ...plain("a-skill", PLAIN_BODY), ...plain("b-skill", PLAIN_BODY), ...plain("c-skill", PLAIN_BODY) } },
@@ -254,16 +254,16 @@ export const LANG_004 = defineRule({
       },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const { minSkills, factor } = loadConfig().prose;
     if (c.skills.length < minSkills) return [];
     const scored = c.skills.map((s) => ({ skill: s.name, m: proseMetrics(s) })).filter((x) => x.m.words > 0);
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const { key, label, floor } of METRICS) {
       const base = Math.max(median(scored.map((x) => x.m[key])), floor);
       for (const { skill, m } of scored)
         if (m[key] > factor * base)
-          out.push({ skill, file: "SKILL.md", message: `${m[key].toFixed(2)} ${label}, over ${factor}x the Collection baseline of ${base.toFixed(2)}` });
+          out.push({ skill, file: "SKILL.md", message: `${m[key].toFixed(2)} ${label}, over ${factor}x the Plugin baseline of ${base.toFixed(2)}` });
     }
     return out;
   },

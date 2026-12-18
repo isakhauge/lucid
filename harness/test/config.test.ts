@@ -14,7 +14,7 @@ describe("config", () => {
     expect(errors).toContain("targetModels: non-empty string array required");
     expect(errors).toContain("judgeModel: string required");
     expect(errors).toContain("tokens.charsPerToken: positive number required");
-    expect(errors).toContain("externalCollections: string array required");
+    expect(errors).toContain("externalSkillSets: string array required");
   });
 
   test("a non-object is rejected", () => {

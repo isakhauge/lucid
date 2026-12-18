@@ -12,7 +12,7 @@ tags: [trigger, repo]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
-/isakhauge-skills:<name> <the input, phrased as a person would type it>
+/lucid:<name> <the input, phrased as a person would type it>
 ```
 
 - Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo: the Eval Runner then runs it in a copy of the repo at its working state.

@@ -6,14 +6,14 @@ import { violation } from "./util";
 const CLAUDE_ONLY: [RegExp, string][] = [
   [/\$\{CLAUDE_[A-Z_]+\}/, "a Claude Code variable"],
   [/\$ARGUMENTS\b/, "the Claude Code variable $ARGUMENTS"],
-  [/isakhauge-skills:[a-z0-9-]+/, "a namespaced skill reference"],
+  [/lucid:[a-z0-9-]+/, "a namespaced skill reference"],
 ];
 
 export const PORT_001 = defineRule({
   id: "PORT-001",
   severity: "error",
   profiles: ["portable"],
-  statement: "A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`isakhauge-skills:<name>`), and no link out of its own folder.",
+  statement: "A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`lucid:<name>`), and no link out of its own folder.",
   rationale:
     "Other surfaces neither expand Claude Code variables nor resolve plugin namespaces, and they load one folder only (spec section 5.7). `harness export` rewrites all three, so a hit means the export missed one.",
   fixtures: {
@@ -22,7 +22,7 @@ export const PORT_001 = defineRule({
     ],
     fail: [
       { note: "a Claude Code variable", files: files(VALID, "1. Run `bun ${CLAUDE_SKILL_DIR}/scripts/x.ts`. Done when it exits 0.\n") },
-      { note: "a namespaced reference", files: files(VALID, "1. Run `/isakhauge-skills:other-skill`. Done when it ends.\n") },
+      { note: "a namespaced reference", files: files(VALID, "1. Run `/lucid:other-skill`. Done when it ends.\n") },
       { note: "a link out of the folder", files: files(VALID, "1. Read [the shared file](../../shared/x.md). Done when read.\n") },
     ],
   },

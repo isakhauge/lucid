@@ -52,7 +52,7 @@ function fixtureRepo(): string {
   // A Skill Brief fixture inside an eval case is not a skill of the Release.
   put(`${S}/still-skill/evals/trigger/one/skills/fixture-brief/SKILL.md`, skillMd("fixture-brief", { status: "scoped" }));
   put(`${S}/old-skill/SKILL.md`, skillMd("old-skill", { status: "deprecated", successor: "alpha-skill" }));
-  put(`${S}/d/SKILL.md`, skillMd("d", { requires: "p:alpha-skill isakhauge-skills:old-skill", body: "| when | skill |\n|---|---|\n| a | `isakhauge-skills:alpha-skill` |\n| old | `isakhauge-skills:old-skill` |\n" }));
+  put(`${S}/d/SKILL.md`, skillMd("d", { requires: "p:alpha-skill lucid:old-skill", body: "| when | skill |\n|---|---|\n| a | `lucid:alpha-skill` |\n| old | `lucid:old-skill` |\n" }));
   put("CHANGELOG.md", "# Changelog\n\n## 0.2.0 - 2026-01-01\n\n### Skills\n- alpha-skill: new at 1.0.0\n");
   commit("chore: start");
   run("tag", "v0.2.0");
@@ -220,7 +220,7 @@ describe("applyRelease", () => {
     expect(read("taxonomy.yaml")).toContain("      - name: old-skill\n        deliverable: a thing\n        status: retired\n        successor: alpha-skill");
     const fd = read(`${S}/d/SKILL.md`);
     expect(fd).not.toContain("old-skill");
-    expect(fd).toContain("isakhauge-skills:alpha-skill");
+    expect(fd).toContain("lucid:alpha-skill");
     expect(fd).toContain("version: 1.0.1");
     expect(changed).toContain("CHANGELOG.md");
   }, SLOW);
@@ -229,7 +229,7 @@ describe("applyRelease", () => {
     expect(setSkillVersion(skillMd("x"), "3.0.0")).toContain("  version: 3.0.0");
     expect(writeChangelog(undefined, "## 1.0.0 - d\n")).toBe("# Changelog\n\n## 1.0.0 - d\n");
     expect(unreleasedLines("# C\n\n## Unreleased\n\n- a\n- b\n\n## 1.0.0\n- c\n")).toEqual(["- a", "- b"]);
-    expect(dropFromFrontDoor("requires: isakhauge-skills:a isakhauge-skills:b\n| x | `isakhauge-skills:b` |\n", "b")).toBe("requires: isakhauge-skills:a\n");
+    expect(dropFromFrontDoor("requires: lucid:a lucid:b\n| x | `lucid:b` |\n", "b")).toBe("requires: lucid:a\n");
     expect(retireCapability("      - name: z\n        status: active\n", "y", "none")).toBe("      - name: z\n        status: active\n");
   });
 });

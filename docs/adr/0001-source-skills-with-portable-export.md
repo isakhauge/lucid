@@ -4,7 +4,7 @@ Only six frontmatter keys (`name`, `description`, `license`, `compatibility`, `m
 
 ## Considered Options
 
-- **Portable only**: every source skill uses the six keys. Rejected: no User-invoked Skills, which are the default in this Collection.
+- **Portable only**: every source skill uses the six keys. Rejected: no User-invoked Skills, which are the default in this Plugin.
 - **Claude Code only, portability best-effort**: rejected: breaks the map's rule that every skill is a valid Agent Skill.
 
 ## Consequences

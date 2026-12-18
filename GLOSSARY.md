@@ -1,55 +1,67 @@
-# Skills Collection
+# Lucid
 
-The language of this repo: a collection of agent skills governed by a written standard, checked by a harness, and improved through a human-gated loop.
+The language of this repo: the Lucid Plugin, a set of agent skills governed by a written standard, checked by a harness, and improved through a human-gated loop.
 
-An `_Avoid_` alias is wrong everywhere in this Collection, and the Linter rejects it in every file. Everyday words with other meanings (prompt, command, plugin, cache, patch) are never listed.
+An `_Avoid_` alias is wrong everywhere in this Plugin, and the Linter rejects it in every file. Everyday words with other meanings (prompt, command, plugin, cache, patch) are never listed.
 
-## Collection
+## Plugin
 
 **Skill**:
 A folder with a `SKILL.md` (frontmatter plus instructions) that an agent loads on demand to do one job.
 _Avoid_: agent prompt, prompt file
 
-**Collection**:
-The set of skills in this repo, shipped as the `isakhauge-skills` plugin.
-_Avoid_: skill library, skill pack, skill suite
+**Plugin**:
+Lucid as a whole: the `lucid` plugin and every skill it ships. Lowercase "plugin" stays an everyday word for any Claude Code plugin.
+_Avoid_: Collection, skill library, skill pack, skill suite
 
 **Authoring Skill**:
-A skill in the `authoring` Domain: it scopes, drafts, checks, refines, reshapes or retires other skills.
+A skill in the `authoring` Skill Domain: it scopes, drafts, checks, refines, reshapes or retires other skills.
 _Avoid_: meta-skill
 
 **Skill Brief**:
 A scoped skill before its body is written: a `SKILL.md` with full frontmatter and only its deliverable in the body, plus its evals.
 _Avoid_: skill spec, skill stub
 
-**Model-invoked Skill**:
-A skill whose description stays in the agent's context, so the agent or another skill can load it on its own.
-_Avoid_: auto skill, discoverable skill
-
-**User-invoked Skill**:
-A skill with `disable-model-invocation: true`: only a human typing its name loads it. The default.
-_Avoid_: manual skill
-
-**Domain**:
-An area of concern that groups skills. Every skill belongs to exactly one Domain, and each Domain has one Front Door.
+**Skill Domain**:
+A named, cohesive group of skills that share one concern. Every skill belongs to exactly one Skill Domain, the one its name starts with, and each Skill Domain has one Front Door and one Layer.
 _Avoid_: skill category, skill bucket
 
 **Front Door**:
-The User-invoked router skill of a Domain: it names the Domain's skills and when to reach for each, and does no work itself.
+The one skill of a Skill Domain that a user can invoke. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself.
 _Avoid_: index skill, hub skill
+
+**Internal Skill**:
+A skill that a user cannot invoke. It is reached only when a skill of its own Skill Domain Delegates to it.
+_Avoid_: private skill, hidden skill
+
+**Delegate**:
+One skill telling the agent to load and follow another skill through the Skill tool, by its Qualified Name.
+
+**Reference**:
+One skill naming another skill, or naming a file, term or output format that another skill owns.
+
+**Qualified Name**:
+A skill's `name` with the plugin namespace in front: `lucid:<name>`.
+_Avoid_: full name, namespaced name
+
+**Layer**:
+The integer rank of a Skill Domain. A higher Layer is more abstract and orchestrating; a skill may Delegate to or Reference only Front Doors of lower Layers, besides its own Skill Domain.
+
+**Layer Registry**:
+The file that lists every Skill Domain with its Layer and its concern.
 
 **Shared File**:
 A reference, script or asset written once in `/shared` and vendored by the Harness as a committed copy into every skill that needs it.
 _Avoid_: common file
 
 **Portable Export**:
-The copy of a Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Domain's other skills, stripped to the six open-standard frontmatter keys.
+The copy of a Skill Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Skill Domain's other skills, stripped to the six open-standard frontmatter keys.
 _Avoid_: compiled skill, skill build
 
-## Domains
+## Skill Domains
 
 **Taxonomy**:
-The planned list of Domains, their capabilities and the closed verb list for skill names.
+The planned capabilities of each Skill Domain and the closed verb list for skill names.
 _Avoid_: skill catalog, skill registry
 
 **Gap**:
@@ -57,25 +69,31 @@ A planned capability in the Taxonomy that no skill covers yet.
 _Avoid_: missing skill
 
 **Prior Art**:
-A public skill outside this Collection that already does a planned capability. The Taxonomy links it, and the own skill must not lose to it in a head-to-head Eval.
+A public skill outside this Plugin that already does a planned capability. The Taxonomy links it, and the own skill must not lose to it in a head-to-head Eval.
 _Avoid_: competitor skill
 
+**ask**:
+The Skill Domain at the top Layer that knows every Front Door and suggests which ones fit a request. It suggests and does not Delegate.
+
 **authoring**:
-The Domain of the skill lifecycle: skills about skills.
+The Skill Domain of the skill lifecycle: skills about skills.
 
 **inquiry**:
-The Domain of finding knowledge by asking or searching: grilling a person, searching a codebase, researching primary sources. Its output is knowledge.
+The Skill Domain of finding knowledge by asking or searching: grilling a person, searching a codebase, researching primary sources. Its output is knowledge.
 _Avoid_: research domain, discovery domain
 
 **planning**:
-The Domain of turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
+The Skill Domain of turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
 
 **language**:
-The Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
+The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
 _Avoid_: writing domain
 
+**inventory**:
+The Skill Domain of looking at a set of skills from the outside: what it holds (skills, scripts, MCP servers) and how its parts link. It reads and never changes.
+
 **thinking**:
-The Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
+The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
 _Avoid_: reasoning domain
 
 ## Language
@@ -160,7 +178,7 @@ A pull request that changes an existing skill. A human always merges it.
 _Avoid_: auto-fix
 
 **Skill Suggestion**:
-A proposed new skill, drawn from Store data, external collections or the idea inbox. Accepting one adds a Gap to the Taxonomy.
+A proposed new skill, drawn from Store data, external skill sets or the idea inbox. Accepting one adds a Gap to the Taxonomy.
 _Avoid_: skill request, skill idea
 
 ## Flagged ambiguities
@@ -170,3 +188,5 @@ Append-only. Each entry records a word that meant two things and how it was reso
 - **research** was both a planned Domain and an activity. Resolved: the Domain is **inquiry**; "research" is an activity inside it.
 - **router** described both the Front Door and any skill that dispatches work. Resolved: the Domain-level router is the **Front Door**; "router" stays an everyday word.
 - **build** meant both the Portable Export and ordinary software builds. Resolved: the generated Domain copy is the **Portable Export**; "build" stays an everyday word.
+- **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalised) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
+- **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.

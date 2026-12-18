@@ -9,7 +9,7 @@ metadata:
   deliverable: candidate names, checked against the Glossary
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:language-define-term
+  requires: lucid:language-define-term
 ---
 Input: a concept that needs a name, or a name to check for a concept.
 
@@ -24,4 +24,4 @@ Input: a concept that needs a name, or a name to check for a concept.
    - It reads well in a sentence and as an identifier in the project's code style.
 
    Done when each candidate has a verdict: keep, flag or drop, with one reason.
-7. Recommend one name, with the reason. Done when the reply holds the concept sentence, a table of the candidates with their verdicts and reasons, and the recommendation. End by naming the next skill: `/isakhauge-skills:language-define-term <name>`, which writes the Glossary entry.
+7. Recommend one name, with the reason. Done when the reply holds the concept sentence, a table of the candidates with their verdicts and reasons, and the recommendation. End by naming the next skill: `/lucid:language-define-term <name>`, which writes the Glossary entry.

@@ -1,4 +1,4 @@
-import type { Collection } from "../lint/collection";
+import type { Corpus } from "../lint/corpus";
 import type { Skill } from "../lint/skill";
 import type { Domain } from "../lint/taxonomy";
 import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
@@ -9,7 +9,7 @@ import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
  */
 
 /** The plugin namespace in skill references, with the optional slash of a slash command and its backticks. */
-const NAMESPACED = /`?\/?isakhauge-skills:([a-z0-9]+(?:-[a-z0-9]+)*)`?/g;
+const NAMESPACED = /`?\/?lucid:([a-z0-9]+(?:-[a-z0-9]+)*)`?/g;
 
 /** Claude Code variables the export can rewrite: each becomes the text that means the same outside Claude Code. */
 const VARIABLES: [RegExp, string][] = [
@@ -73,8 +73,8 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
   return out;
 }
 
-/** The export of one Domain, from the Collection's skills. */
-export function exportDomain(c: Collection, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
+/** The export of one Domain, from the Plugin's skills. */
+export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
   if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
   const skills = c.skills.filter((s) => metaOf(s)?.domain === domain.id && SHIPPED.includes(statusOf(s)));
   const front = skills.find((s) => s.name === domain.id);
@@ -123,7 +123,7 @@ export function exportDomain(c: Collection, domain: Domain, pluginVersion: strin
 }
 
 /** Every Domain's export, in Taxonomy order. */
-export function exportAll(c: Collection, pluginVersion: string, only: string[] = []): DomainExport[] {
+export function exportAll(c: Corpus, pluginVersion: string, only: string[] = []): DomainExport[] {
   const domains = (c.taxonomy?.domains ?? []).filter((d) => only.length === 0 || only.includes(d.id));
   return domains.map((d) => exportDomain(c, d, pluginVersion));
 }

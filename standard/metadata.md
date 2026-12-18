@@ -2,18 +2,18 @@
 
 ## Intent
 
-All Collection data lives in `metadata`, as a closed set of string keys. These rules keep that data complete and well formed, so the Harness can sort skills by Domain, Task Type, status and version, and follow the references between them.
+All Plugin data lives in `metadata`, as a closed set of string keys. These rules keep that data complete and well formed, so the Harness can sort skills by Domain, Task Type, status and version, and follow the references between them.
 
 ## Rules
 
 <!-- generated:rules META -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Collection's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`. |
+| [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`. |
 | [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line, `domain` a lowercase id of at most 12 characters. |
 | [META-003](#meta-003) | error | claude-code | A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one. |
 | [META-004](#meta-004) | error | claude-code | A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason. |
-| [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `isakhauge-skills:<name>` references, without duplicates or self-references. |
+| [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references. |
 | [META-006](#meta-006) | error | claude-code | A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body. |
 <!-- /generated -->
 
@@ -22,9 +22,9 @@ All Collection data lives in `metadata`, as a closed set of string keys. These r
 <!-- generated:rationale META -->
 ### META-001
 
-`metadata` uses only the Collection's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.
+`metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.
 
-All Collection data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).
+All Plugin data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).
 
 ### META-002
 
@@ -46,7 +46,7 @@ Skills are User-invoked by default; model invocation spends the shared listing b
 
 ### META-005
 
-`metadata.requires` is a space-separated list of `isakhauge-skills:<name>` references, without duplicates or self-references.
+`metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references.
 
 Cross-skill references are declared so the Linter can check them; metadata values must be strings in the open standard (spec section 4).
 

@@ -8,14 +8,14 @@ export const REQUIRED_METADATA = ["domain", "task-type", "deliverable", "version
 export const TASK_TYPES = ["sequential", "mixed", "judgment"];
 export const STATUSES = ["scoped", "migrating", "active", "deprecated"];
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
-const PLUGIN = "isakhauge-skills";
+const PLUGIN = "lucid";
 
 export const META_001 = defineRule({
   id: "META-001",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` uses only the Collection's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.",
-  rationale: "All Collection data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).",
+  statement: "`metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.",
+  rationale: "All Plugin data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).",
   fixtures: {
     pass: [{ note: "required keys only", files: files() }],
     fail: [
@@ -131,7 +131,7 @@ export const META_005 = defineRule({
   id: "META-005",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "`metadata.requires` is a space-separated list of `isakhauge-skills:<name>` references, without duplicates or self-references.",
+  statement: "`metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references.",
   rationale: "Cross-skill references are declared so the Linter can check them; metadata values must be strings in the open standard (spec section 4).",
   fixtures: {
     pass: [{ note: "one declared reference", files: files(withMeta({ requires: `${PLUGIN}:fixture-other` })) }],

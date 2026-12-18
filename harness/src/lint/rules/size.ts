@@ -1,4 +1,4 @@
-import { locate } from "../collection";
+import { locate } from "../corpus";
 import { defineRule } from "../registry";
 import type { Skill } from "../skill";
 import { charsPerToken, estimateTokens } from "../tokens";
@@ -126,7 +126,7 @@ export const SIZE_005 = defineRule({
   profiles: ["claude-code"],
   statement: `The descriptions of all Model-invoked Skills together are at most ${DESCRIPTION_BUDGET_CHARS.toLocaleString("en-US")} characters.`,
   rationale:
-    "Every Model-invoked description sits in the agent's context in every session, and the skill listing is truncated past its budget; the Collection shares one budget (spec section 4).",
+    "Every Model-invoked description sits in the agent's context in every session, and the skill listing is truncated past its budget; the Plugin shares one budget (spec section 4).",
   fixtures: {
     pass: [
       { note: `exactly ${DESCRIPTION_BUDGET_CHARS} characters`, files: { ...modelInvoked("a-skill", DESCRIPTION_BUDGET_CHARS / 2), ...modelInvoked("b-skill", DESCRIPTION_BUDGET_CHARS / 2) } },
@@ -136,7 +136,7 @@ export const SIZE_005 = defineRule({
       { note: `${DESCRIPTION_BUDGET_CHARS + 1} characters`, files: { ...modelInvoked("a-skill", DESCRIPTION_BUDGET_CHARS / 2), ...modelInvoked("b-skill", DESCRIPTION_BUDGET_CHARS / 2 + 1) } },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const sized = c.skills
       .filter((s) => s.frontmatter && isModelInvoked(s) && typeof s.frontmatter.description === "string")
       .map((s) => ({ skill: s.name, chars: (s.frontmatter!.description as string).length }))
@@ -146,7 +146,7 @@ export const SIZE_005 = defineRule({
     // Report on the largest description, the first place to cut.
     const top = sized[0]!;
     const largest = sized.slice(0, 3).map((x) => `${x.skill} ${x.chars}`).join(", ");
-    return [{ ...locate(c, `${c.skillPrefix}${top.skill}/SKILL.md`), message: `Model-invoked descriptions total ${total} characters, over the Collection budget of ${DESCRIPTION_BUDGET_CHARS} (largest: ${largest})` }];
+    return [{ ...locate(c, `${c.skillPrefix}${top.skill}/SKILL.md`), message: `Model-invoked descriptions total ${total} characters, over the Plugin budget of ${DESCRIPTION_BUDGET_CHARS} (largest: ${largest})` }];
   },
 });
 

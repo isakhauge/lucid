@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:planning-weigh-options'
+pattern: '/lucid:planning-weigh-options'
 ---

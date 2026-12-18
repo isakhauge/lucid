@@ -2,7 +2,7 @@
 
 ## Intent
 
-The Collection is public, and skills often start from private work. These rules keep private names and contact data out of every tracked file. A local denylist guards the names that must never be written down in the repo, and a committed generic pattern set catches email addresses and internal hostnames in CI. Both are errors in every status, `migrating` included.
+The Plugin is public, and skills often start from private work. These rules keep private names and contact data out of every tracked file. A local denylist guards the names that must never be written down in the repo, and a committed generic pattern set catches email addresses and internal hostnames in CI. Both are errors in every status, `migrating` included.
 
 ## Rules
 

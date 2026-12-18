@@ -25,7 +25,7 @@ export function salt(db: Database): string {
   return s;
 }
 
-/** The weekly external-collection scan's artifact (`harness suggest scan --out external-skills.json`). */
+/** The weekly external-corpus scan's artifact (`harness suggest scan --out external-skills.json`). */
 export const EXTERNAL_FILE = "external-skills.json";
 
 /** Imports an external scan as Skill Suggestion candidates; a known URL adds nothing. */

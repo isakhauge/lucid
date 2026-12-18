@@ -10,9 +10,9 @@ metadata:
   version: 0.1.0
   status: active
 ---
-This skill works in the isakhauge/skills repo, where the Harness runs. In any other repo, tell the user so and stop.
+This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.
 
-Input: the name of a skill in `plugins/isakhauge-skills/skills/`, and a check report, an Improvement Proposal or the user's feedback.
+Input: the name of a skill in `plugins/lucid/skills/`, and a check report, an Improvement Proposal or the user's feedback.
 
 1. Find the skill folder. If there is no such folder, tell the user to run `authoring-scope-skill` and stop. If its `metadata.status` is `scoped`, tell the user to run `authoring-draft-skill` and stop. If the input asks to split or merge skills, name `authoring-reshape-skills`; if it asks to remove a skill, name `authoring-retire-skill`; then stop. Done when the skill has a body and the input asks for fixes.
 2. Make the fix list. Take the fix order from a check report, the Finding and its fix from an Improvement Proposal, or each point of the user's feedback. If the input names no fix, run the Harness MCP tool `lint` with the skill's name and use its findings. Done when each fix has a target file and a rule ID, a failed case or a feedback point.

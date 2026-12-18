@@ -1,5 +1,5 @@
 import { DEFAULT_LIMITS, notForTargets, pairs } from "../collision";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import { skillMd, VALID } from "./fixture";
 
 /** A fixture skill at skills/<name>/ with a description. */
@@ -49,8 +49,8 @@ export const COLL_001 = defineRule({
       },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     for (const p of pairs(c.skills, domainIds(c)).filter((x) => x.flagged)) {
       const why = p.sharedTerms.length >= DEFAULT_LIMITS.minSharedTerms ? `shared trigger terms: ${p.sharedTerms.join(", ")}` : `names ${p.nameDistance} edit(s) apart`;
       for (const [self, other] of [[p.a, p.b], [p.b, p.a]] as const)
@@ -82,10 +82,10 @@ export const COLL_002 = defineRule({
       { note: "a sibling that does not exist", files: skillAt("a-compress-prose", `${COMPRESS} Not for notes, see b-nothing-here.`) },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const flagged = new Set(pairs(c.skills, domainIds(c)).filter((p) => p.flagged).flatMap((p) => [`${p.a}|${p.b}`, `${p.b}|${p.a}`]));
     const names = new Set(c.skills.map((s) => s.name));
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const s of c.skills)
       for (const t of notForTargets(description(c.skills, s.name))) {
         if (!names.has(t)) out.push({ skill: s.name, file: "SKILL.md", message: `"Not for" names ${t}, which does not exist` });

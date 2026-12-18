@@ -34,7 +34,7 @@ export function dropFromFrontDoor(md: string, skill: string): string {
     .split("\n")
     .filter((l) => !(l.startsWith("|") && l.includes(`:${skill}\``)))
     .join("\n")
-    .replace(new RegExp(`(requires:.*?)\\s*isakhauge-skills:${skill}(?=\\s|$)`, "m"), "$1");
+    .replace(new RegExp(`(requires:.*?)\\s*lucid:${skill}(?=\\s|$)`, "m"), "$1");
 }
 
 /** Marks a capability `retired` with its successor in taxonomy.yaml text. */
@@ -103,7 +103,7 @@ export function applyRelease(plan: ReleasePlan, o: ApplyOptions): string[] {
   }
   const cl = join(o.repoRoot, "CHANGELOG.md");
   write("CHANGELOG.md", writeChangelog(existsSync(cl) ? readFileSync(cl, "utf8") : undefined, changelogSection(plan)));
-  // Baselines last: the static entry hashes the skill and lints the Collection as the Release leaves them.
+  // Baselines last: the static entry hashes the skill and lints the Plugin as the Release leaves them.
   for (const s of plan.skills.filter((x) => !x.remove)) {
     const rel = `${skillsRel}/${s.skill}/${BASELINE_FILE}`;
     const basePath = join(o.repoRoot, rel);

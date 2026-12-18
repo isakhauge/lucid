@@ -1,7 +1,7 @@
-name: external-collections
+name: external-skills
 
 # Weekly, next to spec-drift: read only the name, description and URL of each skill in the public
-# collections listed in harness/config.json (externalCollections), and keep the ones that no own skill
+# skill sets listed in harness/config.json (externalSkillSets), and keep the ones that no own skill
 # or Taxonomy capability matches. The artifact holds names, URLs, words and Fingerprints, and no body
 # text. Bring it into the local Store with `gh run download` and `harness store import <dir>`.
 on:
@@ -20,9 +20,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - id: list
-        run: echo "count=$(bun -e 'console.log(require("./harness/config.json").externalCollections.length)')" >> "$GITHUB_OUTPUT"
+        run: echo "count=$(bun -e 'console.log(require("./harness/config.json").externalSkillSets.length)')" >> "$GITHUB_OUTPUT"
       - if: steps.list.outputs.count == '0'
-        run: echo "::notice::No external collections are configured; nothing to scan."
+        run: echo "::notice::No external skill sets are configured; nothing to scan."
       - if: steps.list.outputs.count != '0'
         run: bun run harness suggest scan --out external-skills.json
         env:

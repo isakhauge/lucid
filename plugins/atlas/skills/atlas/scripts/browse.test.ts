@@ -102,13 +102,13 @@ test('a folder that is not a plugin is searched for every SKILL.md, past node_mo
   expect(result.plugin.name).toBe(basename(loose))
 })
 
-test('this repo, a marketplace, maps each local plugin: the Collection by Domain under its Front Doors, and atlas apart', () => {
+test('this repo, a marketplace, maps each local plugin: the Plugin by Domain under its Front Doors, and atlas apart', () => {
   const repo = join(import.meta.dir, '..', '..', '..', '..', '..')
   const live = suite(repo)
-  expect(live.plugin.name).toBe('isakhauge')
+  expect(live.plugin.name).toBe('lucid')
   const skillsOf = (plugin: string) => readdirSync(join(repo, 'plugins', plugin, 'skills')).filter(name => existsSync(join(repo, 'plugins', plugin, 'skills', name, 'SKILL.md')))
   expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort())
-    .toEqual([...skillsOf('isakhauge-skills'), ...skillsOf('atlas')].sort())
+    .toEqual([...skillsOf('lucid'), ...skillsOf('atlas')].sort())
   const doors = live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()
   expect(live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id).sort()).toEqual(doors)
   expect(live.nodes.find(node => node.id === 'atlas')!.kind).toBe('door')

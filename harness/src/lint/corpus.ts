@@ -8,11 +8,11 @@ import { SHARED_DIR } from "./shared";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
 import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
 
-/** What a Collection rule sees: the repo's text files, its skills and its Glossary. */
-export interface Collection {
-  /** Every text file a Collection rule checks, by forward-slash path. */
+/** What a Plugin rule sees: the repo's text files, its skills and its Glossary. */
+export interface Corpus {
+  /** Every text file a Plugin rule checks, by forward-slash path. */
   files: Map<string, string>;
-  /** Path prefix of skill folders inside `files`, e.g. `plugins/isakhauge-skills/skills/`. */
+  /** Path prefix of skill folders inside `files`, e.g. `plugins/lucid/skills/`. */
   skillPrefix: string;
   skills: Skill[];
   glossary: Glossary;
@@ -31,7 +31,7 @@ export interface Collection {
 const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
 
 /** Parses taxonomy.yaml text, or reports it missing. */
-function taxonomyFields(text: string | undefined): Pick<Collection, "taxonomy" | "taxonomyErrors"> {
+function taxonomyFields(text: string | undefined): Pick<Corpus, "taxonomy" | "taxonomyErrors"> {
   if (text === undefined) return { taxonomyErrors: ["is missing"] };
   const { taxonomy, errors } = parseTaxonomy(text);
   return { taxonomy, taxonomyErrors: errors };
@@ -40,7 +40,7 @@ function taxonomyFields(text: string | undefined): Pick<Collection, "taxonomy" |
 export const GLOSSARY_PATH = "GLOSSARY.md";
 
 /** Splits a path in `files` into its skill and the path inside that skill; skill is "" outside every skill. */
-export function locate(c: Collection, path: string): { skill: string; file: string } {
+export function locate(c: Corpus, path: string): { skill: string; file: string } {
   if (!path.startsWith(c.skillPrefix)) return { skill: "", file: path };
   const rest = path.slice(c.skillPrefix.length);
   const slash = rest.indexOf("/");
@@ -48,8 +48,8 @@ export function locate(c: Collection, path: string): { skill: string; file: stri
   return { skill: rest.slice(0, slash), file: rest.slice(slash + 1) };
 }
 
-/** Builds a Collection from in-memory repo files (used by fixtures). Skills are the folders under skillPrefix. */
-export function collectionFromFiles(files: Record<string, string>, skillPrefix = "skills/", denylist?: string[]): Collection {
+/** Builds a Plugin from in-memory repo files (used by fixtures). Skills are the folders under skillPrefix. */
+export function corpusFromFiles(files: Record<string, string>, skillPrefix = "skills/", denylist?: string[]): Corpus {
   const map = new Map(Object.entries(files));
   const bySkill = new Map<string, Record<string, string>>();
   for (const [path, text] of map) {
@@ -80,7 +80,7 @@ function trackedFiles(root: string): string[] {
 }
 
 /** The repo's tracked text files, its skills and its Glossary. */
-export function loadCollection(root: string, skillsDir: string, skillPrefix: string): Collection {
+export function loadCorpus(root: string, skillsDir: string, skillPrefix: string): Corpus {
   const files = new Map<string, string>();
   for (const path of trackedFiles(root)) {
     const full = join(root, path);
@@ -115,8 +115,8 @@ function readShared(repoRoot: string): Map<string, string> {
   return out;
 }
 
-/** A Collection made of one skills folder only, checked against the repo's Glossary, Taxonomy and Shared Files (for `lint --dir`). */
-export function collectionFromSkillsDir(skillsDir: string, repoRoot: string): Collection {
+/** A Plugin made of one skills folder only, checked against the repo's Glossary, Taxonomy and Shared Files (for `lint --dir`). */
+export function corpusFromSkillsDir(skillsDir: string, repoRoot: string): Corpus {
   const glossaryPath = join(repoRoot, GLOSSARY_PATH);
   const taxonomyPath = join(repoRoot, TAXONOMY_PATH);
   const skills = loadSkills(skillsDir);

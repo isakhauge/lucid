@@ -2,7 +2,7 @@
 
 ## Intent
 
-The [Taxonomy](../GLOSSARY.md#domains) is the single source of Domains, capabilities and verbs. These rules keep [taxonomy.yaml](../taxonomy.yaml) valid and make every skill name a Domain that exists.
+The [Taxonomy](../GLOSSARY.md#skill-domains) is the single source of Domains, capabilities and verbs. These rules keep [taxonomy.yaml](../taxonomy.yaml) valid and make every skill name a Domain that exists.
 
 ## Rules
 

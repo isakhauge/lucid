@@ -36,8 +36,8 @@ export const CLAUDE_CODE_KEYS = [
 ];
 const BANNED: Record<string, string> = {
   when_to_use: "repeats the description and spends the listing budget",
-  hooks: "skill hooks are banned in the Collection",
-  shell: "skill shell config is banned in the Collection",
+  hooks: "skill hooks are banned in the Plugin",
+  shell: "skill shell config is banned in the Plugin",
 };
 
 export const FM_002 = defineRule({

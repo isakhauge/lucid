@@ -1,6 +1,6 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:inquiry-'
+pattern: '/lucid:inquiry-'
 match: not_contains
 ---

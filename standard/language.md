@@ -12,7 +12,7 @@ Skills are written in a dense imperative register with no shouted emphasis, no f
 | [LANG-001](#lang-001) | error | claude-code | No ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT, in the description or any markdown file. A lowercase "never" in a guardrail is allowed. |
 | [LANG-002](#lang-002) | error | claude-code | No filler phrases: "please", "make sure to", "make sure that", "be sure to", "it is important to", "it is important that", "it's important to", "basically", "simply", "in order to", "note that", "keep in mind that", "feel free to". |
 | [LANG-003](#lang-003) | warning | claude-code | A negative instruction carries at most one qualifying clause, and no two steps make exceptions for each other in a cycle. Steer by the positive target. |
-| [LANG-004](#lang-004) | warning | claude-code | A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Collection's median, once the Collection holds `prose.minSkills` skills. |
+| [LANG-004](#lang-004) | warning | claude-code | A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Plugin's median, once the Plugin holds `prose.minSkills` skills. |
 | [LANG-005](#lang-005) | warning | claude-code | Prose uses American spelling. |
 <!-- /generated -->
 
@@ -43,9 +43,9 @@ A prohibition with stacked conditions, or exceptions that point at each other, i
 
 ### LANG-004
 
-A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Collection's median, once the Collection holds `prose.minSkills` skills.
+A skill's hedges, passive voice, nominalizations, sentence length and noun stacks stay within `prose.factor` times the Plugin's median, once the Plugin holds `prose.minSkills` skills.
 
-Prose quality is relative: the Collection's own median is the baseline, and an outlier goes to an Eval rather than failing the build (spec section 6).
+Prose quality is relative: the Plugin's own median is the baseline, and an outlier goes to an Eval rather than failing the build (spec section 6).
 
 ### LANG-005
 

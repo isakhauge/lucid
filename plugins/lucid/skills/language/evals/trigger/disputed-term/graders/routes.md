@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:language-define-term'
+pattern: '/lucid:language-define-term'
 ---

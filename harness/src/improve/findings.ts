@@ -32,7 +32,7 @@ export interface DetectOptions {
   overBudget?: { skill: string; rules: string[] }[];
 }
 
-/** The Findings for the Collection's own skills, from the named queries, CI regressions and lint. */
+/** The Findings for the Plugin's own skills, from the named queries, CI regressions and lint. */
 export function detectFindings(db: Database, opts: DetectOptions): Finding[] {
   const cfg = opts.config;
   const now = opts.now ?? Date.now();
@@ -63,7 +63,7 @@ export function detectFindings(db: Database, opts: DetectOptions): Finding[] {
 
   for (const w of weakSkills(db, cfg, now).filter((w) => isOwnSkill(w.skill))) {
     out.push({
-      skill: bare(w.skill), kind: "weak", query: "weak-skills", threshold: `a rate at ${cfg.weakRateMultiple}x the Collection median, with ${cfg.weakMinInvocations} or more Invocations in ${cfg.weakWindowDays} days`,
+      skill: bare(w.skill), kind: "weak", query: "weak-skills", threshold: `a rate at ${cfg.weakRateMultiple}x the Plugin median, with ${cfg.weakMinInvocations} or more Invocations in ${cfg.weakWindowDays} days`,
       value: round(w.worst), gap: round(w.worst - cfg.weakRateMultiple),
       evidence: { invocations: w.invocations, flags: w.flags, rates: Object.fromEntries(Object.entries(w.rates).map(([k, v]) => [k, round(v)])), windowDays: cfg.weakWindowDays },
     });

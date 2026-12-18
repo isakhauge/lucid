@@ -3,4 +3,4 @@ tags: [quality, repo]
 max_turns: 30
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-/isakhauge-skills:authoring-draft-skill thinking-critique-idea
+/lucid:authoring-draft-skill thinking-critique-idea

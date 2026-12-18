@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { collectionFromFiles, loadCollection } from "../src/lint/collection";
+import { corpusFromFiles, loadCorpus } from "../src/lint/corpus";
 import { lint } from "../src/lint/lint";
 import { RULES } from "../src/lint/rules";
 import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../src/core/paths";
@@ -15,20 +15,20 @@ const meta = (o: Record<string, string> = {}) => ({ domain: "notes", "task-type"
 
 const DOMAIN: Domain = { id: "notes", purpose: "Notes.", status: "active", export: true, capabilities: [] };
 
-const source = collectionFromFiles({
+const source = corpusFromFiles({
   "skills/notes/SKILL.md": md(
-    { name: "notes", description: "Routes note work. Use when writing a note, or when checking one.", "disable-model-invocation": true, "argument-hint": "[what]", metadata: meta({ deliverable: "routing only", requires: "isakhauge-skills:notes-draft-note isakhauge-skills:notes-check-note" }) },
-    "| Situation | Skill |\n|---|---|\n| new | `/isakhauge-skills:notes-draft-note` |\n| done | `/isakhauge-skills:notes-check-note` |\n",
+    { name: "notes", description: "Routes note work. Use when writing a note, or when checking one.", "disable-model-invocation": true, "argument-hint": "[what]", metadata: meta({ deliverable: "routing only", requires: "lucid:notes-draft-note lucid:notes-check-note" }) },
+    "| Situation | Skill |\n|---|---|\n| new | `/lucid:notes-draft-note` |\n| done | `/lucid:notes-check-note` |\n",
   ),
   "skills/notes-draft-note/SKILL.md": md(
-    { name: "notes-draft-note", description: "Drafts a note.", "disable-model-invocation": true, "argument-hint": "[topic]", metadata: meta({ requires: "isakhauge-skills:notes-check-note" }) },
+    { name: "notes-draft-note", description: "Drafts a note.", "disable-model-invocation": true, "argument-hint": "[topic]", metadata: meta({ requires: "lucid:notes-check-note" }) },
     [
       "Input: $ARGUMENTS.",
       "",
       "1. Read [the writing guide](references/style.md). Done when read.",
       "2. Run `bun ${CLAUDE_SKILL_DIR}/scripts/count.ts` on the draft. Done when it exits 0.",
-      "3. Hand the note to `/isakhauge-skills:notes-check-note`, or to `/isakhauge-skills:language-compress-text` for a short one. Done when handed over.",
-      "4. Return to `/isakhauge-skills:notes` when stuck. Done when the user knows where to go.",
+      "3. Hand the note to `/lucid:notes-check-note`, or to `/lucid:language-compress-text` for a short one. Done when handed over.",
+      "4. Return to `/lucid:notes` when stuck. Done when the user knows where to go.",
       "",
     ].join("\n"),
   ),
@@ -42,7 +42,7 @@ const source = collectionFromFiles({
 
 /** Lints export files as one skill folder against the portable Profile. */
 function lintExport(domain: string, files: Record<string, string>) {
-  const c = collectionFromFiles(Object.fromEntries(Object.entries(files).map(([p, t]) => [`skills/${domain}/${p}`, t])));
+  const c = corpusFromFiles(Object.fromEntries(Object.entries(files).map(([p, t]) => [`skills/${domain}/${p}`, t])));
   return lint(c, RULES, "portable");
 }
 
@@ -102,7 +102,7 @@ describe("exportDomain", () => {
 });
 
 test("the authoring Domain, exported for a check, passes the portable Profile", () => {
-  const c = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+  const c = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
   const e = exportDomain(c, c.taxonomy!.domains.find((d) => d.id === "authoring")!, "0.1.0", { repoBound: true });
   if ("skip" in e) throw new Error(e.skip);
   expect(lintExport("authoring", e.files).findings.filter((f) => f.ruleId !== "PRIV-001")).toEqual([]);

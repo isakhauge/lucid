@@ -9,15 +9,15 @@ metadata:
   deliverable: routing only
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:thinking-critique-idea isakhauge-skills:thinking-premortem-plan isakhauge-skills:thinking-decompose-problem isakhauge-skills:thinking-explain-concept
+  requires: lucid:thinking-critique-idea lucid:thinking-premortem-plan lucid:thinking-decompose-problem lucid:thinking-explain-concept
 ---
 This Front Door routes only. Match the user's situation to one row, name that skill with its slash command and the input it needs, and stop. The named skill does the work.
 
 | Situation | Skill |
 |---|---|
-| an idea whose weak points and hidden assumptions need finding | `/isakhauge-skills:thinking-critique-idea` |
-| a plan whose likely causes of failure need finding before it starts | `/isakhauge-skills:thinking-premortem-plan` |
-| a problem that needs first principles and independent parts | `/isakhauge-skills:thinking-decompose-problem` |
-| a concept that a newcomer needs explained | `/isakhauge-skills:thinking-explain-concept` |
+| an idea whose weak points and hidden assumptions need finding | `/lucid:thinking-critique-idea` |
+| a plan whose likely causes of failure need finding before it starts | `/lucid:thinking-premortem-plan` |
+| a problem that needs first principles and independent parts | `/lucid:thinking-decompose-problem` |
+| a concept that a newcomer needs explained | `/lucid:thinking-explain-concept` |
 
 If two rows fit, name both and ask which one the user means. If no row fits, say that the thinking Domain does not cover the request.

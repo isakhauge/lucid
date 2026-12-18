@@ -9,7 +9,7 @@ One term has one meaning in the whole repo. These rules read the [Glossary](../G
 <!-- generated:rules GLOS -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [GLOS-001](#glos-001) | error | claude-code | No file in the repo uses an `_Avoid_` alias from GLOSSARY.md. |
+| [GLOS-001](#glos-001) | error | claude-code | No file in the repo, other than a third-party license file, uses an `_Avoid_` alias from GLOSSARY.md. |
 | [GLOS-002](#glos-002) | error | claude-code | A Leading Word (an italic phrase in a skill's markdown) that two or more skills use is a Glossary term. |
 <!-- /generated -->
 
@@ -18,7 +18,7 @@ One term has one meaning in the whole repo. These rules read the [Glossary](../G
 <!-- generated:rationale GLOS -->
 ### GLOS-001
 
-No file in the repo uses an `_Avoid_` alias from GLOSSARY.md.
+No file in the repo, other than a third-party license file, uses an `_Avoid_` alias from GLOSSARY.md.
 
 An `_Avoid_` alias is wrong everywhere: one name for one meaning keeps skills, docs and the Harness in step. The Linter reads GLOSSARY.md directly, so the Glossary stays the single source (spec section 6).
 
@@ -37,6 +37,7 @@ A Leading Word anchors a behavior in few tokens. Once two skills lean on it, its
 - Passes: uses the term.
 - Passes: the Glossary's own `_Avoid_:` line.
 - Passes: alias inside a longer word.
+- Passes: alias in a third-party license file.
 - Passes: alias inside a snake_case identifier.
 - Fails: alias in a doc.
 - Fails: alias in a skill, other case and plural.

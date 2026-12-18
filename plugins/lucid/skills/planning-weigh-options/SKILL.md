@@ -9,7 +9,7 @@ metadata:
   deliverable: options compared against stated criteria, ending in one recommendation
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:planning-record-decision
+  requires: lucid:planning-record-decision
 ---
 Input: a decision to make, with the options the user sees.
 
@@ -19,4 +19,4 @@ Input: a decision to make, with the options the user sees.
 4. Complete the options. Add any obvious option the user left out, and "do nothing" when it is real. Drop each option that fails a must-have, and say which one. Done when every remaining option meets every must-have.
 5. Compare the options in a table: one row for each option, one column for each criterion. Give each cell a short verdict with its evidence or source, and mark each guess. Done when every cell is filled.
 6. Recommend one option. Name the trade-off it accepts, and the facts that would change the recommendation. Done when one option is recommended.
-7. If the decision is hard to reverse, end by naming the next skill: `/isakhauge-skills:planning-record-decision`, which records it as an ADR. Done when the reply holds the question, the criteria, the table and the recommendation.
+7. If the decision is hard to reverse, end by naming the next skill: `/lucid:planning-record-decision`, which records it as an ADR. Done when the reply holds the question, the criteria, the table and the recommendation.

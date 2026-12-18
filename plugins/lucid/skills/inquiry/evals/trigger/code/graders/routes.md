@@ -1,5 +1,5 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:inquiry-explore-codebase'
+pattern: '/lucid:inquiry-explore-codebase'
 ---

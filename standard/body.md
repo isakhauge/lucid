@@ -2,7 +2,7 @@
 
 ## Intent
 
-The body is what the agent reads on every invocation. These rules keep it free of a restating title, keep its links loadable on any machine, and keep a [Skill Brief](../GLOSSARY.md#collection) visible until its body is written.
+The body is what the agent reads on every invocation. These rules keep it free of a restating title, keep its links loadable on any machine, and keep a [Skill Brief](../GLOSSARY.md#plugin) visible until its body is written.
 
 ## Rules
 

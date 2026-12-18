@@ -23,15 +23,15 @@ export function addCapability(text: string, name: string, deliverable: string, p
   return lines.join("\n");
 }
 
-/** Adds a Domain id as a Glossary term at the end of the "## Domains" section. */
+/** Adds a Domain id as a Glossary term at the end of the "## Skill Domains" section. */
 export function addDomainTerm(glossary: string, id: string, purpose: string): string {
   const lines = glossary.replace(/\r\n/g, "\n").split("\n");
-  const start = lines.findIndex((l) => l === "## Domains");
-  if (start < 0) throw new Error('GLOSSARY.md has no "## Domains" section');
+  const start = lines.findIndex((l) => l === "## Skill Domains");
+  if (start < 0) throw new Error('GLOSSARY.md has no "## Skill Domains" section');
   let end = lines.findIndex((l, i) => i > start && /^## /.test(l));
   if (end < 0) end = lines.length;
   while (end > start && lines[end - 1]!.trim() === "") end--;
-  lines.splice(end, 0, "", `**${id}**:`, `The Domain of ${purpose.charAt(0).toLowerCase()}${purpose.slice(1).replace(/\.?$/, ".")}`);
+  lines.splice(end, 0, "", `**${id}**:`, `The Skill Domain of ${purpose.charAt(0).toLowerCase()}${purpose.slice(1).replace(/\.?$/, ".")}`);
   return lines.join("\n");
 }
 

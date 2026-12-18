@@ -9,15 +9,15 @@ metadata:
   deliverable: routing only
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:planning-chart-map isakhauge-skills:planning-slice-plan isakhauge-skills:planning-weigh-options isakhauge-skills:planning-record-decision
+  requires: lucid:planning-chart-map lucid:planning-slice-plan lucid:planning-weigh-options lucid:planning-record-decision
 ---
 This Front Door routes only. Match the user's situation to one row, name that skill with its slash command and the input it needs, and stop. The named skill does the work.
 
 | Situation | Skill |
 |---|---|
-| a goal that needs several decisions before anyone can build it | `/isakhauge-skills:planning-chart-map` |
-| an approved plan that needs to become tickets | `/isakhauge-skills:planning-slice-plan` |
-| one decision between options | `/isakhauge-skills:planning-weigh-options` |
-| a decision that is made, hard to reverse, and needs a record | `/isakhauge-skills:planning-record-decision` |
+| a goal that needs several decisions before anyone can build it | `/lucid:planning-chart-map` |
+| an approved plan that needs to become tickets | `/lucid:planning-slice-plan` |
+| one decision between options | `/lucid:planning-weigh-options` |
+| a decision that is made, hard to reverse, and needs a record | `/lucid:planning-record-decision` |
 
 If two rows fit, name both and ask which one the user means. If no row fits, say that the planning Domain does not cover the request.

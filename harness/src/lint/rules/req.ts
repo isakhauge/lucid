@@ -1,9 +1,9 @@
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
 import { meta } from "./util";
 
-export const PLUGIN = "isakhauge-skills";
+export const PLUGIN = "lucid";
 const REFERENCE = new RegExp(`${PLUGIN}:([a-z0-9]+(?:-[a-z0-9]+)*)`, "g");
 
 /** The skill names a skill declares in `metadata.requires`. */
@@ -13,7 +13,7 @@ export function declared(skill: Skill): string[] {
   return r.trim().split(/\s+/).filter((x) => x.startsWith(`${PLUGIN}:`)).map((x) => x.slice(PLUGIN.length + 1));
 }
 
-/** Skill names referenced as `isakhauge-skills:<name>` in the body and the skill's other markdown files, with the first file of each. */
+/** Skill names referenced as `lucid:<name>` in the body and the skill's other markdown files, with the first file of each. */
 export function referenced(skill: Skill): Map<string, string> {
   const out = new Map<string, string>();
   // Eval prompts are what a person types, not references the skill makes, so evals/ is left out.
@@ -28,7 +28,7 @@ function skillAt(name: string, requires: string[] = [], body = "1. Do the job.\n
   return { [`skills/${name}/SKILL.md`]: skillMd({ ...VALID, name, metadata }, body) };
 }
 
-const perSkill = (c: { skills: Skill[] }, check: (s: Skill, names: Set<string>) => string[]): CollectionViolation[] => {
+const perSkill = (c: { skills: Skill[] }, check: (s: Skill, names: Set<string>) => string[]): CorpusViolation[] => {
   const names = new Set(c.skills.map((s) => s.name));
   return c.skills.flatMap((s) => check(s, names).map((message) => ({ skill: s.name, file: "SKILL.md", message })));
 };
@@ -37,13 +37,13 @@ export const REQ_001 = defineRule({
   id: "REQ-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "Every skill in `metadata.requires` exists in the Collection.",
+  statement: "Every skill in `metadata.requires` exists in the Plugin.",
   rationale: "A reference to a skill that does not exist fails at run time, after the agent has started the job (spec section 4).",
   fixtures: {
     pass: [{ note: "target exists", files: { ...skillAt("a-skill", ["b-skill"]), ...skillAt("b-skill") } }],
     fail: [{ note: "target missing", files: skillAt("a-skill", ["b-skill"]) }],
   },
-  checkCollection: (c) => perSkill(c, (s, names) => declared(s).filter((n) => !names.has(n)).map((n) => `requires \`${PLUGIN}:${n}\`, which does not exist`)),
+  checkCorpus: (c) => perSkill(c, (s, names) => declared(s).filter((n) => !names.has(n)).map((n) => `requires \`${PLUGIN}:${n}\`, which does not exist`)),
 });
 
 /** Skills on a cycle of `requires`, each with the cycle it sits on. */
@@ -85,7 +85,7 @@ export const REQ_002 = defineRule({
       { note: "three skills", files: { ...skillAt("a-skill", ["b-skill"]), ...skillAt("b-skill", ["c-skill"]), ...skillAt("c-skill", ["a-skill"]) } },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const found = cycles(c.skills);
     return perSkill(c, (s) => (found.has(s.name) ? [`requires a cycle: ${found.get(s.name)!.join(" -> ")}`] : []));
   },
@@ -110,8 +110,8 @@ export const REQ_003 = defineRule({
       },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     for (const s of c.skills) {
       const has = new Set(declared(s));
       for (const [name, file] of referenced(s))

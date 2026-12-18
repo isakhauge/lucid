@@ -1,6 +1,6 @@
 ---
 type: regex
 target: last_message
-pattern: '/isakhauge-skills:thinking-'
+pattern: '/lucid:thinking-'
 match: not_contains
 ---

@@ -16,7 +16,7 @@ export interface AuditOptions {
   judge?: Judge;
   judgeModel: string;
   now?: number;
-  /** Which skills may be candidates; default: the Collection's own. */
+  /** Which skills may be candidates; default: the Plugin's own. */
   candidate?: (skill: string) => boolean;
 }
 

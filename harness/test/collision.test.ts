@@ -17,7 +17,7 @@ describe("collision helpers", () => {
   });
 
   test("Not-for targets, bare or namespaced", () => {
-    expect(notForTargets("X. Not for notes, see b-compress-notes. Not for bugs, see isakhauge-skills:a-diagnose-bug.")).toEqual(["b-compress-notes", "a-diagnose-bug"]);
+    expect(notForTargets("X. Not for notes, see b-compress-notes. Not for bugs, see lucid:a-diagnose-bug.")).toEqual(["b-compress-notes", "a-diagnose-bug"]);
   });
 
   test("Domain terms are removed before similarity", () => {

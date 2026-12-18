@@ -1,5 +1,5 @@
-import { locate } from "../collection";
-import { defineRule, type CollectionViolation } from "../registry";
+import { locate } from "../corpus";
+import { defineRule, type CorpusViolation } from "../registry";
 import { canCarryHeader, inSync, partPath, SHARED_PARTS, vendoredFrom, vendoredText } from "../shared";
 import { skillMd, VALID } from "./fixture";
 
@@ -28,8 +28,8 @@ export const SHARE_001 = defineRule({
       { note: "copy at another path", files: { [SOURCE]: GUIDE, ...skillAt("a-skill", { "references/other.md": vendoredText(SOURCE, GUIDE) }) } },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     for (const skill of c.skills) {
       for (const [file, text] of skill.files) {
         const source = vendoredFrom(text);
@@ -58,8 +58,8 @@ export const SHARE_002 = defineRule({
       { note: "a type with no comment syntax", files: { "shared/assets/data.json": "{}\n" } },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     for (const path of c.shared.keys()) {
       if (partPath(path) === undefined) out.push({ skill: "", file: path, message: `a Shared File belongs under shared/${SHARED_PARTS.join("|")}/` });
       else if (!canCarryHeader(path)) out.push({ skill: "", file: path, message: "this file type cannot carry the generated-from header" });
@@ -78,7 +78,7 @@ export const SHARE_003 = defineRule({
     pass: [{ note: "used once", files: { [SOURCE]: GUIDE, ...skillAt("a-skill", copy()) } }],
     fail: [{ note: "unused", files: { [SOURCE]: GUIDE, ...skillAt("a-skill") } }],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const used = new Set(c.skills.flatMap((s) => [...s.files.values()].map(vendoredFrom)));
     return [...c.shared.keys()]
       .filter((p) => partPath(p) !== undefined && !used.has(p))

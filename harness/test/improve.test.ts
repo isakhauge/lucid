@@ -14,7 +14,7 @@ import type { QueryConfig } from "../src/store/queries";
 const tmp = mkdtempSync(join(tmpdir(), "harness-improve-test-"));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
-const SKILLS = "plugins/isakhauge-skills/skills";
+const SKILLS = "plugins/lucid/skills";
 const cfg = loadConfig().improvement as unknown as QueryConfig;
 
 const sh = (cwd: string, ...args: string[]) => {
@@ -39,7 +39,7 @@ function repo(): { root: string; remote: string; skillsDir: string } {
 }
 
 const finding = (over: Partial<Finding> = {}): Finding => ({
-  skill: "drafting-notes", kind: "weak", query: "weak-skills", threshold: "a rate at 2x the Collection median", value: 3, gap: 1,
+  skill: "drafting-notes", kind: "weak", query: "weak-skills", threshold: "a rate at 2x the Plugin median", value: 3, gap: 1,
   evidence: { invocations: 12, flags: ["error"], windowDays: 30 }, ...over,
 });
 
@@ -152,14 +152,14 @@ describe("Findings", () => {
       "INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms) VALUES (?, 's', 0, ?, 'claude', 'skill_tool_use', ?, ?, 'turn_end', ?, 10)",
     );
     for (let i = 0; i < 12; i++) {
-      for (const s of ["isakhauge-skills:weak-one", "isakhauge-skills:ok-a", "isakhauge-skills:ok-b", "isakhauge-skills:ok-c", "isakhauge-skills:ok-d", "other:bad"]) {
+      for (const s of ["lucid:weak-one", "lucid:ok-a", "lucid:ok-b", "lucid:ok-c", "lucid:ok-d", "other:bad"]) {
         // Separate sessions, so no pair is a merge candidate; other:bad is weak too, but not an own skill.
         inv.run(`${s}-${i}`, s, NOW - i * 3_600_000, NOW, (s.endsWith("weak-one") || s === "other:bad") && i < 8 ? "error" : "success");
       }
     }
     const run = db.query("INSERT INTO eval_runs (run_key, started_at, budget, cap_usd, spent_usd, partial) VALUES ('k', ?, 'ci', 5, 1, 0) RETURNING id").get(NOW) as { id: number };
     db.query("INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed, verdict) VALUES (?, 'ok-a', 'trigger', 'm', 'c', 0.4, 3, 1, 0, 'confirmed')").run(run.id);
-    db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES ('isakhauge-skills:old-one', 'x', 'isakhauge-skills', 0), ('isakhauge-skills:new-one', 'x', 'isakhauge-skills', 0)").run();
+    db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES ('lucid:old-one', 'x', 'lucid', 0), ('lucid:new-one', 'x', 'lucid', 0)").run();
     const born = (s: string) => (s === "old-one" ? NOW - 90 * 86_400_000 : s === "new-one" ? NOW - 10 * 86_400_000 : undefined);
     const f = detectFindings(db, { config: cfg, now: NOW, skillBornAt: born, overBudget: [{ skill: "ok-b", rules: ["SIZE-001"] }] });
     expect(f.map((x) => `${x.kind}:${x.skill}`).sort()).toEqual(["over-budget:ok-b", "regression:ok-a", "unused:old-one", "weak:weak-one"]);

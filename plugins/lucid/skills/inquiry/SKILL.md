@@ -9,15 +9,15 @@ metadata:
   deliverable: routing only
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:inquiry-grill-plan isakhauge-skills:inquiry-research-question isakhauge-skills:inquiry-explore-codebase isakhauge-skills:inquiry-diagnose-bug
+  requires: lucid:inquiry-grill-plan lucid:inquiry-research-question lucid:inquiry-explore-codebase lucid:inquiry-diagnose-bug
 ---
 This Front Door routes only. Match the user's situation to one row, name that skill with its slash command and the input it needs, and stop. The named skill does the work.
 
 | Situation | Skill |
 |---|---|
-| a plan, idea or design that is not yet a shared understanding | `/isakhauge-skills:inquiry-grill-plan` |
-| a question whose answer lies in docs, standards, papers or data | `/isakhauge-skills:inquiry-research-question` |
-| code whose workings the user needs to understand | `/isakhauge-skills:inquiry-explore-codebase` |
-| something broken, and the user needs the cause | `/isakhauge-skills:inquiry-diagnose-bug` |
+| a plan, idea or design that is not yet a shared understanding | `/lucid:inquiry-grill-plan` |
+| a question whose answer lies in docs, standards, papers or data | `/lucid:inquiry-research-question` |
+| code whose workings the user needs to understand | `/lucid:inquiry-explore-codebase` |
+| something broken, and the user needs the cause | `/lucid:inquiry-diagnose-bug` |
 
 If two rows fit, name both and ask which one the user means. If no row fits, say that the inquiry Domain does not cover the request.

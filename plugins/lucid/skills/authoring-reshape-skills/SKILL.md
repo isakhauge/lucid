@@ -9,9 +9,9 @@ metadata:
   deliverable: a new skill set from a split or merge
   version: 0.1.0
   status: active
-  requires: isakhauge-skills:authoring-check-skill
+  requires: lucid:authoring-check-skill
 ---
-This skill works in the isakhauge/skills repo, where the Harness runs. In any other repo, tell the user so and stop.
+This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.
 
 Input: one skill to split, or two or more skills to merge, with the reason.
 
@@ -23,4 +23,4 @@ Input: one skill to split, or two or more skills to merge, with the reason.
 6. Update the references in the same change: the capabilities in `taxonomy.yaml`, the routing table in the `authoring` Front Door or the Front Door of the new skills' Domain, and every `metadata.requires` and body reference that names a parent. Done when a search finds the parent names only in the parents themselves and in their redirects.
 7. Record the lineage under `## Unreleased` in `CHANGELOG.md`, one line for each parent with its new skills. Create the file and the section when they are missing. Done when the lineage is recorded.
 8. Run the Harness MCP tool `lint`, then `bun run harness collisions`. Done when lint reports no errors and no new skill pair is flagged.
-9. Report the new set, the version of each skill, where each old eval case went, and the lint result. Write the report in full sentences. End by naming `isakhauge-skills:authoring-check-skill` for each new skill: its Evals show that the carried-over cases route correctly. Done when the user has the report.
+9. Report the new set, the version of each skill, where each old eval case went, and the lint result. Write the report in full sentences. End by naming `lucid:authoring-check-skill` for each new skill: its Evals show that the carried-over cases route correctly. Done when the user has the report.

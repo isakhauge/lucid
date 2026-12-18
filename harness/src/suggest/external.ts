@@ -36,7 +36,7 @@ export function ghReader(): GitHubReader {
   };
 }
 
-/** The `owner/name` of a configured collection, given as `owner/name` or a GitHub URL. */
+/** The `owner/name` of a configured corpus, given as `owner/name` or a GitHub URL. */
 export const repoOf = (s: string) => s.replace(/^https:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
 
 /**

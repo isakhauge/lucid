@@ -9,7 +9,7 @@
 <!-- generated:rules PORT -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [PORT-001](#port-001) | error | portable | A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`isakhauge-skills:<name>`), and no link out of its own folder. |
+| [PORT-001](#port-001) | error | portable | A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`lucid:<name>`), and no link out of its own folder. |
 <!-- /generated -->
 
 ## Rationale
@@ -17,7 +17,7 @@
 <!-- generated:rationale PORT -->
 ### PORT-001
 
-A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`isakhauge-skills:<name>`), and no link out of its own folder.
+A Portable Export holds no Claude Code variable (`${CLAUDE_SKILL_DIR}`, `$ARGUMENTS`, …), no namespaced skill reference (`lucid:<name>`), and no link out of its own folder.
 
 Other surfaces neither expand Claude Code variables nor resolve plugin namespaces, and they load one folder only (spec section 5.7). `harness export` rewrites all three, so a hit means the export missed one.
 <!-- /generated -->
