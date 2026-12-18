@@ -1,3 +1,4 @@
+/** @jsxRuntime classic */
 /** @jsx h */
 /** @jsxFrag Fragment */
 // The two pages of the inventory map as HTML strings, written as JSX: h() builds the string and escapes every text and
