@@ -246,7 +246,7 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
 | `planning` | active | `planning-chart-map`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
 | `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
-| `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug` |
+| `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts` |
 | `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
@@ -264,6 +264,8 @@ Deliverables of the capabilities:
 | research-question | findings from high-trust primary sources, with citations |
 | explore-codebase | a map of how an area of code works (symbols, call paths, data flow) |
 | diagnose-bug | a root cause with evidence, and no fix |
+| extract-concepts | a list of the concepts that existing material holds, each with its evidence |
+| elicit-concepts | a list of the concepts a person uses in their domain, which they confirmed |
 | chart-map | a map of decision tickets toward a destination, with fog |
 | slice-plan | tickets that can each be verified on their own |
 | record-decision | an ADR for a trade-off that is hard to reverse |
@@ -282,6 +284,7 @@ How close pairs stay apart:
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
 - `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
 - `inquiry-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
+- `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `inquiry-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.
 - In each pair, the first step of each skill stops when the input fits the other, and leaves the routing to its Front Door. Neither names the other: DL-001 forbids a Reference to another Skill Domain's Internal Skill, and DL-002 forbids one to a higher Layer.
 - These skills are Internal Skills, which claim no trigger, and they use different verbs, so the collision rule does not flag them. A "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.
 
@@ -299,6 +302,8 @@ How close pairs stay apart:
 | research | answer a question from primary sources | investigate, study |
 | explore | map how existing code works | scan, browse |
 | diagnose | find a root cause with evidence | debug, troubleshoot |
+| extract | find what existing material holds and list it with evidence | mine, harvest |
+| elicit | draw out what a person knows by asking | interview, probe |
 | chart | lay out the decisions between here and a destination | roadmap |
 | slice | split work into units that verify on their own | split, break |
 | record | write down a decision that was made | log, document |
