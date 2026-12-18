@@ -10,4 +10,4 @@ Claude Code loads a `.mcp.json` at a plugin's root as that plugin's MCP servers 
 ## Consequences
 
 - Every skill path is `plugins/lucid/skills/<name>/`; the Harness reads the plugin root from one constant.
-- `claude plugin validate ./plugins/lucid` confirms the plugin; the Release flow runs it.
+- `claude plugin validate ./plugins/lucid` confirms the plugin. CI does not install the `claude` CLI, so a human runs it by hand before a Release.

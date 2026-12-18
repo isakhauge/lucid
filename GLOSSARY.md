@@ -126,6 +126,10 @@ _Avoid_: lint mode, lint target
 A plugin version, cut by merging a Release PR: it bumps every changed skill's version, writes the changelog and tags the plugin.
 _Avoid_: version cut
 
+**Release PR**:
+The pull request `harness release` opens on a `release/vX.Y.Z` branch. It bumps versions, writes `CHANGELOG.md` and re-records Baselines. Merging it tags the plugin and publishes the Release.
+_Avoid_: bump PR
+
 ## Harness
 
 **Harness**:
@@ -188,5 +192,5 @@ Append-only. Each entry records a word that meant two things and how it was reso
 - **research** was both a planned Domain and an activity. Resolved: the Domain is **inquiry**; "research" is an activity inside it.
 - **router** described both the Front Door and any skill that dispatches work. Resolved: the Domain-level router is the **Front Door**; "router" stays an everyday word.
 - **build** meant both the Portable Export and ordinary software builds. Resolved: the generated Domain copy is the **Portable Export**; "build" stays an everyday word.
-- **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalised) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
+- **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalized) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
 - **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.

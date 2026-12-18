@@ -1,12 +1,12 @@
 # The Skill Standard
 
-Version: 0.1.0
+Version: 0.2.0
 
 The Skill Standard is the set of rules every [Skill](../GLOSSARY.md#plugin) in this [Plugin](../GLOSSARY.md#plugin) meets. The [Linter](../GLOSSARY.md#harness) checks each rule without a model. [Evals](../GLOSSARY.md#harness) and review check the rest.
 
 ## Scope
 
-The Standard covers a skill's frontmatter, `metadata`, folder layout, body, size, name, vocabulary, language, Shared Files and cross-skill references. It also covers the Standard itself. The decisions behind it are in [docs/spec.md](../docs/spec.md) and the [ADRs](../docs/adr/). Domains and verbs are in [taxonomy.yaml](../taxonomy.yaml). Terms are in the [Glossary](../GLOSSARY.md).
+The Standard covers a skill's frontmatter, `metadata`, folder layout, body, size, name, vocabulary, language, Shared Files and cross-skill references. It also covers the Standard itself. The decisions behind it are in [docs/spec.md](../docs/spec.md) and the [ADRs](../docs/adr/). Skill Domains and their Layers are in [layers.yaml](../layers.yaml); capabilities and verbs are in [taxonomy.yaml](../taxonomy.yaml). Terms are in the [Glossary](../GLOSSARY.md).
 
 ## How to read a rule
 
@@ -53,5 +53,7 @@ The Standard has its own SemVer, in the `Version` line above:
 - **MAJOR**: a new error rule, or a tightened rule.
 - **MINOR**: a new warning rule, or a relaxed rule.
 - **PATCH**: wording and examples.
+
+Below 1.0.0, a MAJOR-class change bumps MINOR, as it does for the plugin and its skills.
 
 A new error rule ships as a warning for one Release, with `promotesIn` set in the registry. The next Release PR makes it an error. `harness lint` prints the Standard version it ran.

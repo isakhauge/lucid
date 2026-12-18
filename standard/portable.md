@@ -2,7 +2,7 @@
 
 ## Intent
 
-`harness export` folds each Domain into one skill for surfaces other than Claude Code: the Front Door becomes `SKILL.md`, and the Domain's other skills become its references. Those surfaces do not expand Claude Code variables, do not resolve the plugin's namespace and load one folder only. These rules check the export, not the source, and run in the `portable` Profile. The export itself is in [docs/spec.md](../docs/spec.md) section 5.7.
+`harness export` folds each Skill Domain into one skill for surfaces other than Claude Code: the Front Door becomes `SKILL.md`, and the Skill Domain's other skills become its references. Those surfaces do not expand Claude Code variables, do not resolve the plugin's namespace and load one folder only. These rules check the export, not the source, and run in the `portable` Profile. The export itself is in [docs/spec.md](../docs/spec.md) section 5.7.
 
 ## Rules
 

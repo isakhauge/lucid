@@ -2,7 +2,7 @@
 
 ## Intent
 
-Context is the scarcest resource a skill spends. These rules cap the body, the reference files, the Front Door and the shared budget for Model-invoked descriptions, using the calibrated local token estimate in `harness/config.json`.
+Context is the scarcest resource a skill spends. These rules cap the body, the reference files, the Front Door and the shared budget for all descriptions, using the calibrated local token estimate in `harness/config.json`.
 
 ## Rules
 
@@ -58,7 +58,7 @@ Every description sits in the agent's context in every session, Internal Skills'
 
 A Front Door's body is under 1,000 tokens.
 
-A Front Door only routes: it names the Domain's skills and when to use each, and holds no procedure (spec sections 4 and 5.1).
+A Front Door only routes: it names the Skill Domain's skills and when to use each, and holds no procedure (spec sections 4 and 5.1).
 
 A warning, not an error, for a skill with status `migrating`.
 <!-- /generated -->

@@ -5,7 +5,7 @@ When skills Delegate to and Reference each other ([ADR 0007](0007-front-doors-de
 ## Considered Options
 
 - **Same-Layer Delegation with a cycle check**: rejected. It needs a whole-graph check, while forbidding it lets the Linter compare two numbers and makes cycles impossible.
-- **Layer as a field in `taxonomy.yaml`**: rejected in favour of a dedicated registry that holds everything about a Skill Domain. Neither file repeats a field of the other.
+- **Layer as a field in `taxonomy.yaml`**: rejected in favor of a dedicated registry that holds everything about a Skill Domain. Neither file repeats a field of the other.
 - **Layer 0 as the apex**: rejected. New Skill Domains mostly arrive on top, and each would renumber every other Layer.
 
 ## Consequences

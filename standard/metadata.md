@@ -2,7 +2,7 @@
 
 ## Intent
 
-All Plugin data lives in `metadata`, as a closed set of string keys. These rules keep that data complete and well formed, so the Harness can sort skills by Domain, Task Type, status and version, and follow the references between them.
+All Plugin data lives in `metadata`, as a closed set of string keys. These rules keep that data complete and well formed, so the Harness can sort skills by Task Type, status and version, and follow the references between them. A skill's Skill Domain comes from its name, not from `metadata`.
 
 ## Rules
 
@@ -13,7 +13,7 @@ All Plugin data lives in `metadata`, as a closed set of string keys. These rules
 | [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line. |
 | [META-003](#meta-003) | error | claude-code | A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one. |
 | [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references. |
-| [META-006](#meta-006) | error | claude-code | A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body. |
+| [META-006](#meta-006) | error | claude-code | A `scoped` skill's body is one line: its deliverable and, for an Internal Skill, its planned row; a skill with another status has a written body. |
 <!-- /generated -->
 
 ## Rationale
@@ -45,7 +45,7 @@ Cross-skill references are declared so the Linter can check them; metadata value
 
 ### META-006
 
-A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body.
+A `scoped` skill's body is one line: its deliverable and, for an Internal Skill, its planned row; a skill with another status has a written body.
 
 A Skill Brief is a stub SKILL.md: its status must match its body, so a stub never ships (spec section 12.3).
 <!-- /generated -->

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- The plugin `isakhauge-skills` in the marketplace `isakhauge` is now `lucid` in the marketplace `lucid`. The repo `isakhauge/skills` is now `isakhauge/lucid`.
+- The `atlas` plugin is merged into Lucid as the inventory Skill Domain. Start it with `/lucid:inventory`.
+- Front Doors now Delegate to Internal Skills. Internal Skills are hidden from the `/` menu, so start the Front Door instead, for example `/lucid:planning`.
+- New ask Skill Domain: `/lucid:ask` suggests which Front Doors fit a request.
+- To migrate, run `/plugin uninstall isakhauge-skills@isakhauge`, then `/plugin uninstall atlas@isakhauge` if it is installed, then `/plugin marketplace remove isakhauge`. Then run `/plugin marketplace add isakhauge/lucid` and `/plugin install lucid@lucid`.
+
 ## 0.4.0 - 2026-12-13
 
 ### Skills

@@ -2,7 +2,7 @@
 
 ## Intent
 
-A name says which Domain a skill belongs to and which one action it performs. These rules hold every name to the `<domain>-<verb>-<object>` grammar and to the closed verb list in [taxonomy.yaml](../taxonomy.yaml).
+A name says which Skill Domain a skill belongs to and which one action it performs. These rules hold every name to the `<sd>-<verb>-<object>` grammar and to the closed verb list in [taxonomy.yaml](../taxonomy.yaml).
 
 ## Rules
 
@@ -12,7 +12,7 @@ A name says which Domain a skill belongs to and which one action it performs. Th
 | [NAME-001](#name-001) | error | claude-code | A Front Door's name is its Skill Domain's id; every other name is `<sd>-<verb>-<object>`. |
 | [NAME-002](#name-002) | error | claude-code | The verb in a name is on the closed verb list in `taxonomy.yaml`. |
 | [NAME-003](#name-003) | error | claude-code | The verb in a name is not a banned synonym from `taxonomy.yaml`. |
-| [NAME-004](#name-004) | error | claude-code | The verb in a name equals the description's main verb, its first word. |
+| [NAME-004](#name-004) | error | claude-code | The verb in a name equals the description's main verb, its first word, after a leading `Deprecated: …` sentence. |
 <!-- /generated -->
 
 ## Rationale
@@ -38,7 +38,7 @@ Each action has one verb; its synonyms are banned in names only, so prose may st
 
 ### NAME-004
 
-The verb in a name equals the description's main verb, its first word.
+The verb in a name equals the description's main verb, its first word, after a leading `Deprecated: …` sentence.
 
 The name and the description name the same action, so a reader and the model see one deliverable (spec section 5.2).
 <!-- /generated -->
@@ -104,6 +104,7 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 - Passes: Checks for check.
 - Passes: Diagnoses for diagnose.
 - Passes: Front Door has no verb.
+- Passes: a deprecated skill's redirect comes first.
 - Fails: description leads with another verb.
 
 Failing example, `skills/widget-check-part/SKILL.md`:

@@ -12,5 +12,5 @@ Every skill used to be User-invoked: a Front Door named a slash command and stop
 - Isolation is soft. `user-invocable: false` only hides a skill from the slash-command menu, so the agent still sees its description and can load it unasked. The Internal Skill description form ("Only loaded when Delegated by lucid:<sd>; not for direct use.") lowers that risk, and an Eval per Internal Skill measures it.
 - Every description now sits in the agent's context, so the 4,000-character total cap on descriptions applies to all skills.
 - The Glossary terms User-invoked Skill and Model-invoked Skill are retired.
-- Every skill changes invocation mode, which is a MAJOR bump for each one ([ADR 0005](0005-per-skill-semver-without-per-skill-pinning.md)).
+- Every skill changes invocation mode, which is a MAJOR-class change for each one ([ADR 0005](0005-per-skill-semver-without-per-skill-pinning.md)). Below 1.0.0 that bumps MINOR, so each skill goes to 0.2.0 and the plugin goes from 0.4.0 to 0.5.0.
 - Positive trigger Evals move from Internal Skills to their Front Door.

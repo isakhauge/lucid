@@ -9,7 +9,7 @@ The agent picks a skill from its description alone, so two skills that answer th
 <!-- generated:rules COLL -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [COLL-001](#coll-001) | error | claude-code | Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Domain. |
+| [COLL-001](#coll-001) | error | claude-code | Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain. |
 | [COLL-002](#coll-002) | warning | claude-code | A "Not for …, see <sibling>" clause names a skill that exists and that the collision rule flags. |
 <!-- /generated -->
 
@@ -18,7 +18,7 @@ The agent picks a skill from its description alone, so two skills that answer th
 <!-- generated:rationale COLL -->
 ### COLL-001
 
-Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Domain.
+Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain.
 
 The agent picks a skill from its description alone; two descriptions that answer the same request split the triggers between them. A Not-for clause sends each request to one skill (spec sections 3.5 and 8.9).
 
@@ -36,7 +36,7 @@ A Not-for clause spends description budget; it belongs only where the collision 
 
 - Passes: shared terms, with Not-for clauses both ways.
 - Passes: shared terms, vetoed by different verbs.
-- Passes: a Front Door and a skill of its Domain.
+- Passes: a Front Door and a skill of its Skill Domain.
 - Passes: Internal Skills claim no trigger.
 - Passes: unrelated triggers.
 - Fails: shared trigger terms, same verb.

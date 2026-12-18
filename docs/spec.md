@@ -42,7 +42,7 @@ Building is a separate effort. This document describes the target, and section 1
 
 ```text
 .claude-plugin/
-  marketplace.json       marketplace manifest; source ./plugins/lucid (gains a version field)
+  marketplace.json       marketplace manifest; source ./plugins/lucid
 plugins/lucid/
   .claude-plugin/
     plugin.json          plugin manifest (version written by `harness release`)
@@ -53,7 +53,7 @@ GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
 layers.yaml              the Layer Registry: Skill Domains, Layers, concerns
 taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
 CHANGELOG.md             one section per Release
-README.md                includes the list of skill sets the Plugin learned from
+README.md                what Lucid is, how to install it, the layout
 standard/                the Skill Standard (section 7)
 shared/                  Shared Files, vendored into skills by the Harness
 harness/                 Bun package: core library, CLI, MCP stdio server, config.json
@@ -399,6 +399,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 - It is one core library with two thin adapters:
   - the CLI, which serves CI, hooks and people;
   - the MCP stdio server, which serves Authoring Skills with structured JSON and keeps a warm Store connection.
+- The MCP server, the Store home (`~/.skills-harness`) and the `SKILLS_HARNESS_*` environment variables keep the name `skills-harness`.
 - Bun is a declared dependency. Built-in `Bun.YAML` and `Bun.markdown` replace most libraries ([Research: Bun as the harness runtime](https://github.com/isakhauge/lucid/issues/8)).
 
 ### 8.2 Commands
@@ -425,7 +426,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 
 ### 8.3 Rule registry and Linter
 
-- Rules live in a code registry. Ids are `<AREA>-<NNN>` (for example `FM-001`, `LANG-020`).
+- Rules live in a code registry. Ids are `<AREA>-<NNN>` (for example `FM-001`, `LANG-001`).
 - Each rule has a severity, a Profile scope, a one-line statement, a rationale, and an optional `promotes-in` value.
 - A rule checks one skill, or the Plugin as a whole: every tracked file, or what two or more skills share.
 - Every rule needs at least one passing and one failing fixture, run by `bun test`. The registry refuses a rule without them.
@@ -689,37 +690,49 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/luci
 - `authoring` is the Front Door, and the other six skills are Internal Skills. A user or the agent starts the Front Door, and it Delegates each request to one Internal Skill.
 - The Front Door runs one step of the lifecycle per request. It composes the step's result and names the next step as a request the user can make, such as `/lucid:authoring check <name>`. The Internal Skills do not name a next skill. So a human sees each step before the next one, and before any paid Eval.
 - An Internal Skill whose input fits another row stops and says so, and the Front Door routes the request again.
-- Each skill calls the Harness MCP tools (lint, eval, store, `standard_rule`) directly.
+- Each skill calls the Harness MCP tools (`lint`, `eval`, `store_import`, `suggest_add`, `standard_rule`) directly. Each MCP tool has a CLI twin (`bun run harness <command>`), which the skills name too.
 - Shared procedure goes in a Shared File.
 - The Skill Domain is repo-bound because the Harness is repo-only, so it has `export: false` and no Portable Export.
 
 ### 12.3 Behavior
 
 - **scope**:
-  - Runs the collision check first.
+  - Runs the collision check first, against the Situation of every row of the Front Door.
   - Writes `skills/<name>/` with the Skill Brief and the evals before any body exists (eval-first). The positive trigger cases and a near-miss case go on the Front Door, and the new skill gets its `direct-request` case (section 8.4).
-  - Scopes a new skill as an Internal Skill, and adds its row to the Front Door's routing table and `metadata.requires`. A new Skill Domain gets its Front Door in the same change.
+  - Scopes a new skill as an Internal Skill. Its Skill Brief records the planned routing row. Scope does not add the row to the Front Door, and it does not add the `metadata.requires` entry.
   - Adds the capability to `taxonomy.yaml`, which closes a Gap.
+  - A new Skill Domain goes through `harness suggest add`, then `harness suggest accept <id> --concern … --layer …`. That adds a planned entry to `layers.yaml`, the Skill Domain's Glossary term and the planned capability. Its Layer is below the apex, so the apex Skill Domain can suggest the new Front Door. Scope also writes the Front Door's Skill Brief, with no routing table yet.
   - When the capability has Prior Art, it states what the own skill does better.
 - **Skill Brief form**:
-  - A Skill Brief is a `SKILL.md` with full frontmatter and a body that holds only the deliverable line. It has `metadata.status: scoped` and version 0.1.0.
-  - The Linter warns on the empty body and does not fail it.
-- **draft**: writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - A Skill Brief is a `SKILL.md` with full frontmatter, `metadata.status: scoped` and version 0.1.0.
+  - Its body is one line: the deliverable, then, for an Internal Skill, its planned row as `Planned row: <Situation> | <Expect back> | <Next step>.` (`META-006`).
+  - The Linter warns on the short body (`BODY-003`) and does not fail it.
+  - The form is in the Shared File `shared/references/skill-brief.md`.
+- **draft**:
+  - Writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - When an Internal Skill goes `active`, it adds the planned row to its Front Door's routing table and the skill to the Front Door's `metadata.requires`.
+  - For a Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
 - **check**:
   - Always runs the free Linter.
   - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:
-  - Takes a check report, an Improvement Proposal or the user's feedback as input.
+  - Takes a check report, an Improvement Proposal or the user's feedback as input, or an imported skill with `status: migrating`.
+  - Converts a `migrating` skill to an Internal Skill: it sets `user-invocable: false`, writes the Internal Skill description, adds the row to the Front Door and to its `metadata.requires`, and adds the trigger cases. Then it sets the skill to `active` once it is lint-clean.
   - Edits the skill, then runs the Linter and the Evals. It is done when lint is clean and the Verdict does not regress.
-  - Adds new terms to GLOSSARY.md, and sets a `migrating` skill to `active` once it is lint-clean.
+  - Adds new terms to GLOSSARY.md, and runs `harness catalog` when a Front Door or a description changes.
   - Never edits the Baseline.
 - **reshape**:
   - Fires on the split and merge triggers (section 4).
   - The union of the old skills' trigger evals must route correctly on the new set.
   - The Front Door's routing table and the `metadata.requires` references update in the same change.
+  - The new skills' capabilities are added as `active`. The parents' capabilities stay until the Release marks them retired.
   - Versions carry forward as section 13 describes.
-- **retire**: carries out the lifecycle rules (section 13), points the Front Door's row to the successor, or removes it, and leaves a redirect to the successor.
+- **retire**:
+  - Carries out the lifecycle rules (section 13). If the successor already has a row, it folds the retired skill's Situation into that row; otherwise it points the row to the successor. With `successor: none`, it removes the row.
+  - Re-points the Front Door's trigger cases to the successor, or removes them with `successor: none`.
+  - Leaves the capability for the Release to mark retired.
+- Splitting, merging or retiring a Front Door, or removing a whole Skill Domain, is out of scope for reshape and retire.
 
 ### 12.4 Front Door routing
 
@@ -727,14 +740,14 @@ Each row names the Internal Skill to Delegate to, what the Front Door expects ba
 
 | Situation | Delegate to | Expect back | Next step |
 |---|---|---|---|
-| a new idea, or an accepted Skill Suggestion (Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
-| a Skill Brief that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
-| "is it good?" | `lucid:authoring-check-skill` | a check report | refine the skill from the report |
-| a check report, an Improvement Proposal or feedback | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
-| overlap or bloat (a split or merge trigger) | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | none |
-| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor | none |
+| a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
+| a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
+| a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
+| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
+| overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
+| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
-A request that fits no row is declined: the Skill Domain covers the skill lifecycle only.
+A request that fits no row is declined: the Skill Domain works on the skill lifecycle and does not cover the request.
 
 **Dogfooding**: Authoring Skills get no exemption from the Linter or Evals.
 
@@ -746,6 +759,7 @@ Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/lucid/i
 
 - Each skill carries `metadata.version` (SemVer), even though users install the whole plugin.
 - The plugin has its own SemVer, bumped by the largest skill bump in a Release. A new or removed skill makes it at least MINOR.
+- Below 1.0.0, a MAJOR-class change bumps MINOR, for the plugin and for each skill (SemVer item 4).
 - A Skill Domain's Portable Export takes the plugin version.
 - Git tags exist only for the plugin (`v0.2.0`).
 
@@ -757,11 +771,11 @@ Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/lucid/i
 
 The Harness reads the diff (frontmatter and file changes) and the Conventional Commit type, and sets the minimum bump. A human may raise the bump, never lower it.
 
-The invocation mode is set by `disable-model-invocation` and `user-invocable`, so turning a skill into a Front Door or an Internal Skill is a MAJOR bump. The Release that brings in Front Door Delegation ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)) and the `ask` and `inventory` Skill Domains therefore bumps every skill MAJOR, and it takes the plugin to 0.5.0.
+The invocation mode is set by `disable-model-invocation` and `user-invocable`, so turning a skill into a Front Door or an Internal Skill is a MAJOR bump. The Release that brings in Front Door Delegation ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)) and the `ask` and `inventory` Skill Domains changes every skill's invocation mode. That is a MAJOR-class change, and every skill is below 1.0.0, so each changed skill bumps MINOR (for example 0.1.0 → 0.2.0), and the plugin goes from 0.4.0 to 0.5.0.
 
 **Commits**: Conventional Commits, with the skill name as scope (for example `feat(authoring-draft-skill): …`).
 
-**First versions**: a skill starts at 0.1.0. It reaches 1.0.0 in the first Release after its Evals pass and its first Baseline is recorded. When it has Prior Art, it must also not lose the head-to-head Eval.
+**First versions**: a skill starts at 0.1.0. A change never takes it to 1.0.0 on its own: it reaches 1.0.0 only in the first Release after its Evals pass and its first Baseline is recorded. When it has Prior Art, it must also not lose the head-to-head Eval.
 
 ### 13.2 Releases
 
@@ -795,7 +809,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 
 ### 13.4 Retirement
 
-1. **Deprecate**: the description starts with "Deprecated: use `lucid:<successor>`", and the Front Door routes to the successor.
+1. **Deprecate**: the description becomes a quoted YAML value with the redirect in front, `description: "Deprecated: use lucid:<successor>. <old description>"` (or "Deprecated: no successor."). The old description keeps its closing sentence from `FM-009`. The Front Door routes to the successor.
 2. **Remove**: after one plugin Release, the next Release PR deletes the skill's folder.
 3. **Keep a record**: the Taxonomy capability keeps a `retired` entry with its successor, or `none`, and the Front Door drops the skill.
 
@@ -803,7 +817,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 
 **Reshape versions**:
 
-- Each new skill from a split or merge starts at the highest parent version with a MAJOR bump (for example 1.4.2 → 2.0.0).
+- Each new skill from a split or merge starts at the highest parent version with a breaking bump. Below 1.0.0 that is MINOR (0.3.1 → 0.4.0); from 1.0.0 up it is MAJOR (1.4.2 → 2.0.0).
 - The parent skills become `deprecated`, with their `successor` set.
 - `CHANGELOG.md` records the lineage.
 
@@ -821,7 +835,7 @@ Source: [Decide the migration path for existing and imported skills](https://git
   - A `migrating` skill gets warnings, not errors, for body and size rules. Frontmatter, naming and privacy rules stay errors.
   - The only other grace is the warn-first rollout of new rules (section 7).
 - **Credit**:
-  - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit, and the README lists the skill sets the Plugin learned from.
+  - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit.
   - An imported skill of the user's own needs no credit.
 - **Privacy rule**: a Linter error in every status.
   - **Locally**, it checks every file against a denylist in `~/.skills-harness/denylist.txt` (one term per line; `SKILLS_HARNESS_DENYLIST` overrides the path). That file is never committed, so the names it guards never appear in the repo. A finding cites the denylist line, never the term.

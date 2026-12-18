@@ -42,7 +42,7 @@ jobs:
             echo "CHANGELOG.md has no section for $version." >&2
             exit 1
           fi
-          # One Portable Export zip per exported Domain; a repo-bound Domain has none.
+          # One Portable Export zip per exported Skill Domain; a repo-bound Skill Domain has none.
           bun run harness export
           zips=()
           if [ -d dist/portable ]; then

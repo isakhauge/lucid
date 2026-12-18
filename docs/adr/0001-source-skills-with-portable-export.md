@@ -1,5 +1,7 @@
 # Source skills use Claude Code keys; portability comes from a generated export
 
+Partly superseded by [ADR 0007](0007-front-doors-delegate-to-internal-skills.md).
+
 Only six frontmatter keys (`name`, `description`, `license`, `compatibility`, `metadata`, `allowed-tools`) survive upload to claude.ai and the Skills API, but User-invoked Skills, forked execution and slash arguments need Claude Code-only keys. Source skills are therefore written against the `claude-code` Profile (an allowlist; `when_to_use`, `hooks` and `shell` stay banned), and the Harness generates a Portable Export that strips the Claude Code keys and rewrites Claude Code path variables; CI checks the source against `claude-code` and the export against `portable`.
 
 ## Considered Options
