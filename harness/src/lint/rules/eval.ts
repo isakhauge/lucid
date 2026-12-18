@@ -61,6 +61,10 @@ function checkGrader(path: string, text: string): Violation[] {
     const p = checkPattern(fm.input_match, undefined);
     if (p) out.push(violation(p.replace("`pattern`", "`input_match`"), path));
   }
+  // `claude plugin eval` defaults `min` to 1, so `max: 0` alone asks for 1 to 0 calls and can never pass.
+  const least = fm.min === undefined ? 1 : Number(fm.min);
+  if (type === "tool_used" && fm.max !== undefined && Number(fm.max) < least)
+    out.push(violation(`\`max: ${fm.max}\` is below \`min\` (${fm.min === undefined ? "1 when left out" : least}), so the grader never passes; to assert no call, set \`min: 0\` and \`max: 0\``, path));
   if (type === "llm" && body.trim() === "") out.push(violation("an llm grader needs its rubric in the body", path));
   if (fm.arm !== undefined && fm.arm !== "with-only" && fm.arm !== "both") out.push(violation("`arm` is `with-only` or `both`", path));
   return out;
@@ -76,13 +80,14 @@ export const EVAL_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes.",
+    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out).",
   rationale:
     "A malformed case fails only when a paid run loads it. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).",
   fixtures: {
     pass: [
       { note: "a case with a regex grader", files: okCase() },
       { note: "skills/ in a repo case", files: okCase({ "evals/trigger/one/prompt.md": "---\ntags: [trigger, repo]\n---\nGo.\n", "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
+      { note: "a tool never called", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\ntool: Write\nmin: 0\nmax: 0\n---\n" }) },
       { note: "an llm grader with a rubric", files: okCase({ "evals/trigger/one/graders/rubric.md": "---\ntype: llm\n---\nPASS when the reply is short.\n" }) },
     ],
     fail: [
@@ -91,6 +96,7 @@ export const EVAL_001 = defineRule({
       { note: "unknown grader type", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: exact\n---\n" }) },
       { note: "missing option", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\n---\n" }) },
       { note: "bad regex", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: regex\npattern: '(['\n---\n" }) },
+      { note: "max: 0 without min: 0", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\ntool: Write\nmax: 0\n---\n" }) },
       { note: "llm grader without a rubric", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: llm\n---\n" }) },
       { note: "skills/ in a case not tagged repo", files: okCase({ "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
     ],

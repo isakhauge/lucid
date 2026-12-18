@@ -53,11 +53,12 @@ A `near-miss-<case>` asserts that the Front Door does not load, nor any skill of
 type: tool_used
 tool: Skill
 input_match: 'lucid:<sd>'
+min: 0
 max: 0
 ---
 ```
 
-A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `max: 0`, which asserts that no Internal Skill loads.
+A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `min: 0` and `max: 0`, which asserts that no Internal Skill loads.
 
 The `direct-request` case asserts that the Front Door loads, and not only the Internal Skill:
 
