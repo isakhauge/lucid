@@ -75,13 +75,13 @@ export function fixPrompt(row: Pick<Row, "skill" | "kind" | "query" | "threshold
   switch (row.kind) {
     case "regression":
     case "weak":
-      return `/lucid:authoring-refine-skill ${row.skill} Improvement Proposal: ${finding} ${HEADLESS}`;
+      return `/lucid:authoring refine ${row.skill} from this Improvement Proposal: ${finding} ${HEADLESS}`;
     case "merge": {
       const [a, b] = row.skill.split("+");
-      return `/lucid:authoring-reshape-skills merge ${a} ${b}. ${finding} ${HEADLESS}`;
+      return `/lucid:authoring merge ${a} and ${b}. ${finding} ${HEADLESS}`;
     }
     case "unused":
-      return `/lucid:authoring-retire-skill ${row.skill} Reason: ${finding} Choose the successor from the Front Door, or none. ${HEADLESS}`;
+      return `/lucid:authoring retire ${row.skill}. Reason: ${finding} Choose the successor from the Front Door, or none. ${HEADLESS}`;
     case "missed-trigger":
       return `Rewrite only the \`description\` in ${skillMd} so the skill is chosen for the requests in its evals/trigger positive cases, which users sent without it being used. Keep it one line, under 1,024 characters, in the third person, verb first, and keep every "Not for" clause. Change no other file. ${finding} ${HEADLESS}`;
     case "over-budget":

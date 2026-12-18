@@ -414,7 +414,7 @@ export const COMMANDS: Command[] = [
         }
         if (ranked.length === 0) lines.push("  none");
         const toImprove = allCandidates(db).filter((c) => c.status === "improvement");
-        if (toImprove.length) lines.push(`Ideas an own skill already covers (for authoring-refine-skill): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
+        if (toImprove.length) lines.push(`Ideas an own skill already covers (for /lucid:authoring refine): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
         lines.push("Open Gaps (by Store evidence):", ...gaps.map((g) => `  ${g.name}: ${g.deliverable} (evidence ${g.evidence})`));
         lines.push('Act: suggest accept <id> --name <sd-verb-object> --text "<one-line deliverable>" [--concern "<new Skill Domain concern>" --layer <n>] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
         return { ok: true, message: lines.join("\n"), data: { candidates: ranked, gaps } };
@@ -459,7 +459,7 @@ export const COMMANDS: Command[] = [
       try {
         const r = acceptSuggestion(db, { id, name, deliverable: text, concern: flag("--concern"), layer: flag("--layer") === undefined ? undefined : Number(flag("--layer")), layersFile: LAYERS_FILE, taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
         if (!r.ok) return { ok: false, message: ["The scope bar refuses it:", ...r.reasons.map((x) => `- ${x}`)].join("\n") };
-        return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring-scope-skill ${name}` };
+        return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring scope ${name}` };
       } finally {
         closeStore(db);
       }
@@ -600,7 +600,7 @@ export const COMMANDS: Command[] = [
       const message = [
         `Imported ${r.files.length} file(s) to ${r.to}, as migrating at 0.1.0.`,
         `Lint: ${report.errors} error(s), ${report.warnings} warning(s). Body and size rules only warn while the skill is migrating.`,
-        `Next: stage it with git add, then run /lucid:authoring-refine-skill ${r.name} to bring it to the Standard and set it to active.`,
+        `Next: stage it with git add, then run /lucid:authoring refine ${r.name} to bring it to the Standard and set it to active.`,
       ].join("\n");
       return { ok: true, message: json ? JSON.stringify({ ...r, lint: report }) : message, data: { ...r, lint: report } };
     },

@@ -10,12 +10,6 @@
       "source": "./plugins/lucid",
       "description": "Lucid: Skill Domains of agent skills behind one Front Door each.",
       "version": "0.4.0"
-    },
-    {
-      "name": "atlas",
-      "source": "./plugins/atlas",
-      "description": "A local map of any folder of Claude Code skills, from the outside in.",
-      "version": "0.1.0"
     }
   ]
 }
