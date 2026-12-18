@@ -28,7 +28,7 @@ const KIND: Record<Kind, string> = { door: 'front door', typed: 'user-invocable'
 const FAMILY: Record<Kind, string> = { door: 'answer', typed: '', internal: '', script: 'code', server: 'data' }
 const REL: Record<Edge['k'], [string, string]> = { routes: ['routes to', 'routed from'], next: ['offers next', 'offered by'], uses: ['uses', 'used by'], runs: ['runs', 'run by'], calls: ['calls', 'called by'], imports: ['imports', 'imported by'] }
 /** The markup of Loading in pages.tsx. */
-const loading = (text: string) => `<div class="k-loading sm" role="status"><img class="k-pulse" src="/logo.svg" alt="">${esc(text)}</div>`
+const loading = (text: string) => `<div class="k-loading sm" role="status"><picture><source srcset="/gem-still.webp" media="(prefers-reduced-motion: reduce)"><img class="k-gem" src="/gem.webp" alt=""></picture>${esc(text)}</div>`
 const glyph = (d: string) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const ico = (kind: Kind) => glyph(ICON[kind])
 const COPY = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2', DONE = 'M20 6 9 17l-5-5'

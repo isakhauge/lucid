@@ -8,7 +8,7 @@
     {
       "name": "lucid",
       "source": "./plugins/lucid",
-      "description": "Lucid: Skill Domains of agent skills behind one Front Door each.",
+      "description": "Ambitious Claude Code skills for any intellectual expedition.",
       "version": "0.5.0",
       "homepage": "https://github.com/isakhauge/lucid"
     }

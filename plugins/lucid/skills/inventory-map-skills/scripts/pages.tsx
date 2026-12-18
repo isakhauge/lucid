@@ -101,13 +101,23 @@ Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(lif
 document.getElementById('q').addEventListener('keydown',e=>{const v=e.target.value.trim();if(e.key==='Enter'&&v)location.href='/graph?q='+encodeURIComponent(v)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('q').focus()}});`
 
-export function Hero({ name, description }: { name: string, description: string }) {
+/** Lucid's tagline, under the logo here and in the README. */
+export const TAGLINE = 'Dream past the horizon.'
+
+/** The spinning gem, or the still one when the user asks for less motion; client.ts writes the same markup. */
+export const Gem = () => (
+  <picture><source srcset="/gem-still.webp" media="(prefers-reduced-motion: reduce)" /><img className="k-gem" src="/gem.webp" alt="" /></picture>
+)
+
+export function Hero({ name, description, counts }: { name: string, description: string, counts: string }) {
   return (
     <div className="d-hero">
-      <span className="d-badge"><img src="/logo.svg" alt="" /></span>
+      <Gem />
       <h1>{name}</h1>
+      <p className="tag">{TAGLINE}</p>
       {description && <p className="lead">{description}</p>}
       <a className="k-pri" href="/graph">Open the skill graph</a>
+      <p className="e-count">{counts}</p>
     </div>
   )
 }
@@ -117,7 +127,7 @@ export const short = (hint: string) => hint.split(/,\s*by |\. /)[0]!.replace(/\.
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-/** One group: its name and size on the left; its head's description, its invocable skills as links, and its internal skills on one line. */
+/** One group: its name and size on the left; its head's description, its invocable skills as links, each with its description unless that repeats the group's, and its internal skills on one line. */
 export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
   const typed = skills.filter(node => node.kind !== 'internal')
   const internal = skills.filter(node => node.kind === 'internal')
@@ -127,9 +137,9 @@ export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
       <div className="e-r">
         <p className="e-more">{group.text}</p>
         {typed.length > 0 && <dl className="e-doors">{typed.map(skill => (
-          <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>/{skill.label}</a></dt><dd>{short(skill.hint)}</dd></div>
+          <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>/{skill.label}</a></dt>{short(skill.hint) !== short(group.text) && <dd>{short(skill.hint)}</dd>}</div>
         ))}</dl>}
-        {internal.length > 0 && <p className="e-base">{internal.map(node => node.label).join(' · ')}</p>}
+        {internal.length > 0 && <p className="e-base">{internal.map(node => <span>{node.label}</span>)}</p>}
       </div>
     </section>
   )
@@ -141,14 +151,14 @@ export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): s
   // Largest first, whatever rows the graph puts them on; a registered group with no skills is only on the graph.
   const size = (group: Group) => skills.filter(node => node.domain === group.id).length
   const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => size(b) - size(a) || a.id.localeCompare(b.id))
+  const counts = [plural(skills.length, 'skill'), plural(count('script'), 'script'), count('server') > 0 && plural(count('server'), 'MCP server')].filter(Boolean).join(' · ')
   const byName = (a: Node, b: Node) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
   return String(
     <Page title={plugin.name}>
       <Bar name={plugin.name} />
       <div id="veil" className="k-veil"><Loading text="Reading skills from disk" /></div>
       <main className="e">
-        <Hero name={plugin.name} description={plugin.description} />
-        <p className="e-count">{plural(skills.length, 'skill')} · {plural(count('script'), 'script')} · {plural(count('server'), 'MCP server')}</p>
+        <Hero name={plugin.name} description={plugin.description} counts={counts} />
         <p className="e-kicker">How it is organized</p>
         {groups.length
           ? groups.map(group => <Domain group={group} skills={skills.filter(node => node.domain === group.id).sort(byName)} />)
@@ -159,9 +169,9 @@ export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): s
   )
 }
 
-/** The logo pulsing, with its caption below, where content will come; client.ts writes the same markup. */
+/** The gem spinning, with its caption below, where content will come; client.ts writes the same markup. */
 export const Loading = ({ text, className = '' }: { text: string, className?: string }) =>
-  <div className={`k-loading ${className}`.trim()} role="status"><img className="k-pulse" src="/logo.svg" alt="" />{text}</div>
+  <div className={`k-loading ${className}`.trim()} role="status"><Gem />{text}</div>
 
 export function Guide() {
   return (
