@@ -4,7 +4,6 @@ description: Simplifies existing text for second-language readers, with its mean
 disable-model-invocation: true
 argument-hint: "[text, or a file path]"
 metadata:
-  domain: language
   task-type: mixed
   deliverable: existing text rewritten for second-language readers, with its meaning kept
   version: 0.2.0

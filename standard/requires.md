@@ -51,7 +51,7 @@ Failing example, `skills/a-skill/SKILL.md`:
 name: "a-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
 1. Do the job.
 ```
@@ -69,7 +69,7 @@ Failing example, `skills/b-skill/SKILL.md`:
 name: "b-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
 1. Do the job.
 ```
@@ -88,7 +88,7 @@ Failing example, `skills/b-skill/SKILL.md`:
 name: "b-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Do the job.
 ```

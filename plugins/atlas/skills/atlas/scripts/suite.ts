@@ -172,12 +172,17 @@ export type Domain = { id: string, title: string, text: string, row: number, war
 /** The groups per row of the map; scripts and MCP servers share the last row. */
 const PER_ROW = 4
 
-/** The group of each skill: its `metadata.domain`; else its parent folder, when that folder groups skills rather than
+/** The group of each skill: its `metadata.domain`; else the Front Door whose name is its first name part (a Skill Domain,
+ *  as in Lucid: `git` and `git-write-commit`); else its parent folder, when that folder groups skills rather than
  *  only holding them (not a container); else a name prefix that two or more skills share; else its container's name. */
 export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map()): Map<string, string> {
   const out = new Map<string, string>()
+  // A Front Door only when it has at least one skill under its name; a lone skill named like a prefix groups nothing.
+  const doors = new Set(skills.map(skill => skill.name).filter(name => skills.some(other => other.name.startsWith(`${name}-`))))
   const rest = skills.filter(skill => {
+    const door = skill.name.split('-')[0]!
     if (skill.meta.domain) out.set(skill.name, skill.meta.domain)
+    else if (doors.has(door)) out.set(skill.name, door)
     else if (!containers.has(dirname(skill.dir))) out.set(skill.name, basename(dirname(skill.dir)))
     return !out.has(skill.name)
   })

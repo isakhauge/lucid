@@ -39,7 +39,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Run `bun ${CLAUDE_SKILL_DIR}/scripts/x.ts`. Done when it exits 0.
 ```

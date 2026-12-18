@@ -33,7 +33,7 @@ import { allCandidates, ingest, rankCandidates, rankGaps, storeCandidates, type 
 import { externalCandidates, ghReader, scanExternal } from "../suggest/external";
 import { simhash } from "../store/fingerprint";
 import { loadDenylist } from "../lint/privacy";
-import { GLOSSARY_FILE, TAXONOMY_FILE } from "./paths";
+import { GLOSSARY_FILE, LAYERS_FILE, TAXONOMY_FILE } from "./paths";
 import { writeFileSync } from "node:fs";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 
@@ -398,7 +398,7 @@ export const COMMANDS: Command[] = [
         const toImprove = allCandidates(db).filter((c) => c.status === "improvement");
         if (toImprove.length) lines.push(`Ideas an own skill already covers (for authoring-refine-skill): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
         lines.push("Open Gaps (by Store evidence):", ...gaps.map((g) => `  ${g.name}: ${g.deliverable} (evidence ${g.evidence})`));
-        lines.push('Act: suggest accept <id> --name <domain-verb-object> --text "<one-line deliverable>" [--purpose "<new Domain purpose>"] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
+        lines.push('Act: suggest accept <id> --name <sd-verb-object> --text "<one-line deliverable>" [--concern "<new Skill Domain concern>" --layer <n>] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
         return { ok: true, message: lines.join("\n"), data: { candidates: ranked, gaps } };
       } finally {
         closeStore(db);
@@ -430,16 +430,16 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["suggest", "accept"],
-    summary: 'Accept a candidate as a Gap: suggest accept <id> --name <domain-verb-object> --text "<deliverable>" [--purpose "<new Domain purpose>"].',
+    summary: 'Accept a candidate as a Gap: suggest accept <id> --name <sd-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>].',
     async run(args) {
       const flag = (f: string) => (args.indexOf(f) >= 0 ? args[args.indexOf(f) + 1] : undefined);
       const id = Number(args[0]);
       const name = flag("--name");
       const text = flag("--text");
-      if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <domain-verb-object> --text "<deliverable>"' };
+      if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <sd-verb-object> --text "<deliverable>"' };
       const { db, own } = suggestContext();
       try {
-        const r = acceptSuggestion(db, { id, name, deliverable: text, purpose: flag("--purpose"), taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
+        const r = acceptSuggestion(db, { id, name, deliverable: text, concern: flag("--concern"), layer: flag("--layer") === undefined ? undefined : Number(flag("--layer")), layersFile: LAYERS_FILE, taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
         if (!r.ok) return { ok: false, message: ["The scope bar refuses it:", ...r.reasons.map((x) => `- ${x}`)].join("\n") };
         return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring-scope-skill ${name}` };
       } finally {
@@ -562,20 +562,17 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["import"],
-    summary: "Bring one of your own skills into the Plugin as migrating at 0.1.0: import <folder> [--name <name>] [--domain <id>] [--dry-run] [--json]. The privacy rules run first, and any hit refuses the import.",
+    summary: "Bring one of your own skills into the Plugin as migrating at 0.1.0: import <folder> [--name <sd-verb-object>] [--dry-run] [--json]. The name's prefix is its Skill Domain. The privacy rules run first, and any hit refuses the import.",
     async run(args) {
       const json = args.includes("--json");
       const opt = (flag: string) => {
         const i = args.indexOf(flag);
         return i >= 0 ? args[i + 1] : undefined;
       };
-      const values = new Set(["--name", "--domain"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
+      const values = new Set(["--name"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
       const from = args.find((a, i) => !a.startsWith("--") && !values.has(i));
-      if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <name>] [--domain <id>]" };
-      const domain = opt("--domain");
-      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      if (domain && !corpus.taxonomy?.domains.some((d) => d.id === domain)) return { ok: false, message: `No such Domain: ${domain}` };
-      const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), domain, denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
+      if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <sd-verb-object>]" };
+      const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
       if (!r.ok) {
         const lines = [`Refused: ${r.reason}.`, ...(r.privacy ?? []).map((h) => `${h.file}: ${h.rule} ${h.message}`)];
         return { ok: false, message: json ? JSON.stringify(r) : lines.join("\n"), data: r };

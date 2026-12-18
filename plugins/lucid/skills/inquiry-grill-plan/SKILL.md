@@ -4,7 +4,6 @@ description: Grills a person about their plan, one question round at a time, unt
 disable-model-invocation: true
 argument-hint: "[the plan, or a file that holds it]"
 metadata:
-  domain: inquiry
   task-type: judgment
   deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
   version: 0.2.0

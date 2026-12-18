@@ -65,7 +65,7 @@ Failing example, `skills/b-skill/SKILL.md`:
 name: "b-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Clear the *fog-of-war*.
 ```

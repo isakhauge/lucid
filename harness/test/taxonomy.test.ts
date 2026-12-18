@@ -1,32 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { GLOSSARY_FILE, TAXONOMY_FILE } from "../src/core/paths";
+import { GLOSSARY_FILE, LAYERS_FILE, TAXONOMY_FILE } from "../src/core/paths";
 import { isTerm, parseGlossary } from "../src/lint/glossary";
 import { baseForms } from "../src/lint/rules/tax";
-import { parseTaxonomy, splitName, verbForBanned } from "../src/lint/taxonomy";
+import { parseRegistry, splitName, verbForBanned } from "../src/lint/taxonomy";
 
-describe("the repo's taxonomy.yaml", () => {
-  const { taxonomy, errors } = parseTaxonomy(readFileSync(TAXONOMY_FILE, "utf8"));
+describe("the repo's layers.yaml and taxonomy.yaml", () => {
+  const { taxonomy, layerErrors, taxonomyErrors } = parseRegistry(readFileSync(LAYERS_FILE, "utf8"), readFileSync(TAXONOMY_FILE, "utf8"));
 
-  test("validates", () => {
-    expect(errors).toEqual([]);
+  test("validate", () => {
+    expect([...layerErrors, ...taxonomyErrors]).toEqual([]);
   });
 
-  test("holds the five Domains, 22 capabilities and the closed list of 22 verbs", () => {
-    expect(taxonomy!.domains.map((d) => d.id)).toEqual(["authoring", "language", "inquiry", "planning", "thinking"]);
-    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(22);
-    expect(taxonomy!.verbs.size).toBe(22);
+  test("hold the seven Skill Domains by Layer, apex first, 24 capabilities and the closed list of 24 verbs", () => {
+    expect(taxonomy!.domains.map((d) => [d.id, d.layer])).toEqual([
+      ["ask", 6], ["inventory", 5], ["authoring", 4], ["planning", 3], ["thinking", 2], ["inquiry", 1], ["language", 0],
+    ]);
+    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(24);
+    expect(taxonomy!.verbs.size).toBe(24);
   });
 
-  test("every Domain is active, and only authoring is repo-bound", () => {
-    const authoring = taxonomy!.domains.find((d) => d.id === "authoring")!;
-    expect([authoring.status, authoring.export]).toEqual(["active", false]);
-    expect(taxonomy!.domains.filter((d) => d.status === "active").map((d) => d.id)).toEqual(["authoring", "language", "inquiry", "planning", "thinking"]);
-    expect(taxonomy!.domains.filter((d) => !d.export).map((d) => d.id)).toEqual(["authoring"]);
-    expect(taxonomy!.domains.filter((d) => !d.export)).toHaveLength(1);
+  test("authoring and inventory are repo-bound", () => {
+    expect(taxonomy!.domains.filter((d) => !d.export).map((d) => d.id)).toEqual(["inventory", "authoring"]);
   });
 
-  test("every Domain is a Glossary term", () => {
+  test("every Skill Domain is a Glossary term", () => {
     const glossary = parseGlossary(readFileSync(GLOSSARY_FILE, "utf8"));
     for (const d of taxonomy!.domains) expect(isTerm(glossary, d.id)).toBe(true);
   });

@@ -4,7 +4,6 @@ description: Premortems a plan by assuming it failed, and works back to the like
 disable-model-invocation: true
 argument-hint: "[the plan, or a file that holds it]"
 metadata:
-  domain: thinking
   task-type: judgment
   deliverable: the likely causes of failure, worked back from an assumed failure
   version: 0.1.0

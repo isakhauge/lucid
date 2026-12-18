@@ -55,7 +55,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 # Fixture skill
 
@@ -78,7 +78,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 Read [x](/etc/guide.md).
 ```
@@ -95,7 +95,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---
 A fixture.
 ```

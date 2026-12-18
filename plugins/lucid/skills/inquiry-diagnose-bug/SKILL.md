@@ -4,7 +4,6 @@ description: Diagnoses a bug down to its root cause, with evidence, and leaves t
 disable-model-invocation: true
 argument-hint: "[the symptom]"
 metadata:
-  domain: inquiry
   task-type: judgment
   deliverable: a root cause with evidence, and no fix
   version: 0.1.0

@@ -4,7 +4,6 @@ description: Charts a map of the decisions between here and a destination, as de
 disable-model-invocation: true
 argument-hint: "[the destination]"
 metadata:
-  domain: planning
   task-type: judgment
   deliverable: a map of decision tickets toward a destination, with fog
   version: 0.1.0

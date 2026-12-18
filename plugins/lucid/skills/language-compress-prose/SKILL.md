@@ -4,7 +4,6 @@ description: Compresses prose to a higher density with no fact lost.
 disable-model-invocation: true
 argument-hint: "[text, or a file path]"
 metadata:
-  domain: language
   task-type: sequential
   deliverable: denser text with no fact lost
   version: 0.1.0

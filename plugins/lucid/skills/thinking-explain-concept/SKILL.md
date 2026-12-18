@@ -4,7 +4,6 @@ description: Explains a concept to a newcomer, in the order the newcomer needs i
 disable-model-invocation: true
 argument-hint: "[the concept, and who it is for]"
 metadata:
-  domain: thinking
   task-type: judgment
   deliverable: an explanation in the order a newcomer needs it, with each term defined before use
   version: 0.1.0

@@ -101,7 +101,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 when_to_use: "When testing."
 ---
 1. Write the fixture. Done when the file exists.
@@ -119,7 +119,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -139,7 +139,7 @@ Failing example, `SKILL.md`:
 ---
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -159,7 +159,7 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -178,7 +178,7 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 description: "Drafts a fixture for tests."
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -197,7 +197,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "You can draft a fixture with this. Use when testing."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -214,7 +214,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture.\nUse when testing."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```

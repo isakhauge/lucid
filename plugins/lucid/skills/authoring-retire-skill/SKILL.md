@@ -4,7 +4,6 @@ description: Retires a skill by deprecating it with a redirect to its successor,
 disable-model-invocation: true
 argument-hint: "[skill name] [successor or none]"
 metadata:
-  domain: authoring
   task-type: mixed
   deliverable: a deprecated skill with a redirect to its successor
   version: 0.1.0

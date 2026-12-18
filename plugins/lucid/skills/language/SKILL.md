@@ -4,7 +4,6 @@ description: Routes work on words and their meaning to the language skill that d
 disable-model-invocation: true
 argument-hint: "[what you want to do with words]"
 metadata:
-  domain: language
   task-type: judgment
   deliverable: routing only
   version: 0.1.0

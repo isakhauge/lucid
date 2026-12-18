@@ -4,7 +4,6 @@ description: Refines a skill from a check report, an Improvement Proposal or fee
 disable-model-invocation: true
 argument-hint: "[skill name] [check report, proposal or feedback]"
 metadata:
-  domain: authoring
   task-type: mixed
   deliverable: a revised skill whose Verdict does not regress
   version: 0.1.0

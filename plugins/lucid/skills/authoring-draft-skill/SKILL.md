@@ -4,7 +4,6 @@ description: Drafts the body of a scoped skill from its Skill Brief, against the
 disable-model-invocation: true
 argument-hint: "[skill name]"
 metadata:
-  domain: authoring
   task-type: mixed
   deliverable: the full skill folder, written from a Skill Brief
   version: 0.1.1

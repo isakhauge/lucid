@@ -3,8 +3,8 @@ import { files, VALID_BODY, withFm, withMeta } from "./fixture";
 import { NAME_PATTERN } from "./fm";
 import { isModelInvoked, meta, violation } from "./util";
 
-export const METADATA_KEYS = ["domain", "task-type", "deliverable", "version", "status", "successor", "requires", "invocation-reason"];
-export const REQUIRED_METADATA = ["domain", "task-type", "deliverable", "version", "status"];
+export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires", "invocation-reason"];
+export const REQUIRED_METADATA = ["task-type", "deliverable", "version", "status"];
 export const TASK_TYPES = ["sequential", "mixed", "judgment"];
 export const STATUSES = ["scoped", "migrating", "active", "deprecated"];
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
@@ -14,7 +14,7 @@ export const META_001 = defineRule({
   id: "META-001",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.",
+  statement: "`metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`.",
   rationale: "All Plugin data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).",
   fixtures: {
     pass: [{ note: "required keys only", files: files() }],
@@ -39,7 +39,7 @@ export const META_002 = defineRule({
   id: "META-002",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line, `domain` a lowercase id of at most 12 characters.",
+  statement: "`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line.",
   rationale: "The Harness computes releases, routing and density budgets from these values (spec sections 3.3, 6, 13).",
   fixtures: {
     pass: [{ note: "well-formed values", files: files() }],
@@ -48,7 +48,6 @@ export const META_002 = defineRule({
       { note: "unknown status", files: files(withMeta({ status: "draft" })) },
       { note: "version not SemVer", files: files(withMeta({ version: "1.0" })) },
       { note: "deliverable on two lines", files: files(withMeta({ deliverable: "A thing.\nAnd another." })) },
-      { note: "domain too long", files: files(withMeta({ domain: "authoringdomain" })) },
     ],
   },
   check(skill) {
@@ -64,8 +63,6 @@ export const META_002 = defineRule({
     if (v !== undefined && !SEMVER.test(v)) out.push(violation(`\`metadata.version\` "${v}" is not SemVer`));
     const d = str("deliverable");
     if (d !== undefined && (d.trim() === "" || d.trim().includes("\n"))) out.push(violation("`metadata.deliverable` must be one non-empty line"));
-    const dom = str("domain");
-    if (dom !== undefined && !/^[a-z]{1,12}$/.test(dom)) out.push(violation(`\`metadata.domain\` "${dom}" must be one lowercase noun of at most 12 letters`));
     return out;
   },
 });

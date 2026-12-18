@@ -4,7 +4,6 @@ description: Researches a question in high-trust primary sources, and answers it
 disable-model-invocation: true
 argument-hint: "[the question]"
 metadata:
-  domain: inquiry
   task-type: mixed
   deliverable: findings from high-trust primary sources, with citations
   version: 0.1.0

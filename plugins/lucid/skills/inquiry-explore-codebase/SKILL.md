@@ -4,7 +4,6 @@ description: Explores an area of code and maps how it works, by its symbols, cal
 disable-model-invocation: true
 argument-hint: "[the area, feature or question about the code]"
 metadata:
-  domain: inquiry
   task-type: mixed
   deliverable: a map of how an area of code works (symbols, call paths, data flow)
   version: 0.1.0

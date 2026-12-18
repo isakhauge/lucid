@@ -4,7 +4,6 @@ description: Decomposes a problem into its first principles and its smallest ind
 disable-model-invocation: true
 argument-hint: "[the problem]"
 metadata:
-  domain: thinking
   task-type: judgment
   deliverable: first principles and the smallest independent parts
   version: 0.1.0

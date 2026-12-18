@@ -3,7 +3,6 @@
 export type Frontmatter = Record<string, unknown>;
 
 export const VALID_METADATA = {
-  domain: "authoring",
   "task-type": "judgment",
   deliverable: "A fixture.",
   version: "0.1.0",

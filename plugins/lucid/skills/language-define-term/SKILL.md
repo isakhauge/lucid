@@ -4,7 +4,6 @@ description: Defines a term as a settled Glossary entry, with its aliases to avo
 disable-model-invocation: true
 argument-hint: "[term, and its meaning if you have one]"
 metadata:
-  domain: language
   task-type: judgment
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
   version: 0.1.0

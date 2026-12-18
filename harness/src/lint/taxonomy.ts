@@ -1,4 +1,7 @@
-/** taxonomy.yaml: the Domains, their capabilities and the closed verb list (spec section 5.3). */
+/**
+ * The Layer Registry (layers.yaml: every Skill Domain with its Layer, concern, status and export flag) and the
+ * Taxonomy (taxonomy.yaml: each Skill Domain's capabilities and the closed verb list), read as one model (spec section 5.3).
+ */
 
 export const DOMAIN_STATUSES = ["planned", "active", "retired"] as const;
 export const CAPABILITY_STATUSES = ["planned", "active", "retired"] as const;
@@ -13,9 +16,12 @@ export interface Capability {
 
 export interface Domain {
   id: string;
-  purpose: string;
+  /** The Skill Domain's Layer: 0 is the foundation, a higher Layer is more abstract (ADR 0008). */
+  layer: number;
+  /** One sentence: what the Skill Domain is about. */
+  concern: string;
   status: (typeof DOMAIN_STATUSES)[number];
-  /** False for a repo-bound Domain, which gets no Portable Export. */
+  /** False for a repo-bound Skill Domain, which gets no Portable Export. */
   export: boolean;
   capabilities: Capability[];
 }
@@ -32,6 +38,7 @@ export interface Taxonomy {
 }
 
 export const TAXONOMY_PATH = "taxonomy.yaml";
+export const LAYERS_PATH = "layers.yaml";
 export const DOMAIN_ID = /^[a-z]{1,12}$/;
 const WORD = /^[a-z]+$/;
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -39,7 +46,7 @@ const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
-/** Splits a skill or capability name into Domain, verb and object; a bare Domain id (a Front Door) has no verb. */
+/** Splits a skill or capability name into Skill Domain, verb and object; a bare Skill Domain id (a Front Door) has no verb. */
 export function splitName(name: string): { domain: string; verb?: string; object?: string } {
   const [domain = "", verb, ...object] = name.split("-");
   return { domain, verb, object: object.length > 0 ? object.join("-") : undefined };
@@ -51,20 +58,56 @@ export function verbForBanned(t: Taxonomy, word: string): string | undefined {
   return undefined;
 }
 
-/**
- * Parses and validates taxonomy.yaml. Returns the taxonomy whenever its shape can be read, so rules that
- * depend on it still run, plus one message per problem.
- */
-export function parseTaxonomy(text: string): { taxonomy?: Taxonomy; errors: string[] } {
-  let raw: unknown;
+const parseYaml = (text: string): { raw?: unknown; error?: string } => {
   try {
-    raw = Bun.YAML.parse(text);
+    return { raw: Bun.YAML.parse(text) };
   } catch (err) {
-    return { errors: [`does not parse: ${(err as Error).message}`] };
+    return { error: `does not parse: ${(err as Error).message}` };
   }
+};
+
+type Entry = Omit<Domain, "capabilities">;
+
+/** Parses and validates layers.yaml: a list of Skill Domains, each with `id`, `layer`, `concern`, `status` and `export`. */
+export function parseLayers(text: string): { entries?: Entry[]; errors: string[] } {
+  const { raw, error } = parseYaml(text);
+  if (error) return { errors: [error] };
+  if (!Array.isArray(raw) || raw.length === 0) return { errors: ["must be a non-empty list of Skill Domains"] };
+  const errors: string[] = [];
+  const entries: Entry[] = [];
+  for (const [i, d] of raw.entries()) {
+    if (!isObj(d) || !isStr(d.id)) {
+      errors.push(`entry #${i + 1} needs an \`id\``);
+      continue;
+    }
+    const at = `Skill Domain \`${d.id}\``;
+    for (const key of Object.keys(d)) if (!["id", "layer", "concern", "status", "export"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
+    if (!DOMAIN_ID.test(d.id)) errors.push(`${at}: an id is one lowercase word of at most 12 letters`);
+    if (!Number.isInteger(d.layer) || (d.layer as number) < 0) errors.push(`${at}: \`layer\` must be an integer, 0 or higher`);
+    if (!isStr(d.concern) || /\n/.test(d.concern)) errors.push(`${at} needs a one-sentence \`concern\``);
+    if (!DOMAIN_STATUSES.includes(d.status as never)) errors.push(`${at}: \`status\` must be one of ${DOMAIN_STATUSES.join(", ")}`);
+    if (d.export !== undefined && typeof d.export !== "boolean") errors.push(`${at}: \`export\` must be true or false`);
+    entries.push({
+      id: d.id,
+      layer: Number.isInteger(d.layer) ? (d.layer as number) : 0,
+      concern: isStr(d.concern) ? d.concern : "",
+      status: d.status as Domain["status"],
+      export: d.export !== false,
+    });
+  }
+  return { entries, errors };
+}
+
+/**
+ * Parses and validates taxonomy.yaml against the Skill Domains of the Layer Registry: `capabilities` maps each
+ * Skill Domain id to its capabilities, and `verbs` is the closed verb list.
+ */
+export function parseCapabilities(text: string, domainIds: string[]): { capabilities?: Map<string, Capability[]>; verbs?: Map<string, Verb>; errors: string[] } {
+  const { raw, error } = parseYaml(text);
+  if (error) return { errors: [error] };
   if (!isObj(raw)) return { errors: ["is not a mapping"] };
   const errors: string[] = [];
-  for (const key of Object.keys(raw)) if (key !== "domains" && key !== "verbs") errors.push(`unknown top-level key \`${key}\``);
+  for (const key of Object.keys(raw)) if (key !== "capabilities" && key !== "verbs") errors.push(`unknown top-level key \`${key}\``);
 
   const verbs = new Map<string, Verb>();
   if (!isObj(raw.verbs)) errors.push("`verbs` must be a mapping of verb to { meaning, banned }");
@@ -92,26 +135,19 @@ export function parseTaxonomy(text: string): { taxonomy?: Taxonomy; errors: stri
     }
   }
 
-  const domains: Domain[] = [];
-  if (!Array.isArray(raw.domains) || raw.domains.length === 0) errors.push("`domains` must be a non-empty list");
+  const capabilities = new Map<string, Capability[]>();
+  if (!isObj(raw.capabilities)) errors.push("`capabilities` must be a mapping of Skill Domain id to a list of capabilities");
   else {
-    const capabilityNames = new Set<string>();
-    for (const [i, d] of raw.domains.entries()) {
-      if (!isObj(d) || !isStr(d.id)) {
-        errors.push(`domain #${i + 1} needs an \`id\``);
+    const names = new Set<string>();
+    for (const [id, list] of Object.entries(raw.capabilities)) {
+      const at = `Skill Domain \`${id}\``;
+      if (!domainIds.includes(id)) errors.push(`${at} is not in ${LAYERS_PATH}`);
+      if (list !== null && !Array.isArray(list)) {
+        errors.push(`${at}: capabilities must be a list`);
         continue;
       }
-      const at = `domain \`${d.id}\``;
-      for (const key of Object.keys(d))
-        if (!["id", "purpose", "status", "export", "capabilities"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
-      if (!DOMAIN_ID.test(d.id)) errors.push(`${at}: an id is one lowercase noun of at most 12 letters`);
-      if (domains.some((x) => x.id === d.id)) errors.push(`${at} is listed twice`);
-      if (!isStr(d.purpose)) errors.push(`${at} needs a \`purpose\``);
-      if (!DOMAIN_STATUSES.includes(d.status as never)) errors.push(`${at}: \`status\` must be one of ${DOMAIN_STATUSES.join(", ")}`);
-      if (d.export !== undefined && typeof d.export !== "boolean") errors.push(`${at}: \`export\` must be true or false`);
-      const capabilities: Capability[] = [];
-      if (d.capabilities !== undefined && !Array.isArray(d.capabilities)) errors.push(`${at}: \`capabilities\` must be a list`);
-      for (const c of Array.isArray(d.capabilities) ? d.capabilities : []) {
+      const out: Capability[] = [];
+      for (const c of (list ?? []) as unknown[]) {
         if (!isObj(c) || !isStr(c.name)) {
           errors.push(`${at}: every capability needs a \`name\``);
           continue;
@@ -120,29 +156,37 @@ export function parseTaxonomy(text: string): { taxonomy?: Taxonomy; errors: stri
         for (const key of Object.keys(c))
           if (!["name", "deliverable", "status", "successor", "prior-art"].includes(key)) errors.push(`${cat}: unknown key \`${key}\``);
         const parts = splitName(c.name);
-        if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <domain>-<verb>-<object>`);
+        if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <sd>-<verb>-<object>`);
         else {
-          if (parts.domain !== d.id) errors.push(`${cat}: the prefix must be its Domain \`${d.id}\``);
+          if (parts.domain !== id) errors.push(`${cat}: the prefix must be its Skill Domain \`${id}\``);
           if (verbs.size > 0 && !verbs.has(parts.verb!)) errors.push(`${cat}: verb \`${parts.verb}\` is not on the closed verb list`);
         }
-        if (capabilityNames.has(c.name)) errors.push(`${cat} is listed twice`);
-        capabilityNames.add(c.name);
+        if (names.has(c.name)) errors.push(`${cat} is listed twice`);
+        names.add(c.name);
         if (!isStr(c.deliverable) || /\n/.test(c.deliverable)) errors.push(`${cat} needs a one-line \`deliverable\``);
         if (!CAPABILITY_STATUSES.includes(c.status as never)) errors.push(`${cat}: \`status\` must be one of ${CAPABILITY_STATUSES.join(", ")}`);
         if (c.status === "retired" && !isStr(c.successor)) errors.push(`${cat} is retired and needs a \`successor\` (a name, or none)`);
         if (c.status !== "retired" && c.successor !== undefined) errors.push(`${cat}: only a retired capability has a \`successor\``);
         if (c["prior-art"] !== undefined && !(isStr(c["prior-art"]) && /^https:\/\/\S+$/.test(c["prior-art"])))
           errors.push(`${cat}: \`prior-art\` must be a public https URL`);
-        capabilities.push(c as unknown as Capability);
+        out.push(c as unknown as Capability);
       }
-      domains.push({
-        id: d.id,
-        purpose: isStr(d.purpose) ? d.purpose : "",
-        status: d.status as Domain["status"],
-        export: d.export !== false,
-        capabilities,
-      });
+      capabilities.set(id, out);
     }
   }
-  return { taxonomy: { domains, verbs }, errors };
+  return { capabilities, verbs, errors };
+}
+
+/**
+ * Reads the Layer Registry and the Taxonomy as one model. Returns the model whenever both shapes can be read,
+ * so rules that depend on it still run, plus one message per problem in each file.
+ */
+export function parseRegistry(layersText: string | undefined, taxonomyText: string | undefined): { taxonomy?: Taxonomy; layerErrors: string[]; taxonomyErrors: string[] } {
+  if (layersText === undefined) return { layerErrors: ["is missing"], taxonomyErrors: taxonomyText === undefined ? ["is missing"] : [] };
+  const layers = parseLayers(layersText);
+  if (taxonomyText === undefined) return { layerErrors: layers.errors, taxonomyErrors: ["is missing"] };
+  const caps = parseCapabilities(taxonomyText, (layers.entries ?? []).map((e) => e.id));
+  if (!layers.entries || !caps.capabilities || !caps.verbs) return { layerErrors: layers.errors, taxonomyErrors: caps.errors };
+  const domains = layers.entries.map((e) => ({ ...e, capabilities: caps.capabilities!.get(e.id) ?? [] }));
+  return { taxonomy: { domains, verbs: caps.verbs }, layerErrors: layers.errors, taxonomyErrors: caps.errors };
 }

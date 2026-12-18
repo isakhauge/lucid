@@ -16,8 +16,6 @@ export interface ImportOptions {
   skillsDir: string;
   /** The new name; the folder name when absent. */
   name?: string;
-  /** A Domain id for `metadata.domain`. */
-  domain?: string;
   denylist?: DenyEntry[];
   dryRun?: boolean;
 }
@@ -64,13 +62,13 @@ export function privacyHits(dir: string, name: string, denylist: DenyEntry[] | u
 
 const yamlValue = (v: unknown) => JSON.stringify(v);
 
-/** SKILL.md with the new name, `status: migrating`, version 0.1.0 and, when given, the Domain. Other keys are kept. */
-export function migratingSkillMd(text: string, name: string, domain?: string): string {
+/** SKILL.md with the new name, `status: migrating` and version 0.1.0. Other keys are kept, except `metadata.domain`: the name carries the Skill Domain. */
+export function migratingSkillMd(text: string, name: string): string {
   const { frontmatter, body } = parseSkillMd(text);
   const fm: Record<string, unknown> = frontmatter ? { ...frontmatter } : {};
   // The open standard defines metadata as a map from strings to strings.
   const meta: Record<string, string> = Object.fromEntries(Object.entries((fm.metadata ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
-  if (domain) meta.domain = domain;
+  delete meta.domain;
   Object.assign(meta, { version: "0.1.0", status: "migrating" });
   const out: Record<string, unknown> = { ...fm, name, metadata: meta };
   if (!("description" in out)) out.description = "";
@@ -93,6 +91,6 @@ export function importSkill(o: ImportOptions): ImportResult {
   const files = listFiles(o.from);
   if (o.dryRun) return { ok: true, name, files, to };
   cpSync(o.from, to, { recursive: true, filter: (src) => !basename(src).startsWith(".") || src === o.from });
-  writeFileSync(join(to, "SKILL.md"), migratingSkillMd(readFileSync(join(to, "SKILL.md"), "utf8"), name, o.domain));
+  writeFileSync(join(to, "SKILL.md"), migratingSkillMd(readFileSync(join(to, "SKILL.md"), "utf8"), name));
   return { ok: true, name, files, to };
 }

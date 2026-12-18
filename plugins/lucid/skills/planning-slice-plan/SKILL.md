@@ -4,7 +4,6 @@ description: Slices an approved plan into tickets that can each be verified on t
 disable-model-invocation: true
 argument-hint: "[the plan, or a file that holds it]"
 metadata:
-  domain: planning
   task-type: mixed
   deliverable: tickets that can each be verified on their own
   version: 0.1.0

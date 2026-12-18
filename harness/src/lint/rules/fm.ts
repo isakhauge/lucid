@@ -123,7 +123,7 @@ export const FM_005 = defineRule({
       { note: "missing description", files: files(withFm({ description: undefined })) },
       { note: "description over 1,024 characters", files: files(withFm({ description: "x".repeat(1025) })) },
       { note: "allowed-tools as a list", files: files(withFm({ "allowed-tools": ["Read"] })) },
-      { note: "metadata value not a string", files: files(withFm({ metadata: { domain: "authoring", version: 1 } })) },
+      { note: "metadata value not a string", files: files(withFm({ metadata: { deliverable: "A fixture.", version: 1 } })) },
       { note: "compatibility over 500 characters", files: files(withFm({ compatibility: "x".repeat(501) })) },
     ],
   },

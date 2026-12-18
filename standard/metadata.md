@@ -9,8 +9,8 @@ All Plugin data lives in `metadata`, as a closed set of string keys. These rules
 <!-- generated:rules META -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`. |
-| [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line, `domain` a lowercase id of at most 12 characters. |
+| [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`. |
+| [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line. |
 | [META-003](#meta-003) | error | claude-code | A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one. |
 | [META-004](#meta-004) | error | claude-code | A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason. |
 | [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references. |
@@ -22,13 +22,13 @@ All Plugin data lives in `metadata`, as a closed set of string keys. These rules
 <!-- generated:rationale META -->
 ### META-001
 
-`metadata` uses only the Plugin's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.
+`metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`.
 
 All Plugin data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).
 
 ### META-002
 
-`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line, `domain` a lowercase id of at most 12 characters.
+`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line.
 
 The Harness computes releases, routing and density budgets from these values (spec sections 3.3, 6, 13).
 
@@ -85,7 +85,6 @@ disable-model-invocation: true
 - Fails: unknown status.
 - Fails: version not SemVer.
 - Fails: deliverable on two lines.
-- Fails: domain too long.
 
 Failing example, `SKILL.md`:
 
@@ -94,7 +93,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"creative","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"creative","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -114,7 +113,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"deprecated"…
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -132,7 +131,7 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -151,7 +150,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -170,7 +169,7 @@ Failing example, `SKILL.md`:
 name: "fixture-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---
 A fixture.
 

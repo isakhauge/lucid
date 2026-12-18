@@ -169,7 +169,7 @@ export function propose(c: Pick<Candidate, "terms" | "paraphrase" | "title">, ta
   const words = new Set([...c.terms, ...((c.paraphrase ?? c.title).toLowerCase().match(/[a-z]+/g) ?? [])]);
   let best: { id: string; hits: number } | undefined;
   for (const d of taxonomy.domains) {
-    const vocab = new Set(d.capabilities.flatMap((x) => `${x.name.replace(/-/g, " ")} ${x.deliverable} ${d.purpose}`.toLowerCase().match(/[a-z]{4,}/g) ?? []));
+    const vocab = new Set(d.capabilities.flatMap((x) => `${x.name.replace(/-/g, " ")} ${x.deliverable} ${d.concern}`.toLowerCase().match(/[a-z]{4,}/g) ?? []));
     const hits = [...words].filter((w) => vocab.has(w)).length;
     if (hits > 0 && (!best || hits > best.hits)) best = { id: d.id, hits };
   }
@@ -199,8 +199,8 @@ export interface ScopeBarInput {
   deliverable: string;
   taxonomy: Taxonomy;
   own: OwnSkill[];
-  /** A new Domain's purpose: needed when no Domain fits. */
-  purpose?: string;
+  /** A new Skill Domain's concern: needed when no Skill Domain fits. */
+  concern?: string;
   /** Terms tied to one employer, product or private system (the local denylist). */
   denylist?: string[];
 }
@@ -210,13 +210,13 @@ export function scopeBar(i: ScopeBarInput): string[] {
   const out: string[] = [];
   const { domain, verb, object } = splitName(i.name);
   const domainIds = i.taxonomy.domains.map((d) => d.id);
-  if (!domainIds.includes(domain) && !i.purpose) out.push(`1. No Domain fits: \`${domain}\` is not in the Taxonomy. Pass --purpose to add it as a planned Domain, if it earns one.`);
+  if (!domainIds.includes(domain) && !i.concern) out.push(`1. No Skill Domain fits: \`${domain}\` is not in the Layer Registry. Pass --concern and --layer to add it as a planned Skill Domain, if it earns one.`);
   if (i.taxonomy.domains.some((d) => d.capabilities.some((c) => c.name === i.name))) out.push(`2. \`${i.name}\` is already in the Taxonomy.`);
   const hit = ownCollision(triggerTerms(i.deliverable, domainIds), i.own, domainIds);
   if (hit) out.push(`2. The own skill \`${hit}\` already covers it.`);
   const tied = (i.denylist ?? []).find((t) => `${i.name} ${i.deliverable}`.toLowerCase().includes(t.toLowerCase()));
   if (tied) out.push("3. It is tied to one employer, product or private system (a denylist term matches).");
-  if (!verb || !object || !i.taxonomy.verbs.has(verb) || !/^[a-z]+(-[a-z]+)*$/.test(i.name)) out.push("4. It cannot be named `<domain>-<verb>-<object>` with a verb from the closed list.");
+  if (!verb || !object || !i.taxonomy.verbs.has(verb) || !/^[a-z]+(-[a-z]+)*$/.test(i.name)) out.push("4. It cannot be named `<sd>-<verb>-<object>` with a verb from the closed list.");
   if (!i.deliverable.trim() || i.deliverable.includes("\n")) out.push("4. It needs one deliverable on one line.");
   return out;
 }

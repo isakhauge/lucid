@@ -6,6 +6,7 @@ export const AREAS: Record<string, { file: string; title: string }> = {
   BODY: { file: "body.md", title: "Body" },
   SIZE: { file: "size.md", title: "Size" },
   NAME: { file: "naming.md", title: "Naming" },
+  REG: { file: "layers.md", title: "Layer Registry" },
   TAX: { file: "taxonomy.md", title: "Taxonomy" },
   GLOS: { file: "glossary.md", title: "Glossary" },
   LANG: { file: "language.md", title: "Language and style" },

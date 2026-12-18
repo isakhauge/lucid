@@ -49,7 +49,7 @@ Failing example, `skills/b-compress-notes/SKILL.md`:
 name: "b-compress-notes"
 description: "Compresses notes. Use when meeting notes are too long, or when a design doc needs a su…
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -67,7 +67,7 @@ Failing example, `skills/a-diagnose-bug/SKILL.md`:
 name: "a-diagnose-bug"
 description: "Diagnoses a bug."
 disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```

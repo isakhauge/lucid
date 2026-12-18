@@ -17,3 +17,4 @@ export const GLOSSARY_FILE = join(REPO_ROOT, "GLOSSARY.md");
 
 /** The Taxonomy: Domains, capabilities and the closed verb list (taxonomy.yaml). */
 export const TAXONOMY_FILE = join(REPO_ROOT, "taxonomy.yaml");
+export const LAYERS_FILE = join(REPO_ROOT, "layers.yaml");

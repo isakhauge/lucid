@@ -12,7 +12,7 @@ import { REQ_001, REQ_002, REQ_003 } from "./req";
 import { SHARE_001, SHARE_002, SHARE_003 } from "./share";
 import { STD_001, STD_002, useRegistry } from "./std";
 import { SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006 } from "./size";
-import { NAME_001, NAME_002, NAME_003, NAME_004, TAX_001, TAX_002 } from "./tax";
+import { NAME_001, NAME_002, NAME_003, NAME_004, REG_001, REG_002, REG_003, TAX_001 } from "./tax";
 import { PORT_001 } from "./port";
 import { META_001, META_002, META_003, META_004, META_005, META_006 } from "./meta";
 
@@ -27,7 +27,8 @@ export const RULES = createRegistry([
   SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006,
   SHARE_001, SHARE_002, SHARE_003,
   REQ_001, REQ_002, REQ_003,
-  TAX_001, TAX_002,
+  REG_001, REG_002, REG_003,
+  TAX_001,
   NAME_001, NAME_002, NAME_003, NAME_004,
   STD_001, STD_002,
   PRIV_001, PRIV_002,

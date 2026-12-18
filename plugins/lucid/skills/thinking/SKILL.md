@@ -4,7 +4,6 @@ description: Routes reasoning work to the thinking skill that does it. Use when 
 disable-model-invocation: true
 argument-hint: "[what you want to reason about]"
 metadata:
-  domain: thinking
   task-type: judgment
   deliverable: routing only
   version: 0.1.0

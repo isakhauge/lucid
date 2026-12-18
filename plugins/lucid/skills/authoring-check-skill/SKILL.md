@@ -4,7 +4,6 @@ description: Checks a skill against the Skill Standard and its Evals, and report
 disable-model-invocation: true
 argument-hint: "[skill name]"
 metadata:
-  domain: authoring
   task-type: mixed
   deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
   version: 0.1.0

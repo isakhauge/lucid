@@ -6,7 +6,7 @@ import { standardVersion } from "../standard/generate";
 import { type DenyEntry, loadDenylist, parseDenylist } from "./privacy";
 import { SHARED_DIR } from "./shared";
 import { type Skill, loadSkills, skillFromFiles } from "./skill";
-import { type Taxonomy, TAXONOMY_PATH, parseTaxonomy } from "./taxonomy";
+import { LAYERS_PATH, type Taxonomy, TAXONOMY_PATH, parseRegistry } from "./taxonomy";
 
 /** What a Plugin rule sees: the repo's text files, its skills and its Glossary. */
 export interface Corpus {
@@ -16,8 +16,10 @@ export interface Corpus {
   skillPrefix: string;
   skills: Skill[];
   glossary: Glossary;
-  /** taxonomy.yaml, when its shape can be read. */
+  /** layers.yaml and taxonomy.yaml read as one model, when both shapes can be read. */
   taxonomy?: Taxonomy;
+  /** Problems in layers.yaml, reported by REG-001. */
+  layerErrors: string[];
   /** Problems in taxonomy.yaml, reported by TAX-001. */
   taxonomyErrors: string[];
   /** Shared Files by repo path (`shared/references/x.md`). */
@@ -30,11 +32,9 @@ export interface Corpus {
 
 const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
 
-/** Parses taxonomy.yaml text, or reports it missing. */
-function taxonomyFields(text: string | undefined): Pick<Corpus, "taxonomy" | "taxonomyErrors"> {
-  if (text === undefined) return { taxonomyErrors: ["is missing"] };
-  const { taxonomy, errors } = parseTaxonomy(text);
-  return { taxonomy, taxonomyErrors: errors };
+/** Parses layers.yaml and taxonomy.yaml text, or reports either missing. */
+function taxonomyFields(layers: string | undefined, taxonomy: string | undefined): Pick<Corpus, "taxonomy" | "layerErrors" | "taxonomyErrors"> {
+  return parseRegistry(layers, taxonomy);
 }
 
 export const GLOSSARY_PATH = "GLOSSARY.md";
@@ -53,7 +53,7 @@ export function corpusFromFiles(files: Record<string, string>, skillPrefix = "sk
   const map = new Map(Object.entries(files));
   const bySkill = new Map<string, Record<string, string>>();
   for (const [path, text] of map) {
-    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] }, taxonomyErrors: [], shared: new Map() }, path);
+    const { skill, file } = locate({ files: map, skillPrefix, skills: [], glossary: { terms: [] }, layerErrors: [], taxonomyErrors: [], shared: new Map() }, path);
     if (skill === "") continue;
     bySkill.set(skill, { ...bySkill.get(skill), [file]: text });
   }
@@ -63,7 +63,7 @@ export function corpusFromFiles(files: Record<string, string>, skillPrefix = "sk
     skillPrefix,
     skills,
     glossary: parseGlossary(map.get(GLOSSARY_PATH) ?? ""),
-    ...taxonomyFields(map.get(TAXONOMY_PATH)),
+    ...taxonomyFields(map.get(LAYERS_PATH), map.get(TAXONOMY_PATH)),
     shared: sharedOf(map),
     standardVersion: standardVersion(map.get(README)),
     denylist: denylist && parseDenylist(denylist.join("\n")),
@@ -93,7 +93,7 @@ export function loadCorpus(root: string, skillsDir: string, skillPrefix: string)
     skillPrefix,
     skills: loadSkills(skillsDir),
     glossary: parseGlossary(files.get(GLOSSARY_PATH) ?? ""),
-    ...taxonomyFields(files.get(TAXONOMY_PATH)),
+    ...taxonomyFields(files.get(LAYERS_PATH), files.get(TAXONOMY_PATH)),
     shared: sharedOf(files),
     standardVersion: standardVersion(files.get(README)),
     denylist: loadDenylist(),
@@ -119,6 +119,7 @@ function readShared(repoRoot: string): Map<string, string> {
 export function corpusFromSkillsDir(skillsDir: string, repoRoot: string): Corpus {
   const glossaryPath = join(repoRoot, GLOSSARY_PATH);
   const taxonomyPath = join(repoRoot, TAXONOMY_PATH);
+  const layersPath = join(repoRoot, LAYERS_PATH);
   const skills = loadSkills(skillsDir);
   const files = new Map<string, string>();
   for (const s of skills) for (const [path, text] of s.files) files.set(`${s.name}/${path}`, text);
@@ -128,7 +129,7 @@ export function corpusFromSkillsDir(skillsDir: string, repoRoot: string): Corpus
     skillPrefix: "",
     skills,
     glossary,
-    ...taxonomyFields(existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined),
+    ...taxonomyFields(existsSync(layersPath) ? readFileSync(layersPath, "utf8") : undefined, existsSync(taxonomyPath) ? readFileSync(taxonomyPath, "utf8") : undefined),
     shared: readShared(repoRoot),
     standardVersion: standardVersion(existsSync(join(repoRoot, README)) ? readFileSync(join(repoRoot, README), "utf8") : undefined),
     denylist: loadDenylist(),

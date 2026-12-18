@@ -29,7 +29,8 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Body](body.md) | `BODY` | BODY-001, BODY-002, BODY-003 |
 | [Size](size.md) | `SIZE` | SIZE-001, SIZE-002, SIZE-003, SIZE-004, SIZE-005, SIZE-006 |
 | [Naming](naming.md) | `NAME` | NAME-001, NAME-002, NAME-003, NAME-004 |
-| [Taxonomy](taxonomy.md) | `TAX` | TAX-001, TAX-002 |
+| [Layer Registry](layers.md) | `REG` | REG-001, REG-002, REG-003 |
+| [Taxonomy](taxonomy.md) | `TAX` | TAX-001 |
 | [Glossary](glossary.md) | `GLOS` | GLOS-001, GLOS-002 |
 | [Language and style](language.md) | `LANG` | LANG-001, LANG-002, LANG-003, LANG-004, LANG-005 |
 | [Shared Files](shared-files.md) | `SHARE` | SHARE-001, SHARE-002, SHARE-003 |

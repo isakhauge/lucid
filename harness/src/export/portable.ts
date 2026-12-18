@@ -1,6 +1,6 @@
 import type { Corpus } from "../lint/corpus";
 import type { Skill } from "../lint/skill";
-import type { Domain } from "../lint/taxonomy";
+import { type Domain, splitName } from "../lint/taxonomy";
 import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
 
 /**
@@ -76,7 +76,7 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
 /** The export of one Domain, from the Plugin's skills. */
 export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
   if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
-  const skills = c.skills.filter((s) => metaOf(s)?.domain === domain.id && SHIPPED.includes(statusOf(s)));
+  const skills = c.skills.filter((s) => splitName(s.name).domain === domain.id && SHIPPED.includes(statusOf(s)));
   const front = skills.find((s) => s.name === domain.id);
   if (!front) return { domain: domain.id, skip: `no active Front Door named ${domain.id}` };
   const others = skills.filter((s) => s !== front).sort((a, b) => a.name.localeCompare(b.name));
@@ -96,7 +96,7 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
   const kept = Object.fromEntries(Object.entries(fm).filter(([k]) => OPEN_STANDARD_KEYS.includes(k) && k !== "metadata"));
   const m = metaOf(front) ?? {};
   const metadata: Record<string, string> = {};
-  for (const k of ["domain", "task-type", "deliverable"]) if (m[k] !== undefined) metadata[k] = String(m[k]);
+  for (const k of ["task-type", "deliverable"]) if (m[k] !== undefined) metadata[k] = String(m[k]);
   // A Domain's Portable Export takes the plugin version (spec section 13.1).
   Object.assign(metadata, { version: pluginVersion, status: "active" });
   if (nonPortable.length > 0) {

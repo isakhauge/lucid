@@ -4,7 +4,6 @@ description: Weighs options against stated criteria, and ends in one recommendat
 disable-model-invocation: true
 argument-hint: "[the decision and its options]"
 metadata:
-  domain: planning
   task-type: judgment
   deliverable: options compared against stated criteria, ending in one recommendation
   version: 0.1.0

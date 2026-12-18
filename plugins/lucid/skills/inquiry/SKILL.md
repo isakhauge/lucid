@@ -4,7 +4,6 @@ description: Routes work that finds knowledge, by asking or by searching, to the
 disable-model-invocation: true
 argument-hint: "[what you want to find out]"
 metadata:
-  domain: inquiry
   task-type: judgment
   deliverable: routing only
   version: 0.1.0

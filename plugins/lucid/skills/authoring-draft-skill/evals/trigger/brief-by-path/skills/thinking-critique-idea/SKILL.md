@@ -4,7 +4,6 @@ description: Critiques an idea by its weakest points, hidden assumptions and str
 disable-model-invocation: true
 argument-hint: "[the idea]"
 metadata:
-  domain: thinking
   task-type: judgment
   deliverable: the weakest points, hidden assumptions and the strongest counter-argument
   version: 0.1.0

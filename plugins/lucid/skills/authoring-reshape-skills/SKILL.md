@@ -4,7 +4,6 @@ description: Reshapes skills by a split or a merge into a new skill set, with th
 disable-model-invocation: true
 argument-hint: "[split <skill> | merge <skill> <skill>]"
 metadata:
-  domain: authoring
   task-type: judgment
   deliverable: a new skill set from a split or merge
   version: 0.1.0

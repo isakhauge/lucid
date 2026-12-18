@@ -4,7 +4,6 @@ description: Names a concept with candidate names, each checked against the Glos
 disable-model-invocation: true
 argument-hint: "[the concept, or a name to check]"
 metadata:
-  domain: language
   task-type: judgment
   deliverable: candidate names, checked against the Glossary
   version: 0.1.0

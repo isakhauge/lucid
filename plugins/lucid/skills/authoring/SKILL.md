@@ -4,7 +4,6 @@ description: Routes skill-authoring work to the authoring skill that does it. Us
 disable-model-invocation: true
 argument-hint: "[what you want to do with a skill]"
 metadata:
-  domain: authoring
   task-type: judgment
   deliverable: routing only
   version: 0.1.0

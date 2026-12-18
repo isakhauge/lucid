@@ -4,7 +4,6 @@ description: Routes work that turns goals into decisions to the planning skill t
 disable-model-invocation: true
 argument-hint: "[what you want to plan or decide]"
 metadata:
-  domain: planning
   task-type: judgment
   deliverable: routing only
   version: 0.1.0

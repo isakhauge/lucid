@@ -4,7 +4,6 @@ description: Records a decision as an ADR when its trade-off is hard to reverse.
 disable-model-invocation: true
 argument-hint: "[the decision and why]"
 metadata:
-  domain: planning
   task-type: mixed
   deliverable: an ADR for a trade-off that is hard to reverse
   version: 0.1.0

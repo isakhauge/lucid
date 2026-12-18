@@ -4,7 +4,6 @@ description: Scopes a new skill into a Skill Brief with trigger and quality eval
 disable-model-invocation: true
 argument-hint: "[idea or Gap]"
 metadata:
-  domain: authoring
   task-type: mixed
   deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
   version: 0.2.0
