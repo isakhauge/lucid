@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from 'bun:test'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, portFileOf, serve } from './browse.ts'
@@ -186,4 +186,22 @@ test('open reuses a live server, and starts a new one when the port file names a
 test('h escapes text and attribute values', () => {
   expect(String(h('a', { href: '/x?a=1&b="2"' }, '<script>', h('b', null, "it's")))).toBe('<a href="/x?a=1&amp;b=&quot;2&quot;">&lt;script&gt;<b>it&#39;s</b></a>')
   expect(escape('<&>')).toBe('&lt;&amp;&gt;')
+})
+
+test('the pages load from an installed plugin, with no tsconfig.json above them and no react', () => {
+  const at = temp()
+  cpSync(import.meta.dir, join(at, 'scripts'), { recursive: true })
+  const run = Bun.spawnSync([process.execPath, '--no-install', '-e', "await import('./scripts/pages.tsx')"], { cwd: at })
+  expect(run.stderr.toString()).toBe('')
+  expect(run.exitCode).toBe(0)
+})
+
+test('open refuses a folder that does not exist, or a file, and starts no server', async () => {
+  const data = temp()
+  const opened: string[] = []
+  for (const root of [join(data, 'gone'), join(plugin, 'notes/private.md')]) {
+    await expect(open(root, data, undefined, url => { opened.push(url) })).rejects.toThrow('does not exist or is not a folder')
+  }
+  expect(opened).toEqual([])
+  expect(readdirSync(data)).toEqual([])
 })
