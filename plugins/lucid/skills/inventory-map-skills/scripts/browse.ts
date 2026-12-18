@@ -105,6 +105,7 @@ function launch(url: string) {
 
 /** Reuses the running server or starts one in the background, then opens the landing page, or the graph on `skill`. */
 export async function open(root: string, dataDir: string, skill?: string, browser: (url: string) => void = launch): Promise<string> {
+  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`the folder ${root} does not exist or is not a folder`)
   let port = await live(root, dataDir)
   if (!port) {
     Bun.spawn([process.execPath, join(HERE, 'browse.ts'), 'serve', root, dataDir], { stdio: ['ignore', 'ignore', 'ignore'], detached: true, windowsHide: true }).unref()

@@ -69,6 +69,12 @@ capabilities:
     - name: inquiry-diagnose-bug
       deliverable: a root cause with evidence, and no fix
       status: active
+    - name: inquiry-extract-concepts
+      deliverable: a list of the concepts that existing material holds, each with its evidence
+      status: active
+    - name: inquiry-elicit-concepts
+      deliverable: a list of the concepts a person uses in their domain, which they confirmed
+      status: active
   language:
     - name: language-define-term
       deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
@@ -94,6 +100,8 @@ verbs:
   research: { meaning: answer a question from primary sources, banned: [investigate, study] }
   explore: { meaning: map how existing code works, banned: [scan, browse] }
   diagnose: { meaning: find a root cause with evidence, banned: [debug, troubleshoot] }
+  extract: { meaning: find what existing material holds and list it with evidence, banned: [mine, harvest] }
+  elicit: { meaning: draw out what a person knows by asking, banned: [interview, probe] }
   chart: { meaning: lay out the decisions between here and a destination, banned: [roadmap] }
   slice: { meaning: split work into units that verify on their own, banned: [split, break] }
   record: { meaning: write down a decision that was made, banned: [log, document] }
