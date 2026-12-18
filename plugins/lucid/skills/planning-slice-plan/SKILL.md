@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: tickets that can each be verified on their own
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: an approved plan, spec or design, as text or as a file.

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the likely causes of failure, worked back from an assumed failure
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a plan with a goal and steps, as text or as a file.

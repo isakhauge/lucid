@@ -5,7 +5,7 @@ argument-hint: "[what you want to plan or decide]"
 metadata:
   task-type: judgment
   deliverable: the result of the planning skill that fits the request
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:planning-chart-map lucid:planning-slice-plan lucid:planning-weigh-options lucid:planning-record-decision
 ---

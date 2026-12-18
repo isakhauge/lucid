@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a map of decision tickets toward a destination, with fog
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a destination: a goal that needs several decisions before anyone can build it.

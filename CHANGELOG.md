@@ -1,7 +1,44 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 - 2026-12-18
 
+### Skills
+- ask: new at 0.1.0
+- ask-suggest-skills: new at 0.1.0
+- authoring: 0.1.0 → 0.2.0 (major: the deliverable changed; the invocation mode changed)
+- authoring-check-skill: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- authoring-draft-skill: 0.1.1 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- authoring-refine-skill: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- authoring-reshape-skills: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- authoring-retire-skill: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- authoring-scope-skill: 0.2.0 → 0.3.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- inquiry: 0.1.0 → 0.2.0 (major: the deliverable changed; the invocation mode changed)
+- inquiry-diagnose-bug: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- inquiry-explore-codebase: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- inquiry-grill-plan: 0.2.0 → 0.3.0 (major: the deliverable changed; the invocation mode changed; a required input (argument-hint) changed)
+- inquiry-research-question: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- inventory: new at 0.1.0
+- inventory-map-skills: new at 0.1.0
+- language: 0.1.0 → 0.2.0 (major: the deliverable changed; the invocation mode changed)
+- language-compress-prose: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- language-define-term: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- language-name-concept: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- language-simplify-prose: 0.2.0 → 0.3.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- planning: 0.1.0 → 0.2.0 (major: the deliverable changed; the invocation mode changed)
+- planning-chart-map: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- planning-record-decision: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- planning-slice-plan: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- planning-weigh-options: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- thinking: 0.1.0 → 0.2.0 (major: the deliverable changed; the invocation mode changed)
+- thinking-critique-idea: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- thinking-decompose-problem: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- thinking-explain-concept: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+- thinking-premortem-plan: 0.1.0 → 0.2.0 (major: the invocation mode changed; a required input (argument-hint) changed)
+
+### Standard
+- 0.1.0 → 0.2.0
+
+### Notes
 - The plugin `isakhauge-skills` in the marketplace `isakhauge` is now `lucid` in the marketplace `lucid`. The repo `isakhauge/skills` is now `isakhauge/lucid`.
 - The `atlas` plugin is merged into Lucid as the inventory Skill Domain. Start it with `/lucid:inventory`.
 - Front Doors now Delegate to Internal Skills. Internal Skills are hidden from the `/` menu, so start the Front Door instead, for example `/lucid:planning`.

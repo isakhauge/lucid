@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a plan summary the user confirmed
-  version: 0.2.0
+  version: 0.3.0
   status: active
 ---
 Input: a plan, an idea or a design, as text or as a file.
