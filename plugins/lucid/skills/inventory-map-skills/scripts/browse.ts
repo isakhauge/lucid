@@ -14,7 +14,8 @@ import { frontmatter, skillDirs, suite } from './suite.ts'
 const HERE = import.meta.dir
 const ASSETS = join(HERE, '..', 'assets')
 const APP = 'inventory'
-const PORT_FILE = `${APP}.json`
+/** The port file of the server for one skills folder: one per folder, so servers for two folders do not overwrite each other. */
+export const portFileOf = (root: string) => `${APP}-${new Bun.CryptoHasher('sha256').update(root).digest('hex').slice(0, 12)}.json`
 const IDLE_MS = 2 * 60 * 60_000
 
 type Deps = { exit: () => void }
@@ -43,7 +44,7 @@ export function doc(root: string, path: string): string | null {
 /** The server. Every request resets the idle timer; when it runs out, or on /shutdown, the port file goes and `exit` runs. */
 export function serve(root: string, dataDir: string, deps: Partial<Deps> = {}) {
   const { exit } = { exit: () => process.exit(0), ...deps }
-  const portFile = join(dataDir, PORT_FILE)
+  const portFile = join(dataDir, portFileOf(root))
   let idle: ReturnType<typeof setTimeout>
   const stop = () => {
     clearTimeout(idle)
@@ -89,7 +90,7 @@ export function serve(root: string, dataDir: string, deps: Partial<Deps> = {}) {
 /** The port of a running server of this app for this root, from the port file; null for none, a dead one or another program. */
 export async function live(root: string, dataDir: string): Promise<number | null> {
   try {
-    const { port } = JSON.parse(readFileSync(join(dataDir, PORT_FILE), 'utf8')) as { port: number }
+    const { port } = JSON.parse(readFileSync(join(dataDir, portFileOf(root)), 'utf8')) as { port: number }
     const answer = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(1000) })
     const body = await answer.json() as { app?: string, root?: string }
     return body.app === APP && body.root === root ? port : null

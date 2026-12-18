@@ -541,7 +541,7 @@ export const COMMANDS: Command[] = [
       const pluginDir = relative(REPO_ROOT, PLUGIN_ROOT).split(sep).join("/");
       const plan = planRelease({ repoRoot: REPO_ROOT, pluginDir, report, raise });
       const section = changelogSection(plan);
-      const text = [`Release ${plan.pluginOld} → ${plan.pluginNext} (${plan.level}) since ${plan.since ?? "the start"}`, ...plan.blocked.map((b) => `BLOCKED: ${b}`), "", section].join("\n");
+      const text = [`Release ${plan.pluginOld} → ${plan.pluginNext} (largest skill change: ${plan.level}) since ${plan.since ?? "the start"}`, ...plan.blocked.map((b) => `BLOCKED: ${b}`), "", section].join("\n");
       if (dryRun || plan.blocked.length > 0) return { ok: plan.blocked.length === 0, message: json ? JSON.stringify({ plan, section }) : text, data: { plan, section } };
 
       const sh = (...a: string[]) => git(REPO_ROOT, ...a);

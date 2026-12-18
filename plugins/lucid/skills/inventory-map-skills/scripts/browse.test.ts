@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { doc, open, serve } from './browse.ts'
+import { doc, open, portFileOf, serve } from './browse.ts'
 import { escape, h } from './pages.tsx'
 import { suite } from './suite.ts'
 
@@ -161,10 +161,10 @@ test('serve answers health, the script and both pages with the plugin name, and 
   expect((await at('/fonts/../scripts/browse.ts')).status).toBe(404)
   expect((await at('/api/doc?path=../package.json')).status).toBe(404)
   expect((await at('/api/doc?path=skills/beta-help-x/SKILL.md')).status).toBe(200)
-  expect(readdirSync(data)).toEqual(['inventory.json'])
+  expect(readdirSync(data)).toEqual([portFileOf(plugin)])
   expect(await (await at('/shutdown', { method: 'POST' })).text()).toBe('bye')
   await Bun.sleep(150)
-  expect(existsSync(join(data, 'inventory.json'))).toBe(false)
+  expect(existsSync(join(data, portFileOf(plugin)))).toBe(false)
   expect(exited).toBe(true)
 })
 
@@ -174,7 +174,7 @@ test('open reuses a live server, and starts a new one when the port file names a
   const running = serve(plugin, data, { exit: () => {} })
   expect(await open(plugin, data, 'alpha', url => opened.push(url))).toBe(`http://127.0.0.1:${running.server.port}/graph#/skill/alpha`)
   running.stop()
-  writeFileSync(join(data, 'inventory.json'), JSON.stringify({ port: 9, pid: 0, root: plugin }))
+  writeFileSync(join(data, portFileOf(plugin)), JSON.stringify({ port: 9, pid: 0, root: plugin }))
   const url = await open(plugin, data, undefined, link => opened.push(link))
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/)
   expect(url).not.toBe(`http://127.0.0.1:${running.server.port}/`)
