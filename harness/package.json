@@ -1,9 +1,9 @@
 {
-  "name": "@isakhauge/skills-harness",
+  "name": "@lucid/harness",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Linter, Eval Runner and Store for the isakhauge-skills Collection. Repo-only.",
+  "description": "Linter, Eval Runner and Store for the lucid Plugin. Repo-only.",
   "bin": {
     "harness": "./src/cli.ts"
   },

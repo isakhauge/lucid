@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { GLOSSARY_FILE, TAXONOMY_FILE } from "../src/core/paths";
-import { parseTaxonomy } from "../src/lint/taxonomy";
+import { GLOSSARY_FILE, LAYERS_FILE, TAXONOMY_FILE } from "../src/core/paths";
+import { parseRegistry } from "../src/lint/taxonomy";
 import { openStore } from "../src/store/db";
 import { simhash } from "../src/store/fingerprint";
 import { accept, addCapability, defer, reject } from "../src/suggest/accept";
@@ -16,15 +16,17 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const NOW = Date.parse("2026-12-10T00:00:00Z");
 const DOMAINS = ["authoring", "language", "inquiry", "planning", "thinking"];
 const OWN = [{ name: "authoring-check-skill", description: "Checks a skill. Use when a skill needs lint findings and an eval verdict, or a fix order." }];
-const taxonomy = () => parseTaxonomy(readFileSync(TAXONOMY_FILE, "utf8")).taxonomy!;
+const registry = (layers: string, taxonomy: string) => parseRegistry(readFileSync(layers, "utf8"), readFileSync(taxonomy, "utf8"));
+const taxonomy = () => registry(LAYERS_FILE, TAXONOMY_FILE).taxonomy!;
 const manual = (text: string): Incoming => ({ origin: "manual", key: `manual:${simhash(text)}`, title: text, text, support: 0 });
 
 /** Copies of the repo's taxonomy.yaml and GLOSSARY.md, so accept can write. */
 function files() {
   const dir = mkdtempSync(join(tmp, "files-"));
   copyFileSync(TAXONOMY_FILE, join(dir, "taxonomy.yaml"));
+  copyFileSync(LAYERS_FILE, join(dir, "layers.yaml"));
   copyFileSync(GLOSSARY_FILE, join(dir, "GLOSSARY.md"));
-  return { taxonomyFile: join(dir, "taxonomy.yaml"), glossaryFile: join(dir, "GLOSSARY.md") };
+  return { layersFile: join(dir, "layers.yaml"), taxonomyFile: join(dir, "taxonomy.yaml"), glossaryFile: join(dir, "GLOSSARY.md") };
 }
 
 describe("sources and dedupe", () => {
@@ -59,9 +61,9 @@ describe("sources and dedupe", () => {
           : "---\nname: lint-helper\ndescription: Lints skills. Use when a skill needs lint findings and an eval verdict.\n---\nbody";
       },
     };
-    const found = await scanExternal(["https://github.com/someone/collection"], reader, OWN, taxonomy());
+    const found = await scanExternal(["https://github.com/someone/corpus"], reader, OWN, taxonomy());
     expect(found.map((f) => f.name)).toEqual(["meeting-notes"]);
-    expect(found[0]!.url).toBe("https://github.com/someone/collection/blob/HEAD/skills/meeting-notes/SKILL.md");
+    expect(found[0]!.url).toBe("https://github.com/someone/corpus/blob/HEAD/skills/meeting-notes/SKILL.md");
     expect(JSON.stringify(found)).not.toContain("Summarizes meeting");
     const db = openStore(":memory:");
     ingest(db, externalCandidates(found), OWN, DOMAINS, NOW);
@@ -104,7 +106,7 @@ describe("review actions", () => {
     // "summarize" is not on the closed verb list, so the scope bar refuses the name.
     expect(accept(db, { id, name: "planning-summarize-meeting", deliverable: "decisions and owners from a meeting transcript", own: OWN, ...f })).toMatchObject({ ok: false });
     expect(accept(db, { id, name: "planning-record-meeting", deliverable: "decisions and owners from a meeting transcript", own: OWN, ...f })).toEqual({ ok: true });
-    const after = parseTaxonomy(readFileSync(f.taxonomyFile, "utf8")).taxonomy!;
+    const after = registry(f.layersFile, f.taxonomyFile).taxonomy!;
     const caps = after.domains.flatMap((d) => d.capabilities);
     expect(caps).toHaveLength(before + 1);
     expect(caps.find((c) => c.name === "planning-record-meeting")).toMatchObject({ status: "planned", deliverable: "decisions and owners from a meeting transcript" });
@@ -113,16 +115,18 @@ describe("review actions", () => {
     db.close();
   });
 
-  test("a candidate that fits no Domain adds a planned Domain and its Glossary term", () => {
+  test("a candidate that fits no Skill Domain adds a planned Skill Domain, its Layer and its Glossary term", () => {
     const db = openStore(":memory:");
     ingest(db, [manual("plan a weekly meal menu")], OWN, DOMAINS, NOW);
     const f = files();
     const id = allCandidates(db)[0]!.id;
     expect(accept(db, { id, name: "cooking-chart-menu", deliverable: "a weekly menu", own: OWN, ...f }).ok).toBe(false);
-    expect(accept(db, { id, name: "cooking-chart-menu", deliverable: "a weekly menu", purpose: "Food and meals.", own: OWN, ...f })).toEqual({ ok: true });
-    const d = parseTaxonomy(readFileSync(f.taxonomyFile, "utf8")).taxonomy!.domains.find((x) => x.id === "cooking")!;
-    expect(d).toMatchObject({ status: "planned", purpose: "Food and meals." });
-    expect(readFileSync(f.glossaryFile, "utf8")).toContain("**cooking**:\nThe Domain of food and meals.");
+    expect(accept(db, { id, name: "cooking-chart-menu", deliverable: "a weekly menu", concern: "Food and meals.", own: OWN, ...f }).ok).toBe(false);
+    expect(accept(db, { id, name: "cooking-chart-menu", deliverable: "a weekly menu", concern: "Food and meals.", layer: 2, own: OWN, ...f })).toEqual({ ok: true });
+    const d = registry(f.layersFile, f.taxonomyFile).taxonomy!.domains.find((x) => x.id === "cooking")!;
+    expect(d).toMatchObject({ status: "planned", layer: 2, concern: "Food and meals." });
+    expect(d.capabilities.map((c) => c.name)).toEqual(["cooking-chart-menu"]);
+    expect(readFileSync(f.glossaryFile, "utf8")).toContain("**cooking**:\nThe Skill Domain of food and meals.");
     db.close();
   });
 
@@ -176,6 +180,7 @@ describe("scope bar", () => {
     const text = readFileSync(TAXONOMY_FILE, "utf8");
     const next = addCapability(text, "thinking-critique-plan", "the weak points of a plan");
     expect(next.split("\n").length).toBe(text.replace(/\r\n/g, "\n").split("\n").length + 3);
-    expect(parseTaxonomy(next).errors).toEqual([]);
+    const r = parseRegistry(readFileSync(LAYERS_FILE, "utf8"), next);
+    expect([...r.layerErrors, ...r.taxonomyErrors]).toEqual([]);
   });
 });

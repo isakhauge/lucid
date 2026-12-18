@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 export interface DriftState {
   repo: string;
   path: string;
-  /** The last commit to `path` that the Collection was checked against. */
+  /** The last commit to `path` that the Plugin was checked against. */
   sha: string;
   /** Versioned releases of the spec repo seen so far. */
   releases: number;

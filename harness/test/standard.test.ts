@@ -1,30 +1,30 @@
 import { describe, expect, test } from "bun:test";
 import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../src/core/paths";
-import { loadCollection } from "../src/lint/collection";
-import { runCollectionRule } from "../src/lint/registry";
+import { loadCorpus } from "../src/lint/corpus";
+import { runCorpusRule } from "../src/lint/registry";
 import { RULES } from "../src/lint/rules";
 import { STD_001 } from "../src/lint/rules/std";
 import { handleMessage } from "../src/mcp/protocol";
 import { AREAS, areaPath } from "../src/standard/areas";
 import { buildStandard, findBlocks } from "../src/standard/generate";
 
-const collection = () => loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+const corpus = () => loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
 
 describe("standard/", () => {
   test("every rule area has a file, and the build is a no-op on the committed Standard", () => {
-    const c = collection();
+    const c = corpus();
     for (const area of new Set(RULES.map((r) => r.area))) expect(AREAS[area]).toBeDefined();
     const existing = new Map([...c.files].filter(([p]) => p.startsWith("standard/")).map(([p, t]) => [p, t.replace(/\r\n/g, "\n")]));
     for (const [path, text] of buildStandard(existing, RULES)) expect(text).toBe(existing.get(path)!);
   });
 
   test("a hand edit inside a generated block fails STD-001", () => {
-    const c = collection();
+    const c = corpus();
     const path = areaPath("FM");
     const text = c.files.get(path)!.replace(/\r\n/g, "\n");
     const block = findBlocks(text).find((b) => b.kind === "rules")!;
     c.files.set(path, text.replace(block.content, block.content.replace("error", "warning")));
-    const findings = runCollectionRule(STD_001, c);
+    const findings = runCorpusRule(STD_001, c);
     expect(findings.map((f) => `${f.ruleId} ${f.file}`)).toEqual([`STD-001 ${path}`]);
   });
 

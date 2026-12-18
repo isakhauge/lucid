@@ -1,7 +1,7 @@
 import { defineRule, type Violation } from "../registry";
 import { parseSkillMd, type Skill } from "../skill";
-import { files } from "./fixture";
-import { violation } from "./util";
+import { files, frontDoor } from "./fixture";
+import { isFrontDoor, meta, violation } from "./util";
 
 /** prompt.md frontmatter keys `claude plugin eval` accepts; an unknown key fails the case there. */
 const PROMPT_KEYS = [
@@ -61,6 +61,10 @@ function checkGrader(path: string, text: string): Violation[] {
     const p = checkPattern(fm.input_match, undefined);
     if (p) out.push(violation(p.replace("`pattern`", "`input_match`"), path));
   }
+  // `claude plugin eval` defaults `min` to 1, so `max: 0` alone asks for 1 to 0 calls and can never pass.
+  const least = fm.min === undefined ? 1 : Number(fm.min);
+  if (type === "tool_used" && fm.max !== undefined && Number(fm.max) < least)
+    out.push(violation(`\`max: ${fm.max}\` is below \`min\` (${fm.min === undefined ? "1 when left out" : least}), so the grader never passes; to assert no call, set \`min: 0\` and \`max: 0\``, path));
   if (type === "llm" && body.trim() === "") out.push(violation("an llm grader needs its rubric in the body", path));
   if (fm.arm !== undefined && fm.arm !== "with-only" && fm.arm !== "both") out.push(violation("`arm` is `with-only` or `both`", path));
   return out;
@@ -76,13 +80,14 @@ export const EVAL_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes.",
+    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out).",
   rationale:
     "A malformed case fails only when a paid run loads it. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).",
   fixtures: {
     pass: [
       { note: "a case with a regex grader", files: okCase() },
       { note: "skills/ in a repo case", files: okCase({ "evals/trigger/one/prompt.md": "---\ntags: [trigger, repo]\n---\nGo.\n", "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
+      { note: "a tool never called", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\ntool: Write\nmin: 0\nmax: 0\n---\n" }) },
       { note: "an llm grader with a rubric", files: okCase({ "evals/trigger/one/graders/rubric.md": "---\ntype: llm\n---\nPASS when the reply is short.\n" }) },
     ],
     fail: [
@@ -91,6 +96,7 @@ export const EVAL_001 = defineRule({
       { note: "unknown grader type", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: exact\n---\n" }) },
       { note: "missing option", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\n---\n" }) },
       { note: "bad regex", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: regex\npattern: '(['\n---\n" }) },
+      { note: "max: 0 without min: 0", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\ntool: Write\nmax: 0\n---\n" }) },
       { note: "llm grader without a rubric", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: llm\n---\n" }) },
       { note: "skills/ in a case not tagged repo", files: okCase({ "evals/trigger/one/skills/b-skill/SKILL.md": "x\n" }) },
     ],
@@ -117,5 +123,59 @@ export const EVAL_001 = defineRule({
       for (const g of graders) out.push(...checkGrader(`${dir}/${g}`, f.get(g)!));
     }
     return out;
+  },
+});
+
+/** The trigger case folders of a skill, by case name. */
+const triggerCases = (skill: Skill) => [...cases(skill).keys()].filter((d) => d.startsWith("evals/trigger/")).map((d) => d.slice("evals/trigger/".length));
+const triggerCase = (name: string) => ({ [`evals/trigger/${name}/prompt.md`]: PROMPT, [`evals/trigger/${name}/graders/done.md`]: REGEX });
+
+/** The case folder prefix of a near-miss trigger case, and the folder name of an Internal Skill's direct-request case. */
+export const NEAR_MISS = "near-miss-";
+export const DIRECT_REQUEST = "direct-request";
+const MIN_FRONT_DOOR_CASES = 3;
+
+export const EVAL_002 = defineRule({
+  id: "EVAL-002",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: `A Front Door has at least ${MIN_FRONT_DOOR_CASES} trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named \`${NEAR_MISS}…\`).`,
+  rationale: "Users reach every Skill Domain through its Front Door, so its description carries all of the Skill Domain's triggers; positive cases prove it catches them, and near-misses prove it lets the rest pass (spec section 8.4, ADR 0007).",
+  fixtures: {
+    pass: [
+      { note: "two positives and a near-miss", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase("two"), ...triggerCase(`${NEAR_MISS}other`) }) },
+      { note: "Internal Skills are exempt", files: files() },
+    ],
+    fail: [
+      { note: "too few cases", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase(`${NEAR_MISS}other`) }) },
+      { note: "no near-miss", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase("two"), ...triggerCase("three") }) },
+    ],
+  },
+  check(skill) {
+    if (!skill.frontmatter || !isFrontDoor(skill) || meta(skill)?.status === "scoped") return [];
+    const names = triggerCases(skill);
+    const out = [];
+    if (names.length < MIN_FRONT_DOOR_CASES) out.push(violation(`a Front Door needs at least ${MIN_FRONT_DOOR_CASES} trigger cases; it has ${names.length}`));
+    if (!names.some((n) => n.startsWith(NEAR_MISS))) out.push(violation(`a Front Door needs a near-miss trigger case, in a folder named \`${NEAR_MISS}…\``));
+    return out;
+  },
+});
+
+export const EVAL_003 = defineRule({
+  id: "EVAL-003",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: `An Internal Skill has a trigger case \`evals/trigger/${DIRECT_REQUEST}/\`: a user request for its job that must reach its Front Door first, not the Internal Skill.`,
+  rationale: "The agent still reads an Internal Skill's description and could load it unasked; this case measures how often a direct request bypasses the Front Door (ADR 0007).",
+  fixtures: {
+    pass: [
+      { note: "a direct-request case", files: files(undefined, undefined, triggerCase(DIRECT_REQUEST)) },
+      { note: "Front Doors are exempt", files: files(frontDoor("fixture")) },
+    ],
+    fail: [{ note: "no direct-request case", files: files(undefined, undefined, triggerCase("one")) }],
+  },
+  check(skill) {
+    if (!skill.frontmatter || isFrontDoor(skill) || meta(skill)?.status === "scoped") return [];
+    return triggerCases(skill).includes(DIRECT_REQUEST) ? [] : [violation(`an Internal Skill needs the trigger case \`evals/trigger/${DIRECT_REQUEST}/\``)];
   },
 });

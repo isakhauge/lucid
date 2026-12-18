@@ -13,7 +13,13 @@ export function meta(s: Skill): Record<string, unknown> | undefined {
 
 export const status = (s: Skill): Status | undefined => meta(s)?.status as Status | undefined;
 
-/** User-invoked: `disable-model-invocation: true`. Everything else is Model-invoked. */
-export const isModelInvoked = (s: Skill): boolean => fm(s)?.["disable-model-invocation"] !== true;
+/** The skill's name: the frontmatter `name`, else its folder. */
+export const nameOf = (s: Skill): string => (typeof fm(s)?.name === "string" ? (fm(s)!.name as string) : s.name);
+
+/** A Front Door is named with the bare Skill Domain id: no hyphen (NAME-001 checks the grammar). Every other skill is an Internal Skill. */
+export const isFrontDoor = (s: Skill): boolean => !nameOf(s).includes("-");
+
+/** The Skill Domain a skill belongs to: its name's first part. */
+export const domainOf = (s: Skill): string => nameOf(s).split("-")[0]!;
 
 export const violation = (message: string, file = "SKILL.md") => ({ file, message });

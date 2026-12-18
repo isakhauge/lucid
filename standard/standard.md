@@ -55,7 +55,7 @@ Failing example, `standard/standard.md`:
 Failing example, `standard/x.md`:
 
 ```text
-A **Widget** is a part that does exactly one job in the Collection.
+A **Widget** is a part that does exactly one job in the Plugin.
 ```
 <!-- /generated -->
 ```
@@ -68,7 +68,7 @@ A **Widget** is a part that does exactly one job in the Collection.
 Failing example, `standard/x.md`:
 
 ```text
-A **Widget** is a part that does exactly one job in the Collection.
+A **Widget** is a part that does exactly one job in the Plugin.
 ```
 <!-- /generated -->
 ```
@@ -81,6 +81,6 @@ A **Widget** is a part that does exactly one job in the Collection.
 Failing example, `standard/x.md`:
 
 ```text
-A **Widget** is a part that does exactly one job in the Collection.
+A **Widget** is a part that does exactly one job in the Plugin.
 ```
 <!-- /generated -->

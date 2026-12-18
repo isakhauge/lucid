@@ -11,7 +11,7 @@ test("paths point at the plugin subfolder", () => {
 
 test("the marketplace source points at the plugin root", async () => {
   const market = await Bun.file(join(REPO_ROOT, ".claude-plugin", "marketplace.json")).json();
-  expect(market.plugins[0].source).toBe("./plugins/isakhauge-skills");
+  expect(market.plugins[0].source).toBe("./plugins/lucid");
 });
 
 test("the dev .mcp.json is outside the plugin root", () => {

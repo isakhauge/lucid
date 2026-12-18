@@ -1,0 +1,19 @@
+{
+  "name": "lucid",
+  "displayName": "Lucid",
+  "version": "0.4.0",
+  "description": "Lucid: Skill Domains of agent skills behind one Front Door each.",
+  "license": "MIT",
+  "author": {
+    "name": "Isak Hauge"
+  },
+  "homepage": "https://github.com/isakhauge/lucid",
+  "repository": "https://github.com/isakhauge/lucid",
+  "keywords": [
+    "skills",
+    "agent-skills",
+    "planning",
+    "thinking",
+    "authoring"
+  ]
+}

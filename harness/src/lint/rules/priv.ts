@@ -1,6 +1,6 @@
-import { locate } from "../collection";
+import { locate } from "../corpus";
 import { GENERIC, termPattern } from "../privacy";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import { STANDARD_DIR } from "../../standard/areas";
 import { findBlocks } from "../../standard/generate";
 
@@ -23,10 +23,10 @@ export const PRIV_001 = defineRule({
       { note: "a denylisted phrase in a skill", denylist: ["project falcon"], files: { "skills/a-skill/SKILL.md": "1. Ship Project Falcon.\n" } },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     if (!c.denylist || c.denylist.length === 0) return [];
     const patterns = c.denylist.map((e) => ({ line: e.line, re: termPattern(e.term) }));
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const [path, text] of c.files)
       for (const { line, re } of patterns)
         for (const m of text.matchAll(re)) out.push({ ...locate(c, path), message: `line ${lineAt(text, m.index)}: matches denylist entry on line ${line}` });
@@ -57,8 +57,8 @@ export const PRIV_002 = defineRule({
       { note: "an internal hostname", files: { "skills/a-skill/SKILL.md": `1. Open ${["build", "intranet"].join(".")} in a browser.\n` } },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     for (const [path, raw] of c.files) {
       const text = path.startsWith(STANDARD_DIR) ? withoutExamples(raw) : raw;
       for (const g of GENERIC)

@@ -5,12 +5,17 @@ import { join } from "node:path";
 
 import { GLOSSARY_FILE } from "../src/core/paths";
 import { parseGlossary } from "../src/lint/glossary";
-import { skillMd, withFm } from "../src/lint/rules/fixture";
+import { delegatedBy, skillMd, withFm } from "../src/lint/rules/fixture";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
-// A skill that passes every rule: VALID drafts a fixture, so the name is authoring-draft-fixture.
+// A skill that passes every rule: VALID drafts a fixture, so the name is authoring-draft-fixture, an Internal Skill of authoring.
 const GOOD_NAME = "authoring-draft-fixture";
-const GOOD = { "SKILL.md": skillMd(withFm({ name: GOOD_NAME })) };
+const GOOD_FM = withFm({ name: GOOD_NAME, description: `Drafts a fixture. ${delegatedBy("authoring")}` });
+const GOOD = {
+  "SKILL.md": skillMd(GOOD_FM),
+  "evals/trigger/direct-request/prompt.md": "---\ntags: [trigger]\n---\ndraft a fixture\n",
+  "evals/trigger/direct-request/graders/door.md": "---\ntype: tool_used\ntool: Skill\ninput_match: 'lucid:authoring(?!-)'\nmin: 1\n---\n",
+};
 const run = (...args: string[]) => Bun.spawnSync(["bun", CLI, ...args]);
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-lint-"));
@@ -69,7 +74,7 @@ describe("harness lint", () => {
   test("a term from the local denylist fails with PRIV-001, and the finding does not print the term", () => {
     const denylist = join(tmp, "denylist.txt");
     writeFileSync(denylist, "# private names\nzanzibarco\n");
-    const dir = skillsDir({ [GOOD_NAME]: { "SKILL.md": skillMd(withFm({ name: GOOD_NAME }), "1. Ship it for ZanzibarCo.\n") } });
+    const dir = skillsDir({ [GOOD_NAME]: { ...GOOD, "SKILL.md": skillMd(GOOD_FM, "1. Ship it for ZanzibarCo.\n") } });
     const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: denylist } });
     const out = r.stderr.toString();
     expect(r.exitCode).toBe(1);

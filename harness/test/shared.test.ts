@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { vendor } from "../src/core/vendor";
-import { loadCollection } from "../src/lint/collection";
+import { loadCorpus } from "../src/lint/corpus";
 import { lint } from "../src/lint/lint";
 import { RULES } from "../src/lint/rules";
 import { skillMd, VALID } from "../src/lint/rules/fixture";
@@ -28,7 +28,7 @@ function repo() {
 
 const ruleIds = (root: string, git: (...a: string[]) => unknown) => {
   git("add", "-A");
-  return lint(loadCollection(root, join(root, "skills"), "skills/"), RULES).findings.filter((f) => /^(SHARE|REQ)-/.test(f.ruleId));
+  return lint(loadCorpus(root, join(root, "skills"), "skills/"), RULES).findings.filter((f) => /^(SHARE|REQ)-/.test(f.ruleId));
 };
 
 describe("harness vendor", () => {
@@ -63,7 +63,7 @@ describe("requires", () => {
   test("a cycle fails lint with REQ-002 on each skill in it", () => {
     const { root, git, write } = repo();
     const req = (name: string, other: string) =>
-      write(`skills/${name}/SKILL.md`, skillMd({ ...VALID, name, metadata: { ...(VALID.metadata as object), requires: `isakhauge-skills:${other}` } }));
+      write(`skills/${name}/SKILL.md`, skillMd({ ...VALID, name, metadata: { ...(VALID.metadata as object), requires: `lucid:${other}` } }));
     req("a-skill", "b-skill");
     req("b-skill", "a-skill");
     rmSync(join(root, "shared"), { recursive: true }); // keep SHARE-003 out of this test

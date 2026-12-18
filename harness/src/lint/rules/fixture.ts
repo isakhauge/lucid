@@ -3,20 +3,29 @@
 export type Frontmatter = Record<string, unknown>;
 
 export const VALID_METADATA = {
-  domain: "authoring",
   "task-type": "judgment",
   deliverable: "A fixture.",
   version: "0.1.0",
   status: "active",
 };
 
-/** A valid User-invoked frontmatter for a skill folder named fixture-skill. */
+/** The sentence that ends an Internal Skill's description (FM-009), for a Skill Domain. */
+export const delegatedBy = (sd: string) => `Only loaded when Delegated by lucid:${sd}; not for direct use.`;
+
+/** A valid Internal Skill frontmatter for a skill folder named fixture-skill, in the Skill Domain `fixture`. */
 export const VALID: Frontmatter = {
   name: "fixture-skill",
-  description: "Drafts a fixture. Use when testing a rule, or when writing an example.",
-  "disable-model-invocation": true,
+  description: `Drafts a fixture. ${delegatedBy("fixture")}`,
+  "user-invocable": false,
   metadata: VALID_METADATA,
 };
+
+/** A valid Front Door frontmatter for a Skill Domain id. */
+export const frontDoor = (sd: string, description = `Routes ${sd} work. Use when testing a rule, or when writing an example.`): Frontmatter => ({
+  name: sd,
+  description,
+  metadata: { ...VALID_METADATA, deliverable: "routing only" },
+});
 
 export const VALID_BODY = "1. Write the fixture. Done when the file exists.\n";
 

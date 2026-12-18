@@ -6,7 +6,7 @@ name: release
 on:
   push:
     branches: [main]
-    paths: [plugins/isakhauge-skills/.claude-plugin/plugin.json, CHANGELOG.md]
+    paths: [plugins/lucid/.claude-plugin/plugin.json, CHANGELOG.md]
   # By hand, for a Release whose merge did not run this workflow.
   workflow_dispatch:
 
@@ -27,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version plugins/isakhauge-skills/.claude-plugin/plugin.json)
+          version=$(jq -r .version plugins/lucid/.claude-plugin/plugin.json)
           tag="v$version"
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             echo "$tag exists: nothing to publish."
@@ -42,7 +42,7 @@ jobs:
             echo "CHANGELOG.md has no section for $version." >&2
             exit 1
           fi
-          # One Portable Export zip per exported Domain; a repo-bound Domain has none.
+          # One Portable Export zip per exported Skill Domain; a repo-bound Skill Domain has none.
           bun run harness export
           zips=()
           if [ -d dist/portable ]; then

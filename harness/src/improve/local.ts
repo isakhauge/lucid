@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
-import { loadCollection } from "../lint/collection";
+import { loadCorpus } from "../lint/corpus";
 import { lint } from "../lint/lint";
 import { RULES } from "../lint/rules";
 import { contentHash } from "../store/fingerprint";
@@ -29,8 +29,8 @@ export function bornAt(repoRoot: string, skillsPrefix: string, skill: string): n
 
 /** Finds the Findings for the repo's own skills and queues them. Costs nothing. */
 export function detectAndQueue(db: Database, repoRoot: string, skillsDir: string, skillsPrefix: string, config: HarnessConfig, now = Date.now()): QueueResult & { findings: number } {
-  const collection = loadCollection(repoRoot, skillsDir, skillsPrefix);
-  const warnings = lint(collection, RULES).findings.filter((f) => f.severity === "warning" && f.skill && (f.ruleId.startsWith("SIZE-") || f.ruleId === "LANG-004"));
+  const corpus = loadCorpus(repoRoot, skillsDir, skillsPrefix);
+  const warnings = lint(corpus, RULES).findings.filter((f) => f.severity === "warning" && f.skill && (f.ruleId.startsWith("SIZE-") || f.ruleId === "LANG-004"));
   const overBudget = [...new Set(warnings.map((w) => w.skill))].map((skill) => ({ skill, rules: [...new Set(warnings.filter((w) => w.skill === skill).map((w) => w.ruleId))] }));
   const findings = detectFindings(db, {
     config: config.improvement as unknown as QueryConfig,

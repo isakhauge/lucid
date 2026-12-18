@@ -1,6 +1,6 @@
 # The Harness is a repo-only tool, and its Eval Runner wraps `claude plugin eval`
 
-The Harness exists to author and check this Collection, while the plugin's skills ship to people and surfaces that may have neither Bun nor local MCP servers (claude.ai and Cowork refuse plugins with a `bin/`, and API sandboxes have no Bun). So the Harness is a Bun package in `harness/`, reached through a project-level `.mcp.json` and a CLI, and the plugin ships skills only; Authoring Skills that call it work in this repo and say so elsewhere. For running Evals the Harness wraps the first-party `claude plugin eval` (case files, tags, graders, cost caps, 3-vote judging) and adds only what it lacks: per-skill tags, Baselines, Verdicts, the Collection-wide trigger matrix and Store writes.
+The Harness exists to author and check this Plugin, while the plugin's skills ship to people and surfaces that may have neither Bun nor local MCP servers (claude.ai and Cowork refuse plugins with a `bin/`, and API sandboxes have no Bun). So the Harness is a Bun package in `harness/`, reached through a project-level `.mcp.json` and a CLI, and the plugin ships skills only; Authoring Skills that call it work in this repo and say so elsewhere. For running Evals the Harness wraps the first-party `claude plugin eval` (case files, tags, graders, cost caps, 3-vote judging) and adds only what it lacks: per-skill tags, Baselines, Verdicts, the Plugin-wide trigger matrix and Store writes.
 
 ## Considered Options
 

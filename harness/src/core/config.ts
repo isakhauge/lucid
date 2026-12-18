@@ -9,11 +9,11 @@ export interface HarnessConfig {
   budgetUsd: { local: number; ci: number; nightly: number; storeJudge: number };
   tokens: { charsPerToken: number };
   density: { sequential: number; mixed: number; judgment: number };
-  /** LANG-004: a prose metric warns above factor x the Collection median, once there are minSkills skills. */
+  /** LANG-004: a prose metric warns above factor x the Plugin median, once there are minSkills skills. */
   prose: { minSkills: number; factor: number };
   improvement: Record<string, number>;
   suggestion: Record<string, number>;
-  externalCollections: string[];
+  externalSkillSets: string[];
   /** The pinned local embedding model behind `harness collisions --similarity`. */
   collision: { embedding: { package: string; model: string; revision: string } };
 }
@@ -59,7 +59,7 @@ export function validateConfig(raw: unknown): string[] {
   const prose = c.prose as Record<string, unknown> | undefined;
   if (prose && !(isNum(prose.minSkills) && prose.minSkills >= 2)) errors.push("prose.minSkills: number of at least 2 required");
   if (prose && !(isNum(prose.factor) && prose.factor > 1)) errors.push("prose.factor: number above 1 required");
-  if (!isStrArray(c.externalCollections)) errors.push("externalCollections: string array required");
+  if (!isStrArray(c.externalSkillSets)) errors.push("externalSkillSets: string array required");
   const emb = (c.collision as { embedding?: Record<string, unknown> } | undefined)?.embedding;
   for (const k of ["package", "model", "revision"])
     if (typeof emb?.[k] !== "string" || emb[k] === "") errors.push(`collision.embedding.${k}: string required`);

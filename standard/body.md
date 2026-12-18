@@ -2,7 +2,7 @@
 
 ## Intent
 
-The body is what the agent reads on every invocation. These rules keep it free of a restating title, keep its links loadable on any machine, and keep a [Skill Brief](../GLOSSARY.md#collection) visible until its body is written.
+The body is what the agent reads on every invocation. These rules keep it free of a restating title, keep its links loadable on any machine, and keep a [Skill Brief](../GLOSSARY.md#plugin) visible until its body is written.
 
 ## Rules
 
@@ -53,9 +53,9 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 # Fixture skill
 
@@ -76,9 +76,9 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 Read [x](/etc/guide.md).
 ```
@@ -93,9 +93,9 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---
 A fixture.
 ```

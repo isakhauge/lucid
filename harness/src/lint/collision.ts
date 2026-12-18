@@ -9,8 +9,12 @@ const STOP = new Set(
 /** A light singular: "skills" -> "skill", "queries" -> "query". */
 const singular = (w: string) => (w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.endsWith("ss") ? w : w.endsWith("s") ? w.slice(0, -1) : w);
 
-/** The text the trigger terms come from: the `Use when …` clause, up to a `Not for` clause; else the whole description. */
+/**
+ * The text the trigger terms come from: the `Use when …` clause, up to a `Not for` clause; else the whole description.
+ * An Internal Skill's description claims no trigger (FM-009): its Front Door carries them, so it gives none.
+ */
 export function triggerText(description: string): string {
+  if (/\bOnly loaded when Delegated by\b/.test(description) && !/\bUse when\b/i.test(description)) return "";
   const use = /\bUse when\b([\s\S]*)/i.exec(description);
   const text = use ? use[1]! : description;
   return text.split(/\bNot for\b/i)[0]!;

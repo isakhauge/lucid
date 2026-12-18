@@ -48,7 +48,7 @@ export function apiCountTokens(model: string, key: string): CountTokens {
 }
 
 /**
- * Measures characters per token on the Collection's own SKILL.md files, which are public. The result
+ * Measures characters per token on the Plugin's own SKILL.md files, which are public. The result
  * goes to the Store and the report; a human copies it into config, so the nightly pass edits no tracked file.
  */
 export async function recalibrate(db: Database, skillsDir: string, configured: number, count?: CountTokens): Promise<Recalibration> {

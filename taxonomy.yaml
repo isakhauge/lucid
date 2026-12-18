@@ -1,99 +1,87 @@
-# The Taxonomy: Domains, their capabilities, and the closed verb list for skill names (docs/spec.md section 5).
-# A planned capability that no skill covers is a Gap. Adding a verb needs an edit to this list.
-# The Linter checks this file (TAX-001) and checks every skill name against it (NAME-*).
+# The Taxonomy: each Skill Domain's capabilities, and the closed verb list for skill names (docs/spec.md section 5).
+# Skill Domains themselves live in layers.yaml. A planned capability that no skill covers is a Gap.
+# Adding a verb needs an edit to this list. The Linter checks this file (TAX-001) and every skill name against it (NAME-*).
 
-domains:
-  - id: authoring
-    purpose: The skill lifecycle, skills about skills.
-    status: active
-    export: false
-    capabilities:
-      - name: authoring-scope-skill
-        deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
-        status: active
-      - name: authoring-draft-skill
-        deliverable: the full skill folder, written from a Skill Brief
-        status: active
-      - name: authoring-check-skill
-        deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
-        status: active
-      - name: authoring-refine-skill
-        deliverable: a revised skill whose Verdict does not regress
-        status: active
-      - name: authoring-reshape-skills
-        deliverable: a new skill set from a split or merge
-        status: active
-      - name: authoring-retire-skill
-        deliverable: a deprecated skill with a redirect to its successor
-        status: active
-
-  - id: language
-    purpose: Words, their meaning and their wording.
-    status: active
-    capabilities:
-      - name: language-define-term
-        deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
-        status: active
-      - name: language-compress-prose
-        deliverable: denser text with no fact lost
-        status: active
-      - name: language-simplify-prose
-        deliverable: existing text rewritten for second-language readers, with its meaning kept
-        status: active
-      - name: language-name-concept
-        deliverable: candidate names, checked against the Glossary
-        status: active
-
-  - id: inquiry
-    purpose: Finding knowledge by asking or searching. Its output is knowledge.
-    status: active
-    capabilities:
-      - name: inquiry-grill-plan
-        deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
-        status: active
-      - name: inquiry-research-question
-        deliverable: findings from high-trust primary sources, with citations
-        status: active
-      - name: inquiry-explore-codebase
-        deliverable: a map of how an area of code works (symbols, call paths, data flow)
-        status: active
-      - name: inquiry-diagnose-bug
-        deliverable: a root cause with evidence, and no fix
-        status: active
-
-  - id: planning
-    purpose: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
-    status: active
-    capabilities:
-      - name: planning-chart-map
-        deliverable: a map of decision tickets toward a destination, with fog
-        status: active
-      - name: planning-slice-plan
-        deliverable: tickets that can each be verified on their own
-        status: active
-      - name: planning-record-decision
-        deliverable: an ADR for a trade-off that is hard to reverse
-        status: active
-      - name: planning-weigh-options
-        deliverable: options compared against stated criteria, ending in one recommendation
-        status: active
-
-  - id: thinking
-    purpose: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
-    status: active
-    capabilities:
-      - name: thinking-critique-idea
-        deliverable: the weakest points, hidden assumptions and the strongest counter-argument
-        status: active
-      - name: thinking-premortem-plan
-        deliverable: the likely causes of failure, worked back from an assumed failure
-        status: active
-      - name: thinking-decompose-problem
-        deliverable: first principles and the smallest independent parts
-        status: active
-      - name: thinking-explain-concept
-        deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-        status: active
+capabilities:
+  ask:
+    - name: ask-suggest-skills
+      deliverable: the Front Doors that fit a request, each with why and how to start it
+      status: active
+  inventory:
+    - name: inventory-map-skills
+      deliverable: a local page that maps a folder of skills, its scripts and MCP servers, and the links between them
+      status: active
+  authoring:
+    - name: authoring-scope-skill
+      deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
+      status: active
+    - name: authoring-draft-skill
+      deliverable: the full skill folder, written from a Skill Brief
+      status: active
+    - name: authoring-check-skill
+      deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
+      status: active
+    - name: authoring-refine-skill
+      deliverable: a revised skill whose Verdict does not regress
+      status: active
+    - name: authoring-reshape-skills
+      deliverable: a new skill set from a split or merge
+      status: active
+    - name: authoring-retire-skill
+      deliverable: a deprecated skill with a redirect to its successor
+      status: active
+  planning:
+    - name: planning-chart-map
+      deliverable: a map of decision tickets toward a destination, with fog
+      status: active
+    - name: planning-slice-plan
+      deliverable: tickets that can each be verified on their own
+      status: active
+    - name: planning-record-decision
+      deliverable: an ADR for a trade-off that is hard to reverse
+      status: active
+    - name: planning-weigh-options
+      deliverable: options compared against stated criteria, ending in one recommendation
+      status: active
+  thinking:
+    - name: thinking-critique-idea
+      deliverable: the weakest points, hidden assumptions and the strongest counter-argument
+      status: active
+    - name: thinking-premortem-plan
+      deliverable: the likely causes of failure, worked back from an assumed failure
+      status: active
+    - name: thinking-decompose-problem
+      deliverable: first principles and the smallest independent parts
+      status: active
+    - name: thinking-explain-concept
+      deliverable: an explanation in the order a newcomer needs it, with each term defined before use
+      status: active
+  inquiry:
+    - name: inquiry-grill-plan
+      deliverable: a plan summary the user confirmed
+      status: active
+    - name: inquiry-research-question
+      deliverable: findings from high-trust primary sources, with citations
+      status: active
+    - name: inquiry-explore-codebase
+      deliverable: a map of how an area of code works (symbols, call paths, data flow)
+      status: active
+    - name: inquiry-diagnose-bug
+      deliverable: a root cause with evidence, and no fix
+      status: active
+  language:
+    - name: language-define-term
+      deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
+      status: active
+    - name: language-compress-prose
+      deliverable: denser text with no fact lost
+      status: active
+    - name: language-simplify-prose
+      deliverable: existing text rewritten for second-language readers, with its meaning kept
+      status: active
+    - name: language-name-concept
+      deliverable: candidate names, checked against the Glossary
+      status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }
@@ -118,3 +106,5 @@ verbs:
   premortem: { meaning: find failure causes by assuming failure, banned: [stress, doom] }
   decompose: { meaning: break a problem into first principles and parts, banned: [breakdown, analyze] }
   explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }
+  map: { meaning: show what a set of skills holds and how its parts link, banned: [draw, visualize] }
+  suggest: { meaning: name the Front Doors that fit a request, banned: [recommend] }

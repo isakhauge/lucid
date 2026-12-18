@@ -3,8 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
-/** The Collection's plugin name: its skills are the only ones whose aggregates may leave the Store. */
-export const OWN_PLUGIN = "isakhauge-skills";
+/** The Plugin's plugin name: its skills are the only ones whose aggregates may leave the Store. */
+export const OWN_PLUGIN = "lucid";
 
 export const isOwnSkill = (name: string) => name.startsWith(`${OWN_PLUGIN}:`);
 

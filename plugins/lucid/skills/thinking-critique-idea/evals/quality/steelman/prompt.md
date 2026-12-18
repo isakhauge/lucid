@@ -1,0 +1,6 @@
+---
+tags: [quality]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
+---
+/lucid:thinking idea: we stop writing unit tests and rely only on end-to-end tests, because the unit tests break on every refactor

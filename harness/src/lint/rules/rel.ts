@@ -1,7 +1,7 @@
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
 
-export const PLUGIN_JSON = "plugins/isakhauge-skills/.claude-plugin/plugin.json";
+export const PLUGIN_JSON = "plugins/lucid/.claude-plugin/plugin.json";
 export const MARKETPLACE_JSON = ".claude-plugin/marketplace.json";
 export const CHANGELOG = "CHANGELOG.md";
 
@@ -28,8 +28,8 @@ const json = (text: string | undefined) => {
 };
 
 const fixture = (plugin: string, market: string | undefined, changelog: string | undefined, skillVersion = "0.1.0") => ({
-  [PLUGIN_JSON]: JSON.stringify({ name: "isakhauge-skills", version: plugin }),
-  ...(market === undefined ? {} : { [MARKETPLACE_JSON]: JSON.stringify({ plugins: [{ name: "isakhauge-skills", version: market }] }) }),
+  [PLUGIN_JSON]: JSON.stringify({ name: "lucid", version: plugin }),
+  ...(market === undefined ? {} : { [MARKETPLACE_JSON]: JSON.stringify({ plugins: [{ name: "lucid", version: market }] }) }),
   ...(changelog === undefined ? {} : { [CHANGELOG]: changelog }),
   "skills/fixture-skill/SKILL.md": skillMd({ ...VALID, metadata: { ...VALID_METADATA, version: skillVersion } }),
 });
@@ -52,8 +52,8 @@ export const REL_001 = defineRule({
       { note: "a skill differs from its Release line", files: fixture("0.2.0", undefined, "## 0.2.0 - 2026-12-13\n\n- fixture-skill: new at 0.1.0\n", "0.1.1") },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     const plugin = json(c.files.get(PLUGIN_JSON));
     const version = plugin?.version as string | undefined;
     if (!version) return out;

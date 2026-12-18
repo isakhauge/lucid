@@ -2,15 +2,14 @@
 
 ## Intent
 
-The [Taxonomy](../GLOSSARY.md#domains) is the single source of Domains, capabilities and verbs. These rules keep [taxonomy.yaml](../taxonomy.yaml) valid and make every skill name a Domain that exists.
+The [Taxonomy](../GLOSSARY.md#skill-domains) is the single source of capabilities and verbs. This rule keeps [taxonomy.yaml](../taxonomy.yaml) valid against the [Layer Registry](layers.md).
 
 ## Rules
 
 <!-- generated:rules TAX -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [TAX-001](#tax-001) | error | claude-code | `taxonomy.yaml` validates: Domains with `id`, `purpose`, `status` and `export`; capabilities named `<domain>-<verb>-<object>` with a one-line deliverable and a status; a closed verb list with a meaning and banned synonyms; every Domain id a Glossary term. |
-| [TAX-002](#tax-002) | error | claude-code | `metadata.domain` names a Domain in `taxonomy.yaml` that is not retired. |
+| [TAX-001](#tax-001) | error | claude-code | `taxonomy.yaml` validates: `capabilities` maps Skill Domains of `layers.yaml` to capabilities named `<sd>-<verb>-<object>`, each with a one-line deliverable and a status; `verbs` is a closed verb list with a meaning and banned synonyms. |
 <!-- /generated -->
 
 ## Rationale
@@ -18,15 +17,9 @@ The [Taxonomy](../GLOSSARY.md#domains) is the single source of Domains, capabili
 <!-- generated:rationale TAX -->
 ### TAX-001
 
-`taxonomy.yaml` validates: Domains with `id`, `purpose`, `status` and `export`; capabilities named `<domain>-<verb>-<object>` with a one-line deliverable and a status; a closed verb list with a meaning and banned synonyms; every Domain id a Glossary term.
+`taxonomy.yaml` validates: `capabilities` maps Skill Domains of `layers.yaml` to capabilities named `<sd>-<verb>-<object>`, each with a one-line deliverable and a status; `verbs` is a closed verb list with a meaning and banned synonyms.
 
-The Taxonomy is the single source of Domains and verbs; every naming rule reads it, so it must be well formed (spec section 5.3).
-
-### TAX-002
-
-`metadata.domain` names a Domain in `taxonomy.yaml` that is not retired.
-
-Every skill belongs to exactly one Domain, and the Taxonomy lists them all (spec sections 3.3 and 5.1).
+The Taxonomy is the single source of capabilities and verbs; every naming rule reads it, so it must be well formed (spec section 5.3).
 <!-- /generated -->
 
 ## Examples
@@ -38,36 +31,18 @@ Every skill belongs to exactly one Domain, and the Taxonomy lists them all (spec
 - Fails: missing.
 - Fails: does not parse.
 - Fails: capability verb not on the list.
-- Fails: capability prefix is another Domain.
+- Fails: capability prefix is another Skill Domain.
+- Fails: capabilities of a Skill Domain not in layers.yaml.
 - Fails: banned synonym is also a verb.
 - Fails: retired capability without successor.
-- Fails: Domain id not a Glossary term.
 
 Failing example, `GLOSSARY.md`:
 
 ```text
 **widget**:
-The Domain of parts.
+The Skill Domain of parts.
 
 **gadget**:
-The old Domain.
-```
-
-### TAX-002 examples
-
-- Passes: a known Domain.
-- Fails: an unknown Domain.
-- Fails: a retired Domain.
-
-Failing example, `skills/sprocket-check-part/SKILL.md`:
-
-```text
----
-name: "sprocket-check-part"
-description: "Checks a part. Use when testing a rule."
-disable-model-invocation: true
-metadata: {"domain":"sprocket","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","…
----
-1. Write the fixture. Done when the file exists.
+The old Skill Domain.
 ```
 <!-- /generated -->

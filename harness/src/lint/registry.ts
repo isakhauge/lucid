@@ -1,4 +1,4 @@
-import type { Collection } from "./collection";
+import type { Corpus } from "./corpus";
 import type { Skill } from "./skill";
 
 export type Severity = "error" | "warning";
@@ -6,7 +6,7 @@ export type Profile = "claude-code" | "portable";
 
 /**
  * Files for a fixture. A skill rule reads them as one skill: { "SKILL.md": "...", "references/x.md": "..." }.
- * A Collection rule reads them as repo files: { "GLOSSARY.md": "...", "skills/<name>/SKILL.md": "..." }.
+ * A Plugin rule reads them as repo files: { "GLOSSARY.md": "...", "skills/<name>/SKILL.md": "..." }.
  */
 export interface Fixture {
   /** Folder name; defaults to "fixture-skill". */
@@ -14,7 +14,7 @@ export interface Fixture {
   /** What the fixture shows; used as the Standard's example caption. */
   note: string;
   files: Record<string, string>;
-  /** For a Collection rule: the local denylist the fixture runs with (PRIV-001). */
+  /** For a Plugin rule: the local denylist the fixture runs with (PRIV-001). */
   denylist?: string[];
 }
 
@@ -35,8 +35,8 @@ export interface Violation {
   message: string;
 }
 
-/** A Collection rule's violation; skill and file come from `locate`. */
-export interface CollectionViolation extends Violation {
+/** A Plugin rule's violation; skill and file come from `locate`. */
+export interface CorpusViolation extends Violation {
   skill: string;
 }
 
@@ -62,15 +62,15 @@ export interface SkillRuleSpec extends RuleBase {
   check(skill: Skill): Violation[];
 }
 
-/** A rule that checks the Collection as a whole: every repo file, or what skills share. */
-export interface CollectionRuleSpec extends RuleBase {
-  checkCollection(collection: Collection): CollectionViolation[];
+/** A rule that checks the Plugin as a whole: every repo file, or what skills share. */
+export interface CorpusRuleSpec extends RuleBase {
+  checkCorpus(corpus: Corpus): CorpusViolation[];
 }
 
-export type RuleSpec = SkillRuleSpec | CollectionRuleSpec;
+export type RuleSpec = SkillRuleSpec | CorpusRuleSpec;
 export type Rule = RuleSpec & { area: string };
 
-export const isCollectionRule = (r: RuleSpec): r is CollectionRuleSpec & { area: string } => "checkCollection" in r;
+export const isCorpusRule = (r: RuleSpec): r is CorpusRuleSpec & { area: string } => "checkCorpus" in r;
 
 export const RULE_ID = /^([A-Z]{2,5})-(\d{3})$/;
 
@@ -105,19 +105,19 @@ function severityFor(rule: Rule, skill: Skill | undefined): Severity {
   return rule.relaxIn?.some((s) => s === status) ? "warning" : rule.severity;
 }
 
-/** Runs one skill rule on one skill; a Collection rule returns nothing here. */
+/** Runs one skill rule on one skill; a Plugin rule returns nothing here. */
 export function runRule(rule: Rule, skill: Skill): Finding[] {
-  if (isCollectionRule(rule)) return [];
+  if (isCorpusRule(rule)) return [];
   const severity = severityFor(rule, skill);
   return rule.check(skill).map((v) => ({ ruleId: rule.id, severity, skill: skill.name, ...v }));
 }
 
-/** Runs one Collection rule; a skill rule returns nothing here. */
-export function runCollectionRule(rule: Rule, collection: Collection): Finding[] {
-  if (!isCollectionRule(rule)) return [];
-  return rule.checkCollection(collection).map((v) => ({
+/** Runs one Plugin rule; a skill rule returns nothing here. */
+export function runCorpusRule(rule: Rule, corpus: Corpus): Finding[] {
+  if (!isCorpusRule(rule)) return [];
+  return rule.checkCorpus(corpus).map((v) => ({
     ruleId: rule.id,
-    severity: severityFor(rule, collection.skills.find((s) => s.name === v.skill)),
+    severity: severityFor(rule, corpus.skills.find((s) => s.name === v.skill)),
     ...v,
   }));
 }

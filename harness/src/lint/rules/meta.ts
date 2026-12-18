@@ -1,21 +1,21 @@
 import { defineRule } from "../registry";
 import { files, VALID_BODY, withFm, withMeta } from "./fixture";
 import { NAME_PATTERN } from "./fm";
-import { isModelInvoked, meta, violation } from "./util";
+import { meta, violation } from "./util";
 
-export const METADATA_KEYS = ["domain", "task-type", "deliverable", "version", "status", "successor", "requires", "invocation-reason"];
-export const REQUIRED_METADATA = ["domain", "task-type", "deliverable", "version", "status"];
+export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires"];
+export const REQUIRED_METADATA = ["task-type", "deliverable", "version", "status"];
 export const TASK_TYPES = ["sequential", "mixed", "judgment"];
 export const STATUSES = ["scoped", "migrating", "active", "deprecated"];
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
-const PLUGIN = "isakhauge-skills";
+const PLUGIN = "lucid";
 
 export const META_001 = defineRule({
   id: "META-001",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` uses only the Collection's closed key set, and holds the required keys `domain`, `task-type`, `deliverable`, `version` and `status`.",
-  rationale: "All Collection data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).",
+  statement: "`metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`.",
+  rationale: "All Plugin data lives in one closed mapping, so every skill can be read, checked and exported the same way (spec section 3.3).",
   fixtures: {
     pass: [{ note: "required keys only", files: files() }],
     fail: [
@@ -39,7 +39,7 @@ export const META_002 = defineRule({
   id: "META-002",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line, `domain` a lowercase id of at most 12 characters.",
+  statement: "`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line.",
   rationale: "The Harness computes releases, routing and density budgets from these values (spec sections 3.3, 6, 13).",
   fixtures: {
     pass: [{ note: "well-formed values", files: files() }],
@@ -48,7 +48,6 @@ export const META_002 = defineRule({
       { note: "unknown status", files: files(withMeta({ status: "draft" })) },
       { note: "version not SemVer", files: files(withMeta({ version: "1.0" })) },
       { note: "deliverable on two lines", files: files(withMeta({ deliverable: "A thing.\nAnd another." })) },
-      { note: "domain too long", files: files(withMeta({ domain: "authoringdomain" })) },
     ],
   },
   check(skill) {
@@ -64,8 +63,6 @@ export const META_002 = defineRule({
     if (v !== undefined && !SEMVER.test(v)) out.push(violation(`\`metadata.version\` "${v}" is not SemVer`));
     const d = str("deliverable");
     if (d !== undefined && (d.trim() === "" || d.trim().includes("\n"))) out.push(violation("`metadata.deliverable` must be one non-empty line"));
-    const dom = str("domain");
-    if (dom !== undefined && !/^[a-z]{1,12}$/.test(dom)) out.push(violation(`\`metadata.domain\` "${dom}" must be one lowercase noun of at most 12 letters`));
     return out;
   },
 });
@@ -100,38 +97,11 @@ export const META_003 = defineRule({
   },
 });
 
-export const META_004 = defineRule({
-  id: "META-004",
-  severity: "error",
-  profiles: ["claude-code"],
-  statement: "A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason.",
-  rationale: "Skills are User-invoked by default; model invocation spends the shared listing budget and must be justified (spec section 3.9).",
-  fixtures: {
-    pass: [
-      { note: "User-invoked", files: files() },
-      { note: "Model-invoked with a reason", files: files({ ...withMeta({ "invocation-reason": "Other skills load it." }), "disable-model-invocation": false }) },
-    ],
-    fail: [
-      { note: "Model-invoked without a reason", files: files(withFm({ "disable-model-invocation": undefined })) },
-      { note: "User-invoked with a reason", files: files(withMeta({ "invocation-reason": "No reason." })) },
-    ],
-  },
-  check(skill) {
-    const m = meta(skill);
-    if (!skill.frontmatter || !m) return [];
-    const reason = m["invocation-reason"];
-    if (isModelInvoked(skill) && (typeof reason !== "string" || reason.trim() === ""))
-      return [violation("a Model-invoked Skill needs `metadata.invocation-reason` (or set `disable-model-invocation: true`)")];
-    if (!isModelInvoked(skill) && reason !== undefined) return [violation("`metadata.invocation-reason` is only for Model-invoked Skills")];
-    return [];
-  },
-});
-
 export const META_005 = defineRule({
   id: "META-005",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "`metadata.requires` is a space-separated list of `isakhauge-skills:<name>` references, without duplicates or self-references.",
+  statement: "`metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references.",
   rationale: "Cross-skill references are declared so the Linter can check them; metadata values must be strings in the open standard (spec section 4).",
   fixtures: {
     pass: [{ note: "one declared reference", files: files(withMeta({ requires: `${PLUGIN}:fixture-other` })) }],
@@ -160,7 +130,7 @@ export const META_006 = defineRule({
   id: "META-006",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body.",
+  statement: "A `scoped` skill's body is one line: its deliverable and, for an Internal Skill, its planned row; a skill with another status has a written body.",
   rationale: "A Skill Brief is a stub SKILL.md: its status must match its body, so a stub never ships (spec section 12.3).",
   fixtures: {
     pass: [

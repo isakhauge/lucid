@@ -1,8 +1,8 @@
-# Collection spec
+# Plugin spec
 
-This is the buildable spec for the `isakhauge-skills` Collection. It covers the Skill Standard, the Harness, the Store, the Improvement Loop, the Skill Suggestion pipeline, the Authoring Skills and the skill lifecycle.
+This is the buildable spec for the `lucid` Plugin. It covers the Skill Standard, the Harness, the Store, the Improvement Loop, the Skill Suggestion pipeline, the Authoring Skills and the skill lifecycle.
 
-It puts the resolved decision tickets from the map [Map: gold-standard skill collection: standard, harness, improvement loop](https://github.com/isakhauge/skills/issues/1) into one document. Each section links its source ticket. When this document and a ticket disagree, the ticket wins; correct this document to match it. Terms are used as [GLOSSARY.md](../GLOSSARY.md) defines them. Decisions that are hard to reverse have ADRs in [docs/adr/](adr/).
+It puts the resolved decision tickets from the map [Map: gold-standard skill set: standard, harness, improvement loop](https://github.com/isakhauge/lucid/issues/1) into one document. Each section links its source ticket. When this document and a ticket disagree, the ticket wins; correct this document to match it. Terms are used as [GLOSSARY.md](../GLOSSARY.md) defines them. Decisions that are hard to reverse have ADRs in [docs/adr/](adr/).
 
 Building is a separate effort. This document describes the target, and section 15 gives the bootstrap order.
 
@@ -12,14 +12,14 @@ Building is a separate effort. This document describes the target, and section 1
 2. [Repository layout](#2-repository-layout)
 3. [Skill anatomy](#3-skill-anatomy)
 4. [Size, atomicity and reuse](#4-size-atomicity-and-reuse)
-5. [Domains, Taxonomy and naming](#5-domains-taxonomy-and-naming)
+5. [Skill Domains, Layers, Taxonomy and naming](#5-skill-domains-layers-taxonomy-and-naming)
 6. [Language and style](#6-language-and-style)
 7. [The Skill Standard document](#7-the-skill-standard-document)
 8. [Harness](#8-harness)
 9. [Store](#9-store)
 10. [Improvement Loop](#10-improvement-loop)
 11. [Skill Suggestion pipeline](#11-skill-suggestion-pipeline)
-12. [The authoring Domain](#12-the-authoring-domain)
+12. [The authoring Skill Domain](#12-the-authoring-skill-domain)
 13. [Lifecycle: versions, releases, retirement](#13-lifecycle-versions-releases-retirement)
 14. [Migration, imports and privacy](#14-migration-imports-and-privacy)
 15. [Bootstrap order](#15-bootstrap-order)
@@ -29,44 +29,46 @@ Building is a separate effort. This document describes the target, and section 1
 ## 1. Principles
 
 - **Portable core, Claude Code source.** Skills are valid Agent Skills (open standard). Source skills may use an allowlisted set of Claude Code keys, and the Harness generates a Portable Export for other surfaces.
-- **One verb, one deliverable.** Every skill does one job and belongs to exactly one Domain.
-- **User-invoked by default.** A skill is Model-invoked only with a recorded reason.
+- **One verb, one deliverable.** Every skill does one job and belongs to exactly one Skill Domain.
+- **One Front Door per Skill Domain.** Users see only Front Doors. A Front Door Delegates the work to the Internal Skills of its own Skill Domain, or to Front Doors of lower Layers ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)).
+- **Dependencies point downward.** Every Skill Domain has a Layer, and a skill names only its own Skill Domain and Front Doors of lower Layers ([ADR 0008](adr/0008-domain-layering.md)).
 - **Rules are code.** Every rule in the Skill Standard has an id, a severity and fixtures in a code registry. The Standard's rule tables are generated from that registry.
 - **Measure, then change.** Evals come before a skill's body. Every change is measured against a per-skill Baseline.
 - **A human always merges.** The Improvement Loop and the Skill Suggestion pipeline propose changes; they never merge them.
-- **Private data stays private.** The repo is public. The Store is per-user and content-free, and only day-level aggregates for the Collection's own skills may leave it.
-- **One source of truth.** Terms live in the Glossary, Domains and verbs live in `taxonomy.yaml`, and decisions live in ADRs and tickets. Other files link to them and never restate them.
+- **Private data stays private.** The repo is public. The Store is per-user and content-free, and only day-level aggregates for the Plugin's own skills may leave it.
+- **One source of truth.** Terms live in the Glossary, Skill Domains and their Layers live in `layers.yaml`, capabilities and verbs live in `taxonomy.yaml`, and decisions live in ADRs and tickets. Other files link to them and never restate them.
 
 ## 2. Repository layout
 
 ```text
 .claude-plugin/
-  marketplace.json       marketplace manifest; source ./plugins/isakhauge-skills (gains a version field)
-plugins/isakhauge-skills/
+  marketplace.json       marketplace manifest; source ./plugins/lucid
+plugins/lucid/
   .claude-plugin/
     plugin.json          plugin manifest (version written by `harness release`)
   skills/<name>/         one folder per skill, flat (section 3)
 .mcp.json                dev-only project MCP config that starts the Harness
 package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness`)
 GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
-taxonomy.yaml            Domains, capabilities, closed verb list
+layers.yaml              the Layer Registry: Skill Domains, Layers, concerns
+taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
 CHANGELOG.md             one section per Release
-README.md                includes the list of collections the Collection learned from
+README.md                what Lucid is, how to install it, the layout
 standard/                the Skill Standard (section 7)
 shared/                  Shared Files, vendored into skills by the Harness
 harness/                 Bun package: core library, CLI, MCP stdio server, config.json
 docs/adr/                ADRs
 docs/spec.md             this document
-dist/portable/<domain>/  Portable Export output (gitignored)
+dist/portable/<sd>/      Portable Export output (gitignored)
 ```
 
-The plugin ships skills only: the plugin root is `plugins/isakhauge-skills/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
+The plugin ships skills only: the plugin root is `plugins/lucid/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
 
-In the rest of this document, `skills/<name>/` is short for `plugins/isakhauge-skills/skills/<name>/`.
+In the rest of this document, `skills/<name>/` is short for `plugins/lucid/skills/<name>/`.
 
 ## 3. Skill anatomy
 
-Source: [Decide skill anatomy and frontmatter rules](https://github.com/isakhauge/skills/issues/9), [ADR 0001](adr/0001-source-skills-with-portable-export.md).
+Source: [Decide skill anatomy and frontmatter rules](https://github.com/isakhauge/lucid/issues/9), [ADR 0001](adr/0001-source-skills-with-portable-export.md), [ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md).
 
 ### 3.1 Profiles
 
@@ -88,18 +90,16 @@ Banned: `when_to_use` (it repeats the description and spends the listing budget)
 
 ### 3.3 `metadata` keys (closed set)
 
-All Collection data lives in `metadata`, as a closed key set. An unknown key is a Linter error. Every value is a string, because the open standard defines `metadata` as a map from strings to strings.
+All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Linter error. There is no `domain` key: a skill's Skill Domain is the prefix of its name (section 5.2). Every value is a string, because the open standard defines `metadata` as a map from strings to strings.
 
 | Key | Required | Value | Source |
 |---|---|---|---|
-| `domain` | yes | a Domain id from `taxonomy.yaml` | [#10](https://github.com/isakhauge/skills/issues/10), [#11](https://github.com/isakhauge/skills/issues/11) |
-| `task-type` | yes | `sequential` \| `mixed` \| `judgment` | [#12](https://github.com/isakhauge/skills/issues/12) |
-| `deliverable` | yes | one line naming the skill's one deliverable | [#17](https://github.com/isakhauge/skills/issues/17) |
-| `version` | yes | SemVer | [#20](https://github.com/isakhauge/skills/issues/20) |
-| `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/skills/issues/20), [#23](https://github.com/isakhauge/skills/issues/23) |
-| `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/skills/issues/20) |
-| `requires` | when the body references another skill | space-separated `isakhauge-skills:<name>` references | [#10](https://github.com/isakhauge/skills/issues/10) |
-| `invocation-reason` | when Model-invoked, and only then | why the skill must be Model-invoked | [#9](https://github.com/isakhauge/skills/issues/9) |
+| `task-type` | yes | `sequential` \| `mixed` \| `judgment` | [#12](https://github.com/isakhauge/lucid/issues/12) |
+| `deliverable` | yes | one line naming the skill's one deliverable | [#17](https://github.com/isakhauge/lucid/issues/17) |
+| `version` | yes | SemVer | [#20](https://github.com/isakhauge/lucid/issues/20) |
+| `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/lucid/issues/20), [#23](https://github.com/isakhauge/lucid/issues/23) |
+| `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/lucid/issues/20) |
+| `requires` | when the body References another skill | space-separated Qualified Names (`lucid:<name>`) | [#10](https://github.com/isakhauge/lucid/issues/10) |
 
 ### 3.4 `name`
 
@@ -109,15 +109,15 @@ All Collection data lives in `metadata`, as a closed key set. An unknown key is 
 
 ### 3.5 `description`
 
-Model-invoked Skills, and every Front Door, use the full grammar:
+Every description is one line, in the third person, verb first. Its form depends on the kind of skill:
 
-1. A what-clause in the third person, verb first.
-2. `Use when …`, with two or more distinct branches.
-3. `Not for …, see <sibling>.`, only when the collision rule (section 8.9) flags a sibling.
+- **Front Door** (FM-006):
+  1. A what-clause.
+  2. `Use when …`, within the first 300 characters, naming the requests that should reach it in the words users say.
+  3. `Not for …, see <sibling>.`, only when the collision rule (section 8.9) flags a sibling.
+- **Internal Skill** (FM-009): a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
-Limits: at most 1,024 characters. The what-clause and the first trigger fall inside the first ~300 characters. The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
-
-Other User-invoked Skills carry a one-line summary for people.
+Limits: at most 1,024 characters for one description, and at most 4,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
 
 ### 3.6 Folder layout (closed)
 
@@ -146,75 +146,120 @@ Anything else in the folder fails the Linter.
 
 ### 3.8 Scripts
 
-Scripts are Bun TypeScript. No sandbox surface confirms Bun ([Research: script runtimes available in skill sandboxes](https://github.com/isakhauge/skills/issues/16)), so a skill with scripts is marked non-portable in its export until a sandbox runtime is verified.
+Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts`, or `.tsx` for JSX. No sandbox surface confirms Bun ([Research: script runtimes available in skill sandboxes](https://github.com/isakhauge/lucid/issues/16)), so a skill with scripts is marked non-portable in its export until a sandbox runtime is verified.
 
 ### 3.9 Invocation
 
-A skill is User-invoked by default (`disable-model-invocation: true`). It is Model-invoked only when the agent or another skill must reach it on its own, and then it records the reason in `metadata`.
+Every skill is either a Front Door or an Internal Skill ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)):
+
+- A **Front Door** can be started by a user (`/lucid:<sd>`) and by the agent. It sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork` (FD-002).
+- An **Internal Skill** sets `user-invocable: false` and never `disable-model-invocation: true`, because that setting blocks the Skill tool and with it Delegation (INT-001).
+
+Isolation is soft. `user-invocable: false` only hides a skill from the slash-command menu, so the agent still sees its description and can load it unasked. The Internal Skill description form lowers that risk, and the `direct-request` Eval of each Internal Skill measures it (EVAL-003).
 
 ## 4. Size, atomicity and reuse
 
-Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/skills/issues/10), [ADR 0002](adr/0002-domain-is-the-export-unit.md).
+Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lucid/issues/10), [ADR 0002](adr/0002-domain-is-the-export-unit.md).
 
 | Rule | Limit |
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
-| Model-invoked descriptions | 4,000 characters shared across the whole Collection (error) |
+| Descriptions | 4,000 characters for all skills together, since every description sits in the agent's context (error) |
 | Front Door body | under 1,000 tokens (error) |
 
 Tokens are counted with the calibrated local estimate (section 8.10).
 
 - **Atomicity**: one main verb in the what-clause and one checkable deliverable. Branches are cases of that one job. The Linter checks the verb; Evals and review check the rest.
 - **Shared Files**: a Shared File lives once in `shared/references/`, `shared/scripts/` or `shared/assets/`. `harness vendor <shared/part/file> <skill...>` copies it to the same path in each consumer as a committed copy. The copy's first line is a generated-from header in the file's comment syntax, so a Shared File must be a type that can hold a comment. `harness vendor` with no arguments refreshes every copy. Drift between the copy and the source is a Linter error.
-- **Cross-skill references**: the body names `isakhauge-skills:<name>`, and the skill declares the reference in `metadata.requires`. The Linter checks that the target exists, that the graph has no cycle, and that every body reference is declared. The export rewrites references to the bare name. A skill names its next skill in the namespaced form. A redirect back to an earlier skill (for example from draft to scope) uses the bare name and is not declared, so the graph stays acyclic.
+- **Cross-skill references**: a skill names another skill only by its Qualified Name, `lucid:<name>` (DL-003), and declares it in `metadata.requires`. The Linter checks that the target exists, that the graph has no cycle, and that every body reference is declared (REQ-001 to REQ-003). Which skills it may name is set by Domain Layering (section 5.3). The export rewrites references to the bare name.
 - **Split** a skill when it fails the atomicity test, when its body is still over 5,000 tokens after disclosure, or when a branch needs its own invocation.
 - **Merge** two skills when the Improvement Loop finds a collision that "Not for" cannot fix, or high co-invocation in the Store. A human decides.
 
-## 5. Domains, Taxonomy and naming
+## 5. Skill Domains, Layers, Taxonomy and naming
 
-Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/skills/issues/11), [Decide size, atomicity and reuse rules](https://github.com/isakhauge/skills/issues/10), [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/skills/issues/21).
+Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/lucid/issues/11), [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lucid/issues/10), [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/lucid/issues/21), [ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](adr/0008-domain-layering.md).
 
-### 5.1 Domains and Front Doors
+### 5.1 Skill Domains, Front Doors and Internal Skills
 
-- Every skill belongs to exactly one Domain (`metadata.domain`).
-- Every Domain has one Front Door. The Front Door is a User-invoked router named with the bare Domain id (for example `/isakhauge-skills:authoring`). It names the Domain's skills and when to use each one, and it holds no procedure.
-- A Domain id is one lowercase noun, at most 12 characters. Every Domain name is also a Glossary term.
-- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Skills about skills go in `authoring`.
+- Every skill belongs to exactly one Skill Domain: the one its name starts with.
+- A Skill Domain id is one lowercase word, at most 12 letters. Every Skill Domain id is also a Glossary term.
+- Every Skill Domain that is not planned or retired has exactly one Front Door, named with the bare Skill Domain id (for example `/lucid:authoring`) (FD-001). Every other skill of the Skill Domain is an Internal Skill.
+- A Front Door:
+  - routes each request to the Internal Skills of its own Skill Domain, or Delegates to Front Doors of lower Layers, through the Skill tool by Qualified Name;
+  - states, for each route, what it expects back, and composes the result for the user;
+  - declines a request its Skill Domain does not cover, so the agent can pick another Front Door from its description;
+  - does no domain work itself, and its body stays under 1,000 tokens.
+- An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
+- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`.
 
 ### 5.2 Naming grammar
 
-- A name is `<domain>-<verb>-<object>`, imperative (for example `authoring-draft-skill`). The only exception is the Front Door, which is the bare Domain id.
+- A name is `<sd>-<verb>-<object>`, imperative (for example `authoring-draft-skill`), where `<sd>` is the Skill Domain id. The only exception is the Front Door, which is the bare Skill Domain id.
 - Skill folders stay flat: `skills/<name>/`.
-- The verb comes from the closed verb list. The Linter checks that the prefix equals `metadata.domain`, and that the name's verb equals the description's main verb.
+- The verb comes from the closed verb list. The Linter checks that the prefix is a Skill Domain in `layers.yaml` (REG-003), and that the name's verb equals the description's main verb.
 - Objects use Glossary terms where one exists.
 
-### 5.3 `taxonomy.yaml`
+### 5.3 Layer Registry, Domain Layering and Taxonomy
 
-`taxonomy.yaml` sits at the repo root. It holds:
+**Layer Registry**: `layers.yaml` sits at the repo root. It is the single source of Skill Domains. Each entry holds:
 
-- **Domains**: `id`, `purpose`, `status` (`planned` | `active` | `retired`), and `export` (`false` for repo-bound Domains).
-- **Capabilities** for each Domain: name, a one-line deliverable, and status (`planned` while it is a Gap, `active` once a skill covers it, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
+- `id`: the Skill Domain id;
+- `layer`: an integer, 0 or higher;
+- `concern`: one sentence;
+- `status`: `planned` | `active` | `retired`;
+- `export`: optional, `false` for Skill Domains with no Portable Export.
+
+Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is more abstract and orchestrating. A new orchestrating Skill Domain takes the next integer, so nothing else is renumbered. Layers need not be contiguous.
+
+| Layer | Skill Domain | Concern |
+|---|---|---|
+| 6 | `ask` | knowing every Front Door and suggesting which ones fit a request |
+| 5 | `inventory` | looking at a set of skills from the outside, what it holds and how its parts link |
+| 4 | `authoring` | the skill lifecycle, skills about skills |
+| 3 | `planning` | turning goals into decisions, maps, tickets and ADRs |
+| 2 | `thinking` | reasoning tools applied to any problem |
+| 1 | `inquiry` | finding knowledge by asking or searching |
+| 0 | `language` | words, their meaning and their wording |
+
+**Domain Layering** applies the dependency rule to every `lucid:<name>` a skill names:
+
+- A skill never References or Delegates to an Internal Skill of another Skill Domain. Work in another Skill Domain enters through its Front Door (DL-001).
+- A skill References or Delegates to another Skill Domain only when that Skill Domain's Layer is lower than its own (DL-002). With no same-Layer or upward link, no cycle can form.
+- A skill names another skill of the Plugin by its Qualified Name, never by the bare name (DL-003).
+
+When one Skill Domain needs another on the same Layer, one of them moves to a different Layer. `ask` sits at the top so that it can suggest every Front Door, and nothing can Delegate to it.
+
+**Taxonomy**: `taxonomy.yaml` sits at the repo root too. It holds:
+
+- **Capabilities**, keyed by Skill Domain id: name, a one-line deliverable, and status (`planned` while it is a Gap, `active` once a skill covers it, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
 - **The closed verb list**: for each verb, a one-line meaning and the synonyms banned in skill names. Banned synonyms apply only to the verb of a skill name, so words like "lint" stay valid in prose, and a banned word may be an object (`inquiry-grill-plan`).
 
-A planned capability that no skill covers is a Gap. Adding a verb needs an edit to the list.
+Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planned capability that no skill covers is a Gap. Adding a verb needs an edit to the list.
 
-### 5.4 Domains and seed capabilities
+### 5.4 Skill Domains and seed capabilities
 
-| Domain | Status | Capabilities |
+| Skill Domain | Status | Capabilities |
 |---|---|---|
+| `ask` | active | `ask-suggest-skills` |
+| `inventory` | active, `export: false` | `inventory-map-skills` |
 | `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
-| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
-| `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug` |
 | `planning` | active | `planning-chart-map`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
 | `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
+| `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug` |
+| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
-Deliverables of the planned capabilities:
+- **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
+- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps a folder of skills, its scripts and MCP servers, and the links between them. It reads and never changes. It needs a local Bun server, so it has `export: false`.
+
+Deliverables of the capabilities:
 
 | Capability | Deliverable |
 |---|---|
+| suggest-skills | the Front Doors that fit a request, each with why and how to start it |
+| map-skills | a local page that maps a folder of skills, its scripts and MCP servers, and the links between them |
 | grill-plan | an interview of a person, one question round at a time, until the plan is a shared understanding |
 | research-question | findings from high-trust primary sources, with citations |
 | explore-codebase | a map of how an area of code works (symbols, call paths, data flow) |
@@ -235,9 +280,10 @@ Deliverables of the planned capabilities:
 How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
-- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text. The first step of each names the other.
-- `inquiry-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea. The first step of each also names the other.
-- These pairs use different verbs, so the collision rule does not flag them, and a "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.
+- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
+- `inquiry-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
+- In each pair, the first step of each skill stops when the input fits the other, and leaves the routing to its Front Door. Neither names the other: DL-001 forbids a Reference to another Skill Domain's Internal Skill, and DL-002 forbids one to a higher Layer.
+- These skills are Internal Skills, which claim no trigger, and they use different verbs, so the collision rule does not flag them. A "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.
 
 ### 5.5 Closed verb list
 
@@ -265,10 +311,12 @@ How close pairs stay apart:
 | premortem | find failure causes by assuming failure | stress, doom |
 | decompose | break a problem into first principles and parts | breakdown, analyze |
 | explain | build understanding of a concept for a newcomer | teach, describe |
+| map | show what a set of skills holds and how its parts link | draw, visualize |
+| suggest | name the Front Doors that fit a request | recommend |
 
 ### 5.6 Prior Art
 
-When a public skill outside the Collection already does a planned capability:
+When a public skill outside the Plugin already does a planned capability:
 
 - The capability stays a Gap, and `taxonomy.yaml` records `prior-art: <public URL>`.
 - `authoring-scope-skill` states what the own skill does better.
@@ -277,24 +325,24 @@ When a public skill outside the Collection already does a planned capability:
 
 ### 5.7 Portable Export
 
-One skill per Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
+One skill per Skill Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 
-- The Front Door becomes `SKILL.md`, and the Domain's other skills fold into its `references/`.
-- Frontmatter is stripped to the six open-standard keys, and Claude Code variables and namespaced references are rewritten.
-- Domains with `export: false` (today, `authoring`) get no export.
+- The Front Door becomes `SKILL.md`, and the Skill Domain's Internal Skills fold into its `references/`.
+- Frontmatter is stripped to the six open-standard keys, and Claude Code variables and Qualified Names are rewritten.
+- Skill Domains with `export: false` in `layers.yaml` (`authoring` and `inventory`) get no export.
 
-`harness export [domain...]` writes `dist/portable/<domain>/` and lints it against the `portable` Profile:
+`harness export [sd...]` writes `dist/portable/<sd>/` and lints it against the `portable` Profile:
 
-- Only `active` and `deprecated` skills ship. A Domain without an active Front Door named after it is skipped.
+- Only `active` and `deprecated` skills ship. A Skill Domain without an active Front Door named after it is skipped.
 - Each folded skill becomes `references/<skill>.md`: its name, description, deliverable and input, then its body. Its own `references/`, `scripts/` and `assets/` files move beside it as `<dir>/<skill>-<file>`, and its links follow them. Evals stay in the source.
-- A reference to a skill of the Domain becomes a link to its reference file. A reference to a skill outside the Domain becomes plain text that says the export does not include it.
+- A reference to a skill of the Skill Domain becomes a link to its reference file. A reference to a skill outside the Skill Domain becomes plain text that says the export does not include it. So the export of `ask` still lists every Front Door, as plain text.
 - `${CLAUDE_SKILL_DIR}/` and `${CLAUDE_PLUGIN_ROOT}/` are dropped, so paths are relative to the skill folder. `$ARGUMENTS` becomes "the user's input". PORT-001 fails any variable the export cannot rewrite.
 - `metadata.version` is the plugin version. A skill with TypeScript scripts adds a `compatibility` note that the export needs Bun.
-- CI runs `harness export --repo-bound`, which also exports repo-bound Domains, so the `portable` Profile checks real content on every PR. The release workflow zips each export and attaches it to the GitHub Release.
+- CI runs `harness export --repo-bound`, which also exports repo-bound Skill Domains, so the `portable` Profile checks real content on every PR. The release workflow zips each export and attaches it to the GitHub Release.
 
 ## 6. Language and style
 
-Source: [Decide the language and style rules](https://github.com/isakhauge/skills/issues/12).
+Source: [Decide the language and style rules](https://github.com/isakhauge/lucid/issues/12).
 
 | Rule | Check |
 |---|---|
@@ -304,10 +352,12 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/skill
 | **Negation**: steer by the positive target. A prohibition is only a guardrail that cannot be phrased positively, and it comes with its positive target. | warning on 2+ qualifying clauses or on cyclic exceptions; routes to a reorder Eval |
 | **Glossary aliases**: any `_Avoid_` alias, in any tracked file. The Linter parses the `**Term**:` / `_Avoid_:` format in GLOSSARY.md directly. It matches any case, hyphens for spaces and plurals. A snake_case identifier is code and is not matched. | error |
 | **Filler**: no-op phrases such as "please", "make sure to", "it is important to", "basically", "simply", "in order to". The full list lives in the rule registry. | error |
-| **Prose metrics**: hedges, passive voice, nominalizations, sentence length and noun stacks, relative to the Collection's own baseline: the median across skills, once there are `prose.minSkills` skills. A skill warns above `prose.factor` times the median. | warning, routes to Eval |
+| **Prose metrics**: hedges, passive voice, nominalizations, sentence length and noun stacks, relative to the Plugin's own baseline: the median across skills, once there are `prose.minSkills` skills. A skill warns above `prose.factor` times the median. | warning, routes to Eval |
 | **Leading Words**: a Leading Word used by two or more skills is a Glossary term. A skill marks a Leading Word in italics (`_tight_`). | error |
 | **Output Register**: a skill that writes text for people (docs, PRs, issues, commit messages) names that text's register separately. That text is never terse. | review |
 | **Spelling**: American English. | warning on British variants |
+| **Time-sensitive words**: no "currently", "recently", "as of 2025" or "newly added". | warning |
+| **MCP tools**: named fully qualified, as `ServerName:tool_name`. | error |
 
 **Density budgets**: start at about 14–20x (`sequential`), 5x (`mixed`) and 3x (`judgment`) compression against a plain-prose draft. The numbers live in one config file. The Improvement Loop proposes tuning from compress-then-verify data in the Store.
 
@@ -315,7 +365,7 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/skill
 
 ## 7. The Skill Standard document
 
-Source: [Decide the Skill Standard document form](https://github.com/isakhauge/skills/issues/22).
+Source: [Decide the Skill Standard document form](https://github.com/isakhauge/lucid/issues/22).
 
 - **Location**: the `standard/` folder.
   - `standard/README.md` holds the index, the scope, how to read a rule, and the Standard's own SemVer in a `Version: x.y.z` line.
@@ -341,7 +391,7 @@ Source: [Decide the Skill Standard document form](https://github.com/isakhauge/s
 
 ## 8. Harness
 
-Source: [Decide harness architecture](https://github.com/isakhauge/skills/issues/13), [ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md).
+Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/13), [ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md).
 
 ### 8.1 Shape
 
@@ -349,7 +399,8 @@ Source: [Decide harness architecture](https://github.com/isakhauge/skills/issues
 - It is one core library with two thin adapters:
   - the CLI, which serves CI, hooks and people;
   - the MCP stdio server, which serves Authoring Skills with structured JSON and keeps a warm Store connection.
-- Bun is a declared dependency. Built-in `Bun.YAML` and `Bun.markdown` replace most libraries ([Research: Bun as the harness runtime](https://github.com/isakhauge/skills/issues/8)).
+- The MCP server, the Store home (`~/.skills-harness`) and the `SKILLS_HARNESS_*` environment variables keep the name `skills-harness`.
+- Bun is a declared dependency. Built-in `Bun.YAML` and `Bun.markdown` replace most libraries ([Research: Bun as the harness runtime](https://github.com/isakhauge/lucid/issues/8)).
 
 ### 8.2 Commands
 
@@ -357,7 +408,8 @@ Source: [Decide harness architecture](https://github.com/isakhauge/skills/issues
 |---|---|---|
 | `harness lint` | run the Linter | 8.3 |
 | `harness eval` | run Evals through the Eval Runner | 8.4 |
-| `harness export` | write `dist/portable/<domain>/` | 5.7 |
+| `harness export` | write `dist/portable/<sd>/` | 5.7 |
+| `harness catalog` | write the Front Door catalog of `ask-suggest-skills` and its `metadata.requires` | 5.4 |
 | `harness vendor` | copy a Shared File into skills, or refresh every copy | 4 |
 | `harness standard build` | rewrite the Standard's generated blocks | 7 |
 | `harness standard rule <id>` | print one rule's text (also the `standard_rule` MCP tool) | 7 |
@@ -374,18 +426,22 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
 
 ### 8.3 Rule registry and Linter
 
-- Rules live in a code registry. Ids are `<AREA>-<NNN>` (for example `FM-001`, `LANG-020`).
+- Rules live in a code registry. Ids are `<AREA>-<NNN>` (for example `FM-001`, `LANG-001`).
 - Each rule has a severity, a Profile scope, a one-line statement, a rationale, and an optional `promotes-in` value.
-- A rule checks one skill, or the Collection as a whole: every tracked file, or what two or more skills share.
+- A rule checks one skill, or the Plugin as a whole: every tracked file, or what two or more skills share.
 - Every rule needs at least one passing and one failing fixture, run by `bun test`. The registry refuses a rule without them.
 - The Linter is deterministic and calls no model.
+- `harness lint --dir <skills dir>` lints one skills folder alone, against the repo's Glossary, Layer Registry, Taxonomy and Shared Files. The folder is a partial Plugin, so it skips the rules about the whole Plugin's skill graph: FD-001 (every Skill Domain has a Front Door) and INT-002 (every Internal Skill is Delegated to).
 
 ### 8.4 Eval Runner
 
 - It wraps `claude plugin eval`.
 - `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants `Write` and `Edit` with `--allow-tools`, and `Bash` and the web tools only when a case lists them. A shell grant needs a sandbox, and on a machine without one (Windows) Claude Code refuses every run of the invocation.
-- It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Collection-wide trigger matrix and Store writes.
-- Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/skills/issues/5)): a case passes when most of its runs pass.
+- It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Plugin-wide trigger matrix and Store writes.
+- Trigger cases sit where a request lands ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)):
+  - A Front Door holds the positive trigger cases of its Skill Domain: at least 3, with at least one `near-miss-…` folder that must not reach it (EVAL-002).
+  - Each Internal Skill has `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill (EVAL-003). It measures how soft the isolation is.
+- Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/lucid/issues/5)): a case passes when most of its runs pass.
 - `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.
 - `harness eval --static` runs only the free static Baseline check.
 - `harness eval --estimate` is free too. It shows each run's cases and agent runs, and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
@@ -434,9 +490,10 @@ A judged change gets a Verdict: no regression (no drop), inconclusive (a drop be
 
 ### 8.9 Collision rule
 
-- A pair of skills is flagged by shared trigger terms (2 or more content words of the `Use when …` clause, Domain ids removed), or by near-duplicate names (2 edits or fewer).
-- Different closed-list verbs veto the flag. A Front Door paired with a skill of its own Domain is also vetoed: it names its skills' situations by design, and it holds no verb.
-- A pinned local embedding model adds a similarity score. It is cached and offline, and it runs after Domain terms are removed. `harness collisions --similarity` reports it. The model id and revision are pinned in config. The package is an opt-in install (`bun add --cwd harness --no-save @huggingface/transformers@3`), because it adds about 400 MB, and `--download` fills the cache once.
+- A pair of skills is flagged by shared trigger terms (2 or more content words of the `Use when …` clause, Skill Domain ids removed), or by near-duplicate names (2 edits or fewer).
+- An Internal Skill's description claims no trigger (section 3.5), so it gives no trigger terms. In practice, trigger terms are shared only between Front Doors.
+- Different closed-list verbs veto the flag. A Front Door paired with a skill of its own Skill Domain is also vetoed: it names its skills' situations by design, and it holds no verb.
+- A pinned local embedding model adds a similarity score. It is cached and offline, and it runs after Skill Domain terms are removed. `harness collisions --similarity` reports it. The model id and revision are pinned in config. The package is an opt-in install (`bun add --cwd harness --no-save @huggingface/transformers@3`), because it adds about 400 MB, and `--download` fills the cache once.
 - A flagged pair needs a "Not for" clause, both ways (`COLL-001`). A "Not for" clause on a pair that is not flagged is a warning (`COLL-002`).
 
 ### 8.10 Tokens
@@ -455,11 +512,11 @@ All tunable values live in config:
 - the Improvement Loop thresholds and the Skill Suggestion thresholds;
 - the density budgets and the prose-metric baseline (`prose.minSkills`, `prose.factor`);
 - the characters-per-token estimate;
-- the list of external collection repos.
+- the list of external skill repos.
 
 ## 9. Store
 
-Source: [Decide Store schema and data capture](https://github.com/isakhauge/skills/issues/14), [ADR 0004](adr/0004-content-free-store-fed-by-transcript-import.md), [Research: Claude Code signals available for skill telemetry](https://github.com/isakhauge/skills/issues/7).
+Source: [Decide Store schema and data capture](https://github.com/isakhauge/lucid/issues/14), [ADR 0004](adr/0004-content-free-store-fed-by-transcript-import.md), [Research: Claude Code signals available for skill telemetry](https://github.com/isakhauge/lucid/issues/7).
 
 - **Location**: `~/.skills-harness/store.sqlite`. It uses `bun:sqlite` in WAL mode. Migrations are versioned with `PRAGMA user_version`. The Store is never committed.
 - **Capture**:
@@ -482,47 +539,47 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/skil
   - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls` (every tool call; a call outside a span has no Invocation), `feedback_events`, `prompt_fingerprints`, `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
   - Harness tables: `lint_runs`, `eval_runs`, `eval_results`, `compression_attempts`, `suggestion_candidates`, `proposals`.
 
-  The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/skills/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).
+  The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/lucid/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).
 - **Invocation**: a span from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. `attributionSkill` only confirms that the turns inside the span belong to the skill.
   - A typed command is an anchor only when the next assistant record's `attributionSkill` names it, so built-in commands such as `/clear` are not.
   - The outcome is `interrupted`, `denied` (`toolDenialKind`), `error` (`is_error`) or `success`, in that order. `userModified` counts as a correction. A new span of a skill after one that did not succeed counts as a retry.
 - **Public boundary**:
-  - Only per-skill aggregates for `isakhauge-skills:*`, at day granularity, and Eval results may reach the repo, PR bodies or issues.
+  - Only per-skill aggregates for `lucid:*`, at day granularity, and Eval results may reach the repo, PR bodies or issues.
   - Session ids, hashes, Fingerprints, paths, project and branch names, and other plugins' skill names never leave the Store.
   - Suggestion paraphrases leave it only after a human review.
 - **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
-  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Collection median, plus token and duration outliers, over 30 days. A median of 0 is floored at one event in `weakMinInvocations`.
-  - `unused-skills`: the Collection's own registered skills with zero Invocations in 60 days.
+  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. A median of 0 is floored at one event in `weakMinInvocations`.
+  - `unused-skills`: the Plugin's own registered skills with zero Invocations in 60 days.
   - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans).
   - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
   - `uncovered-workflows`: the top patterns by session support.
-- **Public boundary in code**: `--public` keeps only the Collection's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.
+- **Public boundary in code**: `--public` keeps only the Plugin's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.
 - **Nightly pass** (`harness store nightly [--no-judge]`): the SessionEnd hook imports the session. If the last nightly pass is more than 24 hours old, the hook also starts one in the background. A pass runs these steps:
   - It refreshes `skill_registry` from the installed plugins, `~/.claude/skills` and this repo's plugin.
   - It runs the rollups into `skill_metrics_daily`.
-  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Collection's own skills, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
+  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Plugin's own skills, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
   - It runs the workflow mining. It takes contiguous tool patterns of 3 to 6 steps outside every span. Repeats of one tool collapse to one step, and a pattern needs `suggestion.minSessions`, `minDays` and `minProjects`. A sub-pattern with the same support as a longer one is dropped.
   - It runs the named queries.
-  - It runs the token recalibration: `count_tokens` on the Collection's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
+  - It runs the token recalibration: `count_tokens` on the Plugin's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
   - Harness runs set `SKILLS_HARNESS_NO_HOOK`, so their own sessions start no hook work.
 
 ## 10. Improvement Loop
 
-Source: [Decide the Improvement Loop](https://github.com/isakhauge/skills/issues/18).
+Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18).
 
 - **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI (an imported Eval `report.json`) joins the same queue, and so do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected` or `failed`.
 - **Fix**: `harness improve` runs by hand, under the $1 local cap.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
-  - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` typing the User-invoked skill, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
+  - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
   - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails.
 
 ### 10.1 Thresholds
 
-The thresholds are config values, and they apply to `isakhauge-skills:*` skills only.
+The thresholds are config values, and they apply to `lucid:*` skills only.
 
 | Finding | Threshold |
 |---|---|
-| weak | a rate (error, denial, interrupt, correction or retry) at 2x or more of the Collection median, with at least 10 Invocations in 30 days |
+| weak | a rate (error, denial, interrupt, correction or retry) at 2x or more of the Plugin median, with at least 10 Invocations in 30 days |
 | unused | 0 Invocations in 60 days, for a skill older than 60 days |
 | merge candidate | a pair co-invoked in 70% or more of either skill's spans, with at least 10 spans |
 | missed trigger | 3 or more judge-confirmed misses in 30 days |
@@ -533,7 +590,7 @@ The thresholds are config values, and they apply to `isakhauge-skills:*` skills 
 | Finding | Fix | Made by | Gate |
 |---|---|---|---|
 | confirmed regression | refine | `authoring-refine-skill` | the Verdict is back to no regression |
-| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Collection collisions do not |
+| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not |
 | weak | refine | `authoring-refine-skill` | lint is clean and the Verdict does not regress |
 | over budget, or prose-metric warnings | compress-then-verify | Harness command | the change is kept only if Evals hold |
 | merge candidate | reshape | `authoring-reshape-skills` | trigger-eval carry-over |
@@ -565,7 +622,7 @@ The uncovered-workflows query feeds the Skill Suggestion pipeline, not this loop
 
 ## 11. Skill Suggestion pipeline
 
-Source: [Decide the Skill Suggestion pipeline](https://github.com/isakhauge/skills/issues/19).
+Source: [Decide the Skill Suggestion pipeline](https://github.com/isakhauge/lucid/issues/19).
 
 ### 11.1 Sources
 
@@ -574,11 +631,11 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 | Source | How it produces candidates |
 |---|---|
 | Store | An uncovered workflow is a mined pattern with support in 5 or more sessions, on 3 or more days, across 2 or more hashed projects, so one project's work never counts alone. A judge-confirmed missed trigger that no own skill fits is also a candidate. If an own skill fits, it is an Improvement Loop Finding instead. |
-| External collections | A weekly job, next to the spec-drift watcher, reads only the name, description and URL of each skill in the configured public collections. It matches them against the Taxonomy with the collision check. A skill with no match becomes a candidate. The Store keeps the URL and our own paraphrase, never their body text. |
+| External skill sets | A weekly job, next to the spec-drift watcher, reads only the name, description and URL of each skill in the configured public skill sets. It matches them against the Taxonomy with the collision check. A skill with no match becomes a candidate. The Store keeps the URL and our own paraphrase, never their body text. |
 | Idea inbox | `harness suggest add`, also available as the MCP tool `suggest_add`, writes a candidate with source `manual`. The idea is the user's own text, so the Store keeps it. |
 
 - The audit judges only own skills, so a judge-confirmed miss is always an Improvement Loop Finding today.
-- The external scan is `harness suggest scan`. The weekly workflow `.github/workflows/external-collections.yml` runs it with `--out external-skills.json` and uploads the file as an artifact. `harness store import <dir>` brings that file into the local Store. It keeps each skill's name and URL, the trigger terms and a Fingerprint of its description, and never the description or body text.
+- The external scan is `harness suggest scan`. The weekly workflow `.github/workflows/external-skills.yml` runs it with `--out external-skills.json` and uploads the file as an artifact. `harness store import <dir>` brings that file into the local Store. It keeps each skill's name and URL, the trigger terms and a Fingerprint of its description, and never the description or body text.
 
 ### 11.2 Dedupe and ranking
 
@@ -588,8 +645,8 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 ### 11.3 Review
 
 - Review is private and local, in `harness suggest`.
-- Each candidate shows its source, its evidence counts, the proposed Domain and name from the Taxonomy, and the collision result.
-- The actions are `harness suggest accept <id> --name <domain-verb-object> --text "<deliverable>" [--purpose "<new Domain purpose>"]`, `reject <id> --reason "<why>"` and `defer <id> [--days n]` (14 days by default).
+- Each candidate shows its source, its evidence counts, the proposed Skill Domain and name from the Taxonomy, and the collision result.
+- The actions are `harness suggest accept <id> --name <sd-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>]`, `reject <id> --reason "<why>"` and `defer <id> [--days n]` (14 days by default).
 - `harness suggest` also lists open Gaps, ranked by Store evidence.
 - Only text the user approves leaves the Store.
 
@@ -597,28 +654,28 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 
 - Accepting checks the scope bar in code first (section 11.5; the third reason checks the local denylist). Then it writes a planned capability with the approved one-line paraphrase to `taxonomy.yaml`, which creates a Gap.
 - `authoring-scope-skill` starts from that Gap.
-- A candidate that fits no Domain adds a planned Domain and its Glossary term.
+- A candidate whose name starts with no known Skill Domain adds a planned Skill Domain to `layers.yaml`, with the `--concern` and `--layer` given, and its Glossary term.
 
 ### 11.5 Scope bar
 
 Reject a candidate when any of these is true:
 
-1. No Domain fits, and the candidate does not earn a new one.
+1. No Skill Domain fits, and the candidate does not earn a new one.
 2. An existing own skill already covers it.
 3. It is tied to one employer, product or private system.
 4. It cannot be named with one verb and one deliverable.
 
 **Rejection memory**: the Store keeps the cluster key, the reason and the support at rejection. The candidate stays suppressed until its support doubles. A rejected candidate never leaves the Store.
 
-## 12. The authoring Domain
+## 12. The authoring Skill Domain
 
-Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/skills/issues/17).
+Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/lucid/issues/17), [ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md).
 
 ### 12.1 Skills
 
 | Skill | Deliverable |
 |---|---|
-| `authoring` (Front Door) | routing only |
+| `authoring` (Front Door) | the result of the authoring skill that fits the request, and the next step |
 | `authoring-scope-skill` | a Skill Brief, plus `evals/trigger` and `evals/quality` cases |
 | `authoring-draft-skill` | the full skill folder, written from a Skill Brief |
 | `authoring-check-skill` | a check report: Linter findings, the Verdict against the Baseline, and the fix order |
@@ -630,61 +687,80 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/skil
 
 ### 12.2 Composition
 
-- Every authoring skill is User-invoked.
-- Each skill calls the Harness MCP tools (lint, eval, store, `standard_rule`) directly. No skill loads another.
+- `authoring` is the Front Door, and the other six skills are Internal Skills. A user or the agent starts the Front Door, and it Delegates each request to one Internal Skill.
+- The Front Door runs one step of the lifecycle per request. It composes the step's result and names the next step as a request the user can make, such as `/lucid:authoring check <name>`. The Internal Skills do not name a next skill. So a human sees each step before the next one, and before any paid Eval.
+- An Internal Skill whose input fits another row stops and says so, and the Front Door routes the request again.
+- Each skill calls the Harness MCP tools (`lint`, `eval`, `store_import`, `suggest_add`, `standard_rule`) directly. Each MCP tool has a CLI twin (`bun run harness <command>`), which the skills name too.
 - Shared procedure goes in a Shared File.
-- Each skill ends by naming the next skill to run.
-- The Domain is repo-bound because the Harness is repo-only, so it has `export: false` and no Portable Export.
+- The Skill Domain is repo-bound because the Harness is repo-only, so it has `export: false` and no Portable Export.
 
 ### 12.3 Behavior
 
 - **scope**:
-  - Runs the collision check first.
-  - Writes `skills/<name>/` with the Skill Brief and the evals before any body exists (eval-first). Trigger evals hold positive cases, and near-miss negatives drawn from sibling skills.
+  - Runs the collision check first, against the Situation of every row of the Front Door.
+  - Writes `skills/<name>/` with the Skill Brief and the evals before any body exists (eval-first). The positive trigger cases and a near-miss case go on the Front Door, and the new skill gets its `direct-request` case (section 8.4).
+  - Scopes a new skill as an Internal Skill. Its Skill Brief records the planned routing row. Scope does not add the row to the Front Door, and it does not add the `metadata.requires` entry.
   - Adds the capability to `taxonomy.yaml`, which closes a Gap.
+  - A new Skill Domain goes through `harness suggest add`, then `harness suggest accept <id> --concern … --layer …`. That adds a planned entry to `layers.yaml`, the Skill Domain's Glossary term and the planned capability. Its Layer is below the apex, so the apex Skill Domain can suggest the new Front Door. Scope also writes the Front Door's Skill Brief, with no routing table yet.
   - When the capability has Prior Art, it states what the own skill does better.
 - **Skill Brief form**:
-  - A Skill Brief is a `SKILL.md` with full frontmatter and a body that holds only the deliverable line. It has `metadata.status: scoped` and version 0.1.0.
-  - The Linter warns on the empty body and does not fail it.
-- **draft**: writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - A Skill Brief is a `SKILL.md` with full frontmatter, `metadata.status: scoped` and version 0.1.0.
+  - Its body is one line: the deliverable, then, for an Internal Skill, its planned row as `Planned row: <Situation> | <Expect back> | <Next step>.` (`META-006`).
+  - The Linter warns on the short body (`BODY-003`) and does not fail it.
+  - The form is in the Shared File `shared/references/skill-brief.md`.
+- **draft**:
+  - Writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - When an Internal Skill goes `active`, it adds the planned row to its Front Door's routing table and the skill to the Front Door's `metadata.requires`.
+  - For a Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
 - **check**:
   - Always runs the free Linter.
   - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:
-  - Takes a check report, an Improvement Proposal or the user's feedback as input.
-  - Edits the skill, then runs check. It is done when lint is clean and the Verdict does not regress.
-  - Adds new terms to GLOSSARY.md, and sets a `migrating` skill to `active` once it is lint-clean.
+  - Takes a check report, an Improvement Proposal or the user's feedback as input, or an imported skill with `status: migrating`.
+  - Converts a `migrating` skill to an Internal Skill: it sets `user-invocable: false`, writes the Internal Skill description, adds the row to the Front Door and to its `metadata.requires`, and adds the trigger cases. Then it sets the skill to `active` once it is lint-clean.
+  - Edits the skill, then runs the Linter and the Evals. It is done when lint is clean and the Verdict does not regress.
+  - Adds new terms to GLOSSARY.md, and runs `harness catalog` when a Front Door or a description changes.
   - Never edits the Baseline.
 - **reshape**:
   - Fires on the split and merge triggers (section 4).
   - The union of the old skills' trigger evals must route correctly on the new set.
-  - The Front Door and the `metadata.requires` references update in the same change.
+  - The Front Door's routing table and the `metadata.requires` references update in the same change.
+  - The new skills' capabilities are added as `active`. The parents' capabilities stay until the Release marks them retired.
   - Versions carry forward as section 13 describes.
-- **retire**: carries out the lifecycle rules (section 13), updates the Front Door, and leaves a redirect to the successor.
+- **retire**:
+  - Carries out the lifecycle rules (section 13). If the successor already has a row, it folds the retired skill's Situation into that row; otherwise it points the row to the successor. With `successor: none`, it removes the row.
+  - Re-points the Front Door's trigger cases to the successor, or removes them with `successor: none`.
+  - Leaves the capability for the Release to mark retired.
+- Splitting, merging or retiring a Front Door, or removing a whole Skill Domain, is out of scope for reshape and retire.
 
 ### 12.4 Front Door routing
 
-| Situation | Skill |
-|---|---|
-| a new idea, or an accepted Skill Suggestion (Gap) | `authoring-scope-skill` |
-| a Skill Brief | `authoring-draft-skill` |
-| "is it good?" | `authoring-check-skill` |
-| a check report, an Improvement Proposal or feedback | `authoring-refine-skill` |
-| overlap or bloat (a split or merge trigger) | `authoring-reshape-skills` |
-| a skill that is no longer needed | `authoring-retire-skill` |
+Each row names the Internal Skill to Delegate to, what the Front Door expects back, and the next step it names.
+
+| Situation | Delegate to | Expect back | Next step |
+|---|---|---|---|
+| a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
+| a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
+| a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
+| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
+| overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
+| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
+
+A request that fits no row is declined: the Skill Domain works on the skill lifecycle and does not cover the request.
 
 **Dogfooding**: Authoring Skills get no exemption from the Linter or Evals.
 
 ## 13. Lifecycle: versions, releases, retirement
 
-Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/skills/issues/20), [ADR 0005](adr/0005-per-skill-semver-without-per-skill-pinning.md).
+Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/lucid/issues/20), [ADR 0005](adr/0005-per-skill-semver-without-per-skill-pinning.md).
 
 ### 13.1 Versions
 
 - Each skill carries `metadata.version` (SemVer), even though users install the whole plugin.
 - The plugin has its own SemVer, bumped by the largest skill bump in a Release. A new or removed skill makes it at least MINOR.
-- A Domain's Portable Export takes the plugin version.
+- Below 1.0.0, a MAJOR-class change bumps MINOR, for the plugin and for each skill (SemVer item 4).
+- A Skill Domain's Portable Export takes the plugin version.
 - Git tags exist only for the plugin (`v0.2.0`).
 
 | Bump | When |
@@ -695,9 +771,11 @@ Source: [Decide the skill lifecycle policy](https://github.com/isakhauge/skills/
 
 The Harness reads the diff (frontmatter and file changes) and the Conventional Commit type, and sets the minimum bump. A human may raise the bump, never lower it.
 
+The invocation mode is set by `disable-model-invocation` and `user-invocable`, so turning a skill into a Front Door or an Internal Skill is a MAJOR bump. The Release that brings in Front Door Delegation ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)) and the `ask` and `inventory` Skill Domains changes every skill's invocation mode. That is a MAJOR-class change, and every skill is below 1.0.0, so each changed skill bumps MINOR (for example 0.1.0 → 0.2.0), and the plugin goes from 0.4.0 to 0.5.0.
+
 **Commits**: Conventional Commits, with the skill name as scope (for example `feat(authoring-draft-skill): …`).
 
-**First versions**: a skill starts at 0.1.0. It reaches 1.0.0 in the first Release after its Evals pass and its first Baseline is recorded. When it has Prior Art, it must also not lose the head-to-head Eval.
+**First versions**: a skill starts at 0.1.0. A change never takes it to 1.0.0 on its own: it reaches 1.0.0 only in the first Release after its Evals pass and its first Baseline is recorded. When it has Prior Art, it must also not lose the head-to-head Eval.
 
 ### 13.2 Releases
 
@@ -731,7 +809,7 @@ The Harness reads the diff (frontmatter and file changes) and the Conventional C
 
 ### 13.4 Retirement
 
-1. **Deprecate**: the description starts with "Deprecated: use `<successor>`", and the Front Door routes to the successor.
+1. **Deprecate**: the description becomes a quoted YAML value with the redirect in front, `description: "Deprecated: use lucid:<successor>. <old description>"` (or "Deprecated: no successor."). The old description keeps its closing sentence from `FM-009`. The Front Door routes to the successor.
 2. **Remove**: after one plugin Release, the next Release PR deletes the skill's folder.
 3. **Keep a record**: the Taxonomy capability keeps a `retired` entry with its successor, or `none`, and the Front Door drops the skill.
 
@@ -739,17 +817,17 @@ The Harness reads the diff (frontmatter and file changes) and the Conventional C
 
 **Reshape versions**:
 
-- Each new skill from a split or merge starts at the highest parent version with a MAJOR bump (for example 1.4.2 → 2.0.0).
+- Each new skill from a split or merge starts at the highest parent version with a breaking bump. Below 1.0.0 that is MINOR (0.3.1 → 0.4.0); from 1.0.0 up it is MAJOR (1.4.2 → 2.0.0).
 - The parent skills become `deprecated`, with their `successor` set.
 - `CHANGELOG.md` records the lineage.
 
 ## 14. Migration, imports and privacy
 
-Source: [Decide the migration path for existing and imported skills](https://github.com/isakhauge/skills/issues/23).
+Source: [Decide the migration path for existing and imported skills](https://github.com/isakhauge/lucid/issues/23).
 
 - **`example-skill`**: deleted in the first Harness PR. Its role as a template passes to `authoring-scope-skill` and to the Standard's generated examples.
 - **The user's own skills**: `harness import <path>` copies the folder in with `metadata.status: migrating` at 0.1.0. `authoring-refine-skill` brings it to the Standard and sets it to `active`.
-  - `--name <name>` renames the skill, and `--domain <id>` sets `metadata.domain`. Other frontmatter keys and `metadata` values are kept, as strings, for the refine step to sort out.
+  - `--name <name>` renames the skill. The name's prefix is its Skill Domain, so there is no Skill Domain flag. Other frontmatter keys and `metadata` values are kept, as strings, for the refine step to sort out.
   - Dot folders such as `.git` are not copied. A binary file is refused, because the privacy rules cannot read it.
   - `--dry-run` runs every check and copies nothing.
 - **Outside skills**: their text is never copied. `authoring-scope-skill` starts from the Gap and links the outside skill as Prior Art.
@@ -757,7 +835,7 @@ Source: [Decide the migration path for existing and imported skills](https://git
   - A `migrating` skill gets warnings, not errors, for body and size rules. Frontmatter, naming and privacy rules stay errors.
   - The only other grace is the warn-first rollout of new rules (section 7).
 - **Credit**:
-  - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit, and the README lists the collections the Collection learned from.
+  - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit.
   - An imported skill of the user's own needs no credit.
 - **Privacy rule**: a Linter error in every status.
   - **Locally**, it checks every file against a denylist in `~/.skills-harness/denylist.txt` (one term per line; `SKILLS_HARNESS_DENYLIST` overrides the path). That file is never committed, so the names it guards never appear in the repo. A finding cites the denylist line, never the term.
@@ -766,14 +844,14 @@ Source: [Decide the migration path for existing and imported skills](https://git
 
 ## 15. Bootstrap order
 
-These steps are decided in [Decide the authoring Domain's skills](https://github.com/isakhauge/skills/issues/17). Build them in this order:
+These steps are decided in [Decide the authoring Domain's skills](https://github.com/isakhauge/lucid/issues/17). Build them in this order:
 
 1. Build the Linter and its rule registry with fixtures (section 8.3).
 2. Write `authoring-scope-skill` and `authoring-draft-skill` by hand against the Standard.
 3. Build `authoring-check-skill`.
 4. Use scope and draft to rebuild scope and draft themselves.
 5. Use scope and draft to write `authoring-refine-skill`, `authoring-reshape-skills`, `authoring-retire-skill` and the `authoring` Front Door.
-6. Activate the `language` Domain next (section 5.4).
+6. Activate the `language` Skill Domain next (section 5.4).
 
 The first Harness PR also deletes `example-skill`.
 
@@ -787,20 +865,20 @@ These details are small. Settle each one in the build, and change no decision to
 
 **Decision tickets**: all are closed, and each resolution comment holds the full detail.
 
-- [Decide skill anatomy and frontmatter rules](https://github.com/isakhauge/skills/issues/9)
-- [Decide size, atomicity and reuse rules](https://github.com/isakhauge/skills/issues/10)
-- [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/skills/issues/11)
-- [Decide the language and style rules](https://github.com/isakhauge/skills/issues/12)
-- [Decide harness architecture](https://github.com/isakhauge/skills/issues/13)
-- [Decide Store schema and data capture](https://github.com/isakhauge/skills/issues/14)
-- [Decide the authoring Domain's skills](https://github.com/isakhauge/skills/issues/17)
-- [Decide the Improvement Loop](https://github.com/isakhauge/skills/issues/18)
-- [Decide the Skill Suggestion pipeline](https://github.com/isakhauge/skills/issues/19)
-- [Decide the skill lifecycle policy](https://github.com/isakhauge/skills/issues/20)
-- [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/skills/issues/21)
-- [Decide the Skill Standard document form](https://github.com/isakhauge/skills/issues/22)
-- [Decide the migration path for existing and imported skills](https://github.com/isakhauge/skills/issues/23)
+- [Decide skill anatomy and frontmatter rules](https://github.com/isakhauge/lucid/issues/9)
+- [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lucid/issues/10)
+- [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/lucid/issues/11)
+- [Decide the language and style rules](https://github.com/isakhauge/lucid/issues/12)
+- [Decide harness architecture](https://github.com/isakhauge/lucid/issues/13)
+- [Decide Store schema and data capture](https://github.com/isakhauge/lucid/issues/14)
+- [Decide the authoring Domain's skills](https://github.com/isakhauge/lucid/issues/17)
+- [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18)
+- [Decide the Skill Suggestion pipeline](https://github.com/isakhauge/lucid/issues/19)
+- [Decide the skill lifecycle policy](https://github.com/isakhauge/lucid/issues/20)
+- [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/lucid/issues/21)
+- [Decide the Skill Standard document form](https://github.com/isakhauge/lucid/issues/22)
+- [Decide the migration path for existing and imported skills](https://github.com/isakhauge/lucid/issues/23)
 
-**ADRs**: [0001](adr/0001-source-skills-with-portable-export.md), [0002](adr/0002-domain-is-the-export-unit.md), [0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md), [0004](adr/0004-content-free-store-fed-by-transcript-import.md), [0005](adr/0005-per-skill-semver-without-per-skill-pinning.md), [0006](adr/0006-plugin-lives-in-a-subfolder.md).
+**ADRs**: [0001](adr/0001-source-skills-with-portable-export.md), [0002](adr/0002-domain-is-the-export-unit.md), [0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md), [0004](adr/0004-content-free-store-fed-by-transcript-import.md), [0005](adr/0005-per-skill-semver-without-per-skill-pinning.md), [0006](adr/0006-plugin-lives-in-a-subfolder.md), [0007](adr/0007-front-doors-delegate-to-internal-skills.md), [0008](adr/0008-domain-layering.md).
 
-**Research**: the findings are on `research/*` branches, which are never merged. Start with the [research synthesis](https://github.com/isakhauge/skills/blob/research/deep-dive-synthesis/docs/research/deep-dive-synthesis.md), which ranks the ideas and routes them to the tickets above.
+**Research**: the findings are on `research/*` branches, which are never merged. Start with the [research synthesis](https://github.com/isakhauge/lucid/blob/research/deep-dive-synthesis/docs/research/deep-dive-synthesis.md), which ranks the ideas and routes them to the tickets above.

@@ -9,7 +9,7 @@ The agent picks a skill from its description alone, so two skills that answer th
 <!-- generated:rules COLL -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [COLL-001](#coll-001) | error | claude-code | Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Domain. |
+| [COLL-001](#coll-001) | error | claude-code | Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain. |
 | [COLL-002](#coll-002) | warning | claude-code | A "Not for …, see <sibling>" clause names a skill that exists and that the collision rule flags. |
 <!-- /generated -->
 
@@ -18,7 +18,7 @@ The agent picks a skill from its description alone, so two skills that answer th
 <!-- generated:rationale COLL -->
 ### COLL-001
 
-Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Domain.
+Two skills that share 2 or more trigger terms, or whose names are 2 edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain.
 
 The agent picks a skill from its description alone; two descriptions that answer the same request split the triggers between them. A Not-for clause sends each request to one skill (spec sections 3.5 and 8.9).
 
@@ -36,7 +36,8 @@ A Not-for clause spends description budget; it belongs only where the collision 
 
 - Passes: shared terms, with Not-for clauses both ways.
 - Passes: shared terms, vetoed by different verbs.
-- Passes: a Front Door and a skill of its Domain.
+- Passes: a Front Door and a skill of its Skill Domain.
+- Passes: Internal Skills claim no trigger.
 - Passes: unrelated triggers.
 - Fails: shared trigger terms, same verb.
 - Fails: names within two edits.
@@ -48,8 +49,8 @@ Failing example, `skills/b-compress-notes/SKILL.md`:
 ---
 name: "b-compress-notes"
 description: "Compresses notes. Use when meeting notes are too long, or when a design doc needs a su…
-disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -66,8 +67,8 @@ Failing example, `skills/a-diagnose-bug/SKILL.md`:
 ---
 name: "a-diagnose-bug"
 description: "Diagnoses a bug."
-disable-model-invocation: true
-metadata: {"domain":"authoring","task-type":"judgment","deliverable":"A fixture.","version":"0.1.0",…
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```

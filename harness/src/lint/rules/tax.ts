@@ -1,123 +1,159 @@
-import { GLOSSARY_PATH } from "../collection";
+import { GLOSSARY_PATH } from "../corpus";
 import { isTerm } from "../glossary";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
-import { splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
+import { LAYERS_PATH, splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
-import { fm, meta } from "./util";
+import { fm } from "./util";
 
-/** A fixture Taxonomy: one active Domain, one retired Domain, two verbs. */
-const TAXONOMY = `domains:
-  - id: widget
-    purpose: Parts that each do one job.
-    status: active
-    capabilities:
-      - name: widget-check-part
-        deliverable: a check report
-        status: planned
-  - id: gadget
-    purpose: Old parts.
-    status: retired
+/** A fixture Layer Registry: one active Skill Domain, one retired one. */
+const LAYERS = `- id: widget
+  layer: 0
+  concern: Parts that each do one job.
+  status: active
+- id: gadget
+  layer: 1
+  concern: Old parts.
+  status: retired
+`;
+/** A fixture Taxonomy: one planned capability, two verbs. */
+const TAXONOMY = `capabilities:
+  widget:
+    - name: widget-check-part
+      deliverable: a check report
+      status: planned
 verbs:
   check: { meaning: measure a part, banned: [lint, test] }
   diagnose: { meaning: find a root cause, banned: [debug] }
 `;
-const GLOSSARY = "**widget**:\nThe Domain of parts.\n\n**gadget**:\nThe old Domain.\n";
-const BASE = { [TAXONOMY_PATH]: TAXONOMY, [GLOSSARY_PATH]: GLOSSARY };
+const GLOSSARY = "**widget**:\nThe Skill Domain of parts.\n\n**gadget**:\nThe old Skill Domain.\n";
+const BASE = { [LAYERS_PATH]: LAYERS, [TAXONOMY_PATH]: TAXONOMY, [GLOSSARY_PATH]: GLOSSARY };
 
-/** A fixture skill at skills/<name>/ in a Domain, with a description. */
-function skillAt(name: string, domain = splitName(name).domain, description = "Checks a part. Use when testing a rule.") {
-  const frontmatter = { ...VALID, name, description, metadata: { ...VALID_METADATA, domain } };
+/** A fixture skill at skills/<name>/, with a description. */
+function skillAt(name: string, description = "Checks a part. Use when testing a rule.") {
+  const frontmatter = { ...VALID, name, description, metadata: VALID_METADATA };
   return { [`skills/${name}/SKILL.md`]: skillMd(frontmatter) };
 }
 
 /** Runs a per-skill check over every skill, once the Taxonomy can be read. */
 function eachSkill(check: (skill: Skill, t: Taxonomy) => string[]) {
-  return (c: { skills: Skill[]; taxonomy?: Taxonomy }): CollectionViolation[] => {
+  return (c: { skills: Skill[]; taxonomy?: Taxonomy }): CorpusViolation[] => {
     const t = c.taxonomy;
     if (!t) return [];
     return c.skills.flatMap((s) => check(s, t).map((message) => ({ skill: s.name, file: "SKILL.md", message })));
   };
 }
 
-const domainOf = (s: Skill) => (typeof meta(s)?.domain === "string" ? (meta(s)!.domain as string) : undefined);
 const nameOf = (s: Skill) => (typeof fm(s)?.name === "string" ? (fm(s)!.name as string) : s.name);
+
+export const REG_001 = defineRule({
+  id: "REG-001",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement:
+    "`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status` and an optional `export`; every id is a Glossary term.",
+  rationale:
+    "The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008).",
+  fixtures: {
+    pass: [{ note: "a valid Layer Registry", files: BASE }],
+    fail: [
+      { note: "missing", files: { [TAXONOMY_PATH]: TAXONOMY, [GLOSSARY_PATH]: GLOSSARY } },
+      { note: "does not parse", files: { ...BASE, [LAYERS_PATH]: "- id: [\n" } },
+      { note: "negative layer", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("layer: 0", "layer: -1") } },
+      { note: "no concern", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("  concern: Parts that each do one job.\n", "") } },
+      { note: "id of two words", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("id: gadget", "id: gadget-box") } },
+      { note: "Skill Domain id not a Glossary term", files: { ...BASE, [GLOSSARY_PATH]: "**widget**:\nThe Skill Domain of parts.\n" } },
+    ],
+  },
+  checkCorpus(c) {
+    const out = c.layerErrors.map((e) => `\`${LAYERS_PATH}\` ${e}`);
+    for (const d of c.taxonomy?.domains ?? []) if (!isTerm(c.glossary, d.id)) out.push(`Skill Domain \`${d.id}\` is not a Glossary term`);
+    return out.map((message) => ({ skill: "", file: LAYERS_PATH, message }));
+  },
+});
+
+export const REG_002 = defineRule({
+  id: "REG-002",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "No two entries in `layers.yaml` share an `id`.",
+  rationale: "Each Skill Domain has exactly one Layer and one concern; a second entry would give it two (spec section 5.3).",
+  fixtures: {
+    pass: [{ note: "unique ids", files: BASE }],
+    fail: [{ note: "an id listed twice", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("id: gadget", "id: widget") } }],
+  },
+  checkCorpus(c) {
+    const ids = (c.taxonomy?.domains ?? []).map((d) => d.id);
+    const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
+    return twice.map((id) => ({ skill: "", file: LAYERS_PATH, message: `Skill Domain \`${id}\` is listed more than once` }));
+  },
+});
+
+export const REG_003 = defineRule({
+  id: "REG-003",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "The Skill Domain a name starts with has an entry in `layers.yaml`, and that entry is not retired.",
+  rationale: "Every skill belongs to exactly one Skill Domain, the one its name starts with, and the Layer Registry lists them all (spec section 5.1).",
+  fixtures: {
+    pass: [{ note: "a known Skill Domain", files: { ...BASE, ...skillAt("widget-check-part") } }],
+    fail: [
+      { note: "an unknown Skill Domain", files: { ...BASE, ...skillAt("sprocket-check-part") } },
+      { note: "a retired Skill Domain", files: { ...BASE, ...skillAt("gadget-check-part") } },
+    ],
+  },
+  checkCorpus: eachSkill((s, t) => {
+    if (!s.frontmatter) return []; // FM-001 reports it
+    const { domain } = splitName(nameOf(s));
+    const d = t.domains.find((x) => x.id === domain);
+    if (!d) return [`Skill Domain \`${domain}\` is not in ${LAYERS_PATH}`];
+    return d.status === "retired" ? [`Skill Domain \`${domain}\` is retired`] : [];
+  }),
+});
 
 export const TAX_001 = defineRule({
   id: "TAX-001",
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "`taxonomy.yaml` validates: Domains with `id`, `purpose`, `status` and `export`; capabilities named `<domain>-<verb>-<object>` with a one-line deliverable and a status; a closed verb list with a meaning and banned synonyms; every Domain id a Glossary term.",
-  rationale: "The Taxonomy is the single source of Domains and verbs; every naming rule reads it, so it must be well formed (spec section 5.3).",
+    "`taxonomy.yaml` validates: `capabilities` maps Skill Domains of `layers.yaml` to capabilities named `<sd>-<verb>-<object>`, each with a one-line deliverable and a status; `verbs` is a closed verb list with a meaning and banned synonyms.",
+  rationale: "The Taxonomy is the single source of capabilities and verbs; every naming rule reads it, so it must be well formed (spec section 5.3).",
   fixtures: {
     pass: [{ note: "a valid Taxonomy", files: BASE }],
     fail: [
-      { note: "missing", files: { [GLOSSARY_PATH]: GLOSSARY } },
-      { note: "does not parse", files: { ...BASE, [TAXONOMY_PATH]: "domains: [\n" } },
+      { note: "missing", files: { [LAYERS_PATH]: LAYERS, [GLOSSARY_PATH]: GLOSSARY } },
+      { note: "does not parse", files: { ...BASE, [TAXONOMY_PATH]: "capabilities: [\n" } },
       { note: "capability verb not on the list", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("widget-check-part", "widget-paint-part") } },
-      { note: "capability prefix is another Domain", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("widget-check-part", "gadget-check-part") } },
+      { note: "capability prefix is another Skill Domain", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("widget-check-part", "gadget-check-part") } },
+      { note: "capabilities of a Skill Domain not in layers.yaml", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("  widget:", "  sprocket:").replace("widget-check-part", "sprocket-check-part") } },
       { note: "banned synonym is also a verb", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("[debug]", "[debug, check]") } },
       { note: "retired capability without successor", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("status: planned", "status: retired") } },
-      { note: "Domain id not a Glossary term", files: { ...BASE, [GLOSSARY_PATH]: "**widget**:\nThe Domain of parts.\n" } },
     ],
   },
-  checkCollection(c) {
-    const out = c.taxonomyErrors.map((e) => `\`${TAXONOMY_PATH}\` ${e}`);
-    for (const d of c.taxonomy?.domains ?? []) if (!isTerm(c.glossary, d.id)) out.push(`Domain \`${d.id}\` is not a Glossary term`);
-    return out.map((message) => ({ skill: "", file: TAXONOMY_PATH, message }));
+  checkCorpus(c) {
+    return c.taxonomyErrors.map((e) => ({ skill: "", file: TAXONOMY_PATH, message: `\`${TAXONOMY_PATH}\` ${e}` }));
   },
-});
-
-export const TAX_002 = defineRule({
-  id: "TAX-002",
-  severity: "error",
-  profiles: ["claude-code"],
-  statement: "`metadata.domain` names a Domain in `taxonomy.yaml` that is not retired.",
-  rationale: "Every skill belongs to exactly one Domain, and the Taxonomy lists them all (spec sections 3.3 and 5.1).",
-  fixtures: {
-    pass: [{ note: "a known Domain", files: { ...BASE, ...skillAt("widget-check-part") } }],
-    fail: [
-      { note: "an unknown Domain", files: { ...BASE, ...skillAt("sprocket-check-part") } },
-      { note: "a retired Domain", files: { ...BASE, ...skillAt("gadget-check-part") } },
-    ],
-  },
-  checkCollection: eachSkill((s, t) => {
-    const dom = domainOf(s);
-    if (dom === undefined) return [];
-    const d = t.domains.find((x) => x.id === dom);
-    if (!d) return [`\`metadata.domain\` "${dom}" is not a Domain in ${TAXONOMY_PATH}`];
-    return d.status === "retired" ? [`\`metadata.domain\` "${dom}" is retired`] : [];
-  }),
 });
 
 export const NAME_001 = defineRule({
   id: "NAME-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A name is `<domain>-<verb>-<object>`, or the bare Domain id for a Front Door, and its prefix equals `metadata.domain`.",
-  rationale: "One grammar makes a skill's Domain and action readable from its name, and keeps the flat skills/ folder sorted by Domain (spec section 5.2).",
+  statement: "A Front Door's name is its Skill Domain's id; every other name is `<sd>-<verb>-<object>`.",
+  rationale:
+    "One grammar makes a skill's Skill Domain, and so its Layer, readable from its name alone, which is what makes Domain Layering checkable; it also keeps the flat skills/ folder sorted by Skill Domain (spec section 5.2).",
   fixtures: {
     pass: [
-      { note: "domain-verb-object", files: { ...BASE, ...skillAt("widget-check-part") } },
+      { note: "sd-verb-object", files: { ...BASE, ...skillAt("widget-check-part") } },
       { note: "object of two words", files: { ...BASE, ...skillAt("widget-check-spare-part") } },
-      { note: "Front Door", files: { ...BASE, ...skillAt("widget", "widget", "Routes to the widget skills.") } },
+      { note: "Front Door", files: { ...BASE, ...skillAt("widget", "Routes to the widget skills.") } },
     ],
-    fail: [
-      { note: "no object", files: { ...BASE, ...skillAt("widget-check") } },
-      { note: "prefix is not the Domain", files: { ...BASE, ...skillAt("part-check-widget", "widget") } },
-      { note: "bare id of another Domain", files: { ...BASE, ...skillAt("gadget", "widget") } },
-    ],
+    fail: [{ note: "no object", files: { ...BASE, ...skillAt("widget-check") } }],
   },
-  checkCollection: eachSkill((s) => {
-    const dom = domainOf(s);
-    if (dom === undefined) return [];
+  checkCorpus: eachSkill((s) => {
     const name = nameOf(s);
-    const { domain, verb, object } = splitName(name);
-    const out: string[] = [];
-    if (domain !== dom) out.push(`name "${name}" must start with its Domain \`${dom}\``);
-    else if (verb !== undefined && object === undefined) out.push(`name "${name}" must be <domain>-<verb>-<object>, or the bare Domain id for a Front Door`);
-    return out;
+    const { verb, object } = splitName(name);
+    return verb !== undefined && object === undefined ? [`name "${name}" must be <sd>-<verb>-<object>, or the bare Skill Domain id for a Front Door`] : [];
   }),
 });
 
@@ -129,9 +165,9 @@ export const NAME_002 = defineRule({
   rationale: "A closed verb list keeps names predictable and stops two verbs from meaning one action (spec section 5.5).",
   fixtures: {
     pass: [{ note: "listed verb", files: { ...BASE, ...skillAt("widget-check-part") } }],
-    fail: [{ note: "unlisted verb", files: { ...BASE, ...skillAt("widget-paint-part", undefined, "Paints a part. Use when testing a rule.") } }],
+    fail: [{ note: "unlisted verb", files: { ...BASE, ...skillAt("widget-paint-part", "Paints a part. Use when testing a rule.") } }],
   },
-  checkCollection: eachSkill((s, t) => {
+  checkCorpus: eachSkill((s, t) => {
     const { verb, object } = splitName(nameOf(s));
     if (verb === undefined || object === undefined || t.verbs.has(verb) || verbForBanned(t, verb)) return []; // NAME-003 reports a banned synonym
     return [`verb \`${verb}\` is not on the closed verb list; pick one, or add it to ${TAXONOMY_PATH}`];
@@ -146,9 +182,9 @@ export const NAME_003 = defineRule({
   rationale: "Each action has one verb; its synonyms are banned in names only, so prose may still use them (spec section 5.3).",
   fixtures: {
     pass: [{ note: "banned word as the object", files: { ...BASE, ...skillAt("widget-check-test") } }],
-    fail: [{ note: "banned synonym as the verb", files: { ...BASE, ...skillAt("widget-lint-part", undefined, "Lints a part. Use when testing a rule.") } }],
+    fail: [{ note: "banned synonym as the verb", files: { ...BASE, ...skillAt("widget-lint-part", "Lints a part. Use when testing a rule.") } }],
   },
-  checkCollection: eachSkill((s, t) => {
+  checkCorpus: eachSkill((s, t) => {
     const { verb, object } = splitName(nameOf(s));
     const listed = verb !== undefined && object !== undefined ? verbForBanned(t, verb) : undefined;
     return listed ? [`verb \`${verb}\` is a banned synonym; use \`${listed}\``] : [];
@@ -169,21 +205,22 @@ export const NAME_004 = defineRule({
   id: "NAME-004",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "The verb in a name equals the description's main verb, its first word.",
+  statement: "The verb in a name equals the description's main verb, its first word, after a leading `Deprecated: …` sentence.",
   rationale: "The name and the description name the same action, so a reader and the model see one deliverable (spec section 5.2).",
   fixtures: {
     pass: [
       { note: "Checks for check", files: { ...BASE, ...skillAt("widget-check-part") } },
-      { note: "Diagnoses for diagnose", files: { ...BASE, ...skillAt("widget-diagnose-fault", undefined, "Diagnoses a fault. Use when testing.") } },
-      { note: "Front Door has no verb", files: { ...BASE, ...skillAt("widget", "widget", "Routes to the widget skills.") } },
+      { note: "Diagnoses for diagnose", files: { ...BASE, ...skillAt("widget-diagnose-fault", "Diagnoses a fault. Use when testing.") } },
+      { note: "Front Door has no verb", files: { ...BASE, ...skillAt("widget", "Routes to the widget skills.") } },
+      { note: "a deprecated skill's redirect comes first", files: { ...BASE, ...skillAt("widget-check-part", "Deprecated: use lucid:widget-test-part. Checks a part. Use when testing.") } },
     ],
-    fail: [{ note: "description leads with another verb", files: { ...BASE, ...skillAt("widget-check-part", undefined, "Diagnoses a part. Use when testing.") } }],
+    fail: [{ note: "description leads with another verb", files: { ...BASE, ...skillAt("widget-check-part", "Diagnoses a part. Use when testing.") } }],
   },
-  checkCollection: eachSkill((s) => {
+  checkCorpus: eachSkill((s) => {
     const { verb, object } = splitName(nameOf(s));
     const d = fm(s)?.description;
     if (verb === undefined || object === undefined || typeof d !== "string") return [];
-    const first = d.trim().split(/\s+/)[0] ?? "";
+    const first = d.trim().replace(/^Deprecated:[^.]*\.\s*/, "").split(/\s+/)[0] ?? "";
     return baseForms(first).includes(verb) ? [] : [`description starts with "${first}", but the name's verb is \`${verb}\``];
   }),
 });

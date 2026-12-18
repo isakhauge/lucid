@@ -30,7 +30,7 @@ function fixture(extra: Record<string, string | Uint8Array> = {}) {
 describe("harness import", () => {
   test("a fixture skill imports as migrating at 0.1.0", () => {
     const f = fixture();
-    const r = importSkill({ ...f, name: "planning-record-meeting", domain: "planning", denylist: parseDenylist("acmecorp\n") });
+    const r = importSkill({ ...f, name: "planning-record-meeting", denylist: parseDenylist("acmecorp\n") });
     expect(r).toMatchObject({ ok: true, name: "planning-record-meeting", files: ["SKILL.md", "references/form.md"] });
     const dir = join(f.skillsDir, "planning-record-meeting");
     expect(readdirSync(dir).sort()).toEqual(["SKILL.md", "references"]);
@@ -38,7 +38,7 @@ describe("harness import", () => {
     expect(frontmatter).toEqual({
       name: "planning-record-meeting",
       description: "Writes notes from a meeting.",
-      metadata: { version: "0.1.0", owner: "me", domain: "planning", status: "migrating" },
+      metadata: { version: "0.1.0", owner: "me", status: "migrating" },
     });
     expect(body).toBe("1. Write the notes.\n");
   });

@@ -2,7 +2,7 @@ import pkg from "../../package.json" with { type: "json" };
 import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
 import { RULES } from "../lint/rules";
-import { collectionFromSkillsDir, loadCollection } from "../lint/collection";
+import { corpusFromSkillsDir, loadCorpus } from "../lint/corpus";
 import { dirname, join, relative, sep } from "node:path";
 import { exportDomain } from "../export/portable";
 import { importSkill } from "../import/skill";
@@ -17,6 +17,7 @@ import { pairs } from "../lint/collision";
 import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
+import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../lint/catalog";
 import { ruleLink } from "../standard/areas";
 import { writeStandard } from "./standard";
 import { closeStore, openStore, storePath } from "../store/db";
@@ -33,7 +34,7 @@ import { allCandidates, ingest, rankCandidates, rankGaps, storeCandidates, type 
 import { externalCandidates, ghReader, scanExternal } from "../suggest/external";
 import { simhash } from "../store/fingerprint";
 import { loadDenylist } from "../lint/privacy";
-import { GLOSSARY_FILE, TAXONOMY_FILE } from "./paths";
+import { GLOSSARY_FILE, LAYERS_FILE, TAXONOMY_FILE } from "./paths";
 import { writeFileSync } from "node:fs";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 
@@ -85,10 +86,10 @@ export const COMMANDS: Command[] = [
           dir = d;
         } else names.push(a);
       }
-      const collection = dir ? collectionFromSkillsDir(dir, REPO_ROOT) : loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      const missing = names.filter((n) => !collection.skills.some((s) => s.name === n));
+      const corpus = dir ? corpusFromSkillsDir(dir, REPO_ROOT) : loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
-      const report = lint(collection, RULES, profile, names);
+      const report = lint(corpus, RULES, profile, names);
       return { ok: report.errors === 0, message: json ? JSON.stringify(report) : formatReport(report), data: report };
     },
   },
@@ -104,6 +105,23 @@ export const COMMANDS: Command[] = [
       } catch (err) {
         return { ok: false, message: (err as Error).message };
       }
+    },
+  },
+  {
+    path: ["catalog"],
+    summary: `Write the Front Door catalog that ${CATALOG_SKILL} reads, ${CATALOG_FILE}, and its \`metadata.requires\`, from each Front Door's description.`,
+    async run() {
+      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      if (!corpus.skills.some((s) => s.name === CATALOG_SKILL)) return { ok: false, message: `No skill ${CATALOG_SKILL}` };
+      const dir = join(SKILLS_DIR, CATALOG_SKILL);
+      mkdirSync(join(dir, "references"), { recursive: true });
+      writeFileSync(join(dir, CATALOG_FILE), catalogText(corpus.skills));
+      const md = join(dir, "SKILL.md");
+      const requires = catalogRequires(corpus.skills);
+      const text = readFileSync(md, "utf8");
+      const next = /^  requires: .*$/m.test(text) ? text.replace(/^  requires: .*$/m, `  requires: ${requires}`) : text.replace(/^(  status: .*)$/m, `$1\n  requires: ${requires}`);
+      writeFileSync(md, next);
+      return { ok: true, message: `wrote ${CATALOG_SKILL}/${CATALOG_FILE}: ${requires.split(" ").length} Front Door(s)` };
     },
   },
   {
@@ -142,14 +160,14 @@ export const COMMANDS: Command[] = [
           if (!Number.isInteger(runs) || runs < 1) return { ok: false, message: "--runs needs a whole number of at least 1" };
         } else names.push(a);
       }
-      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      const missing = names.filter((n) => !collection.skills.some((s) => s.name === n));
+      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
-      const skills = names.length > 0 ? names : collection.skills.map((s) => s.name);
+      const skills = names.length > 0 ? names : corpus.skills.map((s) => s.name);
 
       if (staticOnly) {
-        const report = lint(collection, RULES);
-        const results = collection.skills
+        const report = lint(corpus, RULES);
+        const results = corpus.skills
           .filter((s) => skills.includes(s.name))
           .map((s) => {
             const own = report.findings.filter((f) => f.skill === s.name);
@@ -181,16 +199,16 @@ export const COMMANDS: Command[] = [
     summary: "List every skill pair the collision rule flags or vetoes: collisions [--similarity [--download]] [--json].",
     async run(args) {
       const json = args.includes("--json");
-      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      const domainIds = collection.taxonomy?.domains.map((d) => d.id) ?? [];
-      const all = pairs(collection.skills, domainIds);
+      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const domainIds = corpus.taxonomy?.domains.map((d) => d.id) ?? [];
+      const all = pairs(corpus.skills, domainIds);
       let note = "";
       const scores = new Map<string, number>();
       if (args.includes("--similarity")) {
-        const descs = collection.skills.map((s) => withoutDomainTerms(String(s.frontmatter?.description ?? ""), domainIds));
+        const descs = corpus.skills.map((s) => withoutDomainTerms(String(s.frontmatter?.description ?? ""), domainIds));
         const r = await embed(descs, loadConfig().collision.embedding, args.includes("--download"));
         if (r.vectors) {
-          const idx = new Map(collection.skills.map((s, i) => [s.name, i]));
+          const idx = new Map(corpus.skills.map((s, i) => [s.name, i]));
           for (const p of all) scores.set(`${p.a}|${p.b}`, cosine(r.vectors[idx.get(p.a)!]!, r.vectors[idx.get(p.b)!]!));
         } else note = `similarity skipped: ${r.reason}`;
       }
@@ -220,12 +238,12 @@ export const COMMANDS: Command[] = [
           out = d;
         } else if (!a.startsWith("--")) only.push(a);
       }
-      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      const unknown = only.filter((d) => !collection.taxonomy?.domains.some((x) => x.id === d));
+      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      const unknown = only.filter((d) => !corpus.taxonomy?.domains.some((x) => x.id === d));
       if (unknown.length > 0) return { ok: false, message: `No such Domain: ${unknown.join(", ")}` };
       const version = (JSON.parse(readFileSync(join(PLUGIN_ROOT, ".claude-plugin", "plugin.json"), "utf8")) as { version: string }).version;
-      const domains = (collection.taxonomy?.domains ?? []).filter((d) => only.length === 0 || only.includes(d.id));
-      const results = domains.map((d) => exportDomain(collection, d, version, { repoBound }));
+      const domains = (corpus.taxonomy?.domains ?? []).filter((d) => only.length === 0 || only.includes(d.id));
+      const results = domains.map((d) => exportDomain(corpus, d, version, { repoBound }));
       const written = results.filter((r) => "files" in r);
       for (const r of written) {
         const dir = join(out, r.domain);
@@ -235,7 +253,7 @@ export const COMMANDS: Command[] = [
           writeFileSync(join(dir, path), text);
         }
       }
-      const report = written.length > 0 ? lint(collectionFromSkillsDir(out, REPO_ROOT), RULES, "portable", written.map((r) => r.domain)) : undefined;
+      const report = written.length > 0 ? lint(corpusFromSkillsDir(out, REPO_ROOT), RULES, "portable", written.map((r) => r.domain)) : undefined;
       const lines = results.map((r) =>
         "skip" in r ? `${r.domain}: skipped, ${r.skip}` : `${r.domain}: ${r.skills.length} skill(s), ${Object.keys(r.files).length} file(s) in ${join(out, r.domain)}${r.nonPortable.length ? `; needs Bun for ${r.nonPortable.join(", ")}` : ""}`,
       );
@@ -380,12 +398,12 @@ export const COMMANDS: Command[] = [
     path: ["suggest"],
     summary: "Review Skill Suggestions and open Gaps, ranked; private and local: suggest [--json]. Act with suggest accept|reject|defer.",
     async run(args) {
-      const { db, collection, own, domainIds } = suggestContext();
+      const { db, corpus, own, domainIds } = suggestContext();
       try {
         ingest(db, storeCandidates(db), own, domainIds);
         const config = loadConfig();
-        const ranked = rankCandidates(db, collection.taxonomy, config.suggestion.recencyHalfLifeDays ?? 30);
-        const gaps = rankGaps(db, collection.taxonomy);
+        const ranked = rankCandidates(db, corpus.taxonomy, config.suggestion.recencyHalfLifeDays ?? 30);
+        const gaps = rankGaps(db, corpus.taxonomy);
         if (args.includes("--json")) return { ok: true, message: JSON.stringify({ candidates: ranked, gaps }), data: { candidates: ranked, gaps } };
         const lines = ["Skill Suggestions (best first):"];
         for (const c of ranked) {
@@ -396,9 +414,9 @@ export const COMMANDS: Command[] = [
         }
         if (ranked.length === 0) lines.push("  none");
         const toImprove = allCandidates(db).filter((c) => c.status === "improvement");
-        if (toImprove.length) lines.push(`Ideas an own skill already covers (for authoring-refine-skill): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
+        if (toImprove.length) lines.push(`Ideas an own skill already covers (for /lucid:authoring refine): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
         lines.push("Open Gaps (by Store evidence):", ...gaps.map((g) => `  ${g.name}: ${g.deliverable} (evidence ${g.evidence})`));
-        lines.push('Act: suggest accept <id> --name <domain-verb-object> --text "<one-line deliverable>" [--purpose "<new Domain purpose>"] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
+        lines.push('Act: suggest accept <id> --name <sd-verb-object> --text "<one-line deliverable>" [--concern "<new Skill Domain concern>" --layer <n>] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
         return { ok: true, message: lines.join("\n"), data: { candidates: ranked, gaps } };
       } finally {
         closeStore(db);
@@ -430,18 +448,18 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["suggest", "accept"],
-    summary: 'Accept a candidate as a Gap: suggest accept <id> --name <domain-verb-object> --text "<deliverable>" [--purpose "<new Domain purpose>"].',
+    summary: 'Accept a candidate as a Gap: suggest accept <id> --name <sd-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>].',
     async run(args) {
       const flag = (f: string) => (args.indexOf(f) >= 0 ? args[args.indexOf(f) + 1] : undefined);
       const id = Number(args[0]);
       const name = flag("--name");
       const text = flag("--text");
-      if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <domain-verb-object> --text "<deliverable>"' };
+      if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <sd-verb-object> --text "<deliverable>"' };
       const { db, own } = suggestContext();
       try {
-        const r = acceptSuggestion(db, { id, name, deliverable: text, purpose: flag("--purpose"), taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
+        const r = acceptSuggestion(db, { id, name, deliverable: text, concern: flag("--concern"), layer: flag("--layer") === undefined ? undefined : Number(flag("--layer")), layersFile: LAYERS_FILE, taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
         if (!r.ok) return { ok: false, message: ["The scope bar refuses it:", ...r.reasons.map((x) => `- ${x}`)].join("\n") };
-        return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /isakhauge-skills:authoring-scope-skill ${name}` };
+        return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring scope ${name}` };
       } finally {
         closeStore(db);
       }
@@ -483,12 +501,12 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["suggest", "scan"],
-    summary: "Scan the configured external collections for skills no own skill or capability matches: suggest scan [--out <file>]. Without --out, it writes to the Store.",
+    summary: "Scan the configured external skill sets for skills no own skill or capability matches: suggest scan [--out <file>]. Without --out, it writes to the Store.",
     async run(args) {
       const i = args.indexOf("--out");
-      const { db, collection, own, domainIds } = suggestContext();
+      const { db, corpus, own, domainIds } = suggestContext();
       try {
-        const skills = await scanExternal(loadConfig().externalCollections, ghReader(), own, collection.taxonomy);
+        const skills = await scanExternal(loadConfig().externalSkillSets, ghReader(), own, corpus.taxonomy);
         if (i >= 0) {
           writeFileSync(args[i + 1]!, `${JSON.stringify(skills, null, 2)}\n`);
           return { ok: true, message: `${skills.length} external skill(s) with no match written to ${args[i + 1]}` };
@@ -523,7 +541,7 @@ export const COMMANDS: Command[] = [
       const pluginDir = relative(REPO_ROOT, PLUGIN_ROOT).split(sep).join("/");
       const plan = planRelease({ repoRoot: REPO_ROOT, pluginDir, report, raise });
       const section = changelogSection(plan);
-      const text = [`Release ${plan.pluginOld} → ${plan.pluginNext} (${plan.level}) since ${plan.since ?? "the start"}`, ...plan.blocked.map((b) => `BLOCKED: ${b}`), "", section].join("\n");
+      const text = [`Release ${plan.pluginOld} → ${plan.pluginNext} (largest skill change: ${plan.level}) since ${plan.since ?? "the start"}`, ...plan.blocked.map((b) => `BLOCKED: ${b}`), "", section].join("\n");
       if (dryRun || plan.blocked.length > 0) return { ok: plan.blocked.length === 0, message: json ? JSON.stringify({ plan, section }) : text, data: { plan, section } };
 
       const sh = (...a: string[]) => git(REPO_ROOT, ...a);
@@ -532,24 +550,24 @@ export const COMMANDS: Command[] = [
       const branch = `release/${tag}`;
       if (!sh("checkout", "-b", branch).ok) return { ok: false, message: `Could not create branch ${branch}` };
       let lintReport: ReturnType<typeof lint> | undefined;
-      let collection: ReturnType<typeof loadCollection> | undefined;
+      let corpus: ReturnType<typeof loadCorpus> | undefined;
       const changed = applyRelease(plan, {
         repoRoot: REPO_ROOT,
         pluginDir,
         report,
         staticEntry(skill) {
-          if (!collection) {
+          if (!corpus) {
             sh("add", "-A"); // the Linter reads tracked files only
-            collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-            lintReport = lint(collection, RULES);
+            corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+            lintReport = lint(corpus, RULES);
           }
-          const s = collection.skills.find((x) => x.name === skill)!;
+          const s = corpus.skills.find((x) => x.name === skill)!;
           const own = lintReport!.findings.filter((f) => f.skill === skill);
           return { hash: contentHash(s), errors: own.filter((f) => f.severity === "error").length, warnings: own.filter((f) => f.severity === "warning").length };
         },
       });
       sh("add", "-A");
-      const after = lint(loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES);
+      const after = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES);
       if (after.errors > 0) return { ok: false, message: `The Release on ${branch} fails lint; nothing is committed.\n${formatReport(after)}` };
       if (!sh("commit", "-m", `release: ${tag}`).ok) return { ok: false, message: `Could not commit on ${branch}` };
       const done = `Committed ${tag} on ${branch}: ${changed.length} file(s).`;
@@ -562,30 +580,27 @@ export const COMMANDS: Command[] = [
   },
   {
     path: ["import"],
-    summary: "Bring one of your own skills into the Collection as migrating at 0.1.0: import <folder> [--name <name>] [--domain <id>] [--dry-run] [--json]. The privacy rules run first, and any hit refuses the import.",
+    summary: "Bring one of your own skills into the Plugin as migrating at 0.1.0: import <folder> [--name <sd-verb-object>] [--dry-run] [--json]. The name's prefix is its Skill Domain. The privacy rules run first, and any hit refuses the import.",
     async run(args) {
       const json = args.includes("--json");
       const opt = (flag: string) => {
         const i = args.indexOf(flag);
         return i >= 0 ? args[i + 1] : undefined;
       };
-      const values = new Set(["--name", "--domain"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
+      const values = new Set(["--name"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
       const from = args.find((a, i) => !a.startsWith("--") && !values.has(i));
-      if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <name>] [--domain <id>]" };
-      const domain = opt("--domain");
-      const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-      if (domain && !collection.taxonomy?.domains.some((d) => d.id === domain)) return { ok: false, message: `No such Domain: ${domain}` };
-      const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), domain, denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
+      if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <sd-verb-object>]" };
+      const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
       if (!r.ok) {
         const lines = [`Refused: ${r.reason}.`, ...(r.privacy ?? []).map((h) => `${h.file}: ${h.rule} ${h.message}`)];
         return { ok: false, message: json ? JSON.stringify(r) : lines.join("\n"), data: r };
       }
       if (args.includes("--dry-run")) return { ok: true, message: json ? JSON.stringify(r) : `Would import ${r.files.length} file(s) as ${r.name}, migrating at 0.1.0.`, data: r };
-      const report = lint(loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES, "claude-code", [r.name]);
+      const report = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES, "claude-code", [r.name]);
       const message = [
         `Imported ${r.files.length} file(s) to ${r.to}, as migrating at 0.1.0.`,
         `Lint: ${report.errors} error(s), ${report.warnings} warning(s). Body and size rules only warn while the skill is migrating.`,
-        `Next: stage it with git add, then run /isakhauge-skills:authoring-refine-skill ${r.name} to bring it to the Standard and set it to active.`,
+        `Next: stage it with git add, then run /lucid:authoring refine ${r.name} to bring it to the Standard and set it to active.`,
       ].join("\n");
       return { ok: true, message: json ? JSON.stringify({ ...r, lint: report }) : message, data: { ...r, lint: report } };
     },
@@ -630,10 +645,10 @@ export function helpText(): string {
   return [`harness ${VERSION}`, "", "Usage: harness <command> [args]", "", "Commands:", ...lines].join("\n");
 }
 
-/** The Store, the Collection and the own skills, for the Skill Suggestion commands. */
+/** The Store, the Plugin and the own skills, for the Skill Suggestion commands. */
 function suggestContext() {
-  const collection = loadCollection(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-  const own: OwnSkill[] = collection.skills.map((s) => ({ name: s.name, description: String(s.frontmatter?.description ?? "") }));
-  const domainIds = collection.taxonomy?.domains.map((d) => d.id) ?? [];
-  return { db: openStore(), collection, own, domainIds };
+  const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+  const own: OwnSkill[] = corpus.skills.map((s) => ({ name: s.name, description: String(s.frontmatter?.description ?? "") }));
+  const domainIds = corpus.taxonomy?.domains.map((d) => d.id) ?? [];
+  return { db: openStore(), corpus, own, domainIds };
 }

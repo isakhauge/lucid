@@ -1,6 +1,6 @@
 import { defineRule } from "../registry";
-import { files, VALID, withFm } from "./fixture";
-import { fm, isModelInvoked, violation } from "./util";
+import { delegatedBy, files, frontDoor, VALID, withFm } from "./fixture";
+import { domainOf, fm, isFrontDoor, violation } from "./util";
 
 /** FM-001: SKILL.md exists and its frontmatter parses. Every other rule depends on it. */
 export const FM_001 = defineRule({
@@ -36,8 +36,8 @@ export const CLAUDE_CODE_KEYS = [
 ];
 const BANNED: Record<string, string> = {
   when_to_use: "repeats the description and spends the listing budget",
-  hooks: "skill hooks are banned in the Collection",
-  shell: "skill shell config is banned in the Collection",
+  hooks: "skill hooks are banned in the Plugin",
+  shell: "skill shell config is banned in the Plugin",
 };
 
 export const FM_002 = defineRule({
@@ -69,7 +69,7 @@ export const FM_003 = defineRule({
   statement: "Portable Export frontmatter uses only the six open-standard keys.",
   rationale: "Only `name`, `description`, `license`, `compatibility`, `metadata` and `allowed-tools` survive outside Claude Code (spec section 3.1).",
   fixtures: {
-    pass: [{ note: "six keys only", files: files(withFm({ "disable-model-invocation": undefined })) }],
+    pass: [{ note: "six keys only", files: files(withFm({ "user-invocable": undefined })) }],
     fail: [{ note: "Claude Code key in an export", files: files(VALID) }],
   },
   check(skill) {
@@ -123,7 +123,7 @@ export const FM_005 = defineRule({
       { note: "missing description", files: files(withFm({ description: undefined })) },
       { note: "description over 1,024 characters", files: files(withFm({ description: "x".repeat(1025) })) },
       { note: "allowed-tools as a list", files: files(withFm({ "allowed-tools": ["Read"] })) },
-      { note: "metadata value not a string", files: files(withFm({ metadata: { domain: "authoring", version: 1 } })) },
+      { note: "metadata value not a string", files: files(withFm({ metadata: { deliverable: "A fixture.", version: 1 } })) },
       { note: "compatibility over 500 characters", files: files(withFm({ compatibility: "x".repeat(501) })) },
     ],
   },
@@ -154,23 +154,23 @@ export const FM_006 = defineRule({
   id: "FM-006",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A Model-invoked Skill's description is a what-clause, then `Use when …` within the first 300 characters.",
+  statement: "A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say.",
   rationale:
-    "The agent picks Model-invoked Skills from their descriptions alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).",
+    "The agent picks a Front Door from its description alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).",
   fixtures: {
     pass: [
-      { note: "what-clause, then Use when", files: files(withFm({ "disable-model-invocation": undefined, metadata: { ...(VALID.metadata as object), "invocation-reason": "Other skills load it." } })) },
-      { note: "User-invoked skills are exempt", files: files(withFm({ description: "Drafts a fixture." })) },
+      { note: "what-clause, then Use when", files: files(frontDoor("fixture")) },
+      { note: "Internal Skills are exempt", files: files() },
     ],
     fail: [
-      { note: "no Use when", files: files(withFm({ "disable-model-invocation": undefined, description: "Drafts a fixture for tests." })) },
-      { note: "Use when too late", files: files(withFm({ "disable-model-invocation": undefined, description: `Drafts a fixture ${"with many words ".repeat(20)}. Use when testing.` })) },
-      { note: "starts with the trigger", files: files(withFm({ "disable-model-invocation": undefined, description: "Use when testing. Drafts a fixture." })) },
+      { note: "no Use when", files: files(frontDoor("fixture", "Routes fixture work.")) },
+      { note: "Use when too late", files: files(frontDoor("fixture", `Routes fixture work ${"with many words ".repeat(20)}. Use when testing.`)) },
+      { note: "starts with the trigger", files: files(frontDoor("fixture", "Use when testing. Routes fixture work.")) },
     ],
   },
   check(skill) {
     const f = fm(skill);
-    if (!f || !isModelInvoked(skill) || typeof f.description !== "string") return [];
+    if (!f || !isFrontDoor(skill) || typeof f.description !== "string") return [];
     const d = f.description;
     const at = d.indexOf(USE_WHEN);
     if (at < 0) return [violation("description has no `Use when …` clause")];
@@ -209,15 +209,47 @@ export const FM_008 = defineRule({
   id: "FM-008",
   severity: "warning",
   profiles: ["claude-code"],
-  statement: "A User-invoked Skill's description is one line.",
-  rationale: "Only people read it, in the slash-command menu (spec section 3.5).",
+  statement: "A description is one line.",
+  rationale: "The skill listing and the slash-command menu show one line; a line break splits what the agent and the user see (spec section 3.5).",
   fixtures: {
     pass: [{ note: "one line", files: files() }],
     fail: [{ note: "two lines", files: files(withFm({ description: "Drafts a fixture.\nUse when testing." })) }],
   },
   check(skill) {
     const d = fm(skill)?.description;
-    if (isModelInvoked(skill) || typeof d !== "string") return [];
-    return d.trim().includes("\n") ? [violation("User-invoked description spans more than one line")] : [];
+    if (typeof d !== "string") return [];
+    return d.trim().includes("\n") ? [violation("description spans more than one line")] : [];
   },
+});
+
+export const FM_009 = defineRule({
+  id: "FM-009",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
+  rationale:
+    "`user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).",
+  fixtures: {
+    pass: [
+      { note: "the Delegation sentence", files: files() },
+      { note: "Front Doors are exempt", files: files(frontDoor("fixture")) },
+    ],
+    fail: [
+      { note: "no Delegation sentence", files: files(withFm({ description: "Drafts a fixture." })) },
+      { note: "another Skill Domain", files: files(withFm({ description: `Drafts a fixture. ${delegatedBy("other")}` })) },
+      { note: "a Use when clause", files: files(withFm({ description: `Drafts a fixture. Use when testing. ${delegatedBy("fixture")}` })) },
+      { note: "no what-clause", files: files(withFm({ description: delegatedBy("fixture") })) },
+    ],
+  },
+  check(skill) {
+    const d = fm(skill)?.description;
+    if (isFrontDoor(skill) || typeof d !== "string") return [];
+    const sentence = delegatedBy(domainOf(skill));
+    const out = [];
+    if (!d.trim().endsWith(sentence)) out.push(violation(`description must end with "${sentence}"`));
+    else if (d.trim() === sentence) out.push(violation("description must open with what the skill does"));
+    if (d.includes(USE_WHEN)) out.push(violation("an Internal Skill's description has no `Use when …` clause; its Front Door carries the triggers"));
+    return out;
+  },
+
 });

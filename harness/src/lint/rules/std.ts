@@ -1,7 +1,7 @@
 import { AREAS, areaPath, README, STANDARD_DIR } from "../../standard/areas";
 import { BLOCK_KINDS, findBlocks, render, standardVersion } from "../../standard/generate";
-import { GLOSSARY_PATH } from "../collection";
-import { defineRule, type CollectionViolation, type Fixture, type Rule } from "../registry";
+import { GLOSSARY_PATH } from "../corpus";
+import { defineRule, type CorpusViolation, type Fixture, type Rule } from "../registry";
 
 let registry: Rule[] = [];
 
@@ -36,8 +36,8 @@ export const STD_001 = defineRule({
       { note: "README without its area files", files: { [README]: `Version: 0.1.0\n\n${block("index", undefined, "x\n")}` } },
     ],
   },
-  checkCollection(c) {
-    const out: CollectionViolation[] = [];
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
     const at = (file: string, message: string) => out.push({ skill: "", file, message });
     for (const [path, text] of c.files) {
       if (!path.startsWith(STANDARD_DIR)) continue;
@@ -76,7 +76,7 @@ const firstSentence = (definition: string) => {
   return s.length >= MIN_DEFINITION ? s : undefined;
 };
 
-const GLOSSARY = "**Widget**:\nA part that does exactly one job in the Collection.\n";
+const GLOSSARY = "**Widget**:\nA part that does exactly one job in the Plugin.\n";
 
 export const STD_002 = defineRule({
   id: "STD-002",
@@ -89,16 +89,16 @@ export const STD_002 = defineRule({
     fail: [
       {
         note: "copies the definition",
-        files: { [GLOSSARY_PATH]: GLOSSARY, [`${STANDARD_DIR}x.md`]: "A **Widget** is a part that does exactly one job in the Collection.\n" },
+        files: { [GLOSSARY_PATH]: GLOSSARY, [`${STANDARD_DIR}x.md`]: "A **Widget** is a part that does exactly one job in the Plugin.\n" },
       },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const definitions = c.glossary.terms.flatMap((t) => {
       const s = firstSentence(t.definition);
       return s ? [{ term: t.term, s }] : [];
     });
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const [path, text] of c.files) {
       if (!path.startsWith(STANDARD_DIR)) continue;
       const body = plain(text);

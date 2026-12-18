@@ -1,5 +1,5 @@
 {
-  "name": "isakhauge-skills-repo",
+  "name": "lucid-repo",
   "private": true,
   "workspaces": ["harness"],
   "scripts": {

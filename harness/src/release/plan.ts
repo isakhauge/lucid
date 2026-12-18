@@ -46,7 +46,7 @@ export interface ReleasePlan {
 
 export interface PlanOptions {
   repoRoot: string;
-  /** e.g. plugins/isakhauge-skills */
+  /** e.g. plugins/lucid */
   pluginDir: string;
   report?: EvalReport;
   /** A human may raise a bump, never lower it. */
@@ -135,6 +135,10 @@ export function planRelease(o: PlanOptions): ReleasePlan {
   const skills = git(root, "ls-files", skillsRel).out.split("\n").flatMap((f) => top.exec(f)?.[1] ?? []);
   const plans: SkillPlan[] = [];
   const blocked: string[] = [];
+  // A skill's folder at the last Release: here, or in another plugin folder when the plugin was renamed or merged in.
+  const before = since ? git(root, "ls-tree", "-r", "--name-only", since).out.split("\n") : [];
+  const oldDirOf = (skill: string, dir: string) =>
+    before.includes(`${dir}/SKILL.md`) ? dir : before.find((f) => f.endsWith(`/skills/${skill}/SKILL.md`))?.slice(0, -"/SKILL.md".length);
 
   for (const skill of skills.sort()) {
     const dir = `${skillsRel}/${skill}`;
@@ -143,7 +147,8 @@ export function planRelease(o: PlanOptions): ReleasePlan {
     const status = str(meta(fm).status);
     const version = str(meta(fm).version) || "0.1.0";
     if (status === "scoped" || status === "migrating") blocked.push(`${skill} is ${status}: it does not ship until it is active`);
-    const old = at(`${dir}/SKILL.md`);
+    const oldDir = oldDirOf(skill, dir);
+    const old = oldDir ? at(`${oldDir}/SKILL.md`) : { ok: false, out: "" };
     const oldStatus = old.ok ? str(meta(frontmatter(old.out)).status) : "";
     if (status === "deprecated" && oldStatus === "deprecated") {
       plans.push({ skill, status, old: version, next: version, level: "none", reasons: ["deprecated in an earlier Release"], isNew: false, remove: true, successor: str(meta(fm).successor) || "none", baseline: "static" });
@@ -156,11 +161,12 @@ export function planRelease(o: PlanOptions): ReleasePlan {
       plans.push({ skill, status, next: first ? "1.0.0" : version, level: first ? "major" : "none", reasons: first ? ["Evals pass: first Baseline"] : ["new"], isNew: true, remove: false, baseline: first ? "judged" : "static" });
       continue;
     }
-    const names = git(root, "diff", "--name-status", since!, "HEAD", "--", dir).out.split("\n").filter(Boolean);
+    // Tree to tree, so a moved folder diffs against itself; paths come relative to the skill folder.
+    const names = git(root, "diff", "--name-status", `${since}:${oldDir}`, `HEAD:${dir}`).out.split("\n").filter(Boolean);
     if (names.length === 0 && !first) continue;
-    const added = names.filter((l) => l.startsWith("A")).map((l) => l.split("\t").at(-1)!.slice(dir.length + 1));
+    const added = names.filter((l) => l.startsWith("A")).map((l) => l.split("\t").at(-1)!);
     const d = diffLevel(old.out, md, added);
-    const commits = git(root, "log", `${since}..HEAD`, "--format=%s%x1f%b%x1e", "--", dir).out.split("\x1e").map((c) => c.trim()).filter(Boolean);
+    const commits = git(root, "log", `${since}..HEAD`, "--format=%s%x1f%b%x1e", "--", dir, oldDir!).out.split("\x1e").map((c) => c.trim()).filter(Boolean);
     const cLevel = maxLevel(...commits.map((c) => commitLevel(c.split("\x1f")[0]!, c.split("\x1f")[1] ?? "")));
     let level = maxLevel(d.level, cLevel === "none" ? "none" : cLevel);
     const reasons = [...d.reasons];
@@ -176,8 +182,10 @@ export function planRelease(o: PlanOptions): ReleasePlan {
     }
     if (result?.verdict === "confirmed" && !unreleased.some((l) => new RegExp(`^- Override ${skill}: \\S`).test(l)))
       blocked.push(`${skill} has a confirmed regression: refine it, or write "- Override ${skill}: <reason>" under ## Unreleased in CHANGELOG.md`);
+    // Below 1.0.0 a breaking change bumps MINOR (Semantic Versioning, item 4): a skill reaches 1.0.0 only by its first Baseline.
+    const effective: Level = level === "major" && !first && version.startsWith("0.") ? "minor" : level;
     plans.push({
-      skill, status, old: version, next: bump(version, level), level, reasons, isNew: false, remove: false,
+      skill, status, old: version, next: bump(version, effective), level, reasons, isNew: false, remove: false,
       baseline: result?.verdict === "no regression" ? "judged" : "static",
     });
   }
@@ -200,7 +208,9 @@ export function planRelease(o: PlanOptions): ReleasePlan {
 
   // A new or removed skill changes what the plugin can do: at least a MINOR bump (spec section 13.1).
   const level = maxLevel(...plans.map((p) => p.level), plans.some((p) => p.remove || p.isNew) ? "minor" : "none");
-  const pluginNext = since ? bump(plugin.version, level) : plugin.version;
+  // Below 1.0.0 the plugin's public API is not yet stable: a breaking change bumps MINOR (Semantic Versioning, item 4).
+  const pluginLevel: Level = level === "major" && plugin.version.startsWith("0.") ? "minor" : level;
+  const pluginNext = since ? bump(plugin.version, pluginLevel) : plugin.version;
   if (since && level === "none") blocked.push(`nothing to release since ${since}`);
   const standardNow = existsSync(join(root, "standard", "README.md")) ? standardVersionOf(readFileSync(join(root, "standard", "README.md"), "utf8")) : undefined;
   return {

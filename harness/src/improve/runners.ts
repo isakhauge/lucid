@@ -16,7 +16,7 @@ export function defaultRunners(claude: string[] = ["claude"]): Runners {
   return {
     async claude(prompt, worktree, maxCostUsd) {
       const r = await run(
-        [...claude, "-p", "--output-format", "json", "--max-budget-usd", maxCostUsd.toFixed(4), "--plugin-dir", join(worktree, "plugins", "isakhauge-skills"),
+        [...claude, "-p", "--output-format", "json", "--max-budget-usd", maxCostUsd.toFixed(4), "--plugin-dir", join(worktree, "plugins", "lucid"),
           "--permission-mode", "acceptEdits", "--allowedTools", "Read", "Glob", "Grep", "Edit", "Write", "Skill", "Bash(bun run harness:*)", "--no-session-persistence"],
         worktree,
         prompt,

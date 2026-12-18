@@ -1,8 +1,8 @@
 import { cpSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join, relative, sep } from "node:path";
-import { collectionFromFiles } from "../lint/collection";
+import { corpusFromFiles } from "../lint/corpus";
 import type { DenyEntry } from "../lint/privacy";
-import type { CollectionViolation } from "../lint/registry";
+import type { CorpusViolation } from "../lint/registry";
 import { NAME_PATTERN } from "../lint/rules/fm";
 import { PRIV_001, PRIV_002 } from "../lint/rules/priv";
 import { parseSkillMd } from "../lint/skill";
@@ -12,12 +12,10 @@ import { parseSkillMd } from "../lint/skill";
 export interface ImportOptions {
   /** The skill folder to import. */
   from: string;
-  /** The Collection's skills folder. */
+  /** The Plugin's skills folder. */
   skillsDir: string;
   /** The new name; the folder name when absent. */
   name?: string;
-  /** A Domain id for `metadata.domain`. */
-  domain?: string;
   denylist?: DenyEntry[];
   dryRun?: boolean;
 }
@@ -55,22 +53,22 @@ export function privacyHits(dir: string, name: string, denylist: DenyEntry[] | u
     if (isText(bytes)) files[`skills/x/${f}`] = bytes.toString("utf8");
     else hits.push({ rule: "PRIV", file: f, message: "a binary file, which the privacy rules cannot read" });
   }
-  const c = { ...collectionFromFiles(files), denylist };
+  const c = { ...corpusFromFiles(files), denylist };
   for (const rule of [PRIV_001, PRIV_002]) {
-    for (const v of ("checkCollection" in rule ? rule.checkCollection(c) : []) as CollectionViolation[]) hits.push({ rule: rule.id, file: v.file === "NAME" ? "(the skill name)" : v.file, message: v.message });
+    for (const v of ("checkCorpus" in rule ? rule.checkCorpus(c) : []) as CorpusViolation[]) hits.push({ rule: rule.id, file: v.file === "NAME" ? "(the skill name)" : v.file, message: v.message });
   }
   return hits;
 }
 
 const yamlValue = (v: unknown) => JSON.stringify(v);
 
-/** SKILL.md with the new name, `status: migrating`, version 0.1.0 and, when given, the Domain. Other keys are kept. */
-export function migratingSkillMd(text: string, name: string, domain?: string): string {
+/** SKILL.md with the new name, `status: migrating` and version 0.1.0. Other keys are kept, except `metadata.domain`: the name carries the Skill Domain. */
+export function migratingSkillMd(text: string, name: string): string {
   const { frontmatter, body } = parseSkillMd(text);
   const fm: Record<string, unknown> = frontmatter ? { ...frontmatter } : {};
   // The open standard defines metadata as a map from strings to strings.
   const meta: Record<string, string> = Object.fromEntries(Object.entries((fm.metadata ?? {}) as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
-  if (domain) meta.domain = domain;
+  delete meta.domain;
   Object.assign(meta, { version: "0.1.0", status: "migrating" });
   const out: Record<string, unknown> = { ...fm, name, metadata: meta };
   if (!("description" in out)) out.description = "";
@@ -93,6 +91,6 @@ export function importSkill(o: ImportOptions): ImportResult {
   const files = listFiles(o.from);
   if (o.dryRun) return { ok: true, name, files, to };
   cpSync(o.from, to, { recursive: true, filter: (src) => !basename(src).startsWith(".") || src === o.from });
-  writeFileSync(join(to, "SKILL.md"), migratingSkillMd(readFileSync(join(to, "SKILL.md"), "utf8"), name, o.domain));
+  writeFileSync(join(to, "SKILL.md"), migratingSkillMd(readFileSync(join(to, "SKILL.md"), "utf8"), name));
   return { ok: true, name, files, to };
 }

@@ -1,6 +1,6 @@
-import { GLOSSARY_PATH, locate } from "../collection";
+import { GLOSSARY_PATH, locate } from "../corpus";
 import { AVOID, aliasPattern, isTerm, normalizePhrase } from "../glossary";
-import { defineRule, type CollectionViolation } from "../registry";
+import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
 import { skillMd, withFm } from "./fixture";
 
@@ -12,11 +12,14 @@ const skillAt = (name: string, body: string) => ({ [`skills/${name}/SKILL.md`]: 
 
 const lineAt = (text: string, index: number) => text.slice(0, index).split("\n").length;
 
+/** A license file, such as a font's OFL.txt: third-party text that must stay verbatim, so GLOS-001 skips it. */
+const LICENSE_FILE = /(^|\/)(LICENSE|LICENCE|OFL|COPYING)[^/]*$/i;
+
 export const GLOS_001 = defineRule({
   id: "GLOS-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "No file in the repo uses an `_Avoid_` alias from GLOSSARY.md.",
+  statement: "No file in the repo, other than a third-party license file, uses an `_Avoid_` alias from GLOSSARY.md.",
   rationale:
     "An `_Avoid_` alias is wrong everywhere: one name for one meaning keeps skills, docs and the Harness in step. The Linter reads GLOSSARY.md directly, so the Glossary stays the single source (spec section 6).",
   fixtures: {
@@ -24,6 +27,7 @@ export const GLOS_001 = defineRule({
       { note: "uses the term", files: { [GLOSSARY_PATH]: GLOSSARY, "docs/a.md": "Each widget does one job.\n" } },
       { note: "the Glossary's own `_Avoid_:` line", files: { [GLOSSARY_PATH]: GLOSSARY } },
       { note: "alias inside a longer word", files: { [GLOSSARY_PATH]: GLOSSARY, "docs/a.md": "A gizmology course.\n" } },
+      { note: "alias in a third-party license file", files: { [GLOSSARY_PATH]: GLOSSARY, "assets/fonts/OFL.txt": "Each gizmo does one job.\n" } },
       { note: "alias inside a snake_case identifier", files: { [GLOSSARY_PATH]: GLOSSARY, "docs/a.md": "Table `thing_a_ma_bob_rows`.\n" } },
     ],
     fail: [
@@ -33,10 +37,11 @@ export const GLOS_001 = defineRule({
       { note: "alias in the Glossary outside an `_Avoid_:` line", files: { [GLOSSARY_PATH]: `${GLOSSARY}\nA gizmo is a widget.\n` } },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const aliases = c.glossary.terms.flatMap((t) => t.aliases.map((alias) => ({ term: t.term, alias, re: aliasPattern(alias) })));
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const [path, raw] of c.files) {
+      if (LICENSE_FILE.test(path)) continue;
       // In the Glossary, the `_Avoid_:` lines are where aliases are declared; blank them, keeping line numbers.
       const text = path === GLOSSARY_PATH ? raw.split("\n").map((l) => (AVOID.test(l.trim()) ? "" : l)).join("\n") : raw;
       for (const { term, alias, re } of aliases) {
@@ -107,12 +112,12 @@ export const GLOS_002 = defineRule({
       },
     ],
   },
-  checkCollection(c) {
+  checkCorpus(c) {
     const users = new Map<string, { skill: string; file: string }[]>();
     for (const skill of c.skills) {
       for (const [phrase, file] of leadingWords(skill)) users.set(phrase, [...(users.get(phrase) ?? []), { skill: skill.name, file }]);
     }
-    const out: CollectionViolation[] = [];
+    const out: CorpusViolation[] = [];
     for (const [phrase, uses] of users) {
       if (uses.length < 2 || isTerm(c.glossary, phrase)) continue;
       const names = uses.map((u) => u.skill).join(", ");

@@ -24,7 +24,7 @@ afterAll(() => {
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
 const DAY = 86_400_000;
-const OWN = "isakhauge-skills";
+const OWN = "lucid";
 const config = { ...loadConfig(), storeJudgeModel: "fake", budgetUsd: { ...loadConfig().budgetUsd, storeJudge: 1 } };
 const qcfg = config.improvement as unknown as QueryConfig;
 
@@ -123,7 +123,7 @@ describe("nightly pass", () => {
 });
 
 describe("public boundary", () => {
-  test("only the Collection's own aggregates pass, and uncovered workflows never do", async () => {
+  test("only the Plugin's own aggregates pass, and uncovered workflows never do", async () => {
     const db = openStore(":memory:");
     seed(db);
     await runNightly(db, { config, pluginRoot: plugin(), files: [], judge: null, now: NOW });

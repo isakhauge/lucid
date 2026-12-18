@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GLOSSARY_FILE, SKILLS_DIR, SKILLS_PREFIX, REPO_ROOT } from "../src/core/paths";
-import { loadCollection, locate } from "../src/lint/collection";
+import { loadCorpus, locate } from "../src/lint/corpus";
 import { aliasPattern, isTerm, parseGlossary } from "../src/lint/glossary";
 import { lint } from "../src/lint/lint";
 import { RULES } from "../src/lint/rules";
@@ -35,7 +35,7 @@ describe("parseGlossary", () => {
   });
 });
 
-describe("loadCollection", () => {
+describe("loadCorpus", () => {
   test("checks tracked files only, and maps skill files to their skill", () => {
     const root = mkdtempSync(join(tmp, "repo-"));
     const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd: root });
@@ -47,7 +47,7 @@ describe("loadCollection", () => {
     writeFileSync(join(root, "skills", "a-skill", "SKILL.md"), "---\nname: a-skill\n---\nA gizmo.\n");
     git("add", "GLOSSARY.md", "tracked.md", "skills");
 
-    const c = loadCollection(root, join(root, "skills"), "skills/");
+    const c = loadCorpus(root, join(root, "skills"), "skills/");
     expect([...c.files.keys()].sort()).toEqual(["GLOSSARY.md", "skills/a-skill/SKILL.md", "tracked.md"]);
     expect(locate(c, "skills/a-skill/SKILL.md")).toEqual({ skill: "a-skill", file: "SKILL.md" });
 
