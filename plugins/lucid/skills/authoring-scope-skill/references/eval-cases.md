@@ -30,7 +30,7 @@ One file per grader, `graders/<grader>.md`. Use the free types first:
 | `regex` | `pattern`, `flags`, `match`, `target` | the pattern is found in the target (`last_message`, `trace`, `files` or `{ source: file, path: … }`); `match: not_contains` requires absence |
 | `tool_used` | `tool`, `input_match`, `min`, `max` | the tool was called between `min` and `max` times; `min: 0` and `max: 0` assert it was never called |
 | `tool_order` | `before`, `after` | the first `before` call precedes the first `after` call |
-| `file_exists` | `path`, `exists` | a file created in the run matches the glob, or none does with `exists: false` |
+| `file_exists` | `path`, `exists` | a file created in the run matches the glob, or none does with `exists: false`. Use `*` in the glob: a `[0-9]` class matches nothing |
 | `llm` | `focus`; the body is the rubric | a judge model passes the rubric; it costs money, so keep it for short outputs |
 
 Give each case one grader on the result and one on the steps that produced it. A `regex` on `trace` also matches the skill text the agent reads, so it passes too easily: check a command with `tool_used`, `tool: Bash` and an `input_match` on the command, and check a written file with the target `{ source: file, path: … }`.
@@ -57,6 +57,8 @@ min: 0
 max: 0
 ---
 ```
+
+A prompt with no slash command states its request in plain words: a bare term or paragraph reaches no skill. Keep both kinds on a Front Door: cases that start with `/lucid:<sd>` test its routing, and plain requests test its description.
 
 A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `min: 0` and `max: 0`, which asserts that no Internal Skill loads.
 

@@ -3,4 +3,4 @@ tags: [trigger]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-we want a public REST API for our scheduling product, and I need to see what we have to decide first
+/lucid:planning we want a public REST API for our scheduling product, and I need to see what we have to decide first

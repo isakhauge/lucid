@@ -1,6 +1,6 @@
 ---
 name: inquiry
-description: Finds knowledge by asking or searching. Use when a plan needs questioning, a question needs sources, code needs mapping, or a bug its root cause.
+description: Finds answers with evidence. Use when asked how code works, why something fails or looks wrong, what sources say, or to question the user on a plan.
 argument-hint: "[what you want to find out]"
 metadata:
   task-type: judgment
