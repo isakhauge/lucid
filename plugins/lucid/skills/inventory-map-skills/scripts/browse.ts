@@ -24,10 +24,10 @@ type Deps = { exit: () => void }
 const html = (body: string, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8' } })
 const notFound = () => new Response('Not found', { status: 404 })
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
-const TYPES: Record<string, string> = { css: 'text/css; charset=utf-8', svg: 'image/svg+xml', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' }
-/** A file of the page; the fonts are kept an hour, the rest is fetched again on every load, so an edit shows at once. */
+const TYPES: Record<string, string> = { css: 'text/css; charset=utf-8', svg: 'image/svg+xml', webp: 'image/webp', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' }
+/** A file of the page; the fonts and the gem are kept an hour, the rest is fetched again on every load, so an edit shows at once. */
 const file = (path: string) => existsSync(path)
-  ? new Response(Bun.file(path), { headers: { 'content-type': TYPES[path.split('.').pop()!] ?? 'application/octet-stream', 'cache-control': path.includes(`${sep}fonts${sep}`) ? 'max-age=3600' : 'no-cache' } })
+  ? new Response(Bun.file(path), { headers: { 'content-type': TYPES[path.split('.').pop()!] ?? 'application/octet-stream', 'cache-control': path.includes(`${sep}fonts${sep}`) || path.endsWith('.webp') ? 'max-age=3600' : 'no-cache' } })
   : notFound()
 
 const within = (dir: string, path: string) => { const r = relative(dir, path); return r !== '' && !r.startsWith('..') && !isAbsolute(r) }
@@ -76,7 +76,7 @@ export function serve(root: string, dataDir: string, deps: Partial<Deps> = {}) {
         const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(join(HERE, 'client.ts'), 'utf8'))
         return new Response(code, { headers: { 'content-type': 'text/javascript; charset=utf-8' } })
       }
-      if (path === '/kit.css' || path === '/logo.svg') return file(join(ASSETS, path.slice(1)))
+      if (['/kit.css', '/logo.svg', '/gem.webp', '/gem-still.webp'].includes(path)) return file(join(ASSETS, path.slice(1)))
       const font = /^\/fonts\/([\w-]+\.(?:woff2|txt))$/.exec(path)
       if (font) return file(join(ASSETS, 'fonts', font[1]!))
       return notFound()
