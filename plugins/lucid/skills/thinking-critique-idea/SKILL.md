@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the weakest points, hidden assumptions and the strongest counter-argument
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: an idea, a proposal or a design, as text or as a file.

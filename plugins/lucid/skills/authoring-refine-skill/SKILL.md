@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a revised skill whose Verdict does not regress
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.

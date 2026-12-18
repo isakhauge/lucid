@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a root cause with evidence, and no fix
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a symptom: something that behaves differently from what the user expects.

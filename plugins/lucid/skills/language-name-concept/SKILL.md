@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: candidate names, checked against the Glossary
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a concept that needs a name, or a name to check for a concept.

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: denser text with no fact lost
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a text, or the path of a file that holds it. An optional target density, such as "half the length" or "terse fragments".

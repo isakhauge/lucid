@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: first principles and the smallest independent parts
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a problem, as text or as a file.

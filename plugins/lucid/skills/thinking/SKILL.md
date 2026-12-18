@@ -5,7 +5,7 @@ argument-hint: "[what you want to reason about]"
 metadata:
   task-type: judgment
   deliverable: the result of the thinking skill that fits the request
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:thinking-critique-idea lucid:thinking-premortem-plan lucid:thinking-decompose-problem lucid:thinking-explain-concept
 ---

@@ -5,7 +5,7 @@ argument-hint: "[what you want to do with words]"
 metadata:
   task-type: judgment
   deliverable: the result of the language skill that fits the request
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:language-compress-prose lucid:language-simplify-prose lucid:language-define-term lucid:language-name-concept
 ---

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: findings from high-trust primary sources, with citations
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 Input: a question whose answer lies outside the conversation, such as in the docs of a product, a standard, a paper or a data set.

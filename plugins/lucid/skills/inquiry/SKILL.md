@@ -5,7 +5,7 @@ argument-hint: "[what you want to find out]"
 metadata:
   task-type: judgment
   deliverable: the result of the inquiry skill that fits the request
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:inquiry-grill-plan lucid:inquiry-research-question lucid:inquiry-explore-codebase lucid:inquiry-diagnose-bug
 ---
