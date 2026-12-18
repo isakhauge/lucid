@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:inquiry-grill-plan'
+type: tool_used
+tool: Skill
+input_match: 'lucid:inquiry-grill-plan'
+min: 1
 ---

@@ -1,8 +1,7 @@
 ---
 name: planning-chart-map
-description: Charts a map of the decisions between here and a destination, as decision tickets with the fog left open.
-disable-model-invocation: true
-argument-hint: "[the destination]"
+description: Charts the decisions between here and a goal. Only loaded when Delegated by lucid:planning; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a map of decision tickets toward a destination, with fog
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a destination: a goal that needs several decisions before anyone can build it.
 
-1. Classify the input. If the decisions are made and the plan needs to become work, name `planning-slice-plan` and stop. If there is one decision between known options, name `planning-weigh-options` and stop. If a decision is made and needs a record, name `planning-record-decision` and stop. Done when the input is a destination that needs several decisions.
+1. Check the input. If the decisions are made, if there is only one decision between known options, or if a decision is made and needs a record, say so and stop: the Front Door routes the request. Done when the input is a destination that needs several decisions.
 2. Write the destination in one paragraph: what exists when the map ends, in the terms of the project's Glossary. Ask the user to confirm it, and list what is out of scope. Done when the user confirms the destination.
 3. Collect the notes: the constraints, conventions and sources that every ticket must respect. Done when each note is one line.
 4. List the decisions that stand between here and the destination. Write each one as a ticket with one question and the parts its answer must settle. Where a decision needs knowledge that nobody has, add a research ticket before it. Done when each ticket has one question.

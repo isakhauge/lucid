@@ -17,6 +17,7 @@ import { pairs } from "../lint/collision";
 import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
 import { vendor } from "./vendor";
+import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../lint/catalog";
 import { ruleLink } from "../standard/areas";
 import { writeStandard } from "./standard";
 import { closeStore, openStore, storePath } from "../store/db";
@@ -104,6 +105,23 @@ export const COMMANDS: Command[] = [
       } catch (err) {
         return { ok: false, message: (err as Error).message };
       }
+    },
+  },
+  {
+    path: ["catalog"],
+    summary: `Write the Front Door catalog that ${CATALOG_SKILL} reads, ${CATALOG_FILE}, and its \`metadata.requires\`, from each Front Door's description.`,
+    async run() {
+      const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+      if (!corpus.skills.some((s) => s.name === CATALOG_SKILL)) return { ok: false, message: `No skill ${CATALOG_SKILL}` };
+      const dir = join(SKILLS_DIR, CATALOG_SKILL);
+      mkdirSync(join(dir, "references"), { recursive: true });
+      writeFileSync(join(dir, CATALOG_FILE), catalogText(corpus.skills));
+      const md = join(dir, "SKILL.md");
+      const requires = catalogRequires(corpus.skills);
+      const text = readFileSync(md, "utf8");
+      const next = /^  requires: .*$/m.test(text) ? text.replace(/^  requires: .*$/m, `  requires: ${requires}`) : text.replace(/^(  status: .*)$/m, `$1\n  requires: ${requires}`);
+      writeFileSync(md, next);
+      return { ok: true, message: `wrote ${CATALOG_SKILL}/${CATALOG_FILE}: ${requires.split(" ").length} Front Door(s)` };
     },
   },
   {

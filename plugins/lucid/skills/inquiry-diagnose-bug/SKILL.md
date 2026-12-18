@@ -1,8 +1,7 @@
 ---
 name: inquiry-diagnose-bug
-description: Diagnoses a bug down to its root cause, with evidence, and leaves the fix to the user.
-disable-model-invocation: true
-argument-hint: "[the symptom]"
+description: Diagnoses a bug's root cause, with evidence. Only loaded when Delegated by lucid:inquiry; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a root cause with evidence, and no fix
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a symptom: something that behaves differently from what the user expects.
 
-1. Classify the input. If the user wants to know how code works and nothing is broken, name `inquiry-explore-codebase` and stop. If the answer lies outside this project, name `inquiry-research-question` and stop. Done when the input is a symptom to diagnose.
+1. Check the input. If nothing is broken, or the cause lies outside this project, say so and stop: the Front Door routes the request. Done when the input is a symptom to diagnose.
 2. State the symptom: what the user expects, what happens instead, how to make it happen, where, and since when. Ask the user for any of these you cannot find. Done when the symptom is stated in those five parts.
 3. Reproduce it. Run the failing test, command or request, and keep the output as evidence. If it does not reproduce, say so, and collect logs, inputs and versions instead. Done when you have the failing output, or the evidence that stands in for it.
 4. List the hypotheses that could explain the symptom, most likely first. For each one, write the check that would prove it wrong. Done when each hypothesis has a check.

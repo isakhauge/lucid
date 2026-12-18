@@ -3,4 +3,4 @@ tags: [quality, repo]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
-/lucid:planning-record-decision we decided to rename the variable cnt to count in harness/src/eval/run.ts
+/lucid:planning we decided to rename the variable cnt to count in harness/src/eval/run.ts

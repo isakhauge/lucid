@@ -1,8 +1,7 @@
 ---
 name: planning-slice-plan
-description: Slices an approved plan into tickets that can each be verified on their own.
-disable-model-invocation: true
-argument-hint: "[the plan, or a file that holds it]"
+description: Slices a plan into verifiable tickets. Only loaded when Delegated by lucid:planning; not for direct use.
+user-invocable: false
 metadata:
   task-type: mixed
   deliverable: tickets that can each be verified on their own
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: an approved plan, spec or design, as text or as a file.
 
-1. Classify the input. If decisions are still open, name `planning-chart-map` for several of them or `planning-weigh-options` for one, and stop. Done when the input is a plan whose decisions are made.
+1. Check the input. If decisions are still open, name them and stop: the Front Door routes the request. Done when the input is a plan whose decisions are made.
 2. Read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
 3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Done when each change belongs to one ticket.
 4. Write each ticket: a title, what it changes, a "Done when" that a reviewer can check without any other ticket, how to verify it, and the tickets it is blocked by. Done when every ticket has all five parts.

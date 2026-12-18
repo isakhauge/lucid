@@ -1,8 +1,7 @@
 ---
 name: thinking-critique-idea
-description: Critiques an idea by its weakest points, hidden assumptions and strongest counter-argument.
-disable-model-invocation: true
-argument-hint: "[the idea]"
+description: Critiques an idea by its weakest points. Only loaded when Delegated by lucid:thinking; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the weakest points, hidden assumptions and the strongest counter-argument

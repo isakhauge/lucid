@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:language-define-term'
+type: tool_used
+tool: Skill
+input_match: 'lucid:language-define-term'
+min: 1
 ---

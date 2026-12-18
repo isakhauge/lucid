@@ -13,7 +13,7 @@ Context is the scarcest resource a skill spends. These rules cap the body, the r
 | [SIZE-002](#size-002) | error | claude-code | The SKILL.md body is at most 5,000 tokens. |
 | [SIZE-003](#size-003) | error | claude-code | A reference file over 100 lines opens with a table of contents. |
 | [SIZE-004](#size-004) | warning | claude-code | A reference file is at most 10,000 tokens. |
-| [SIZE-005](#size-005) | error | claude-code | The descriptions of all Model-invoked Skills together are at most 4,000 characters. |
+| [SIZE-005](#size-005) | error | claude-code | The descriptions of all skills together are at most 4,000 characters. |
 | [SIZE-006](#size-006) | error | claude-code | A Front Door's body is under 1,000 tokens. |
 <!-- /generated -->
 
@@ -50,9 +50,9 @@ A reference that large costs as much as several bodies when read; split it by co
 
 ### SIZE-005
 
-The descriptions of all Model-invoked Skills together are at most 4,000 characters.
+The descriptions of all skills together are at most 4,000 characters.
 
-Every Model-invoked description sits in the agent's context in every session, and the skill listing is truncated past its budget; the Plugin shares one budget (spec section 4).
+Every description sits in the agent's context in every session, Internal Skills' included, and the skill listing drops descriptions past its budget; the Plugin shares one budget (spec section 4, ADR 0007).
 
 ### SIZE-006
 
@@ -76,8 +76,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
@@ -93,8 +93,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
@@ -139,7 +139,6 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ### SIZE-005 examples
 
 - Passes: exactly 4000 characters.
-- Passes: User-invoked descriptions do not count.
 - Fails: 4001 characters.
 
 Failing example, `skills/b-skill/SKILL.md`:
@@ -148,8 +147,8 @@ Failing example, `skills/b-skill/SKILL.md`:
 ---
 name: "b-skill"
 description: "Drafts a fixture. Use when testing a rule, or when writing an example. xxxxxxxxxxxxxxx…
-disable-model-invocation: false
-metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","in…
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -165,8 +164,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "authoring"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…

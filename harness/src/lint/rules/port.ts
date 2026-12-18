@@ -1,5 +1,5 @@
 import { defineRule } from "../registry";
-import { files, VALID } from "./fixture";
+import { files, VALID, withFm } from "./fixture";
 import { violation } from "./util";
 
 /** Text only Claude Code understands: its variables, and references into the plugin's namespace. */
@@ -18,7 +18,7 @@ export const PORT_001 = defineRule({
     "Other surfaces neither expand Claude Code variables nor resolve plugin namespaces, and they load one folder only (spec section 5.7). `harness export` rewrites all three, so a hit means the export missed one.",
   fixtures: {
     pass: [
-      { note: "plain text and a local link", files: files(VALID, "1. Read [the guide](references/guide.md). Done when read.\n", { "references/guide.md": "# Guide\n\nSee [the skill](../SKILL.md).\n" }) },
+      { note: "plain text and a local link", files: files(withFm({ "user-invocable": undefined, description: "Drafts a fixture." }), "1. Read [the guide](references/guide.md). Done when read.\n", { "references/guide.md": "# Guide\n\nSee [the skill](../SKILL.md).\n" }) },
     ],
     fail: [
       { note: "a Claude Code variable", files: files(VALID, "1. Run `bun ${CLAUDE_SKILL_DIR}/scripts/x.ts`. Done when it exits 0.\n") },

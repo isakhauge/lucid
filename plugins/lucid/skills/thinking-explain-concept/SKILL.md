@@ -1,8 +1,7 @@
 ---
 name: thinking-explain-concept
-description: Explains a concept to a newcomer, in the order the newcomer needs it, with each technical word defined before use.
-disable-model-invocation: true
-argument-hint: "[the concept, and who it is for]"
+description: Explains a concept to a newcomer. Only loaded when Delegated by lucid:thinking; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: an explanation in the order a newcomer needs it, with each term defined before use
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a concept to explain, and optionally who the reader is.
 
-1. Classify the input. If it is an existing text to make easier to read, name `language-simplify-prose` and stop. If the user wants to settle what a term means in the project, name `language-define-term` and stop. If the user needs to know how an area of code works, name `inquiry-explore-codebase` and stop. Done when the input is one concept to explain.
+1. Check the input. If it is an existing text to make easier to read, if the user wants to settle what a term means in the project, or if the user needs to know how an area of code works, say so and stop: the Front Door routes the request. Done when the input is one concept to explain.
 2. Find the reader: what they already know, and why they need the concept. If the user does not say, assume a capable reader who is new to the field, and say so in one line. Read the project's Glossary if it has one. Done when the reader is stated.
 3. List the terms the explanation needs. Order them so that each term uses only terms before it and words the reader knows. Done when no term depends on a term after it.
 4. Write the explanation. Start with the problem that the concept solves, in one or two sentences. Then define each term in the order of step 3, in plain words, each with one concrete example. Then show how the parts work together, and end with one common misunderstanding and its correction. Done when every term is defined before its first use.

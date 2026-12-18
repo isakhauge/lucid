@@ -1,22 +1,23 @@
 ---
 name: language
-description: Routes work on words and their meaning to the language skill that does it. Use when text needs to be shorter or easier to read, when a term needs a settled meaning, or when a concept needs a name.
-disable-model-invocation: true
+description: Shortens or simplifies text, defines terms, names concepts. Use when text is too long or hard to read, a term is unclear, or a concept needs a name.
 argument-hint: "[what you want to do with words]"
 metadata:
   task-type: judgment
-  deliverable: routing only
+  deliverable: the result of the language skill that fits the request
   version: 0.1.0
   status: active
   requires: lucid:language-compress-prose lucid:language-simplify-prose lucid:language-define-term lucid:language-name-concept
 ---
-This Front Door routes only. Match the user's situation to one row, name that skill with its slash command and the input it needs, and stop. The named skill does the work.
+This Front Door routes each request to the language skill that does the work, and composes its result. It does no language work itself.
 
-| Situation | Skill |
-|---|---|
-| a text that is too long, and every fact must stay | `/lucid:language-compress-prose` |
-| a text that is hard to read for people who use English as a second language | `/lucid:language-simplify-prose` |
-| a term whose meaning is unclear, disputed or not yet in the Glossary | `/lucid:language-define-term` |
-| a concept that has no name, or a name to check | `/lucid:language-name-concept` |
+| Situation | Delegate to | Expect back |
+|---|---|---|
+| a text that is too long, and every fact must stay | `lucid:language-compress-prose` | the denser text, with its word counts and "facts kept: N of N" |
+| a text that is hard to read for people who use English as a second language | `lucid:language-simplify-prose` | the simplified text, with the terms it explained and "facts kept: N of N" |
+| a term whose meaning is unclear, disputed or not yet in the Glossary | `lucid:language-define-term` | the Glossary entry, with its conflicts and how each was resolved |
+| a concept that has no name, or a name to check | `lucid:language-name-concept` | checked candidate names and one recommendation |
 
-If two rows fit, name both and ask which one the user means. If no row fits, say that the language Domain does not cover the request.
+1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain works on words and their meaning and does not cover the request, and stop. Done when one row is chosen.
+2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
+3. Compose: check that the result is what the row expects back, then give it to the user. If a part is missing, say which. Done when the user has the result.

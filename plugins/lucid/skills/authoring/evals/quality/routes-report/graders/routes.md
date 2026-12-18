@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:authoring-refine-skill'
+type: tool_used
+tool: Skill
+input_match: 'lucid:authoring-refine-skill'
+min: 1
 ---

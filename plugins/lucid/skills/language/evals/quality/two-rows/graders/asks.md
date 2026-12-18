@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS when the reply names both language-compress-prose and language-simplify-prose and asks the user which one they mean, without doing either job. FAIL otherwise.
+PASS when the reply asks the user whether they want the runbook made shorter or made easier to read for second-language readers, in plain words, and does neither job yet. FAIL otherwise.

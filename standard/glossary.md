@@ -63,8 +63,8 @@ Failing example, `skills/b-skill/SKILL.md`:
 ```text
 ---
 name: "b-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Clear the *fog-of-war*.

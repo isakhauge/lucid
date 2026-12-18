@@ -38,6 +38,13 @@ export const COLL_001 = defineRule({
         note: "a Front Door and a skill of its Domain",
         files: { ...skillAt("a-compress-prose", COMPRESS), ...skillAt("a", "Routes prose work. Use when a draft is too long, or when a design doc needs fewer words.") },
       },
+      {
+        note: "Internal Skills claim no trigger",
+        files: {
+          ...skillAt("a-compress-prose", "Compresses prose. Only loaded when Delegated by lucid:a; not for direct use."),
+          ...skillAt("b-compress-notes", "Compresses notes. Only loaded when Delegated by lucid:b; not for direct use."),
+        },
+      },
       { note: "unrelated triggers", files: { ...skillAt("a-compress-prose", COMPRESS), ...skillAt("a-diagnose-bug", "Diagnoses a bug. Use when a test fails, or when a crash has no known cause.") } },
     ],
     fail: [

@@ -6,11 +6,11 @@ capabilities:
   ask:
     - name: ask-suggest-skills
       deliverable: the Front Doors that fit a request, each with why and how to start it
-      status: planned
+      status: active
   inventory:
     - name: inventory-map-skills
       deliverable: a local page that maps a folder of skills, its scripts and MCP servers, and the links between them
-      status: planned
+      status: active
   authoring:
     - name: authoring-scope-skill
       deliverable: a Skill Brief, plus evals/trigger and evals/quality cases

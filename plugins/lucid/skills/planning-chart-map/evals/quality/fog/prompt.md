@@ -3,4 +3,4 @@ tags: [quality]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-/lucid:planning-chart-map destination: we sell our desktop app as a subscription with a free tier, and the user confirms this destination as stated. Draft the map.
+/lucid:planning destination: we sell our desktop app as a subscription with a free tier, and the user confirms this destination as stated. Draft the map.

@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:thinking-explain-concept'
+type: tool_used
+tool: Skill
+input_match: 'lucid:thinking-explain-concept'
+min: 1
 ---

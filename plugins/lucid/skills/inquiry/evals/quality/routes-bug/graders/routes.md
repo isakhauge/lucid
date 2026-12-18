@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:inquiry-diagnose-bug'
+type: tool_used
+tool: Skill
+input_match: 'lucid:inquiry-diagnose-bug'
+min: 1
 ---

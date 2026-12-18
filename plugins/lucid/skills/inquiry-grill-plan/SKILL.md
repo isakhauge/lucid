@@ -1,8 +1,7 @@
 ---
 name: inquiry-grill-plan
-description: Grills a person about their plan, one question round at a time, until the plan is a shared understanding.
-disable-model-invocation: true
-argument-hint: "[the plan, or a file that holds it]"
+description: Grills a person until a plan is shared. Only loaded when Delegated by lucid:inquiry; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: an interview of a person, one question round at a time, until the plan is a shared understanding
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a plan, an idea or a design, as text or as a file.
 
-1. Classify the input. If the user wants the idea judged rather than drawn out, name `thinking-critique-idea` and stop. If the user needs facts from outside sources, name `inquiry-research-question` and stop. If the user needs to know how code works, name `inquiry-explore-codebase` and stop. If something is broken and the user needs the cause, name `inquiry-diagnose-bug` and stop. Done when the input is a plan to grill.
+1. Check the input. If the user wants the idea judged rather than drawn out, needs facts from outside sources, needs to know how code works, or needs the cause of a bug, say so and stop: the Front Door routes the request. Done when the input is a plan to grill.
 2. Read the plan and every document, ticket or code it names. Done when you can say the plan back in three sentences.
 3. List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material, and keep only the questions that need the person. Done when each heading has its open questions, or says that the material answers it.
 4. Ask one round: at most four questions, most important first. Put your recommended answer first in each question, and say why in one line. If the platform has a question dialog, use it. Done when the round is sent.

@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:inquiry-explore-codebase'
+type: tool_used
+tool: Skill
+input_match: 'lucid:inquiry-explore-codebase'
+min: 1
 ---

@@ -29,6 +29,8 @@ export type DomainExport = { domain: string; files: Record<string, string>; skil
 
 const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
 const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
+/** An Internal Skill's Delegation sentence (FM-009): a folded skill is reached through this export's SKILL.md, so it is dropped. */
+const DELEGATION_SENTENCE = /\s*Only loaded when Delegated by [a-z0-9-]+:[a-z0-9-]+; not for direct use\./;
 
 /** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
 function frontmatterText(fm: Record<string, unknown>): string {
@@ -55,7 +57,8 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
     const [dir, ...rest] = target.split("/");
     return dir === o.at ? rest.join("/") : `../${target}`;
   };
-  let out = text;
+  // Other surfaces have no Skill tool: a folded skill is a reference file to read and follow.
+  let out = text.replace(/ with the Skill tool, by the name in the row,/g, " from the row's link,");
   for (const [re, to] of VARIABLES) out = out.replace(re, to);
   out = out.replace(NAMESPACED, (_m, name: string) => {
     if (name === o.frontDoor) return o.at === "" ? "this skill" : "[this skill](../SKILL.md)";
@@ -90,7 +93,7 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
   // The Front Door keeps its own resources where they are.
   const frontMoved = new Map<string, string>();
   for (const f of front.files.keys()) if (RESOURCE_DIRS.includes(f.split("/")[0]!)) frontMoved.set(f, f);
-  const nonPortable = skills.filter((s) => [...s.files.keys()].some((f) => f.startsWith("scripts/") && f.endsWith(".ts"))).map((s) => s.name);
+  const nonPortable = skills.filter((s) => [...s.files.keys()].some((f) => f.startsWith("scripts/") && /\.tsx?$/.test(f))).map((s) => s.name);
 
   const fm = front.frontmatter as Record<string, unknown>;
   const kept = Object.fromEntries(Object.entries(fm).filter(([k]) => OPEN_STANDARD_KEYS.includes(k) && k !== "metadata"));
@@ -114,7 +117,7 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
       if (to) moved.set(f, to);
     }
     const sfm = (s.frontmatter ?? {}) as Record<string, unknown>;
-    const head = [`# ${s.name}`, "", String(sfm.description ?? ""), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
+    const head = [`# ${s.name}`, "", String(sfm.description ?? "").replace(DELEGATION_SENTENCE, "").trim(), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
     if (sfm["argument-hint"]) head.push(`Input: ${String(sfm["argument-hint"])}`);
     put(`references/${s.name}.md`, `${head.join("\n")}\n\n${rewrite(s.body, { ...ctx, at: "references", moved })}`);
     for (const [from, to] of moved) put(to, rewrite(s.files.get(from)!, { ...ctx, at: to.split("/")[0]!, moved }));

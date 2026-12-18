@@ -1,9 +1,9 @@
 import { defineRule } from "../registry";
 import { files, VALID_BODY, withFm, withMeta } from "./fixture";
 import { NAME_PATTERN } from "./fm";
-import { isModelInvoked, meta, violation } from "./util";
+import { meta, violation } from "./util";
 
-export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires", "invocation-reason"];
+export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires"];
 export const REQUIRED_METADATA = ["task-type", "deliverable", "version", "status"];
 export const TASK_TYPES = ["sequential", "mixed", "judgment"];
 export const STATUSES = ["scoped", "migrating", "active", "deprecated"];
@@ -94,33 +94,6 @@ export const META_003 = defineRule({
       return [];
     }
     return succ !== undefined ? [violation("`metadata.successor` is only for deprecated skills")] : [];
-  },
-});
-
-export const META_004 = defineRule({
-  id: "META-004",
-  severity: "error",
-  profiles: ["claude-code"],
-  statement: "A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason.",
-  rationale: "Skills are User-invoked by default; model invocation spends the shared listing budget and must be justified (spec section 3.9).",
-  fixtures: {
-    pass: [
-      { note: "User-invoked", files: files() },
-      { note: "Model-invoked with a reason", files: files({ ...withMeta({ "invocation-reason": "Other skills load it." }), "disable-model-invocation": false }) },
-    ],
-    fail: [
-      { note: "Model-invoked without a reason", files: files(withFm({ "disable-model-invocation": undefined })) },
-      { note: "User-invoked with a reason", files: files(withMeta({ "invocation-reason": "No reason." })) },
-    ],
-  },
-  check(skill) {
-    const m = meta(skill);
-    if (!skill.frontmatter || !m) return [];
-    const reason = m["invocation-reason"];
-    if (isModelInvoked(skill) && (typeof reason !== "string" || reason.trim() === ""))
-      return [violation("a Model-invoked Skill needs `metadata.invocation-reason` (or set `disable-model-invocation: true`)")];
-    if (!isModelInvoked(skill) && reason !== undefined) return [violation("`metadata.invocation-reason` is only for Model-invoked Skills")];
-    return [];
   },
 });
 

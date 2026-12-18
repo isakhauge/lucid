@@ -5,11 +5,11 @@
 - id: ask
   layer: 6
   concern: Knowing every Front Door and suggesting which ones fit a request.
-  status: planned
+  status: active
 - id: inventory
   layer: 5
   concern: Looking at a set of skills from the outside, what it holds and how its parts link.
-  status: planned
+  status: active
   export: false
 - id: authoring
   layer: 4

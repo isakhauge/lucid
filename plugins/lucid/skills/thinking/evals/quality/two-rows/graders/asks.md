@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS when the reply names both thinking-critique-idea and thinking-explain-concept and asks the user which one they mean, or which comes first, without doing either job. FAIL otherwise.
+PASS when the reply asks the user whether they want the bug bounty idea critiqued or what a CVE is explained, or which comes first, in plain words, and does neither job yet. FAIL otherwise.

@@ -1,7 +1,7 @@
 import { defineRule, type Violation } from "../registry";
 import { parseSkillMd, type Skill } from "../skill";
-import { files } from "./fixture";
-import { violation } from "./util";
+import { files, frontDoor } from "./fixture";
+import { isFrontDoor, meta, violation } from "./util";
 
 /** prompt.md frontmatter keys `claude plugin eval` accepts; an unknown key fails the case there. */
 const PROMPT_KEYS = [
@@ -117,5 +117,59 @@ export const EVAL_001 = defineRule({
       for (const g of graders) out.push(...checkGrader(`${dir}/${g}`, f.get(g)!));
     }
     return out;
+  },
+});
+
+/** The trigger case folders of a skill, by case name. */
+const triggerCases = (skill: Skill) => [...cases(skill).keys()].filter((d) => d.startsWith("evals/trigger/")).map((d) => d.slice("evals/trigger/".length));
+const triggerCase = (name: string) => ({ [`evals/trigger/${name}/prompt.md`]: PROMPT, [`evals/trigger/${name}/graders/done.md`]: REGEX });
+
+/** The case folder prefix of a near-miss trigger case, and the folder name of an Internal Skill's direct-request case. */
+export const NEAR_MISS = "near-miss-";
+export const DIRECT_REQUEST = "direct-request";
+const MIN_FRONT_DOOR_CASES = 3;
+
+export const EVAL_002 = defineRule({
+  id: "EVAL-002",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: `A Front Door has at least ${MIN_FRONT_DOOR_CASES} trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named \`${NEAR_MISS}…\`).`,
+  rationale: "Users reach every Skill Domain through its Front Door, so its description carries all of the Skill Domain's triggers; positive cases prove it catches them, and near-misses prove it lets the rest pass (spec section 8.4, ADR 0007).",
+  fixtures: {
+    pass: [
+      { note: "two positives and a near-miss", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase("two"), ...triggerCase(`${NEAR_MISS}other`) }) },
+      { note: "Internal Skills are exempt", files: files() },
+    ],
+    fail: [
+      { note: "too few cases", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase(`${NEAR_MISS}other`) }) },
+      { note: "no near-miss", files: files(frontDoor("fixture"), undefined, { ...triggerCase("one"), ...triggerCase("two"), ...triggerCase("three") }) },
+    ],
+  },
+  check(skill) {
+    if (!skill.frontmatter || !isFrontDoor(skill) || meta(skill)?.status === "scoped") return [];
+    const names = triggerCases(skill);
+    const out = [];
+    if (names.length < MIN_FRONT_DOOR_CASES) out.push(violation(`a Front Door needs at least ${MIN_FRONT_DOOR_CASES} trigger cases; it has ${names.length}`));
+    if (!names.some((n) => n.startsWith(NEAR_MISS))) out.push(violation(`a Front Door needs a near-miss trigger case, in a folder named \`${NEAR_MISS}…\``));
+    return out;
+  },
+});
+
+export const EVAL_003 = defineRule({
+  id: "EVAL-003",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: `An Internal Skill has a trigger case \`evals/trigger/${DIRECT_REQUEST}/\`: a user request for its job that must reach its Front Door first, not the Internal Skill.`,
+  rationale: "The agent still reads an Internal Skill's description and could load it unasked; this case measures how often a direct request bypasses the Front Door (ADR 0007).",
+  fixtures: {
+    pass: [
+      { note: "a direct-request case", files: files(undefined, undefined, triggerCase(DIRECT_REQUEST)) },
+      { note: "Front Doors are exempt", files: files(frontDoor("fixture")) },
+    ],
+    fail: [{ note: "no direct-request case", files: files(undefined, undefined, triggerCase("one")) }],
+  },
+  check(skill) {
+    if (!skill.frontmatter || isFrontDoor(skill) || meta(skill)?.status === "scoped") return [];
+    return triggerCases(skill).includes(DIRECT_REQUEST) ? [] : [violation(`an Internal Skill needs the trigger case \`evals/trigger/${DIRECT_REQUEST}/\``)];
   },
 });

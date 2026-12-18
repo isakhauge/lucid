@@ -1,6 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:inquiry-'
-match: not_contains
+type: tool_used
+tool: Skill
+input_match: 'lucid:inquiry-'
+max: 0
 ---

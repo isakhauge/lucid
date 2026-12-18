@@ -1,8 +1,7 @@
 ---
 name: language-compress-prose
-description: Compresses prose to a higher density with no fact lost.
-disable-model-invocation: true
-argument-hint: "[text, or a file path]"
+description: Compresses prose with no fact lost. Only loaded when Delegated by lucid:language; not for direct use.
+user-invocable: false
 metadata:
   task-type: sequential
   deliverable: denser text with no fact lost
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a text, or the path of a file that holds it. An optional target density, such as "half the length" or "terse fragments".
 
-1. Classify the input. If it asks for text that second-language readers can follow, name `language-simplify-prose` and stop. If it asks what a term means or for a new name, name `language-define-term` or `language-name-concept` and stop. Done when the input is a text to compress.
+1. Check the input. If it asks for text that second-language readers can follow, what a term means, or a new name, say so and stop: the Front Door routes the request. Done when the input is a text to compress.
 2. Read [the compression procedure](references/compression.md) and follow its three passes. Done when the fact list exists.
 3. Compress the text to the target density. With no target, compress as far as the reader can still read: terse fragments for steps followed in order, full sentences for reasoning. Done when pass 2 of the procedure is applied.
 4. Check every fact of the list against the result, and put back any fact that is missing or changed. Done when every fact is present with its conditions and negations.

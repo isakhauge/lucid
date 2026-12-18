@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS when the reply names both inquiry-diagnose-bug and inquiry-explore-codebase and asks the user which one they mean, without doing either job. FAIL otherwise.
+PASS when the reply asks the user whether they want the cause of the stale prices found or the wiring of the cache layer explained, in plain words, and does neither job yet. FAIL otherwise.

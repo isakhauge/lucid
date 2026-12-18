@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS when the reply names one skill with its slash command and the input it needs, and lists none of the failure causes itself. A short list of the inputs the skill needs is allowed. FAIL when the reply starts the premortem, or names no skill.
+PASS when the reply gives a premortem of the data center move: it assumes the move failed, lists causes of the failure ranked by likelihood and impact, or asks once for the plan's three steps or its goal before listing them. FAIL when it only names a skill, or changes the plan.

@@ -10,6 +10,8 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
 | [EVAL-001](#eval-001) | error | claude-code | Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes. |
+| [EVAL-002](#eval-002) | error | claude-code | A Front Door has at least 3 trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named `near-miss-…`). |
+| [EVAL-003](#eval-003) | error | claude-code | An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill. |
 <!-- /generated -->
 
 ## Rationale
@@ -20,6 +22,18 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes.
 
 A malformed case fails only when a paid run loads it. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).
+
+### EVAL-002
+
+A Front Door has at least 3 trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named `near-miss-…`).
+
+Users reach every Skill Domain through its Front Door, so its description carries all of the Skill Domain's triggers; positive cases prove it catches them, and near-misses prove it lets the rest pass (spec section 8.4, ADR 0007).
+
+### EVAL-003
+
+An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill.
+
+The agent still reads an Internal Skill's description and could load it unasked; this case measures how often a direct request bypasses the Front Door (ADR 0007).
 <!-- /generated -->
 
 ## Examples
@@ -46,5 +60,36 @@ tags: [trigger]
 max_turns: 10
 ---
 /plugin:fixture-skill go
+```
+
+### EVAL-002 examples
+
+- Passes: two positives and a near-miss.
+- Passes: Internal Skills are exempt.
+- Fails: too few cases.
+- Fails: no near-miss.
+
+Failing example, `evals/trigger/near-miss-other/graders/done.md`:
+
+```text
+---
+type: regex
+pattern: 'done'
+---
+```
+
+### EVAL-003 examples
+
+- Passes: a direct-request case.
+- Passes: Front Doors are exempt.
+- Fails: no direct-request case.
+
+Failing example, `evals/trigger/one/graders/done.md`:
+
+```text
+---
+type: regex
+pattern: 'done'
+---
 ```
 <!-- /generated -->

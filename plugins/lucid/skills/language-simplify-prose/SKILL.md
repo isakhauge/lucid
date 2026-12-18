@@ -1,8 +1,7 @@
 ---
 name: language-simplify-prose
-description: Simplifies existing text for second-language readers, with its meaning kept.
-disable-model-invocation: true
-argument-hint: "[text, or a file path]"
+description: Simplifies text for second-language readers. Only loaded when Delegated by lucid:language; not for direct use.
+user-invocable: false
 metadata:
   task-type: mixed
   deliverable: existing text rewritten for second-language readers, with its meaning kept
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a text, or the path of a file that holds it.
 
-1. Classify the input. If it names a concept to explain rather than a text to rewrite, name `thinking-explain-concept` and stop. If it asks for a shorter text with every fact kept, name `language-compress-prose` and stop. If it asks what a term means or for a new name, name `language-define-term` or `language-name-concept` and stop. Done when the input is an existing text to simplify.
+1. Check the input. If it names a concept to explain rather than a text to rewrite, asks for a shorter text with every fact kept, or asks what a term means or for a new name, say so and stop: the Front Door routes the request. Done when the input is an existing text to simplify.
 2. List the facts of the text: every claim, number, name, condition, negation, command, path and warning, one on each line. Done when every sentence maps to at least one fact.
 3. Read [the plain English rules](references/plain-english.md), and read the project's Glossary if it has one. Done when you know the rules and the terms to keep.
 4. Rewrite the text by those rules. Split long sentences, put conditions first, use the active voice and common words, and turn parallel items into lists. Explain each term the reader may not know the first time it appears. The text may grow. Done when every sentence follows the rules.

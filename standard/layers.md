@@ -86,7 +86,7 @@ Failing example, `skills/sprocket-check-part/SKILL.md`:
 ---
 name: "sprocket-check-part"
 description: "Checks a part. Use when testing a rule."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.

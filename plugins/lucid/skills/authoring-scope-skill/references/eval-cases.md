@@ -12,11 +12,13 @@ tags: [trigger, repo]
 max_turns: 20
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
-/lucid:<name> <the input, phrased as a person would type it>
+<the request, phrased as a person would type it>
 ```
 
-- Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo: the Eval Runner then runs it in a copy of the repo at its working state.
-- A User-invoked Skill loads only by its slash command, so every case starts with it. A trigger case then tests what the skill does with the input: a positive case does the job, and a near-miss negative, with input that belongs to a sibling skill, names that sibling and writes nothing.
+- Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo, or when it holds a `skills/` fixture folder: the Eval Runner then runs it in a copy of the repo at its working state.
+- Users reach an Internal Skill only through its Front Door, so its trigger cases live in the Front Door's `evals/trigger/`. Name them `<verb>-<case>`, after the verb of the skill they must reach. A positive case asserts that the Front Door Delegates to the skill. A `near-miss-<verb>-<case>` is a request close to the skill's job that the Skill Domain does not cover: it asserts that the Front Door Delegates to no skill and writes nothing.
+- The Internal Skill holds one trigger case, `evals/trigger/direct-request/`: a request for its job, typed without a slash command, which asserts that the Front Door loads first.
+- A quality case starts with the Front Door's slash command, `/lucid:<sd>`, and grades the Internal Skill's deliverable.
 
 ## Graders
 
@@ -32,13 +34,35 @@ One file per grader, `graders/<grader>.md`. Use the free types first:
 
 Give each case one grader on the result and one on the steps that produced it.
 
-A near-miss negative asserts the redirect and the absence of writes:
+A positive case asserts the Delegation:
 
 ```markdown
 ---
 type: tool_used
-tool: Write
-min: 0
+tool: Skill
+input_match: 'lucid:<name>'
+min: 1
+---
+```
+
+A near-miss case asserts that no skill of the Skill Domain loads. A second grader asserts that nothing is written: `tool: Write` with `min: 0` and `max: 0`.
+
+```markdown
+---
+type: tool_used
+tool: Skill
+input_match: 'lucid:<sd>-'
 max: 0
+---
+```
+
+The `direct-request` case asserts that the Front Door loads, and not only the Internal Skill:
+
+```markdown
+---
+type: tool_used
+tool: Skill
+input_match: 'lucid:<sd>(?!-)'
+min: 1
 ---
 ```

@@ -59,7 +59,7 @@ Failing example, `skills/widget-check/SKILL.md`:
 ---
 name: "widget-check"
 description: "Checks a part. Use when testing a rule."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -76,7 +76,7 @@ Failing example, `skills/widget-paint-part/SKILL.md`:
 ---
 name: "widget-paint-part"
 description: "Paints a part. Use when testing a rule."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -93,7 +93,7 @@ Failing example, `skills/widget-lint-part/SKILL.md`:
 ---
 name: "widget-lint-part"
 description: "Lints a part. Use when testing a rule."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -112,7 +112,7 @@ Failing example, `skills/widget-check-part/SKILL.md`:
 ---
 name: "widget-check-part"
 description: "Diagnoses a part. Use when testing."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.

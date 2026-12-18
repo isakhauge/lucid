@@ -1,8 +1,7 @@
 ---
 name: language-define-term
-description: Defines a term as a settled Glossary entry, with its aliases to avoid and its conflicts flagged.
-disable-model-invocation: true
-argument-hint: "[term, and its meaning if you have one]"
+description: Defines a term as a settled Glossary entry. Only loaded when Delegated by lucid:language; not for direct use.
+user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
@@ -11,7 +10,7 @@ metadata:
 ---
 Input: a term, and optionally the meaning the user has in mind.
 
-1. Classify the input. If the user has a concept and needs a name for it, name `language-name-concept` and stop. If the input is text to shorten or to make easier to read, name `language-compress-prose` or `language-simplify-prose` and stop. Done when the input is a term to define.
+1. Check the input. If the user has a concept and needs a name for it, or the input is text to shorten or to make easier to read, say so and stop: the Front Door routes the request. Done when the input is a term to define.
 2. Find the Glossary: `GLOSSARY.md` at the repo root, or the file the project uses for its terms, such as `CONTEXT.md` or `docs/glossary.md`. If there is none, ask the user where it goes, and offer `GLOSSARY.md` at the root. Done when you know the file, or the user chose a new one.
 3. Read the Glossary. Note its sections and the form of an entry. In this form, a `**Term**:` line opens an entry, the next line defines it, and an `_Avoid_:` line lists its aliases. Done when you know where the term fits.
 4. Collect the uses. Search the repo for the term and for words that might mean the same thing, and read each use in context. Done when you have a list of the meanings in use, with one file for each.

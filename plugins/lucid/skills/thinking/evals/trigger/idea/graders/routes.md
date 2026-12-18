@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:thinking-critique-idea'
+type: tool_used
+tool: Skill
+input_match: 'lucid:thinking-critique-idea'
+min: 1
 ---

@@ -14,9 +14,10 @@ Frontmatter is the part of a skill that every agent surface reads first: the nam
 | [FM-003](#fm-003) | error | portable | Portable Export frontmatter uses only the six open-standard keys. |
 | [FM-004](#fm-004) | error | claude-code, portable | `name` is 1-64 characters of lowercase kebab-case, without `claude` or `anthropic`, and equals the folder name. |
 | [FM-005](#fm-005) | error | claude-code, portable | Open-standard fields have their standard types: `description` 1-1,024 characters, `compatibility` at most 500, `allowed-tools` a string, `metadata` a map of strings. |
-| [FM-006](#fm-006) | error | claude-code | A Model-invoked Skill's description is a what-clause, then `Use when …` within the first 300 characters. |
+| [FM-006](#fm-006) | error | claude-code | A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say. |
 | [FM-007](#fm-007) | warning | claude-code | A description is written in the third person, verb first, with no `I` or `you`. |
-| [FM-008](#fm-008) | warning | claude-code | A User-invoked Skill's description is one line. |
+| [FM-008](#fm-008) | warning | claude-code | A description is one line. |
+| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
 <!-- /generated -->
 
 ## Rationale
@@ -54,9 +55,9 @@ Values outside the Agent Skills specification fail on other surfaces (spec secti
 
 ### FM-006
 
-A Model-invoked Skill's description is a what-clause, then `Use when …` within the first 300 characters.
+A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say.
 
-The agent picks Model-invoked Skills from their descriptions alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).
+The agent picks a Front Door from its description alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).
 
 ### FM-007
 
@@ -66,9 +67,15 @@ Descriptions are injected into the agent's context; first and second person conf
 
 ### FM-008
 
-A User-invoked Skill's description is one line.
+A description is one line.
 
-Only people read it, in the slash-command menu (spec section 3.5).
+The skill listing and the slash-command menu show one line; a line break splits what the agent and the user see (spec section 3.5).
+
+### FM-009
+
+An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
+
+`user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).
 <!-- /generated -->
 
 ## Examples
@@ -99,8 +106,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 when_to_use: "When testing."
 ---
@@ -117,8 +124,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -137,8 +144,8 @@ Failing example, `SKILL.md`:
 
 ```text
 ---
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -158,7 +165,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -167,7 +174,7 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 ### FM-006 examples
 
 - Passes: what-clause, then Use when.
-- Passes: User-invoked skills are exempt.
+- Passes: Internal Skills are exempt.
 - Fails: no Use when.
 - Fails: Use when too late.
 - Fails: starts with the trigger.
@@ -176,9 +183,9 @@ Failing example, `SKILL.md`:
 
 ```text
 ---
-name: "fixture-skill"
-description: "Drafts a fixture for tests."
-metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
+name: "fixture"
+description: "Routes fixture work."
+metadata: {"task-type":"judgment","deliverable":"routing only","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -196,7 +203,7 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 description: "You can draft a fixture with this. Use when testing."
-disable-model-invocation: true
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -213,7 +220,28 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 description: "Drafts a fixture.\nUse when testing."
-disable-model-invocation: true
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
+---
+1. Write the fixture. Done when the file exists.
+```
+
+### FM-009 examples
+
+- Passes: the Delegation sentence.
+- Passes: Front Doors are exempt.
+- Fails: no Delegation sentence.
+- Fails: another Skill Domain.
+- Fails: a Use when clause.
+- Fails: no what-clause.
+
+Failing example, `SKILL.md`:
+
+```text
+---
+name: "fixture-skill"
+description: "Drafts a fixture."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.

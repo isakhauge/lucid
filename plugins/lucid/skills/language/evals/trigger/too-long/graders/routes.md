@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:language-compress-prose'
+type: tool_used
+tool: Skill
+input_match: 'lucid:language-compress-prose'
+min: 1
 ---

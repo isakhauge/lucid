@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:planning-weigh-options'
+type: tool_used
+tool: Skill
+input_match: 'lucid:planning-weigh-options'
+min: 1
 ---

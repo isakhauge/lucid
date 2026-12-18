@@ -1,31 +1,36 @@
 <!-- generated-from: shared/references/skill-brief.md by `harness vendor`. Edit the source, then run `harness vendor`. -->
 # Skill Brief
 
-A Skill Brief is a scoped skill before its body is written. `authoring-scope-skill` writes it, and `authoring-draft-skill` turns it into a full skill.
+A Skill Brief is a scoped skill before its body is written. The scope step of the skill lifecycle writes it, and the draft step turns it into a full skill.
 
 ## Form
 
 `skills/<name>/SKILL.md` holds:
 
-- Full frontmatter, with every key the skill will ship with: `name`, `description`, `disable-model-invocation` (unless the skill is Model-invoked), and `metadata`.
+- Full frontmatter, with every key the skill will ship with: `name`, `description`, `user-invocable: false` for an Internal Skill, and `metadata`. A Front Door sets none of `disable-model-invocation`, `user-invocable` or `context: fork`.
+- A description in the form its kind needs. An Internal Skill's follows `FM-009`, as in the example below, with a what-clause that starts with its verb. A Front Door's is a what-clause, then "Use when …".
 - `metadata.status: scoped` and `metadata.version: 0.1.0`.
 - `metadata.deliverable`: one line that names the skill's one deliverable.
 - A body of one line: the deliverable again, as a sentence. Nothing else.
 
-`skills/<name>/evals/` holds:
+The Skill Domain is the first word of the name; no key repeats it.
 
-- `trigger/<case>/`: positive cases, and near-miss negatives drawn from sibling skills.
-- `quality/<case>/`: cases that grade the deliverable.
+The evals:
+
+- `skills/<sd>/evals/trigger/<verb>-<case>/`: requests that the Front Door must Delegate to the skill, and a `near-miss-<verb>-<case>/` that it must not.
+- `skills/<name>/evals/trigger/direct-request/`: a request for the skill's job that must reach the Front Door first.
+- `skills/<name>/evals/quality/<case>/`: cases that grade the deliverable, each started with `/lucid:<sd>`.
 
 ## Example
+
+An Internal Skill of the language Skill Domain, where `<sd>` stands for that Skill Domain's id:
 
 ```markdown
 ---
 name: language-compress-prose
-description: Compresses prose to a higher density with no fact lost.
-disable-model-invocation: true
+description: Compresses prose with no fact lost. Only loaded when Delegated by lucid:<sd>; not for direct use.
+user-invocable: false
 metadata:
-  domain: language
   task-type: sequential
   deliverable: denser text with no fact lost
   version: 0.1.0
@@ -34,4 +39,4 @@ metadata:
 Denser text with no fact lost.
 ```
 
-The Linter reports `BODY-003` as a warning on a Skill Brief and does not fail it. A Skill Brief may sit in the repo, and it does not ship until `authoring-draft-skill` writes its body.
+The Linter reports `BODY-003` as a warning on a Skill Brief and does not fail it. A Skill Brief may sit in the repo, and it does not ship until the draft step writes its body.

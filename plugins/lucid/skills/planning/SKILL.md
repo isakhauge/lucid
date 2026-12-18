@@ -1,22 +1,23 @@
 ---
 name: planning
-description: Routes work that turns goals into decisions to the planning skill that does it. Use when a goal needs a map of its decisions, when a plan needs tickets, or when a decision needs weighing or a record.
-disable-model-invocation: true
+description: Turns goals into decisions, tickets and ADRs. Use when a goal needs decisions mapped, a plan needs tickets, or a decision needs weighing or a record.
 argument-hint: "[what you want to plan or decide]"
 metadata:
   task-type: judgment
-  deliverable: routing only
+  deliverable: the result of the planning skill that fits the request
   version: 0.1.0
   status: active
   requires: lucid:planning-chart-map lucid:planning-slice-plan lucid:planning-weigh-options lucid:planning-record-decision
 ---
-This Front Door routes only. Match the user's situation to one row, name that skill with its slash command and the input it needs, and stop. The named skill does the work.
+This Front Door routes each request to the planning skill that does the work, and composes its result. It does no planning itself.
 
-| Situation | Skill |
-|---|---|
-| a goal that needs several decisions before anyone can build it | `/lucid:planning-chart-map` |
-| an approved plan that needs to become tickets | `/lucid:planning-slice-plan` |
-| one decision between options | `/lucid:planning-weigh-options` |
-| a decision that is made, hard to reverse, and needs a record | `/lucid:planning-record-decision` |
+| Situation | Delegate to | Expect back |
+|---|---|---|
+| a goal that needs several decisions before anyone can build it | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
+| an approved plan that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own |
+| one decision between options | `lucid:planning-weigh-options` | a comparison table and one recommendation |
+| a decision that is made and needs a record | `lucid:planning-record-decision` | the ADR's path, or why the decision needs no ADR |
 
-If two rows fit, name both and ask which one the user means. If no row fits, say that the planning Domain does not cover the request.
+1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain turns goals into decisions and does not cover the request, and stop. Done when one row is chosen.
+2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
+3. Compose: check that the result is what the row expects back, then give it to the user. If a part is missing, say which. Done when the user has the result.

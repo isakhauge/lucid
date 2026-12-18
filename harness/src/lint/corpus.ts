@@ -28,6 +28,8 @@ export interface Corpus {
   standardVersion?: string;
   /** The local denylist; undefined when there is none, as in CI. */
   denylist?: DenyEntry[];
+  /** True for one skills folder linted alone (`lint --dir`): rules about the whole Plugin's skill graph skip it. */
+  partial?: boolean;
 }
 
 const sharedOf = (files: Map<string, string>) => new Map([...files].filter(([p]) => p.startsWith(SHARED_DIR)));
@@ -125,6 +127,7 @@ export function corpusFromSkillsDir(skillsDir: string, repoRoot: string): Corpus
   for (const s of skills) for (const [path, text] of s.files) files.set(`${s.name}/${path}`, text);
   const glossary = parseGlossary(existsSync(glossaryPath) ? readFileSync(glossaryPath, "utf8") : "");
   return {
+    partial: true,
     files,
     skillPrefix: "",
     skills,

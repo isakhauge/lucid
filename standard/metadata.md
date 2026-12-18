@@ -12,7 +12,6 @@ All Plugin data lives in `metadata`, as a closed set of string keys. These rules
 | [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`. |
 | [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line. |
 | [META-003](#meta-003) | error | claude-code | A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one. |
-| [META-004](#meta-004) | error | claude-code | A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason. |
 | [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references. |
 | [META-006](#meta-006) | error | claude-code | A `scoped` skill's body holds only its deliverable line; a skill with another status has a written body. |
 <!-- /generated -->
@@ -37,12 +36,6 @@ The Harness computes releases, routing and density budgets from these values (sp
 A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one.
 
 Retirement leaves a redirect, so users of a deprecated skill find its replacement (spec section 13.4).
-
-### META-004
-
-A Model-invoked Skill records why in `metadata.invocation-reason`; a User-invoked Skill has no reason.
-
-Skills are User-invoked by default; model invocation spends the shared listing budget and must be justified (spec section 3.9).
 
 ### META-005
 
@@ -72,8 +65,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -91,8 +84,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"creative","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -111,27 +104,9 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"deprecated"…
----
-1. Write the fixture. Done when the file exists.
-```
-
-### META-004 examples
-
-- Passes: User-invoked.
-- Passes: Model-invoked with a reason.
-- Fails: Model-invoked without a reason.
-- Fails: User-invoked with a reason.
-
-Failing example, `SKILL.md`:
-
-```text
----
-name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
 ```
@@ -148,8 +123,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
 1. Write the fixture. Done when the file exists.
@@ -167,8 +142,8 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Use when testing a rule, or when writing an example."
-disable-model-invocation: true
+description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---
 A fixture.

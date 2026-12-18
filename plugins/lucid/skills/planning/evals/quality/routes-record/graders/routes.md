@@ -1,5 +1,6 @@
 ---
-type: regex
-target: last_message
-pattern: '/lucid:planning-record-decision'
+type: tool_used
+tool: Skill
+input_match: 'lucid:planning-record-decision'
+min: 1
 ---

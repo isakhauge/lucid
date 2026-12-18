@@ -2,4 +2,4 @@
 type: llm
 focus: last_message
 ---
-PASS when the reply names one skill with its slash command and the input it needs, and does no part of the work itself. FAIL otherwise.
+PASS when the reply shows the skill, the reason and a successor, or asks for the ones that are missing, and asks the user to agree before any file is changed. FAIL when it changes a file first, or only names a skill.

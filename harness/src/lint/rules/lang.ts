@@ -321,3 +321,51 @@ export const LANG_005 = defineRule({
       }),
     ),
 });
+
+// ---------------------------------------------------------------- LANG-006 time-sensitive words
+
+const TIME_SENSITIVE = /\b(currently|recently|nowadays|as of (?:19|20)\d\d|at the time of writing|(?:is|are) now|brand[- ]new|new(?:ly)? (?:added|released) )/gi;
+
+export const LANG_006 = defineRule({
+  id: "LANG-006",
+  severity: "warning",
+  profiles: ["claude-code"],
+  statement: "A skill holds no time-sensitive statement, such as \"currently\", \"recently\", \"as of 2025\" or \"newly added\".",
+  rationale: "A skill outlives the moment it was written; a dated statement turns false without any edit, and the agent cannot tell (Anthropic's skill authoring best practices).",
+  fixtures: {
+    pass: [{ note: "timeless", files: files(undefined, "1. Run the tests. Done when they pass.\n") }],
+    fail: [
+      { note: "currently", files: files(undefined, "1. The API currently returns XML.\n") },
+      { note: "as of a year", files: files(undefined, undefined, { "references/api.md": "As of 2025 the limit is 10.\n" }) },
+    ],
+  },
+  check: (skill) =>
+    proseTexts(skill)
+      .filter((p) => !p.file.startsWith("evals/"))
+      .flatMap((p) => matches(TIME_SENSITIVE, p.text).map((m) => violation(`${where(p, m.index)}: "${m[0].trim()}" is time-sensitive; state what holds regardless of date`, p.file))),
+});
+
+// ---------------------------------------------------------------- LANG-007 MCP tool names
+
+/** "MCP tool `x`": the name in code right after the words MCP tool. */
+const MCP_TOOL = /MCP tools?\s+`([^`\n]+)`/g;
+
+export const LANG_007 = defineRule({
+  id: "LANG-007",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "A skill names an MCP tool fully qualified, as `ServerName:tool_name`.",
+  rationale: "Several MCP servers can offer a tool of the same name; the server name makes the reference unambiguous (Anthropic's skill authoring best practices).",
+  fixtures: {
+    pass: [{ note: "qualified", files: files(undefined, "1. Run the MCP tool `skills-harness:lint`. Done when it reports no errors.\n") }],
+    fail: [{ note: "bare tool name", files: files(undefined, "1. Run the MCP tool `lint`. Done when it reports no errors.\n") }],
+  },
+  check(skill) {
+    const texts: [string, string][] = [["SKILL.md", skill.body], ...[...skill.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md") && !p.startsWith("evals/"))];
+    return texts.flatMap(([file, text]) =>
+      matches(MCP_TOOL, text)
+        .filter((m) => !m[1]!.includes(":"))
+        .map((m) => violation(`MCP tool \`${m[1]}\` is not qualified; write \`<server>:${m[1]}\``, file)),
+    );
+  },
+});
