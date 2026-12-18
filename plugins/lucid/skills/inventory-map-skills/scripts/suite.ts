@@ -166,23 +166,59 @@ export type Node = {
   /** A skill's whole description, and its other front matter fields as label and values, for the details panel. */
   about?: string, fields?: [string, string[]][]
 }
-export type Edge = { a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports' }
-export type Domain = { id: string, title: string, text: string, row: number, warnings: string[] }
+export type Edge = {
+  a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports',
+  /** Why the link breaks the Layer rule, when it does. */
+  breaks?: string,
+}
+export type Domain = {
+  id: string, title: string, text: string, row: number, warnings: string[],
+  /** The group's Layer, null for one the Layer Registry does not list; absent with no registry, and on scripts and servers. */
+  layer?: number | null,
+  /** From the Layer Registry: why the group exists, and what to say of an entry that has no skills. */
+  concern?: string, note?: string,
+}
 
-/** The groups per row of the map; scripts and MCP servers share the last row. */
+export type Registry = { path: string, entries: Map<string, { layer: number, concern: string, status: string }> }
+
+/** The Layer Registry for `root`: the nearest `layers.yaml` from it up to the root of its git checkout; outside a
+ *  checkout, only its own. Null when there is none, and a warning too when it is not a list of ids with a Layer. */
+export function registryOf(root: string, warnings: string[] = []): Registry | null {
+  const at = resolve(root)
+  let dirs = [at]
+  while (!existsSync(join(dirs.at(-1)!, '.git'))) {
+    const up = dirname(dirs.at(-1)!)
+    if (up === dirs.at(-1)) { dirs = [at]; break }
+    dirs.push(up)
+  }
+  const path = dirs.map(dir => join(dir, 'layers.yaml')).find(existsSync)
+  if (!path) return null
+  const label = relative(at, path).replaceAll('\\', '/')
+  let data: unknown
+  try { data = Bun.YAML.parse(readFileSync(path, 'utf8')) }
+  catch (error) { warnings.push(`${label} does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
+  const list = Array.isArray(data) ? data as (Record<string, unknown> | null)[] : []
+  if (!list.length || !list.every(one => typeof one?.id === 'string' && Number.isInteger(one.layer))) {
+    warnings.push(`${label} is not a list of Skill Domains with an id and a whole-number layer, so no Layers are shown.`)
+    return null
+  }
+  return { path, entries: new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '' }])) }
+}
+
+/** The groups per row of the map without Layers; scripts and MCP servers share the last row. */
 const PER_ROW = 4
 
-/** The group of each skill: its `metadata.domain`; else the Front Door whose name is its first name part (a Skill Domain,
+/** The group of each skill: its `metadata.domain`; else the registered Skill Domain (`ids`) or the Front Door whose name is its first name part (a Skill Domain,
  *  as in Lucid: `git` and `git-write-commit`); else its parent folder, when that folder groups skills rather than
  *  only holding them (not a container); else a name prefix that two or more skills share; else its container's name. */
-export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map()): Map<string, string> {
+export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map(), ids: Set<string> = new Set()): Map<string, string> {
   const out = new Map<string, string>()
   // A Front Door only when it has at least one skill under its name; a lone skill named like a prefix groups nothing.
   const doors = new Set(skills.map(skill => skill.name).filter(name => skills.some(other => other.name.startsWith(`${name}-`))))
   const rest = skills.filter(skill => {
     const door = skill.name.split('-')[0]!
     if (skill.meta.domain) out.set(skill.name, skill.meta.domain)
-    else if (doors.has(door)) out.set(skill.name, door)
+    else if (ids.has(door) || doors.has(door)) out.set(skill.name, door)
     else if (!containers.has(dirname(skill.dir))) out.set(skill.name, basename(dirname(skill.dir)))
     return !out.has(skill.name)
   })
@@ -252,7 +288,13 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const place = located(root, warnings)
   const skills = skillsIn(root, [])
   const names = new Set(skills.map(skill => skill.name))
-  const group = groupsOf(skills, place.containers)
+  let registry = registryOf(root, warnings)
+  let group = groupsOf(skills, place.containers, new Set(registry?.entries.keys()))
+  // A registry further up that lists none of these groups is about other skills.
+  if (registry && dirname(registry.path) !== resolve(root) && ![...group.values()].some(id => registry!.entries.has(id))) {
+    registry = null
+    group = groupsOf(skills, place.containers)
+  }
   const nodes: Node[] = []
   const edges: Edge[] = []
   const seen = new Set<string>()
@@ -322,17 +364,40 @@ export function suite(root: string): { plugin: { name: string, description: stri
     }
   }
 
+  // The Layer rule (ADR 0008): a skill links only to its own Skill Domain and to Front Doors of lower Layers. A group
+  // with no Layer has nothing to compare, so its links break nothing.
+  const byId = new Map(nodes.map(node => [node.id, node]))
+  for (const edge of edges) {
+    const a = byId.get(edge.a), b = byId.get(edge.b)
+    const from = registry?.entries.get(a?.domain ?? '')?.layer, to = registry?.entries.get(b?.domain ?? '')?.layer
+    if (!a || !b || a.domain === b.domain || from === undefined || to === undefined) continue
+    if (to >= from) edge.breaks = `Links to ${b.id} on Layer ${to}, which is not below its own Layer ${from}.`
+    else if (b.kind !== 'door') edge.breaks = `Links to ${b.id}, an Internal Skill of ${b.domain}, not to the Front Door.`
+    if (edge.breaks) a.warnings.push(edge.breaks)
+  }
+
   // The groups, ids starting with a colon for the two that are not skill groups, so no folder name clashes with them.
-  // One per skill group, largest first, PER_ROW to a row; then scripts and MCP servers on a row of their own.
+  // One per skill group, largest first, PER_ROW to a row; with a Layer Registry, one row per Layer, the highest first,
+  // then the groups it does not list. Scripts and MCP servers come last, on a row of their own.
   const sizes = new Map<string, number>()
   for (const name of group.values()) sizes.set(name, (sizes.get(name) ?? 0) + 1)
+  for (const id of registry?.entries.keys() ?? []) if (!sizes.has(id)) sizes.set(id, 0)
   const ids = [...sizes.keys()].sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))
+  const layerOf = (id: string) => registry?.entries.get(id)?.layer ?? null
+  const layers = [...new Set(ids.map(layerOf))].sort((a, b) => (b ?? -Infinity) - (a ?? -Infinity))
   const domains: Domain[] = ids.map((id, i) => {
     const head = nodes.find(node => node.id === id && node.kind === 'door')
     const count = sizes.get(id)!
-    return { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
+    const domain: Domain = { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
+    if (!registry) return domain
+    const entry = registry.entries.get(id)
+    return {
+      ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined,
+      note: count ? undefined : `No skills in this folder${entry?.status ? `, status ${entry.status}` : ''}.`,
+      warnings: entry ? [] : ['Not listed in layers.yaml.'],
+    }
   })
-  const last = Math.ceil(ids.length / PER_ROW)
+  const last = registry ? layers.length : Math.ceil(ids.length / PER_ROW)
   if (scripts.length) domains.push({ id: ':scripts', title: 'Scripts', text: 'The code the skills run.', row: last, warnings: [] })
   if (servers.length) domains.push({ id: ':tools', title: 'MCP servers', text: 'The servers the plugin declares; they are not started here.', row: last, warnings: [] })
   return { plugin, nodes, edges, domains, warnings }

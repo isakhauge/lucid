@@ -9,7 +9,7 @@ metadata:
   version: 0.1.0
   status: active
 ---
-This skill looks at skills from the outside. It reads the folder's files and writes only the server's port file in `${CLAUDE_PLUGIN_DATA}`. It runs on Bun 1.3.8 or newer.
+This skill looks at skills from the outside. It reads the folder's files, and the nearest `layers.yaml` up to the root of its git checkout to show the Layers, and writes only the server's port file in `${CLAUDE_PLUGIN_DATA}`. It runs on Bun 1.3.8 or newer.
 
 Input: an optional folder and an optional skill name, as the Front Door passes them.
 

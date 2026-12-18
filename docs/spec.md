@@ -252,7 +252,7 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
-- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps a folder of skills, its scripts and MCP servers, and the links between them. It reads and never changes. It needs a local Bun server, so it has `export: false`.
+- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps a folder of skills, its scripts and MCP servers, and the links between them. When `layers.yaml` is in the folder or above it in the same git checkout, the map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). It reads and never changes. It needs a local Bun server, so it has `export: false`.
 
 Deliverables of the capabilities:
 
