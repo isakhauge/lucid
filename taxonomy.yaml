@@ -9,7 +9,7 @@ capabilities:
       status: active
   inventory:
     - name: inventory-map-skills
-      deliverable: a local page that maps a folder of skills, its scripts and MCP servers, and the links between them
+      deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
       status: active
   authoring:
     - name: authoring-scope-skill

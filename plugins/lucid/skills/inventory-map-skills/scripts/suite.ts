@@ -179,21 +179,13 @@ export type Domain = {
   concern?: string, note?: string,
 }
 
-export type Registry = { path: string, entries: Map<string, { layer: number, concern: string, status: string }> }
+export type Registry = Map<string, { layer: number, concern: string, status: string }>
 
-/** The Layer Registry for `root`: the nearest `layers.yaml` from it up to the root of its git checkout; outside a
- *  checkout, only its own. Null when there is none, and a warning too when it is not a list of ids with a Layer. */
+/** The Layer Registry in `root`, its `layers.yaml`. Null when there is none, and a warning too when it is not a list of
+ *  ids with a Layer. */
 export function registryOf(root: string, warnings: string[] = []): Registry | null {
-  const at = resolve(root)
-  let dirs = [at]
-  while (!existsSync(join(dirs.at(-1)!, '.git'))) {
-    const up = dirname(dirs.at(-1)!)
-    if (up === dirs.at(-1)) { dirs = [at]; break }
-    dirs.push(up)
-  }
-  const path = dirs.map(dir => join(dir, 'layers.yaml')).find(existsSync)
-  if (!path) return null
-  const label = relative(at, path).replaceAll('\\', '/')
+  const label = 'layers.yaml', path = join(root, label)
+  if (!existsSync(path)) return null
   let data: unknown
   try { data = Bun.YAML.parse(readFileSync(path, 'utf8')) }
   catch (error) { warnings.push(`${label} does not parse: ${(error as Error).message.split(/\r?\n/)[0]}`); return null }
@@ -202,7 +194,7 @@ export function registryOf(root: string, warnings: string[] = []): Registry | nu
     warnings.push(`${label} is not a list of Skill Domains with an id and a whole-number layer, so no Layers are shown.`)
     return null
   }
-  return { path, entries: new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '' }])) }
+  return new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '' }]))
 }
 
 /** The groups per row of the map without Layers; scripts and MCP servers share the last row. */
@@ -288,13 +280,8 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const place = located(root, warnings)
   const skills = skillsIn(root, [])
   const names = new Set(skills.map(skill => skill.name))
-  let registry = registryOf(root, warnings)
-  let group = groupsOf(skills, place.containers, new Set(registry?.entries.keys()))
-  // A registry further up that lists none of these groups is about other skills.
-  if (registry && dirname(registry.path) !== resolve(root) && ![...group.values()].some(id => registry!.entries.has(id))) {
-    registry = null
-    group = groupsOf(skills, place.containers)
-  }
+  const registry = registryOf(root, warnings)
+  const group = groupsOf(skills, place.containers, new Set(registry?.keys()))
   const nodes: Node[] = []
   const edges: Edge[] = []
   const seen = new Set<string>()
@@ -369,7 +356,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const byId = new Map(nodes.map(node => [node.id, node]))
   for (const edge of edges) {
     const a = byId.get(edge.a), b = byId.get(edge.b)
-    const from = registry?.entries.get(a?.domain ?? '')?.layer, to = registry?.entries.get(b?.domain ?? '')?.layer
+    const from = registry?.get(a?.domain ?? '')?.layer, to = registry?.get(b?.domain ?? '')?.layer
     if (!a || !b || a.domain === b.domain || from === undefined || to === undefined) continue
     if (to >= from) edge.breaks = `Links to ${b.id} on Layer ${to}, which is not below its own Layer ${from}.`
     else if (b.kind !== 'door') edge.breaks = `Links to ${b.id}, an Internal Skill of ${b.domain}, not to the Front Door.`
@@ -381,16 +368,16 @@ export function suite(root: string): { plugin: { name: string, description: stri
   // then the groups it does not list. Scripts and MCP servers come last, on a row of their own.
   const sizes = new Map<string, number>()
   for (const name of group.values()) sizes.set(name, (sizes.get(name) ?? 0) + 1)
-  for (const id of registry?.entries.keys() ?? []) if (!sizes.has(id)) sizes.set(id, 0)
+  for (const id of registry?.keys() ?? []) if (!sizes.has(id)) sizes.set(id, 0)
   const ids = [...sizes.keys()].sort((a, b) => sizes.get(b)! - sizes.get(a)! || a.localeCompare(b))
-  const layerOf = (id: string) => registry?.entries.get(id)?.layer ?? null
+  const layerOf = (id: string) => registry?.get(id)?.layer ?? null
   const layers = [...new Set(ids.map(layerOf))].sort((a, b) => (b ?? -Infinity) - (a ?? -Infinity))
   const domains: Domain[] = ids.map((id, i) => {
     const head = nodes.find(node => node.id === id && node.kind === 'door')
     const count = sizes.get(id)!
     const domain: Domain = { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
     if (!registry) return domain
-    const entry = registry.entries.get(id)
+    const entry = registry.get(id)
     return {
       ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined,
       note: count ? undefined : `No skills in this folder${entry?.status ? `, status ${entry.status}` : ''}.`,

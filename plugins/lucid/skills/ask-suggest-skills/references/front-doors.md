@@ -5,7 +5,7 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 
 - `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, write, check, fix, tighten, split, merge or retire a skill, or when skills overlap or go unused.
 - `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why something fails, what sources say, to list concepts or question the user on a design.
-- `lucid:inventory`: Shows what a folder of skills holds and how its parts link. Use when the user wants to browse, map or see how skills, scripts and MCP servers connect.
+- `lucid:inventory`: Shows what Lucid holds and how its parts link. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
 - `lucid:language`: Shortens or simplifies text, defines terms, names concepts. Use when text is too long or hard to read, a term is unclear, or a concept needs a name.
 - `lucid:planning`: Turns goals into decisions, tickets and ADRs. Use when a goal needs decisions mapped, a plan needs tickets, or a decision needs weighing or a record.
 - `lucid:thinking`: Reasons about ideas, plans, problems and concepts. Use when an idea needs critique, a plan a premortem, a problem a breakdown, or a concept a primer.

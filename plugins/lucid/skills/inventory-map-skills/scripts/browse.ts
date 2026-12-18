@@ -1,9 +1,8 @@
-// The inventory server: a local page that maps a folder of skills, with every skill, script and
-// declared MCP server, read live from the folder on every request. It listens on 127.0.0.1 only and writes nothing of
-// the user's, only its port file in the data folder.
+// The inventory server: a local page that maps the skills of the Lucid plugin this file is part of, with every skill,
+// script and declared MCP server, read live from disk on every request. It listens on 127.0.0.1 only and writes nothing
+// of the user's, only its port file in the data folder.
 //
-//   bun browse.ts open  <skills folder> <data folder> [skill]   reuse the running server, or start one; open the browser
-//   bun browse.ts serve <skills folder> <data folder>           the server itself, as open starts it
+//   bun browse.ts open <data folder>   reuse the running server, or start one; open the browser
 //
 // Needs Bun 1.3.8 or newer (Bun.markdown). No packages.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -14,7 +13,9 @@ import { frontmatter, skillDirs, suite } from './suite.ts'
 const HERE = import.meta.dir
 const ASSETS = join(HERE, '..', 'assets')
 const APP = 'inventory'
-/** The port file of the server for one skills folder: one per folder, so servers for two folders do not overwrite each other. */
+/** The plugin this file is part of, the only one the map shows: skills/inventory-map-skills/scripts is three folders down. */
+export const PLUGIN = resolve(HERE, '..', '..', '..')
+/** The port file of the server for one plugin folder: one per folder, so a checkout and an installed version do not overwrite each other. */
 export const portFileOf = (root: string) => `${APP}-${new Bun.CryptoHasher('sha256').update(root).digest('hex').slice(0, 12)}.json`
 const IDLE_MS = 2 * 60 * 60_000
 
@@ -103,9 +104,8 @@ function launch(url: string) {
   Bun.spawn(command, { stdio: ['ignore', 'ignore', 'ignore'], windowsHide: true }).unref()
 }
 
-/** Reuses the running server or starts one in the background, then opens the landing page, or the graph on `skill`. */
-export async function open(root: string, dataDir: string, skill?: string, browser: (url: string) => void = launch): Promise<string> {
-  if (!existsSync(root) || !statSync(root).isDirectory()) throw new Error(`the folder ${root} does not exist or is not a folder`)
+/** Reuses the running server or starts one in the background, then opens the landing page. */
+export async function open(root: string, dataDir: string, browser: (url: string) => void = launch): Promise<string> {
   let port = await live(root, dataDir)
   if (!port) {
     Bun.spawn([process.execPath, join(HERE, 'browse.ts'), 'serve', root, dataDir], { stdio: ['ignore', 'ignore', 'ignore'], detached: true, windowsHide: true }).unref()
@@ -115,22 +115,22 @@ export async function open(root: string, dataDir: string, skill?: string, browse
     }
     if (!port) throw new Error(`the ${APP} server did not start within 5 seconds`)
   }
-  const url = `http://127.0.0.1:${port}/${skill ? `graph#/skill/${encodeURIComponent(skill)}` : ''}`
+  const url = `http://127.0.0.1:${port}/`
   browser(url)
   return url
 }
 
 if (import.meta.main) {
-  const [command, root, dataDir, skill] = process.argv.slice(2)
-  if (!root || !dataDir || (command !== 'open' && command !== 'serve')) {
-    console.error('usage: bun browse.ts open|serve <skills folder> <data folder> [skill]')
-    process.exit(2)
-  }
-  const at = resolve(root)
-  if (command === 'serve') {
-    const { stop } = serve(at, resolve(dataDir))
+  const [command, ...rest] = process.argv.slice(2)
+  if (command === 'open' && rest.length === 1 && rest[0]) console.log(await open(PLUGIN, resolve(rest[0])))
+  // The server itself, as open starts it.
+  else if (command === 'serve' && rest.length === 2) {
+    const { stop } = serve(rest[0]!, rest[1]!)
     process.on('SIGINT', stop)
     process.on('SIGTERM', stop)
   }
-  else console.log(await open(at, resolve(dataDir), skill || undefined))
+  else {
+    console.error('usage: bun browse.ts open <data folder>')
+    process.exit(2)
+  }
 }
