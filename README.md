@@ -11,7 +11,7 @@ The skills are grouped into Skill Domains, and each Skill Domain has one Front D
 | Front Door | What it covers |
 |---|---|
 | `/lucid:ask` | suggests which Front Doors fit a request |
-| `/lucid:inventory` | opens a local page that maps any folder of skills: a plugin, a marketplace repo such as this one, or any folder with `SKILL.md` files (needs Bun 1.3.8 or newer) |
+| `/lucid:inventory` | opens a local page that maps Lucid's own skills, by Layer, and how they link; it takes no arguments (needs Bun 1.3.8 or newer) |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request (works only inside a checkout of this repo; see below) |
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:thinking` | reasoning tools for any problem |

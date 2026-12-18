@@ -1,10 +1,10 @@
 import { afterAll, expect, test } from 'bun:test'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
-import { doc, open, portFileOf, serve } from './browse.ts'
+import { doc, open, PLUGIN, portFileOf, serve } from './browse.ts'
 import { escape, h } from './pages.tsx'
-import { registryOf, suite } from './suite.ts'
+import { suite } from './suite.ts'
 
 const temps: string[] = []
 const temp = () => { const at = mkdtempSync(join(tmpdir(), 'inventory-')); temps.push(at); return at }
@@ -102,13 +102,11 @@ test('a folder that is not a plugin is searched for every SKILL.md, past node_mo
   expect(result.plugin.name).toBe(basename(loose))
 })
 
-test('this repo, a marketplace, maps the Plugin by Skill Domain under its Front Doors', () => {
-  const repo = join(import.meta.dir, '..', '..', '..', '..', '..')
-  const live = suite(repo)
-  expect(live.plugin.name).toBe('lucid')
-  const skillsOf = (plugin: string) => readdirSync(join(repo, 'plugins', plugin, 'skills')).filter(name => existsSync(join(repo, 'plugins', plugin, 'skills', name, 'SKILL.md')))
+test('the map is of the Plugin this file is part of, by Skill Domain under its Front Doors', () => {
+  const live = suite(PLUGIN)
+  expect(live.plugin.name).toBe('Lucid')
   expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort())
-    .toEqual(skillsOf('lucid').sort())
+    .toEqual(readdirSync(join(PLUGIN, 'skills')).filter(name => existsSync(join(PLUGIN, 'skills', name, 'SKILL.md'))).sort())
   const doors = live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()
   expect(live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id).sort()).toEqual(doors)
   expect(live.nodes.find(node => node.id === 'inventory-map-skills')!.kind).toBe('internal')
@@ -118,6 +116,11 @@ test('this repo, a marketplace, maps the Plugin by Skill Domain under its Front 
   expect(live.edges.filter(edge => edge.breaks)).toEqual([])
   expect(live.nodes.some(node => node.label.includes('skills-harness'))).toBe(false)
   expect(live.warnings).toEqual([])
+})
+
+test("the Plugin ships the repo's Layer Registry: after an edit, run cp layers.yaml plugins/lucid/", () => {
+  const repo = join(PLUGIN, '..', '..')
+  expect(readFileSync(join(PLUGIN, 'layers.yaml'), 'utf8')).toBe(readFileSync(join(repo, 'layers.yaml'), 'utf8'))
 })
 
 const skill = (name: string, body = 'Body.', front = '') => ({ [`skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${name} works.\n${front}---\n${body}\n` })
@@ -150,20 +153,6 @@ test('a link breaks the Layer rule when it goes up, sideways, or past a Front Do
   expect(warned('mid')).toEqual(['Links to side on Layer 1, which is not below its own Layer 1.'])
   expect(warned('mid-do-x')).toEqual(['Links to top on Layer 2, which is not below its own Layer 1.'])
   expect(warned('top')).toEqual(['Links to base-do-y, an Internal Skill of base, not to the Front Door.'])
-})
-
-test('the Layer Registry is the nearest one up to the git root, and none above it or outside a checkout', () => {
-  const at = write(temp(), {
-    'layers.yaml': LAYERS, 'repo/.git/HEAD': 'x', 'repo/layers.yaml': LAYERS, 'repo/plugins/one/skills/mid/SKILL.md': '---\nname: mid\n---\n',
-    'bare/.git/HEAD': 'x', 'bare/skills/mid/SKILL.md': '---\nname: mid\n---\n', 'repo/other/skills/zed/SKILL.md': '---\nname: zed\n---\n',
-  })
-  expect(registryOf(join(at, 'repo/plugins/one'))!.path).toBe(join(at, 'repo/layers.yaml'))
-  expect(registryOf(join(at, 'bare'))).toBeNull()
-  expect(suite(join(at, 'repo/plugins/one')).domains.find(d => d.id === 'mid')!.layer).toBe(1)
-  // Skills the registry above says nothing of get the map without Layers.
-  expect(suite(join(at, 'repo/other')).domains.map(d => `${d.id} ${d.layer}`)).toEqual(['other undefined'])
-  const loose = write(temp(), { 'layers.yaml': LAYERS, 'in/skills/mid/SKILL.md': '---\nname: mid\n---\n' })
-  expect(registryOf(join(loose, 'in'))).toBeNull()
 })
 
 test('a layers.yaml that does not parse or is something else gives a warning and the map without Layers', () => {
@@ -230,10 +219,10 @@ test('open reuses a live server, and starts a new one when the port file names a
   const data = temp()
   const opened: string[] = []
   const running = serve(plugin, data, { exit: () => {} })
-  expect(await open(plugin, data, 'alpha', url => opened.push(url))).toBe(`http://127.0.0.1:${running.server.port}/graph#/skill/alpha`)
+  expect(await open(plugin, data, url => opened.push(url))).toBe(`http://127.0.0.1:${running.server.port}/`)
   running.stop()
   writeFileSync(join(data, portFileOf(plugin)), JSON.stringify({ port: 9, pid: 0, root: plugin }))
-  const url = await open(plugin, data, undefined, link => opened.push(link))
+  const url = await open(plugin, data, link => opened.push(link))
   expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/)
   expect(url).not.toBe(`http://127.0.0.1:${running.server.port}/`)
   expect(opened).toHaveLength(2)
@@ -254,12 +243,12 @@ test('the pages load from an installed plugin, with no tsconfig.json above them 
   expect(run.exitCode).toBe(0)
 })
 
-test('open refuses a folder that does not exist, or a file, and starts no server', async () => {
+test('the command takes the data folder only, and starts no server with anything more', () => {
   const data = temp()
-  const opened: string[] = []
-  for (const root of [join(data, 'gone'), join(plugin, 'notes/private.md')]) {
-    await expect(open(root, data, undefined, url => { opened.push(url) })).rejects.toThrow('does not exist or is not a folder')
+  for (const args of [[], ['open'], ['open', data, 'alpha'], ['open', plugin, data, 'alpha']]) {
+    const run = Bun.spawnSync([process.execPath, join(import.meta.dir, 'browse.ts'), ...args])
+    expect(run.stderr.toString()).toBe('usage: bun browse.ts open <data folder>\n')
+    expect(run.exitCode).toBe(2)
   }
-  expect(opened).toEqual([])
   expect(readdirSync(data)).toEqual([])
 })

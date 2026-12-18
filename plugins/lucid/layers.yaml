@@ -1,0 +1,34 @@
+# The Layer Registry: every Skill Domain, its Layer and its concern (docs/spec.md section 5.3, ADR 0008).
+# Layer 0 is the foundation; a higher Layer is more abstract. A skill Delegates to or References only its own
+# Skill Domain and the Front Doors of lower Layers. The Linter checks this file (REG-*) and every skill against it (DL-*).
+
+- id: ask
+  layer: 6
+  concern: Knowing every Front Door and suggesting which ones fit a request.
+  status: active
+- id: inventory
+  layer: 5
+  concern: Looking at a set of skills from the outside, what it holds and how its parts link.
+  status: active
+  export: false
+- id: authoring
+  layer: 4
+  concern: The skill lifecycle, skills about skills.
+  status: active
+  export: false
+- id: planning
+  layer: 3
+  concern: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
+  status: active
+- id: thinking
+  layer: 2
+  concern: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
+  status: active
+- id: inquiry
+  layer: 1
+  concern: Finding knowledge by asking or searching. Its output is knowledge.
+  status: active
+- id: language
+  layer: 0
+  concern: Words, their meaning and their wording.
+  status: active

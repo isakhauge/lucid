@@ -50,7 +50,7 @@ plugins/lucid/
 .mcp.json                dev-only project MCP config that starts the Harness
 package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness`)
 GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
-layers.yaml              the Layer Registry: Skill Domains, Layers, concerns
+layers.yaml              the Layer Registry: Skill Domains, Layers, concerns (copied to plugins/lucid/)
 taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
 CHANGELOG.md             one section per Release
 README.md                what Lucid is, how to install it, the layout
@@ -252,14 +252,14 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
-- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps a folder of skills, its scripts and MCP servers, and the links between them. When `layers.yaml` is in the folder or above it in the same git checkout, the map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). It reads and never changes. It needs a local Bun server, so it has `export: false`.
+- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
 
 Deliverables of the capabilities:
 
 | Capability | Deliverable |
 |---|---|
 | suggest-skills | the Front Doors that fit a request, each with why and how to start it |
-| map-skills | a local page that maps a folder of skills, its scripts and MCP servers, and the links between them |
+| map-skills | a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them |
 | grill-plan | an interview of a person, one question round at a time, until the plan is a shared understanding |
 | research-question | findings from high-trust primary sources, with citations |
 | explore-codebase | a map of how an area of code works (symbols, call paths, data flow) |
