@@ -334,7 +334,7 @@ How close pairs stay apart:
 - `planning-chart-map` draws a map, and `planning-resolve-ticket` settles one Ticket of it.
 - `inquiry-elicit-concepts` asks the user, and `inquiry-elicit-answers` writes questions for somebody else.
 - `inquiry-diagnose-bug` finds a cause and fixes nothing, and `building-implement-change` fixes a bug whose cause is known. For a bug whose cause is not known, the Front Door of `building` Delegates to `lucid:inquiry` first, and then fixes it.
-- `building-implement-change` changes behavior and tests the change. It runs the tests that reach the changed files before the first edit, and decides whether the code, the test or the environment is wrong before it repairs a failure. `building-cover-code` adds tests and keeps the behavior.
+- `building-implement-change` changes behavior and tests the change. It runs the tests that reach the changed files before the first edit, and decides whether the code, the test or the environment is wrong before it repairs a failure. `building-cover-code` adds tests and keeps the behavior. It proves them with the kinds of breaks that resemble real faults most often, and says what they leave unproven.
 - `planning-slice-plan` decides what the Tickets are, and `tracking-file-tickets` writes them to files or a tracker.
 - In each pair, the first step of each skill stops when the input fits the other, and leaves the routing to its Front Door. Neither names the other: DL-001 forbids a Reference to another Skill Domain's Internal Skill, and DL-002 forbids one to a higher Layer.
 - These skills are Internal Skills, which claim no trigger, and the collision rule does not flag them. A "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.

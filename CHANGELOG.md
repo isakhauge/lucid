@@ -10,6 +10,7 @@
 - A grilling saves every decision after each round, with its date, its reason and the rejected options. One that stops midway goes on without asking them again.
 - A grilling, and the building of one change, ask only questions whose answers would change the work. They show the rest as assumptions that you can correct.
 - Building a change first runs the tests that reach the files it will change. When a test fails, it decides whether the code, the test or the environment is wrong, and repairs only that.
+- Covering code with tests names the kind of each break that proves a test, and says what the breaks cannot prove.
 
 ## 0.6.0 - 2026-12-19
 
