@@ -7,27 +7,27 @@ metadata:
   deliverable: one decision ticket closed with its answer, and the map updated
   version: 0.1.0
   status: active
-  requires: lucid:planning-grill-plan lucid:planning-weigh-options lucid:planning-record-decision lucid:inquiry
+  requires: lucid:planning-grill-plan lucid:planning-weigh-options lucid:planning-record-decision lucid:inquiry lucid:workspace lucid:tracking
 ---
 Input: a saved decision map, and optionally the ticket to settle.
 
 1. Check the input. If there is no map yet, or the ticket is a build ticket, or the decision belongs to no map, say so and stop: the Front Door routes the request. Done when the input is a map with an open decision ticket.
-2. Read [the workflow file reference](references/workflow-files.md) and [the ticket file reference](references/ticket-files.md). Find the map, as a Workflow File or in the issue tracker the user named, and read it, but not every ticket. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the destination, the decisions so far and the tickets that are ready.
-3. Choose the ticket: the one the user named, otherwise the first that is ready. Claim it before any work. Then read it, and the closed tickets it builds on. If no ticket is ready, say what each open one waits for, and stop. Done when one ticket is claimed.
+2. Delegate to `lucid:workspace` to find the map's workflow. Find the map, as a Workflow File or in the issue tracker the user named, and read it, but not every ticket. Ask `lucid:tracking` for its tickets and which ones are ready. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the destination, the decisions so far and the tickets that are ready.
+3. Choose the ticket: the one the user named, otherwise the first that is ready. Have `lucid:tracking` claim it before any work, and take the next one if another session has it. Then read it, and the closed tickets it builds on. If no ticket is ready, say what each open one waits for, and stop. Done when one ticket is claimed.
 4. Settle it by its type:
    - `grilling`: Delegate to `lucid:planning-grill-plan`, with the ticket's question as the plan.
    - `weighing`: Delegate to `lucid:planning-weigh-options`.
    - `research`: Delegate to `lucid:inquiry`.
-   - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and release the claim. The ticket stays open until the user comes back with the verdict.
+   - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and have `lucid:tracking` release the claim, with a `next` that says it waits for the verdict. The ticket stays open until the user comes back with the verdict.
    - `task`: do the part you can do, with the user's agreement for anything outside the project. Give the user exact steps for the rest.
 
    Where the type needs the user, the answer comes from the user: never answer in their place. Done when every part that the ticket says to decide has an answer, or the ticket waits with its next step written.
-5. Close the ticket as the ticket file reference says. Add one line to the map under "Decisions so far", with a link to the ticket. Done when the map and the ticket agree.
+5. Have `lucid:tracking` close the ticket, with the answer as its result. Add one line to the map under "Decisions so far", with a link to the ticket. Done when the map and the ticket agree.
 6. Update the rest of the map from the answer:
    - Turn each item under "Not yet specified" whose question the answer made clear into a ticket, and remove it there.
    - Change or drop the tickets that the answer made wrong.
    - Drop a ticket that now lies beyond the destination, with one line under "Out of scope".
 
-   Done when every open ticket still asks a question that stands between here and the destination.
+   Have `lucid:tracking` file and drop them. Done when every open ticket still asks a question that stands between here and the destination.
 7. If the decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer to record it, and Delegate to `lucid:planning-record-decision` if the user agrees. Done when it is offered, or one of the three does not hold.
 8. Report the decision, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, and say that the way to the destination is clear. Settle one ticket per request, except research tickets, which may go together. Done when the report is given.

@@ -12,31 +12,39 @@
   status: active
   export: false
 - id: authoring
-  layer: 4
+  layer: 5
   concern: The skill lifecycle, skills about skills.
   status: active
   export: false
 - id: building
-  layer: 4
+  layer: 5
   concern: Writing and reviewing code in the user's project. Its output is code, and findings about code.
   status: active
 - id: planning
-  layer: 3
+  layer: 4
   concern: Turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
   status: active
 - id: thinking
-  layer: 2
+  layer: 3
   concern: Reasoning tools applied to any problem. Its output is insight that no one has to act on.
   status: active
 - id: inquiry
-  layer: 1
+  layer: 2
   concern: Finding knowledge by asking or searching. Its output is knowledge.
+  status: active
+- id: tracking
+  layer: 2
+  concern: Keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing.
+  status: active
+- id: workspace
+  layer: 1
+  concern: The saved state of work, such as resuming a workflow, saving its results, clearing its files, and packing a session to go on elsewhere.
   status: active
 - id: language
   layer: 0
   concern: Words, their meaning and their wording.
   status: active
-- id: workspace
+- id: git
   layer: 0
-  concern: The temporary files that Lucid's workflows save, clearing them, and packing a session to go on elsewhere.
+  concern: All git work, such as commits, branches, worktrees, merges, history and pull requests.
   status: active

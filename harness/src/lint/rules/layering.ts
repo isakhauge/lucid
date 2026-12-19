@@ -51,6 +51,13 @@ const PLUGIN_FILES = {
   ...skillAt("top", "1. Route.\n"),
 };
 
+/** A Skill Domain whose id is also a program. */
+const GIT_FILES = {
+  [LAYERS_PATH]: `${LAYERS}- id: git\n  layer: 1\n  concern: Version control.\n  status: active\n`,
+  ...skillAt("git", `1. Delegate to \`${PLUGIN}:git-check-part\`.\n`),
+  ...skillAt("git-check-part", "1. Run `git diff`.\n"),
+};
+
 const layerOf = (t: Taxonomy, sd: string) => t.domains.find((d) => d.id === sd)?.layer;
 
 /** Runs a check over every skill's `lucid:<name>` references to skills that exist. */
@@ -206,17 +213,24 @@ export const DL_002 = defineRule({
 const CODE_SPAN = /`([^`\n]+)`/g;
 const SLASH = /(?<![\w:./-])\/([a-z0-9]+(?:-[a-z0-9]+)*)(?![\w/-])/g;
 
+/** Skill names that are also a program: `git diff` in a code span is a shell command, and `git` alone is still a bare name. */
+const PROGRAMS = new Set(["git"]);
+
 export const DL_003 = defineRule({
   id: "DL-003",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A skill names another skill of the Plugin by its Qualified Name, `lucid:<name>`, never by the bare name.",
+  statement: "A skill names another skill of the Plugin by its Qualified Name, `lucid:<name>`, never by the bare name. A shell command such as `git diff` is not a name.",
   rationale: "A bare name such as `git` can collide with skills of other plugins or the user's own; the Qualified Name is unambiguous, and it is what the Linter checks (ADR 0008).",
   fixtures: {
-    pass: [{ note: "Qualified Names", files: PLUGIN_FILES }],
+    pass: [
+      { note: "Qualified Names", files: PLUGIN_FILES },
+      { note: "a shell command whose program shares a skill's name", files: { ...PLUGIN_FILES, ...GIT_FILES } },
+    ],
     fail: [
       { note: "a bare name in code", files: { ...PLUGIN_FILES, ...skillAt("top", "1. Delegate to `mid`.\n") } },
       { note: "a bare slash command", files: { ...PLUGIN_FILES, ...skillAt("top", "1. Run /mid on it.\n") } },
+      { note: "a bare name that is also a program", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Delegate to `git`.\n") } },
     ],
   },
   checkCorpus(c) {
@@ -227,13 +241,51 @@ export const DL_003 = defineRule({
       for (const [file, text] of texts) {
         const bare = new Set<string>();
         for (const m of text.matchAll(CODE_SPAN)) {
-          const token = m[1]!.trim().split(/\s+/)[0]!.replace(/^\//, "");
+          const [first, ...args] = m[1]!.trim().split(/\s+/);
+          const token = first!.replace(/^\//, "");
+          if (PROGRAMS.has(first!) && args.length > 0) continue;
           if (names.has(token)) bare.add(token);
         }
         for (const m of text.replace(CODE_SPAN, "").matchAll(SLASH)) if (names.has(m[1]!)) bare.add(m[1]!);
         bare.delete(s.name);
         for (const name of bare) out.push({ skill: s.name, file, message: `names \`${name}\` bare; write \`${PLUGIN}:${name}\`` });
       }
+    }
+    return out;
+  },
+});
+
+/** Programs that only the git Skill Domain runs: git itself, and the tools of its hosts. */
+const GIT_PROGRAMS = new Set(["git", "gh", "glab"]);
+const GIT_DOMAIN = "git";
+
+export const DL_004 = defineRule({
+  id: "DL-004",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "Only skills of the `git` Skill Domain give a git command, or one of a git host's tool; every other skill Delegates to `lucid:git`.",
+  rationale:
+    "Git work that is written down in one place follows one set of safety rules: no lost work, no forced push, no skipped hook. A copy in another Skill Domain would drift from them (ADR 0010).",
+  fixtures: {
+    pass: [
+      { note: "a git command in the git Skill Domain", files: { ...PLUGIN_FILES, ...GIT_FILES } },
+      { note: "another skill that Delegates", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:git\`.\n`) } },
+    ],
+    fail: [
+      { note: "a git command in another Skill Domain", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run `git log --name-only`.\n") } },
+      { note: "a command of a host's tool", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run `gh pr create`.\n") } },
+    ],
+  },
+  checkCorpus(c) {
+    const out: CorpusViolation[] = [];
+    for (const s of c.skills) {
+      if (domainOf(s) === GIT_DOMAIN) continue;
+      const texts: [string, string][] = [["SKILL.md", s.body], ...[...s.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md") && !p.startsWith("evals/"))];
+      for (const [file, text] of texts)
+        for (const m of text.matchAll(CODE_SPAN)) {
+          const [first, ...args] = m[1]!.trim().split(/\s+/);
+          if (GIT_PROGRAMS.has(first!) && args.length > 0) out.push({ skill: s.name, file, message: `gives the command \`${m[1]}\`; Delegate to \`${PLUGIN}:${GIT_DOMAIN}\`` });
+        }
     }
     return out;
   },

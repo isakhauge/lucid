@@ -197,7 +197,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
   - declines a request its Skill Domain does not cover, so the agent can pick another Front Door from its description;
   - does no domain work itself, and its body stays under 1,000 tokens.
 - An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
-- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Workflow Files themselves, and on a session's state, goes in `workspace`.
+- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. All git work goes in `git`, and work on Tickets and issues in `tracking`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Workflow Files themselves, and on a session's state, goes in `workspace`.
 
 ### 5.2 Naming grammar
 
@@ -222,19 +222,22 @@ Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is m
 |---|---|---|
 | 6 | `ask` | knowing every Front Door and suggesting which ones fit a request |
 | 5 | `inventory` | looking at a set of skills from the outside, what it holds and how its parts link |
-| 4 | `authoring` | the skill lifecycle, skills about skills |
-| 4 | `building` | writing and reviewing code in the user's project ([ADR 0009](adr/0009-building-writes-code.md)) |
-| 3 | `planning` | turning goals into decisions, maps, tickets and ADRs |
-| 2 | `thinking` | reasoning tools applied to any problem |
-| 1 | `inquiry` | finding knowledge by asking or searching |
+| 5 | `authoring` | the skill lifecycle, skills about skills |
+| 5 | `building` | writing and reviewing code in the user's project ([ADR 0009](adr/0009-building-writes-code.md)) |
+| 4 | `planning` | turning goals into decisions, maps, tickets and ADRs |
+| 3 | `thinking` | reasoning tools applied to any problem |
+| 2 | `inquiry` | finding knowledge by asking or searching |
+| 2 | `tracking` | keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing |
+| 1 | `workspace` | the saved state of work: resuming a workflow, saving its results, clearing its files, and packing a session to go on elsewhere |
 | 0 | `language` | words, their meaning and their wording |
-| 0 | `workspace` | the temporary files that Lucid's workflows save, clearing them, and packing a session to go on elsewhere |
+| 0 | `git` | all git work, such as commits, branches, worktrees, merges, history and pull requests ([ADR 0010](adr/0010-git-does-all-git-work.md)) |
 
 **Domain Layering** applies the dependency rule to every `lucid:<name>` a skill names:
 
 - A skill never References or Delegates to an Internal Skill of another Skill Domain. Work in another Skill Domain enters through its Front Door (DL-001).
 - A skill References or Delegates to another Skill Domain only when that Skill Domain's Layer is lower than its own (DL-002). With no same-Layer or upward link, no cycle can form.
 - A skill names another skill of the Plugin by its Qualified Name, never by the bare name (DL-003).
+- Only the `git` Skill Domain gives git commands; every other skill Delegates to `lucid:git` (DL-004).
 
 When one Skill Domain needs another on the same Layer, one of them moves to a different Layer. `ask` sits at the top so that it can suggest every Front Door, and nothing can Delegate to it.
 
@@ -252,21 +255,25 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | `ask` | active | `ask-suggest-skills` |
 | `inventory` | active, `export: false` | `inventory-map-skills` |
 | `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
-| `building` | active | `building-implement-change`, `building-deliver-tickets`, `building-prototype-design`, `building-inspect-changes`, `building-survey-architecture` |
+| `building` | active | `building-implement-change`, `building-cover-code`, `building-deliver-tickets`, `building-prototype-design`, `building-inspect-changes`, `building-survey-architecture` |
 | `planning` | active | `planning-grill-plan`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
-| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
+| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem` |
 | `inquiry` | active | `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers` |
-| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
-| `workspace` | active | `workspace-clear-files`, `workspace-pack-session` |
+| `git` | active | `git-commit-changes`, `git-open-pull-request`, `git-arrange-checkouts`, `git-merge-branches`, `git-trace-history`, `git-locate-root` |
+| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-explain-concept`, `language-name-concept` |
+| `tracking` | active | `tracking-file-tickets`, `tracking-list-tickets`, `tracking-move-ticket` |
+| `workspace` | active | `workspace-resume-work`, `workspace-save-result`, `workspace-clear-files`, `workspace-pack-session` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
 - **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
-- **`workspace`**: its Front Door Delegates to `workspace-clear-files`, which lists the saved workflows, asks the user to confirm, and deletes only the ones they chose. `workspace-pack-session` writes one handoff file outside the project. It copies in what the reader cannot open, such as `.lucid/`.
-- **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` creates branches, commits and worktrees after the user agrees, and never pushes unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code.
+- **`workspace`**: owns the saved state of all work ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). Every skill that resumes or saves a Workflow File Delegates to `lucid:workspace`, which asks `lucid:git` for the folder. `workspace-clear-files` lists the saved workflows, asks the user to confirm, and deletes only the ones they chose. `workspace-pack-session` writes one handoff file outside the project. It copies in what the reader cannot open, such as `.lucid/`.
+- **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` has `lucid:git` create branches, commits and worktrees after the user agrees, and never has it push unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code. `building-cover-code` adds tests and fixes no bug it finds.
+- **`tracking`**: owns every Ticket, in a file or in an issue tracker ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). `planning` decides what the Tickets are, and `building` builds them; both have `lucid:tracking` file, list, claim and close them. `tracking-file-tickets` asks before it creates an issue.
+- **`git`**: does all git work of the Plugin ([ADR 0010](adr/0010-git-does-all-git-work.md)). Every other skill Delegates to `lucid:git` and gives no git command itself (DL-004). `git-commit-changes`, `git-arrange-checkouts` and `git-merge-branches` push nothing, `git-open-pull-request` pushes one branch and never forces it unasked, and `git-trace-history` and `git-locate-root` change nothing.
 
-**Workflow Files**: `planning-grill-plan`, `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `building-prototype-design`, `building-inspect-changes` and `building-survey-architecture` save their result in `.lucid/<workflow>/` of the user's project, and resume from it. The Shared File `shared/references/workflow-files.md` sets the file names, the opening lines and the resume rules. Each Ticket is a file of its own, in `tickets/` or `decisions/`, and `shared/references/ticket-files.md` sets its form and how a session claims it: `mkdir` of a `.claim` folder, which only one session can win. `.lucid/.gitignore` holds `*`, so git ignores the folder and the project's own `.gitignore` stays unchanged. All worktrees of a repo share the `.lucid/` of the main worktree, so state outlives any other worktree. `planning-slice-plan` decides for each ticket whether it is built in the current checkout or in its own worktree, and creates none. `workspace-clear-files` never deletes a worktree or a branch. The other skills answer in the reply, and permanent files such as ADRs stay in their own place.
+**Workflow Files**: `planning-grill-plan`, `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `building-prototype-design`, `building-inspect-changes` and `building-survey-architecture` save their result in `.lucid/<workflow>/` of the user's project, and resume from it, through `lucid:workspace`. The Shared File `shared/references/workflow-files.md` sets the file names and the opening lines, and `workspace-resume-work` and `workspace-save-result` hold the rules. Each Ticket is a file of its own, in `tickets/` or `decisions/`, and `shared/references/ticket-files.md` sets its form. `tracking-move-ticket` claims it for a session: `mkdir` of a `.claim` folder, which only one session can win. `.lucid/.gitignore` holds `*`, so git ignores the folder and the project's own `.gitignore` stays unchanged. All worktrees of a repo share the `.lucid/` of the main worktree, so state outlives any other worktree. `planning-slice-plan` decides for each ticket whether it is built in the current checkout or in its own worktree, and creates none. `workspace-clear-files` never deletes a worktree or a branch. The other skills answer in the reply, and permanent files such as ADRs stay in their own place.
 
 **Domain documents**: the skills that plan, build or read code follow the Shared File `shared/references/domain-docs.md`. They read the project's Glossary and the ADRs of the area first, use the Glossary's terms, and say when a result goes against an ADR. `planning-grill-plan` and `planning-resolve-ticket` offer to keep what outlives the plan, as an ADR or a Glossary entry.
 
@@ -275,6 +282,16 @@ Deliverables of the capabilities:
 | Capability | Deliverable |
 |---|---|
 | implement-change | one working change, with tests that failed before it and pass after it |
+| cover-code | tests for code that already works, each shown to fail when that code breaks, with no behavior changed |
+| commit-changes | git commits that each have one purpose, with a message that explains the reason |
+| open-pull-request | a pull request whose text says what changed, why, and how it was checked |
+| file-tickets | Tickets that can each be worked on alone, in files or in an issue tracker, with no duplicate of an open one |
+| list-tickets | the Tickets of one piece of work with their state, and the ones that are ready, in order |
+| move-ticket | one Ticket in its next state, claimed, released, updated or closed, with the reason or the result written on it |
+| locate-root | the full path of the one folder that all worktrees of a repo share, or of the working folder when there is no repo |
+| trace-history | facts about a repo from its status, its diffs and its history, each with the command or commit behind it, and nothing changed |
+| arrange-checkouts | the branches and worktrees that the work needs, made or removed with no work lost |
+| merge-branches | one branch that holds the work of another, with every conflict settled by what both sides intend |
 | deliver-tickets | one integration branch with every ticket built, checked and reviewed |
 | prototype-design | a throwaway prototype that answers one design question, with the verdict |
 | inspect-changes | two separate lists of findings on a diff, one against the standards and one against the spec |
@@ -282,6 +299,8 @@ Deliverables of the capabilities:
 | resolve-ticket | one decision ticket closed with its answer, and the map updated |
 | elicit-answers | a questionnaire for a person outside the session, ready to send |
 | pack-session | one handoff file that lets a new session or person go on with the work |
+| resume-work | the saved files of one workflow, read and checked, with where the work goes on, or the name of a new folder for it |
+| save-result | one Workflow File that holds a result in full, in a form that a later session can go on from |
 | clear-files | a .lucid folder without the workflows the user chose to clear |
 | suggest-skills | the Front Doors that fit a request, each with why and how to start it |
 | map-skills | a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them |
@@ -308,13 +327,15 @@ Deliverables of the capabilities:
 How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
-- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
+- `language-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
 - `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
 - `inquiry-research-question` answers one question, narrow or broad. `inquiry-research-field` maps a whole field, stops for the user to confirm the picked sources, and then reads them in depth.
 - `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `planning-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.
 - `planning-chart-map` draws a map, and `planning-resolve-ticket` settles one Ticket of it.
 - `inquiry-elicit-concepts` asks the user, and `inquiry-elicit-answers` writes questions for somebody else.
-- `inquiry-diagnose-bug` finds a cause and fixes nothing, and `building-implement-change` fixes a bug whose cause is known.
+- `inquiry-diagnose-bug` finds a cause and fixes nothing, and `building-implement-change` fixes a bug whose cause is known. For a bug whose cause is not known, the Front Door of `building` Delegates to `lucid:inquiry` first, and then fixes it.
+- `building-implement-change` changes behavior and tests the change. `building-cover-code` adds tests and keeps the behavior.
+- `planning-slice-plan` decides what the Tickets are, and `tracking-file-tickets` writes them to files or a tracker.
 - In each pair, the first step of each skill stops when the input fits the other, and leaves the routing to its Front Door. Neither names the other: DL-001 forbids a Reference to another Skill Domain's Internal Skill, and DL-002 forbids one to a higher Layer.
 - These skills are Internal Skills, which claim no trigger, and the collision rule does not flag them. A "Not for … see <sibling>" clause in their descriptions would fail `COLL-002`.
 

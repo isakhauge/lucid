@@ -88,6 +88,9 @@ The Skill Domain of writing and reviewing code in the user's project. Its output
 **planning**:
 The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions.
 
+**git**:
+The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door.
+
 **language**:
 The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
 _Avoid_: writing domain
@@ -99,8 +102,11 @@ The Skill Domain of looking at a set of skills from the outside: what it holds (
 The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
 _Avoid_: reasoning domain
 
+**tracking**:
+The Skill Domain of keeping track of pieces of work: filing Tickets or issues, listing the ones that are ready, and claiming and closing them. What the Tickets are is decided in **planning**.
+
 **workspace**:
-The Skill Domain of the Workflow Files that Lucid saves in a project: clearing them, and packing a session's state so that the work can go on elsewhere.
+The Skill Domain of the saved state of work: resuming a workflow, saving its results as Workflow Files, clearing them, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door.
 
 **Workflow File**:
 A temporary document that a skill saves in `.lucid/<workflow>/` of the user's project, shared by all worktrees of the repo, so that a later skill or session can go on from it. Git ignores it. An ADR or a Glossary entry is permanent, and is not one.

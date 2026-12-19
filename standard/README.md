@@ -33,7 +33,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Taxonomy](taxonomy.md) | `TAX` | TAX-001 |
 | [Front Doors](front-doors.md) | `FD` | FD-001, FD-002, FD-003 |
 | [Internal Skills](internal-skills.md) | `INT` | INT-001, INT-002 |
-| [Domain Layering](layering.md) | `DL` | DL-001, DL-002, DL-003 |
+| [Domain Layering](layering.md) | `DL` | DL-001, DL-002, DL-003, DL-004 |
 | [Glossary](glossary.md) | `GLOS` | GLOS-001, GLOS-002 |
 | [Language and style](language.md) | `LANG` | LANG-001, LANG-002, LANG-003, LANG-004, LANG-005, LANG-006, LANG-007 |
 | [Shared Files](shared-files.md) | `SHARE` | SHARE-001, SHARE-002, SHARE-003 |

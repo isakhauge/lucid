@@ -31,20 +31,6 @@ blocked-by: <the numbers of the tickets it waits for, such as 01, 03, or none>
 
 `status` is `open`, `done` or `dropped`. A dropped ticket says why under "Result".
 
-## Ready
-
-A ticket is ready when it is `open`, nobody has claimed it, and every ticket in its `blocked-by` is `done` or `dropped`. Take the ready ticket with the lowest number first.
-
-## Claim
-
-1. Before any work on a ticket, run `mkdir <NN>-<slug>.claim` next to its file, without `-p`. The command fails when the folder exists, so only one session can win.
-2. If it fails, another session has the ticket: take the next ready one. If the user says that session is gone, remove the empty folder with `rmdir` and claim again.
-3. Read the ticket again after the claim, because it may have changed.
-
-## Close
-
-1. Write what came out under "Result": the decision or the change, with its evidence.
-2. Set `status` and `updated`.
-3. Remove the claim with `rmdir`. Do the same when you stop before the ticket is done, and leave `status: open` with a `next` that says where to go on.
+The claim on a ticket is an empty folder `<NN>-<slug>.claim` next to its file. While it exists, one session works on the ticket.
 
 A ticket that lives in an issue tracker uses the tracker's own parts instead: its assignee is the claim, its blocking links are `blocked-by`, and its closing comment is the result.
