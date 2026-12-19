@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
-  version: 0.2.0
+  version: 0.3.0
   status: active
 ---
 Input: a term, and optionally the meaning the user has in mind.

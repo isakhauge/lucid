@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: an ADR for a trade-off that is hard to reverse
-  version: 0.2.0
+  version: 0.3.0
   status: active
 ---
 Input: a decision that is made, with what the user knows of why.

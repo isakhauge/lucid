@@ -9,7 +9,7 @@
       "name": "lucid",
       "source": "./plugins/lucid",
       "description": "Ambitious Harness For Any Intellectual Expedition",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "homepage": "https://github.com/isakhauge/lucid"
     }
   ]

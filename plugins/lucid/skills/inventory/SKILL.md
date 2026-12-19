@@ -4,7 +4,7 @@ description: Shows what Lucid holds. Use when the user wants to browse or map Lu
 metadata:
   task-type: judgment
   deliverable: the result of the inventory skill that fits the request
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:inventory-map-skills
 ---

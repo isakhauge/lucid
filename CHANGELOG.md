@@ -1,7 +1,58 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-19
 
+### Skills
+- ask: 0.1.0 → 0.2.0 (minor: wording; minor by Conventional Commit)
+- ask-suggest-skills: 0.1.0 → 0.2.0 (minor: wording; minor by Conventional Commit)
+- authoring: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-check-skill: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-draft-skill: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-refine-skill: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-reshape-skills: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-retire-skill: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- authoring-scope-skill: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- building: new at 0.1.0
+- building-deliver-tickets: new at 0.1.0
+- building-implement-change: new at 0.1.0
+- building-inspect-changes: new at 0.1.0
+- building-prototype-design: new at 0.1.0
+- building-survey-architecture: new at 0.1.0
+- inquiry: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- inquiry-diagnose-bug: 0.2.0 → 0.3.0 (minor: new references/domain-docs.md, references/failing-check.md, references/workflow-files.md)
+- inquiry-elicit-answers: new at 0.1.0
+- inquiry-elicit-concepts: new at 0.1.0
+- inquiry-explore-codebase: 0.2.0 → 0.3.0 (minor: new references/domain-docs.md, references/workflow-files.md)
+- inquiry-extract-concepts: new at 0.1.0
+- inquiry-research-field: new at 0.1.0
+- inquiry-research-question: 0.2.0 → 0.3.0 (minor: new references/workflow-files.md)
+- inventory: 0.1.0 → 0.2.0 (major: a required input (argument-hint) changed)
+- inventory-map-skills: 0.1.0 → 0.2.0 (major: the deliverable changed)
+- language: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- language-compress-prose: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- language-define-term: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- language-name-concept: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- language-simplify-prose: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- planning: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- planning-chart-map: 0.2.0 → 0.3.0 (minor: new references/domain-docs.md, references/ticket-files.md, references/workflow-files.md)
+- planning-grill-plan: new at 0.4.0
+- planning-record-decision: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- planning-resolve-ticket: new at 0.1.0
+- planning-slice-plan: 0.2.0 → 0.3.0 (minor: new references/domain-docs.md, references/ticket-files.md, references/workflow-files.md)
+- planning-weigh-options: 0.2.0 → 0.3.0 (minor: new references/domain-docs.md)
+- thinking: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- thinking-critique-idea: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- thinking-decompose-problem: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- thinking-explain-concept: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- thinking-premortem-plan: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- workspace: new at 0.1.0
+- workspace-clear-files: new at 0.1.0
+- workspace-pack-session: new at 0.1.0
+
+### Standard
+- 0.2.0 → 0.3.0
+
+### Notes
 - planning-weigh-options is a Preference Skill: its value is a consistent form (the criteria, the table, one recommendation and the ADR line). On 2026-12-19 it scored 0.93 against 0.70 for the Control on 5 cases, with an Uplift interval from 0.00 to +0.57, and most of the gain came from form.
 - Routing was measured on 2026-12-19 for every Front Door except `building`, with one run per case. Typed commands loaded their skill in 87 of 87 cases, and plain requests in 57 of 71. After that run, a new `authoring` description loaded the skill in 9 of 12 runs on the 4 cases that had missed.
 
