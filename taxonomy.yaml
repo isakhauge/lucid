@@ -135,6 +135,16 @@ capabilities:
     - name: language-name-concept
       deliverable: candidate names, checked against the Glossary
       status: active
+  tracking:
+    - name: tracking-file-tickets
+      deliverable: Tickets that can each be worked on alone, in files or in an issue tracker, with no duplicate of an open one
+      status: active
+    - name: tracking-list-tickets
+      deliverable: the Tickets of one piece of work with their state, and the ones that are ready, in order
+      status: active
+    - name: tracking-move-ticket
+      deliverable: one Ticket in its next state, claimed, released, updated or closed, with the reason or the result written on it
+      status: active
   workspace:
     - name: workspace-resume-work
       deliverable: the saved files of one workflow, read and checked, with where the work goes on, or the name of a new folder for it
@@ -155,9 +165,6 @@ capabilities:
       status: active
     - name: git-open-pull-request
       deliverable: a pull request whose text says what changed, why, and how it was checked
-      status: active
-    - name: git-file-issues
-      deliverable: issues in a tracker that can each be worked on alone, with no duplicate of an open one
       status: active
     - name: git-locate-root
       deliverable: the full path of the one folder that all worktrees of a repo share, or of the working folder when there is no repo
@@ -210,10 +217,12 @@ verbs:
   cover: { meaning: add tests to code that already works, banned: [verify] }
   commit: { meaning: record finished work in git as separate commits, banned: [stage] }
   open: { meaning: put a branch up for review on its host, banned: [submit, raise] }
-  file: { meaning: create issues in a tracker, banned: [post, report] }
+  file: { meaning: write pieces of work down as Tickets or issues, banned: [post, report] }
   locate: { meaning: find the one path that the work needs, banned: [find] }
   trace: { meaning: "answer a question from a repo's state and history", banned: [blame, track] }
   arrange: { meaning: make or remove branches and worktrees, banned: [organize, setup] }
   merge: { meaning: bring the work of two branches together, banned: [join, combine] }
   resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
   save: { meaning: write a result to a Workflow File, banned: [store, persist] }
+  list: { meaning: show the Tickets of a piece of work with their state, banned: [enumerate] }
+  move: { meaning: bring one Ticket to its next state, banned: [transition, advance] }

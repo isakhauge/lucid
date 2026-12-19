@@ -58,7 +58,7 @@ Ask a question, or bring a half-formed idea:
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## The nine Front Doors
+## The ten Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
@@ -67,7 +67,8 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 | `/lucid:ask` | suggests which Front Doors fit a request |
 | `/lucid:thinking` | reasoning tools for any problem |
 | `/lucid:building` | writing, testing and reviewing code: a change, a set of tickets, missing tests, a prototype, a diff, the architecture |
-| `/lucid:git` | all git work: commits, branches, worktrees, merges, history, pull requests and issues |
+| `/lucid:git` | all git work: commits, branches, worktrees, merges, history and pull requests |
+| `/lucid:tracking` | Tickets and issues: file them, see which are ready, claim and close them |
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |

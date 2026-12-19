@@ -7,7 +7,7 @@ metadata:
   deliverable: a throwaway prototype that answers one design question, with the verdict
   version: 0.1.0
   status: active
-  requires: lucid:git lucid:workspace
+  requires: lucid:git lucid:workspace lucid:tracking
 ---
 Input: a design question that needs something to try or to look at.
 
@@ -20,6 +20,6 @@ Input: a design question that needs something to try or to look at.
    If both fit, take the one that the code around it suggests, and say so. Done when the form is chosen.
 4. Build it. Mark it as a prototype in its name and at the top. Keep state in memory, use no real data store, and write no tests and no error handling beyond what it needs to run. Add no dependency. Done when it starts with one command or a double click, and you ran it or opened it once.
 5. Give it to the user: how to start it, the question, and what to try first. Change it as they ask, within the same question. Done when the user gives a verdict, or says they will come back with one.
-6. Keep the answer, not the prototype. Save the question, the verdict and the reason to the Workflow File `prototype-<question>.md` through `lucid:workspace`. If a decision ticket asked the question, write the verdict under its "Result". Done when the answer is saved.
+6. Keep the answer, not the prototype. Save the question, the verdict and the reason to the Workflow File `prototype-<question>.md` through `lucid:workspace`. If a decision ticket asked the question, have `lucid:tracking` write the verdict under its "Result". Done when the answer is saved.
 7. Ask whether to delete the prototype, or to keep it on a branch of its own outside the main line, which you Delegate to `lucid:git`. Do what the user says, and touch only files that you made. Done when the main line holds no prototype code, or the user chose to leave it there.
 8. Report the verdict, where the prototype is, and which part of it, such as the pure functions, is worth moving to the real code. Done when the report is given.

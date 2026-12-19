@@ -32,6 +32,10 @@
   layer: 2
   concern: Finding knowledge by asking or searching. Its output is knowledge.
   status: active
+- id: tracking
+  layer: 2
+  concern: Keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing.
+  status: active
 - id: workspace
   layer: 1
   concern: The saved state of work, such as resuming a workflow, saving its results, clearing its files, and packing a session to go on elsewhere.
@@ -42,5 +46,5 @@
   status: active
 - id: git
   layer: 0
-  concern: All git work, such as commits, branches, worktrees, merges, history, pull requests and issues.
+  concern: All git work, such as commits, branches, worktrees, merges, history and pull requests.
   status: active
