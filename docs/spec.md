@@ -139,7 +139,12 @@ Anything else in the folder fails the Linter.
 
 - There is no template, only shape rules.
 - Do not open with an H1 that restates the name.
-- Write steps as a numbered list. Each step has a checkable completion criterion.
+- The shape follows `metadata.task-type` ([#104](https://github.com/isakhauge/lucid/issues/104)):
+  - `judgment`: state the intent, and the reason behind each rule that is not obvious. Use numbered steps only where order matters.
+  - `mixed`: use numbered steps for the ordered part, and prose for the rest.
+  - `sequential`: use numbered steps throughout.
+- Each numbered step has a checkable completion criterion. A body without steps says when the work is finished.
+- A skill written before this rule changes shape at its next rewrite, not before.
 - Group reference material by concept.
 - Use relative forward-slash links, one level deep, and say whether to read or to run the target.
 - Claude Code variables (`${CLAUDE_SKILL_DIR}`, …) are allowed only in the source. The export rewrites them.
