@@ -85,7 +85,7 @@ Two Front Doors need more than the plugin:
 
 ## Pick up where you left off
 
-Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file, and a session claims it before it starts, so several worktrees can share the work.
+Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When a Mission opens in a git repo, or a second repo joins it, Lucid asks once whether the work there gets a worktree of its own, which then lies inside the Mission. To work in one, start Claude Code in its folder. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file, and a session claims it before it starts, so several worktrees can share the work.
 
 In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
 
@@ -95,7 +95,7 @@ In its default mode, Claude Code asks before it writes outside your project. To 
 
 To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match. Version 0.6.0 and earlier saved in `.lucid/<workflow>/` of your project, and Lucid no longer looks there. To go on with such work, move its folder: `mkdir -p ~/.lucid/missions && mv .lucid/<workflow> ~/.lucid/missions/`.
 
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them, when you ask it to build the whole set, and it asks you first.
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
 
 When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. A Mission stays on your computer, so `/lucid:workspace` can also pack a session into one handoff file for another tool, computer or person.
 

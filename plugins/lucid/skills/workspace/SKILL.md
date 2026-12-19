@@ -14,7 +14,7 @@ This Front Door routes each request to the workspace skill that does the work, a
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
-| a result that a later step or session needs | `lucid:workspace-save-result` | the path of the Workflow File |
+| a result that a later step or session needs, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 | work that goes on in another tool, folder, computer or person | `lucid:workspace-pack-session` | the path of one handoff file |
 
