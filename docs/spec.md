@@ -197,7 +197,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
   - declines a request its Skill Domain does not cover, so the agent can pick another Front Door from its description;
   - does no domain work itself, and its body stays under 1,000 tokens.
 - An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
-- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. All git work goes in `git`, and work on Tickets and issues in `tracking`. Skills about skills go in `authoring`. Skills about skills include the map of Lucid's own skills. Suggesting which Front Doors fit a request goes in `ask`. Work on the Workflow Files themselves, and on a session's state, goes in `workspace`.
+- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. All git work goes in `git`, and work on Tickets and issues in `tracking`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Workflow Files themselves, and on a session's state, goes in `workspace`.
 
 ### 5.2 Naming grammar
 
@@ -221,7 +221,8 @@ Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is m
 | Layer | Skill Domain | Concern |
 |---|---|---|
 | 6 | `ask` | knowing every Front Door and suggesting which ones fit a request |
-| 5 | `authoring` | the skill lifecycle and a map of Lucid's skills, skills about skills |
+| 5 | `inventory` | looking at a set of skills from the outside, what it holds and how its parts link |
+| 5 | `authoring` | the skill lifecycle, skills about skills |
 | 5 | `building` | writing and reviewing code in the user's project ([ADR 0009](adr/0009-building-writes-code.md)) |
 | 4 | `planning` | turning goals into decisions, maps, tickets and ADRs |
 | 3 | `thinking` | reasoning tools applied to any problem |
@@ -252,8 +253,8 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | Skill Domain | Status | Capabilities |
 |---|---|---|
 | `ask` | active | `ask-suggest-skills` |
-| `inventory` | retired: `inventory-map-skills` is now `authoring-map-skills` | |
-| `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12), `authoring-map-skills` |
+| `inventory` | active, `export: false` | `inventory-map-skills` |
+| `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
 | `building` | active | `building-implement-change`, `building-cover-code`, `building-deliver-tickets`, `building-prototype-design`, `building-inspect-changes`, `building-survey-architecture` |
 | `planning` | active | `planning-grill-plan`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
 | `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem` |
@@ -266,7 +267,7 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
-- **`authoring`**: section 12 describes the lifecycle skills. `authoring-map-skills` opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server.
+- **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
 - **`workspace`**: owns the saved state of all work ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). Every skill that resumes or saves a Workflow File Delegates to `lucid:workspace`, which asks `lucid:git` for the folder. `workspace-clear-files` lists the saved workflows, asks the user to confirm, and deletes only the ones they chose. `workspace-pack-session` writes one handoff file outside the project. It copies in what the reader cannot open, such as `.lucid/`.
 - **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` has `lucid:git` create branches, commits and worktrees after the user agrees, and never has it push unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code. `building-cover-code` adds tests and fixes no bug it finds.
 - **`tracking`**: owns every Ticket, in a file or in an issue tracker ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). `planning` decides what the Tickets are, and `building` builds them; both have `lucid:tracking` file, list, claim and close them. `tracking-file-tickets` asks before it creates an issue.
@@ -392,7 +393,7 @@ One skill per Skill Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 
 - The Front Door becomes `SKILL.md`, and the Skill Domain's Internal Skills fold into its `references/`.
 - Frontmatter is stripped to the six open-standard keys, and Claude Code variables and Qualified Names are rewritten.
-- Skill Domains with `export: false` in `layers.yaml` (such as `authoring`) get no export.
+- Skill Domains with `export: false` in `layers.yaml` (`authoring` and `inventory`) get no export.
 
 `harness export [sd...]` writes `dist/portable/<sd>/` and lints it against the `portable` Profile:
 

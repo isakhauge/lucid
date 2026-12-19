@@ -5,7 +5,6 @@
 - `workspace` owns saved state. Every skill resumes and saves Workflow Files through `lucid:workspace`.
 - `tracking` owns Tickets, in files or in an issue tracker. It is a new Skill Domain at Layer 2. `planning` still decides what the Tickets are.
 - `language` owns explaining a concept, which moves from `thinking`, and every Glossary entry, also those of the authoring skills.
-- `authoring` owns the map of Lucid's skills, and `inventory` is retired.
 - `building` has `lucid:inquiry` find the cause of a bug before it fixes one whose cause is unknown.
 - Secrets and personal data follow one Shared File, because it is a rule and not a job.
 
@@ -15,11 +14,12 @@
 
 - **Keep the save and resume rules as a Shared File in each skill**: rejected. The copies stay equal, but each skill still has to apply them itself, and the Skill Domain named after the job does not do it.
 - **Leave issues in `git`**: rejected. A tracker such as Jira or Linear has nothing to do with git, and a Ticket in a file needs the same steps as an issue.
+- **Merge `inventory` into `authoring`**: rejected. It saves one description, but the map gains nothing, is harder to find, and loses the name `/lucid:inventory`. The map also works outside this repo, and the skills of `authoring` do not.
 - **Merge `inventory` into `ask`**: rejected. `ask` has a Portable Export, and the map needs a local Bun server.
 - **Merge `thinking` and `planning`**: rejected. One ends in insight and the other in a decision, and the boundary between Skill Domains rests on their output.
 
 ## Consequences
 
 - A skill that saves its result loads the `workspace` Front Door and its skills. That costs tokens in each such session, once for each skill.
-- Moved skills have new names. `/lucid:inventory` no longer exists: `/lucid:authoring` opens the map.
+- Moved skills have new names.
 - The Layers have new numbers, so a Layer named in an older ADR can differ from `layers.yaml`.

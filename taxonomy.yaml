@@ -10,8 +10,7 @@ capabilities:
   inventory:
     - name: inventory-map-skills
       deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
-      status: retired
-      successor: authoring-map-skills
+      status: active
   authoring:
     - name: authoring-scope-skill
       deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
@@ -30,9 +29,6 @@ capabilities:
       status: active
     - name: authoring-retire-skill
       deliverable: a deprecated skill with a redirect to its successor
-      status: active
-    - name: authoring-map-skills
-      deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
       status: active
   building:
     - name: building-implement-change
