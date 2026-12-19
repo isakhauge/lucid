@@ -14,9 +14,9 @@ This Front Door routes each request to the planning skill that does the work, an
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | a plan, idea or design the user wants to be questioned on until it is settled | `lucid:planning-grill-plan` | the summary the user confirmed |
-| a goal that needs several decisions before anyone can build it | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
+| a goal or plan with several decisions still open, also when the user asks to slice it anyway | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
 | a saved decision map whose next ticket should be settled | `lucid:planning-resolve-ticket` | one closed decision, the updated map and the tickets that are ready |
-| an approved plan that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and the checkout to build it in |
+| an approved plan, with every decision made, that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and the checkout to build it in |
 | one decision between options | `lucid:planning-weigh-options` | a comparison table and one recommendation |
 | a decision that is made and needs a record | `lucid:planning-record-decision` | the ADR's path, or why the decision needs no ADR |
 

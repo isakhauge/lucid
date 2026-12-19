@@ -1,6 +1,6 @@
 ---
 name: git
-description: Does all git work. Use when asked to commit, push, rebase, resolve conflicts, set up a worktree, open a pull request, or search the history.
+description: Does all git work. Use when the user wants to commit, push, rebase, resolve conflicts, create a branch or worktree, open a pull request, or search the history.
 argument-hint: "[what you want to do or know in git]"
 metadata:
   task-type: judgment
