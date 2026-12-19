@@ -326,7 +326,7 @@ How close pairs stay apart:
 - `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `planning-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.
 - `planning-chart-map` draws a map, and `planning-resolve-ticket` settles one Ticket of it.
 - `inquiry-elicit-concepts` asks the user, and `inquiry-elicit-answers` writes questions for somebody else.
-- `inquiry-diagnose-bug` finds a cause and fixes nothing, and `building-implement-change` fixes a bug whose cause is known.
+- `inquiry-diagnose-bug` finds a cause and fixes nothing, and `building-implement-change` fixes a bug whose cause is known. For a bug whose cause is not known, the Front Door of `building` Delegates to `lucid:inquiry` first, and then fixes it.
 - `building-implement-change` changes behavior and tests the change. `building-cover-code` adds tests and keeps the behavior.
 - `planning-slice-plan` decides what the Tickets are, and `git-file-issues` puts Tickets that exist into a tracker.
 - In each pair, the first step of each skill stops when the input fits the other, and leaves the routing to its Front Door. Neither names the other: DL-001 forbids a Reference to another Skill Domain's Internal Skill, and DL-002 forbids one to a higher Layer.
