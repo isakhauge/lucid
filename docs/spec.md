@@ -256,10 +256,10 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
 | `building` | active | `building-implement-change`, `building-cover-code`, `building-deliver-tickets`, `building-prototype-design`, `building-inspect-changes`, `building-survey-architecture` |
 | `planning` | active | `planning-grill-plan`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
-| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
+| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem` |
 | `inquiry` | active | `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers` |
 | `git` | active | `git-commit-changes`, `git-open-pull-request`, `git-file-issues`, `git-arrange-checkouts`, `git-merge-branches`, `git-trace-history`, `git-locate-root` |
-| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
+| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-explain-concept`, `language-name-concept` |
 | `workspace` | active | `workspace-clear-files`, `workspace-pack-session` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
@@ -320,7 +320,7 @@ Deliverables of the capabilities:
 How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
-- `thinking-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
+- `language-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
 - `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
 - `inquiry-research-question` answers one question, narrow or broad. `inquiry-research-field` maps a whole field, stops for the user to confirm the picked sources, and then reads them in depth.
 - `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `planning-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.

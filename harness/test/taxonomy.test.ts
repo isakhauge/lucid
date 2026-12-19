@@ -12,11 +12,11 @@ describe("the repo's layers.yaml and taxonomy.yaml", () => {
     expect([...layerErrors, ...taxonomyErrors]).toEqual([]);
   });
 
-  test("hold the ten Skill Domains by Layer, apex first, 45 capabilities (one retired) and the closed list of 42 verbs", () => {
+  test("hold the ten Skill Domains by Layer, apex first, 46 capabilities (two retired) and the closed list of 42 verbs", () => {
     expect(taxonomy!.domains.map((d) => [d.id, d.layer])).toEqual([
       ["ask", 6], ["inventory", 5], ["authoring", 4], ["building", 4], ["planning", 3], ["thinking", 2], ["inquiry", 1], ["workspace", 1], ["language", 0], ["git", 0],
     ]);
-    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(45);
+    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(46);
     expect(taxonomy!.verbs.size).toBe(42);
   });
 

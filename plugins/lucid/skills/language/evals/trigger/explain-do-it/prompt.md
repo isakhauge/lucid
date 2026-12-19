@@ -3,4 +3,4 @@ tags: [trigger]
 max_turns: 10
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ---
-/lucid:thinking a new designer on the team asks what an API is; help me explain it
+/lucid:language explain what a mutex is to a new hire, right now, in full

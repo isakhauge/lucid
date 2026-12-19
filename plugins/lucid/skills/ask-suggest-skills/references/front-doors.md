@@ -8,7 +8,7 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 - `lucid:git`: Does all git work. Use when asked to commit, push, rebase, resolve conflicts, set up a worktree, open a pull request, create issues, or search the history.
 - `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why it fails or returns a bad result, which versions or dates are current, what sources or a field say, to list concepts, to be interviewed, or for a questionnaire.
 - `lucid:inventory`: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
-- `lucid:language`: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, or when a concept needs a name or a name needs checking.
+- `lucid:language`: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, a concept needs explaining to a newcomer, or a name needs finding or checking.
 - `lucid:planning`: Turns goals into decisions. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
-- `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles, or a concept explained to a newcomer.
+- `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles.
 - `lucid:workspace`: Manages saved session state. Use when asked to clear or remove Lucid's temporary or workflow files or the .lucid folder, or for a handoff.

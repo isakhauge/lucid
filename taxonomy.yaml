@@ -86,7 +86,8 @@ capabilities:
       status: active
     - name: thinking-explain-concept
       deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-      status: active
+      status: retired
+      successor: language-explain-concept
   inquiry:
     - name: inquiry-grill-plan
       deliverable: a plan summary the user confirmed
@@ -123,6 +124,9 @@ capabilities:
       status: active
     - name: language-simplify-prose
       deliverable: existing text rewritten for second-language readers, with its meaning kept
+      status: active
+    - name: language-explain-concept
+      deliverable: an explanation in the order a newcomer needs it, with each term defined before use
       status: active
     - name: language-name-concept
       deliverable: candidate names, checked against the Glossary

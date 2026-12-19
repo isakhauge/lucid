@@ -1,11 +1,11 @@
 ---
-name: thinking-explain-concept
-description: Explains a concept to a newcomer. Internal to lucid:thinking.
+name: language-explain-concept
+description: Explains a concept to a newcomer. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: judgment
   deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-  version: 0.3.0
+  version: 0.4.0
   status: active
 ---
 Input: a concept to explain, and optionally who the reader is.
