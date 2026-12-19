@@ -1,5 +1,6 @@
 {
-  "name": "lucid-repo",
+  "name": "lucid",
+  "description": "Ambitious Harness For Any Intellectual Expedition",
   "private": true,
   "workspaces": ["harness"],
   "scripts": {

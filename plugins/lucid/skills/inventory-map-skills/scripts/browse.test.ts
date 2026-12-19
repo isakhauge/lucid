@@ -194,7 +194,7 @@ test('serve answers health, the script and both pages with the plugin name, and 
   const home = await (await at('/')).text()
   expect(home).toContain('<title>fixture-kit</title>')
   expect(home).toContain('A kit of fixture skills.')
-  expect(home).toContain('Dream past the horizon.')
+  expect(home).toContain('Dream beyond the horizon')
   expect(home).toContain('src="/gem.webp"')
   expect(home).toContain('5 skills · 2 scripts · 1 MCP server')
   expect(home).toContain('href="/graph#/skill/alpha-make-thing">/alpha-make-thing</a>')

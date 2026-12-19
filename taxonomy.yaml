@@ -88,6 +88,10 @@ capabilities:
     - name: language-name-concept
       deliverable: candidate names, checked against the Glossary
       status: active
+  workspace:
+    - name: workspace-clear-files
+      deliverable: a .lucid folder without the workflows the user chose to clear
+      status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }
@@ -116,3 +120,4 @@ verbs:
   explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }
   map: { meaning: show what a set of skills holds and how its parts link, banned: [draw, visualize] }
   suggest: { meaning: name the Front Doors that fit a request, banned: [recommend] }
+  clear: { meaning: delete the saved workflow files a person chose, banned: [clean, wipe] }

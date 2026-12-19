@@ -32,3 +32,7 @@
   layer: 0
   concern: Words, their meaning and their wording.
   status: active
+- id: workspace
+  layer: 0
+  concern: The temporary files that Lucid's workflows save in a project, and clearing them.
+  status: active

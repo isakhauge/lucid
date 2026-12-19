@@ -14,7 +14,7 @@ This Front Door routes each request to the planning skill that does the work, an
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | a goal that needs several decisions before anyone can build it | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
-| an approved plan that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own |
+| an approved plan that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and the checkout to build it in |
 | one decision between options | `lucid:planning-weigh-options` | a comparison table and one recommendation |
 | a decision that is made and needs a record | `lucid:planning-record-decision` | the ADR's path, or why the decision needs no ADR |
 

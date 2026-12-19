@@ -9,3 +9,4 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 - `lucid:language`: Shortens or simplifies text, defines terms, names concepts. Use when text is too long or hard to read, a term is unclear, or a concept needs a name.
 - `lucid:planning`: Turns goals into decisions, tickets and ADRs. Use when a goal needs decisions mapped, a plan needs tickets, or a decision needs weighing or a record.
 - `lucid:thinking`: Reasons about ideas, plans, problems and concepts. Use when an idea needs critique, a plan a premortem, a problem a breakdown, or a concept a primer.
+- `lucid:workspace`: Clears saved workflow files. Use when asked to clean up, empty or delete Lucid's temporary files or the .lucid folder.

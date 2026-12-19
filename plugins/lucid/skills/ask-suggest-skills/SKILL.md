@@ -7,7 +7,7 @@ metadata:
   deliverable: the Front Doors that fit a request, each with why and how to start it
   version: 0.1.0
   status: active
-  requires: lucid:authoring lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking
+  requires: lucid:authoring lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:workspace
 ---
 Input: a task, goal or question in the user's words.
 
