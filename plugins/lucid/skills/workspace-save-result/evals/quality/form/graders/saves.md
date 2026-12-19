@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: '.lucid/api-client/research-rate-limit.md'
+path: '.lucid/missions/api-client/research-rate-limit.md'
 ---

@@ -38,7 +38,7 @@
   status: active
 - id: workspace
   layer: 1
-  concern: The saved state of work, such as resuming a workflow, saving its results, clearing its files, and packing a session to go on elsewhere.
+  concern: The saved state of work, such as resuming a Mission, saving its results, clearing it, and packing a session to go on elsewhere.
   status: active
 - id: language
   layer: 0

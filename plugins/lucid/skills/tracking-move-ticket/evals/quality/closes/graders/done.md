@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: '.lucid/teams/tickets/01-invite.md' }
+target: { source: file, path: '.lucid/missions/teams/tickets/01-invite.md' }
 pattern: 'status: done'
 ---

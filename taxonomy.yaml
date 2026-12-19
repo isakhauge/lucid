@@ -143,13 +143,13 @@ capabilities:
       status: active
   workspace:
     - name: workspace-resume-work
-      deliverable: the saved files of one workflow, read and checked, with where the work goes on, or the name of a new folder for it
+      deliverable: the saved files of one Mission, read and checked, with where the work goes on, or the name of a new one
       status: active
     - name: workspace-save-result
       deliverable: one Workflow File that holds a result in full, in a form that a later session can go on from
       status: active
     - name: workspace-clear-files
-      deliverable: a .lucid folder without the workflows the user chose to clear
+      deliverable: a home of Missions without the ones the user chose to clear
       status: active
     - name: workspace-pack-session
       deliverable: one handoff file that lets a new session or person go on with the work
@@ -202,7 +202,7 @@ verbs:
   explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }
   map: { meaning: show what a set of skills holds and how its parts link, banned: [draw, visualize] }
   suggest: { meaning: name the Front Doors that fit a request, banned: [recommend] }
-  clear: { meaning: delete the saved workflow files a person chose, banned: [clean, wipe] }
+  clear: { meaning: delete the saved Missions a person chose, banned: [clean, wipe] }
   resolve: { meaning: settle one open decision ticket, banned: [settle, close] }
   implement: { meaning: build one change and prove that it works, banned: [code, develop] }
   deliver: { meaning: build a set of tickets onto one branch, banned: [ship, execute] }

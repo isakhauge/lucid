@@ -19,7 +19,7 @@ Input: a branch with commits to share, a pull request whose text or commits are 
    - what a reviewer should look at first, and any risk or step for the release;
    - the issues it closes, in the host's own form.
 
-   Write for a reviewer who was not there, in full, plain sentences. Do not list files, which the diff shows, and do not link to `.lucid/`, which no one else can open. When you update a text, keep what a person wrote and still holds. Done when every claim matches the diff or the output of a command.
+   Write for a reviewer who was not there, in full, plain sentences. Do not list files, which the diff shows, and do not link to files in a Mission, which no one else can open. When you update a text, keep what a person wrote and still holds. Done when every claim matches the diff or the output of a command.
 5. If the user wants only the text, give it and stop. If there is no remote, no tool or no access, say which one is missing, give the title and the text, and stop. Done when you may go on, or the user has the text.
 6. Push the branch, and no other. The request to push or to open a pull request is the agreement to this. If the host refuses because the branch there has other commits, show them and ask: never force a push unasked. If the user asked only for the push, stop after it and report. Done when the host has every commit.
 7. Open the pull request, or update its text. Open it as a draft when the user asks, or when a check fails or a part is missing, and say which. Do not merge it, and ask no one for a review, unless the user says so. Done when the host gives its link.

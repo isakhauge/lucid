@@ -8,7 +8,7 @@ metadata:
   version: 0.1.0
   status: active
 ---
-Input: a request for the folder that all worktrees of a repo share, such as the place of `.lucid/`.
+Input: a request for the folder that all worktrees of a repo share, such as the path that a Mission records for the repo.
 
 1. Run `git worktree list --porcelain` and take the first path it prints: the main worktree. If the command fails because there is no repo, take the working folder and go to step 3. Done when you have a path.
 2. Check it. If that entry is `bare`, or is not a folder with a checkout, as can happen in a submodule, use `git rev-parse --show-toplevel` instead. Done when the path is a folder with a checkout.

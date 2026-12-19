@@ -12,7 +12,7 @@ metadata:
 Input: a saved decision map, and optionally the ticket to settle.
 
 1. Check the input. If there is no map yet, or the ticket is a build ticket, or the decision belongs to no map, say so and stop: the Front Door routes the request. Done when the input is a map with an open decision ticket.
-2. Delegate to `lucid:workspace` to find the map's workflow. Find the map, as a Workflow File or in the issue tracker the user named, and read it, but not every ticket. Ask `lucid:tracking` for its tickets and which ones are ready. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the destination, the decisions so far and the tickets that are ready.
+2. Delegate to `lucid:workspace` to find the map's Mission. Find the map, as a Workflow File or in the issue tracker the user named, and read it, but not every ticket. Ask `lucid:tracking` for its tickets and which ones are ready. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the destination, the decisions so far and the tickets that are ready.
 3. Choose the ticket: the one the user named, otherwise the first that is ready. Have `lucid:tracking` claim it before any work, and take the next one if another session has it. Then read it, and the closed tickets it builds on. If no ticket is ready, say what each open one waits for, and stop. Done when one ticket is claimed.
 4. Settle it by its type:
    - `grilling`: Delegate to `lucid:planning-grill-plan`, with the ticket's question as the plan.

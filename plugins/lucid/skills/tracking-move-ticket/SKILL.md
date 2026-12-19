@@ -11,7 +11,7 @@ metadata:
 ---
 Input: one Ticket that exists, and what should happen to it: claim, release, update, close or drop.
 
-1. Find the Ticket from its path, its link or its number. For a file, read [the ticket file reference](references/ticket-files.md). If the number alone is given, get the workflow's folder from `lucid:workspace`. If there is no such Ticket, say so and stop. Done when you have the Ticket and its state.
+1. Find the Ticket from its path, its link or its number. For a file, read [the ticket file reference](references/ticket-files.md). If the number alone is given, get the Mission's folder from `lucid:workspace`. If there is no such Ticket, say so and stop. Done when you have the Ticket and its state.
 2. Do what was asked, on a file:
    - _Claim_, before any work on it. Check that it is ready: `open`, and every Ticket in its `blocked-by` is `done` or `dropped`. Run `mkdir <NN>-<slug>.claim` next to its file, without `-p`. The command fails when the folder exists, so only one session can win. If it fails, another session has the Ticket: say so, and do not work on it. If the user says that the other session is gone, remove the empty folder with `rmdir` and claim again. After the claim, read the Ticket again, because it may have changed.
    - _Release_, when the work stops before it is done. Leave `status: open`, write a `next` that says where to go on or whom it waits for, and remove the claim with `rmdir`.
