@@ -94,6 +94,12 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
+  test("stages only the named cases", () => {
+    const s = stage(plugin(), ["a-skill"], undefined, undefined, ["two", "three"]);
+    expect(s.cases.map((c) => c.name)).toEqual(["a-skill--trigger--two", "a-skill--quality--three"]);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
   test("tagsOf reads frontmatter tags", () => {
     expect(tagsOf("---\ntags: [a, b]\n---\nx")).toEqual(["a", "b"]);
     expect(tagsOf("x")).toEqual([]);
@@ -134,6 +140,7 @@ describe("estimateEvals", () => {
       { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3 },
     ]);
     expect(e.agentRuns).toBe(15);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(3);
     expect(formatEstimate(e)).toContain("The $1 local cap");
   });
 });
@@ -252,4 +259,14 @@ test("harness eval --static runs free and passes on the repo", () => {
   const r = Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "--static"]);
   expect(r.exitCode).toBe(0);
   expect(r.stdout.toString() + r.stderr.toString()).toContain("static Baseline");
+});
+
+test("harness eval --case narrows the estimate, and refuses an unknown case", () => {
+  const cli = (...args: string[]) => Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "authoring", "--kind", "trigger", "--estimate", ...args]);
+  const one = cli("--runs", "1", "--case", "check-by-path");
+  expect(one.exitCode).toBe(0);
+  expect(one.stdout.toString()).toContain("1 case(s) x 1 run(s) = 1 agent run(s)");
+  const none = cli("--case", "no-such-case");
+  expect(none.exitCode).not.toBe(0);
+  expect(none.stdout.toString() + none.stderr.toString()).toContain("No such case in the chosen skills: no-such-case");
 });

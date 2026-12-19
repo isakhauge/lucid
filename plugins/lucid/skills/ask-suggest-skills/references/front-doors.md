@@ -3,7 +3,7 @@
 
 Every Front Door of the Plugin but this Skill Domain's own, with its description.
 
-- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, write, check, fix, tighten, split, merge or retire a skill or Skill Brief, to fix check findings, or when skills overlap or go unused.
+- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
 - `lucid:building`: Builds and reviews code. Use when asked to implement a change or tickets, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 - `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why it fails or returns a bad result, which versions or dates are current, what sources or a field say, to list concepts, to be interviewed, or for a questionnaire.
 - `lucid:inventory`: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.

@@ -86,8 +86,9 @@ export function withTags(promptMd: string, add: string[]): string {
 /**
  * Copies the plugin to a temp folder and stages the skills' cases outside its skills/, because
  * `claude plugin eval` refuses an eval directory inside skills/. Each case gets the tags `skill:<name>` and its kind.
+ * `only` keeps the cases with those folder names.
  */
-export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind[] = KINDS, repoRoot?: string): Stage {
+export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind[] = KINDS, repoRoot?: string, only?: readonly string[]): Stage {
   const root = mkdtempSync(join(tmpdir(), "harness-eval-"));
   cpSync(pluginRoot, root, { recursive: true });
   const cases: StagedCase[] = [];
@@ -99,7 +100,7 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
       if (!existsSync(dir)) continue;
       for (const c of readdirSync(dir).sort()) {
         const src = join(dir, c);
-        if (!statSync(src).isDirectory()) continue;
+        if (!statSync(src).isDirectory() || (only && !only.includes(c))) continue;
         const name = caseName(skill, kind, c);
         const dest = join(root, STAGED_DIR, name);
         cpSync(src, dest, { recursive: true });
@@ -144,12 +145,12 @@ function needsSkill(graderMd: string): boolean {
  * It leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files.
  * A grader that checks for the Skill tool is dropped, and so is a case with no other grader.
  */
-export function stageControl(pluginRoot: string, skills: string[]): Stage {
+export function stageControl(pluginRoot: string, skills: string[], only?: readonly string[]): Stage {
   const internal = skills.filter((s) => {
     const md = join(pluginRoot, "skills", s, "SKILL.md");
     return existsSync(md) && parseFrontmatter(readFileSync(md, "utf8"))?.["user-invocable"] === false;
   });
-  const s = stage(pluginRoot, internal, ["quality"]);
+  const s = stage(pluginRoot, internal, ["quality"], undefined, only);
   rmSync(join(s.root, "skills"), { recursive: true, force: true });
   const cases = s.cases.filter((c) => {
     const dir = join(s.root, STAGED_DIR, c.name);

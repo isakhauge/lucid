@@ -19,6 +19,8 @@ export interface EvalOptions {
   /** Where the report and the raw results go. */
   outDir: string;
   kinds?: readonly Kind[];
+  /** Only the cases with these folder names. */
+  cases?: readonly string[];
   /** Runs per case; 3 gives the majority vote. */
   runs?: number;
   /** Also run the Control, and give each Internal Skill its Uplift. */
@@ -109,10 +111,10 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
   const count = (kind: Kind) =>
     opts.skills.reduce((n, skill) => {
       const dir = join(opts.pluginRoot, "skills", skill, "evals", kind);
-      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory()).length : 0);
+      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory() && (!opts.cases || opts.cases.includes(c))).length : 0);
     }, 0);
   const controlCases = () => {
-    const s = stageControl(opts.pluginRoot, opts.skills);
+    const s = stageControl(opts.pluginRoot, opts.skills, opts.cases);
     rmSync(s.root, { recursive: true, force: true });
     return s.cases.length;
   };
@@ -160,8 +162,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const controls: CaseResult[] = [];
   let spent = 0;
   try {
-    stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot);
-    if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills);
+    stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
+    if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
     for (const { model, kind, arm } of plan(opts.config, kinds, opts.control)) {
       const staged = stages[arm]!;
       if (!staged.cases.some((c) => c.kind === kind)) continue;
