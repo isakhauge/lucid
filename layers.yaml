@@ -32,11 +32,15 @@
   layer: 1
   concern: Finding knowledge by asking or searching. Its output is knowledge.
   status: active
+- id: workspace
+  layer: 1
+  concern: The temporary files that Lucid's workflows save, clearing them, and packing a session to go on elsewhere.
+  status: active
 - id: language
   layer: 0
   concern: Words, their meaning and their wording.
   status: active
-- id: workspace
+- id: git
   layer: 0
-  concern: The temporary files that Lucid's workflows save, clearing them, and packing a session to go on elsewhere.
+  concern: All git work, such as commits, branches, worktrees, merges, history, pull requests and issues.
   status: active

@@ -7,6 +7,7 @@ metadata:
   deliverable: a questionnaire for a person outside the session, ready to send
   version: 0.1.0
   status: active
+  requires: lucid:git
 ---
 Input: something the user needs to know or decide, and another person who holds the answer.
 

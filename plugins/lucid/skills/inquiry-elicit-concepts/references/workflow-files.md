@@ -5,10 +5,7 @@ A skill whose result feeds a later step saves it as a Workflow File, so that a l
 
 ## Where
 
-`.lucid/<workflow>/<file>` in the state root, which all worktrees of a repo share:
-
-- In a git repo, it is the main worktree: the first path that `git worktree list --porcelain` prints. If that entry is `bare`, or is not a folder with a checkout, as can happen in a submodule, use `git rev-parse --show-toplevel` instead.
-- With no repo, it is the working folder.
+`.lucid/<workflow>/<file>` in the state root: the one folder that all worktrees of a repo share, or the working folder when there is no repo. Delegate to `lucid:git` for its full path. Ask once in a session, and use that path from then on.
 
 `<workflow>` is a short kebab-case name for the goal, such as `offline-sync`. All steps toward one goal share one folder.
 

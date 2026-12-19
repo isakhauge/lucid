@@ -121,11 +121,16 @@ export function skillsIn(root: string, warnings: string[] = []): Skill[] {
   })
 }
 
+/** Skill names that are also a program: `git diff` is a shell command, not a link to the skill. */
+const PROGRAMS = new Set(['git'])
+
 /** The skills a text names: in backticks (`name`, `/name`, `plugin:name`, `/plugin:name args`) or as a link to their SKILL.md. */
 export function named(text: string, names: Set<string>): string[] {
   const found: string[] = []
   for (const match of text.matchAll(/`([^`\n]+)`/g)) {
-    const token = match[1]!.trim().split(/\s/)[0]!.replace(/^\//, '').replace(/^[\w.-]+:/, '')
+    const [first, ...args] = match[1]!.trim().split(/\s+/)
+    if (PROGRAMS.has(first!) && args.length) continue
+    const token = first!.replace(/^\//, '').replace(/^[\w.-]+:/, '')
     if (names.has(token)) found.push(token)
   }
   for (const match of text.matchAll(/\]\(([^)\s]*?)([\w.-]+)\/SKILL\.md\)/g)) if (names.has(match[2]!)) found.push(match[2]!)

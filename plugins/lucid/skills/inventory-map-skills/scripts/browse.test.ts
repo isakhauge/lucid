@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, PLUGIN, portFileOf, serve } from './browse.ts'
 import { escape, h } from './pages.tsx'
-import { suite } from './suite.ts'
+import { named, suite } from './suite.ts'
 
 const temps: string[] = []
 const temp = () => { const at = mkdtempSync(join(tmpdir(), 'inventory-')); temps.push(at); return at }
@@ -61,6 +61,12 @@ test('links: a head routes, requires and names use, a skill runs its scripts, sc
   expect(found.edges).toContainEqual({ a: 'alpha-make-thing', b: 'skills/alpha-make-thing/scripts/run.ts', k: 'runs' })
   expect(found.edges).toContainEqual({ a: 'skills/alpha-make-thing/scripts/run.ts', b: 'skills/alpha-make-thing/scripts/lib.ts', k: 'imports' })
   expect(found.edges).toContainEqual({ a: 'beta-help-x', b: 'mcp:db', k: 'calls' })
+})
+
+test('a shell command is no link to a skill that shares its program name', () => {
+  const names = new Set(['git', 'mid'])
+  expect(named('Run `git diff`, then `git worktree list`.', names)).toEqual([])
+  expect(named('Use `lucid:git`, then `/lucid:mid now`.', names)).toEqual(['git', 'mid'])
 })
 
 test('a file that does not parse gives warnings, never a throw', () => {

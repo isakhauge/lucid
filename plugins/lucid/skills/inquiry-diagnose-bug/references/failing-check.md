@@ -20,7 +20,7 @@ Try them in this order, and take the first that reaches the bug:
 5. A recorded request, event or payload, played back through the code.
 6. A small script that calls only the part under suspicion.
 7. Many generated inputs, when the output is wrong only sometimes.
-8. The same input through two versions or two settings, with their outputs compared. With `git bisect run`, it finds the commit.
+8. The same input through two versions or two settings, with their outputs compared. With such a check, `lucid:git` can find the commit that broke it.
 
 ## A bug that comes and goes
 

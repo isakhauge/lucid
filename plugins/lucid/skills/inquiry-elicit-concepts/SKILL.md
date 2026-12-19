@@ -7,6 +7,7 @@ metadata:
   deliverable: a list of the concepts a person uses in their domain, which they confirmed
   version: 0.1.0
   status: active
+  requires: lucid:git
 ---
 Input: a domain the user knows from experience, and optionally material or a concept list to start from.
 

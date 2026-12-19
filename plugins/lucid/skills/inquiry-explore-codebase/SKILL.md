@@ -7,6 +7,7 @@ metadata:
   deliverable: a map of how an area of code works (symbols, call paths, data flow)
   version: 0.3.0
   status: active
+  requires: lucid:git
 ---
 Input: an area of code, a feature, or a question about how code in this project works.
 

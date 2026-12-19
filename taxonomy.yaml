@@ -51,6 +51,9 @@ capabilities:
       deliverable: ranked candidates to restructure, each with its evidence, and no code changed
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture
+    - name: building-cover-code
+      deliverable: tests for code that already works, each shown to fail when that code breaks, with no behavior changed
+      status: active
   planning:
     - name: planning-grill-plan
       deliverable: a plan summary the user confirmed
@@ -132,6 +135,28 @@ capabilities:
       deliverable: one handoff file that lets a new session or person go on with the work
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/productivity/handoff
+  git:
+    - name: git-commit-changes
+      deliverable: "git commits that each have one purpose, with a message that explains the reason"
+      status: active
+    - name: git-open-pull-request
+      deliverable: a pull request whose text says what changed, why, and how it was checked
+      status: active
+    - name: git-file-issues
+      deliverable: issues in a tracker that can each be worked on alone, with no duplicate of an open one
+      status: active
+    - name: git-locate-root
+      deliverable: the full path of the one folder that all worktrees of a repo share, or of the working folder when there is no repo
+      status: active
+    - name: git-trace-history
+      deliverable: facts about a repo from its status, its diffs and its history, each with the command or commit behind it, and nothing changed
+      status: active
+    - name: git-arrange-checkouts
+      deliverable: the branches and worktrees that the work needs, made or removed with no work lost
+      status: active
+    - name: git-merge-branches
+      deliverable: one branch that holds the work of another, with every conflict settled by what both sides intend
+      status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }
@@ -168,3 +193,11 @@ verbs:
   inspect: { meaning: read a diff for problems and change nothing, banned: [audit, vet] }
   survey: { meaning: find where the structure of code is weak, banned: [assess, inventory] }
   pack: { meaning: "put a session's state into one file that travels", banned: [bundle, transfer] }
+  cover: { meaning: add tests to code that already works, banned: [verify] }
+  commit: { meaning: record finished work in git as separate commits, banned: [save, stage] }
+  open: { meaning: put a branch up for review on its host, banned: [submit, raise] }
+  file: { meaning: create issues in a tracker, banned: [post, report] }
+  locate: { meaning: find the one path that the work needs, banned: [find] }
+  trace: { meaning: "answer a question from a repo's state and history", banned: [blame, track] }
+  arrange: { meaning: make or remove branches and worktrees, banned: [organize, setup] }
+  merge: { meaning: bring the work of two branches together, banned: [join, combine] }

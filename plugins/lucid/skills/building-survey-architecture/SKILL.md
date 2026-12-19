@@ -7,13 +7,13 @@ metadata:
   deliverable: ranked candidates to restructure, each with its evidence, and no code changed
   version: 0.1.0
   status: active
-  requires: lucid:planning
+  requires: lucid:planning lucid:git
 ---
 Input: a codebase, or an area of it, whose structure makes changes hard.
 
 1. Check the input. If it is a diff to review, a bug, or a restructuring that is already decided, say so and stop: the Front Door routes the request. Done when the input is code whose structure is in question.
 2. Read [the workflow file reference](references/workflow-files.md), and resume the area's workflow if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the project's terms and the decisions that stand.
-3. Choose where to look. Take the area the user named. Otherwise count which files change most often, and which change together, with `git log --name-only`: better structure pays off where the work happens. Done when you have at most three areas, with the reason for each.
+3. Choose where to look. Take the area the user named. Otherwise ask `lucid:git` which files change most often, and which change together: better structure pays off where the work happens. Done when you have at most three areas, with the reason for each.
 4. Read the code of each area, with one subagent per area if available, and note where it is hard to follow or to change:
    - One concept takes many small files to understand.
    - A module is _shallow_: its interface, which is all that a caller must know, is nearly as complex as what it hides.

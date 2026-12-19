@@ -52,12 +52,13 @@ Ask a question, or bring a half-formed idea:
 /lucid:thinking what could go wrong with this plan?
 /lucid:planning split this plan into tickets
 /lucid:building implement the first ticket
+/lucid:git commit my changes and open a pull request
 /lucid:language make this paragraph easier to read
 ```
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## The nine Front Doors
+## The ten Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
@@ -65,7 +66,8 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 |---|---|
 | `/lucid:ask` | suggests which Front Doors fit a request |
 | `/lucid:thinking` | reasoning tools for any problem |
-| `/lucid:building` | writing and reviewing code: a change, a set of tickets, a prototype, a diff, the architecture |
+| `/lucid:building` | writing, testing and reviewing code: a change, a set of tickets, missing tests, a prototype, a diff, the architecture |
+| `/lucid:git` | all git work: commits, branches, worktrees, merges, history, pull requests and issues |
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
@@ -84,7 +86,7 @@ Two Front Doors need more than the plugin:
 
 Skills whose result feeds a later step save it in `.lucid/<workflow>/` in your project: plan summaries, research, concept lists, decision maps, tickets and reviews. Each ticket has its own file, and a session claims it before it starts, so several worktrees can share the work. A later session resumes from those files, from any git worktree of the repo. Git ignores the folder.
 
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` does, when you ask it to build the whole set, and it asks you first.
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them, when you ask it to build the whole set, and it asks you first.
 
 When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. Git ignores `.lucid/`, so `/lucid:workspace` can also pack a session into one handoff file for another tool, computer or person.
 

@@ -7,6 +7,7 @@ metadata:
   deliverable: findings from high-trust primary sources, with citations
   version: 0.3.0
   status: active
+  requires: lucid:git
 ---
 Input: a question whose answer lies outside the conversation, such as in the docs of a product, a standard, a paper or a data set.
 

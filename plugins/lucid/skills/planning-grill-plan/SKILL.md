@@ -7,7 +7,7 @@ metadata:
   deliverable: a plan summary the user confirmed
   version: 0.4.0
   status: active
-  requires: lucid:language lucid:planning-record-decision
+  requires: lucid:language lucid:planning-record-decision lucid:git
 ---
 Input: a plan, an idea or a design, as text or as a file.
 

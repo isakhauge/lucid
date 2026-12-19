@@ -1,0 +1,6 @@
+---
+tags: [trigger]
+max_turns: 10
+allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
+---
+what has changed on this branch since it left main?

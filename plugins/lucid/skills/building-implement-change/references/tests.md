@@ -1,3 +1,4 @@
+<!-- generated-from: shared/references/tests.md by `harness vendor`. Edit the source, then run `harness vendor`. -->
 # Tests worth keeping
 
 ## A good test

@@ -88,6 +88,9 @@ The Skill Domain of writing and reviewing code in the user's project. Its output
 **planning**:
 The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions.
 
+**git**:
+The Skill Domain of all git work: commits, branches, worktrees, merges, history, pull requests and issues. No other skill gives a git command; it Delegates to this Front Door.
+
 **language**:
 The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
 _Avoid_: writing domain

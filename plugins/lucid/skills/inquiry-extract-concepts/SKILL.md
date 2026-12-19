@@ -7,6 +7,7 @@ metadata:
   deliverable: a list of the concepts that existing material holds, each with its evidence
   version: 0.1.0
   status: active
+  requires: lucid:git
 ---
 Input: material that exists, such as documents, transcripts, code or data, and optionally the question the concepts must serve.
 

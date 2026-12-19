@@ -7,6 +7,7 @@ metadata:
   deliverable: a map of a research field, and findings from the sources picked from it
   version: 0.1.0
   status: active
+  requires: lucid:git
 ---
 Input: a whole field or topic to learn in breadth, then in depth.
 

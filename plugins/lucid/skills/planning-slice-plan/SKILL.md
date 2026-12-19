@@ -7,6 +7,7 @@ metadata:
   deliverable: tickets that can each be verified on their own
   version: 0.3.0
   status: active
+  requires: lucid:git
 ---
 Input: an approved plan, spec or design, as text or as a file.
 
@@ -30,5 +31,5 @@ Input: an approved plan, spec or design, as text or as a file.
 
    A blocked ticket's worktree starts only after its blockers are merged. Add a line to each ticket: "Checkout: current", or "Checkout: worktree, branch `<branch>`". This is a decision only: create no worktree or branch. Done when every ticket has its line and the reason is given.
 7. Check the slices. Every part of the plan lands in a ticket, no ticket waits on work that no ticket does, and every "Done when" is checkable on its own. Fix any ticket that fails. Done when all three checks pass.
-8. Deliver the tickets in order, with the checkout choice and its reason first. Save each one to a file of its own in `tickets/`, as [the ticket file reference](references/ticket-files.md) says. Create them in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
+8. Deliver the tickets in order, with the checkout choice and its reason first. Save each one to a file of its own in `tickets/`, as [the ticket file reference](references/ticket-files.md) says. Create them in an issue tracker only when the user asks, through `lucid:git`. Done when the reply and the files hold the tickets.
 9. Ask the user whether a ticket is too large, too small or blocked by the wrong one, and update the files from the answer. Done when the question is asked, and each change the user wants is in the files.
