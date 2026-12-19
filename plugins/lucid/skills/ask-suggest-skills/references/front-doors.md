@@ -10,4 +10,4 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 - `lucid:language`: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, a concept needs explaining to a newcomer, or a name needs finding or checking.
 - `lucid:planning`: Turns goals into decisions. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
 - `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles.
-- `lucid:workspace`: Manages saved session state. Use when asked to clear or remove Lucid's temporary or workflow files or the .lucid folder, or for a handoff.
+- `lucid:workspace`: Manages saved session state. Use when asked to resume or save a session, to clear temporary or workflow files or the .lucid folder, or for a handoff.

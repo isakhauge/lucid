@@ -2,7 +2,7 @@
 
 Git commands were spread over the skills: `building` made branches, worktrees and merges, `inquiry` ran a bisect, `workspace` listed worktrees, and a Shared File told every skill with Workflow Files how to find the main worktree. Each place had its own safety rules, and nothing said how to commit, open a pull request or file an issue. Lucid now has a `git` Skill Domain, and everything about git is defined there. Any other skill that needs git Delegates to its Front Door, `lucid:git`, and gives no git command itself. `DL-004` fails one that does.
 
-`git` sits at Layer 0, because `inquiry` at Layer 1 needs it and a skill may only Delegate downward. `workspace` needs it too, so it moves from Layer 0 to Layer 1. No skill Delegates to `workspace`, so nothing else moves.
+`git` sits at Layer 0, because a skill may only Delegate downward and nearly every Skill Domain needs it. `workspace` needs it too, so it moves from Layer 0 to Layer 1. [ADR 0011](0011-each-concern-has-one-owner.md) moves the Layers above it.
 
 ## Considered Options
 
@@ -12,7 +12,7 @@ Git commands were spread over the skills: `building` made branches, worktrees an
 
 ## Consequences
 
-- A skill that saves or resumes a Workflow File loads `lucid:git` and one more skill to learn the path, once in a session. That costs tokens in each such session.
+- Finding the folder of `.lucid/` loads `lucid:git` and one more skill, once in a session. That costs tokens in each such session.
 - `git` depends on no other Skill Domain, and its own skills never name its Front Door, which would be a cycle (REQ-002).
 - Lucid can now push a branch, open a pull request and create issues. It does so only when the user asks, and never forces a push unasked.
 - `cover`, `commit`, `open`, `file`, `locate`, `trace`, `arrange` and `merge` join the closed verb list.

@@ -136,6 +136,12 @@ capabilities:
       deliverable: candidate names, checked against the Glossary
       status: active
   workspace:
+    - name: workspace-resume-work
+      deliverable: the saved files of one workflow, read and checked, with where the work goes on, or the name of a new folder for it
+      status: active
+    - name: workspace-save-result
+      deliverable: one Workflow File that holds a result in full, in a form that a later session can go on from
+      status: active
     - name: workspace-clear-files
       deliverable: a .lucid folder without the workflows the user chose to clear
       status: active
@@ -202,10 +208,12 @@ verbs:
   survey: { meaning: find where the structure of code is weak, banned: [assess, inventory] }
   pack: { meaning: "put a session's state into one file that travels", banned: [bundle, transfer] }
   cover: { meaning: add tests to code that already works, banned: [verify] }
-  commit: { meaning: record finished work in git as separate commits, banned: [save, stage] }
+  commit: { meaning: record finished work in git as separate commits, banned: [stage] }
   open: { meaning: put a branch up for review on its host, banned: [submit, raise] }
   file: { meaning: create issues in a tracker, banned: [post, report] }
   locate: { meaning: find the one path that the work needs, banned: [find] }
   trace: { meaning: "answer a question from a repo's state and history", banned: [blame, track] }
   arrange: { meaning: make or remove branches and worktrees, banned: [organize, setup] }
   merge: { meaning: bring the work of two branches together, banned: [join, combine] }
+  resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
+  save: { meaning: write a result to a Workflow File, banned: [store, persist] }

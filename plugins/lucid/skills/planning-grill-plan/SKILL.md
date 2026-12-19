@@ -7,19 +7,19 @@ metadata:
   deliverable: a plan summary the user confirmed
   version: 0.4.0
   status: active
-  requires: lucid:language lucid:planning-record-decision lucid:git
+  requires: lucid:language lucid:planning-record-decision lucid:workspace
 ---
 Input: a plan, an idea or a design, as text or as a file.
 
 1. Check the input. If it is not a plan, idea or design that the user wants drawn out by questions, rather than judged, say what it is instead and stop: the Front Door routes the request. Done when the input is a plan to grill.
-2. Read [the workflow file reference](references/workflow-files.md), and resume the plan's workflow if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and every document, ticket or code it names. Done when you can say the plan back in three sentences.
+2. Delegate to `lucid:workspace` to resume the plan's workflow if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and every document, ticket or code it names. Done when you can say the plan back in three sentences.
 3. List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material, look up every fact you can find yourself, and keep only the questions that need the person. Note which questions depend on the answer to another. Done when each heading has its open questions, or says that the material answers it.
 4. Ask one round: at most four questions, most important first. Ask only questions whose answer depends on no other open question, and hold the rest for a later round. Put your recommended answer first in each question, and say why in one line. If the platform has a question dialog, use it. Done when the round is sent.
-5. Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Save a running summary of what is settled and what is open to the Workflow File `plan.md`. Done when each answer is settled or is a new open question, and the file holds it.
+5. Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Save a running summary of what is settled and what is open to the Workflow File `plan.md` through `lucid:workspace`. Done when each answer is settled or is a new open question, and the file holds it.
 6. Keep what outlives the plan. These documents are permanent, and `plan.md` is not:
    - When an answer settles what a project term means, or goes against the Glossary, offer to define it. If the user agrees, Delegate it to `lucid:language`.
    - When a decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer an ADR. If the user agrees, Delegate it to `lucid:planning-record-decision`.
 
    Offer each one once, in the next round, and then go on with the questions. Done when each such term and decision was offered.
 7. Repeat steps 4 to 6 until every heading is settled or the user defers it. Done when no open question remains that the user has not deferred.
-8. Show the summary and ask the user to confirm it. It holds the goal, the scope in and out, each decision with its reason, the risks, the deferred questions, the done-when, and links to the Glossary entries and ADRs that came out of it. Then save it with `status: done`. Done when the user confirms it and the file holds it.
+8. Show the summary and ask the user to confirm it. It holds the goal, the scope in and out, each decision with its reason, the risks, the deferred questions, the done-when, and links to the Glossary entries and ADRs that came out of it. Then save it the same way, with `status: done`. Done when the user confirms it and the file holds it.

@@ -7,12 +7,12 @@ metadata:
   deliverable: tickets that can each be verified on their own
   version: 0.3.0
   status: active
-  requires: lucid:git
+  requires: lucid:git lucid:workspace
 ---
 Input: an approved plan, spec or design, as text or as a file.
 
 1. Check the input. If decisions are still open, name them, say so and stop: the Front Door routes the request. Done when the input is a plan whose decisions are made.
-2. Read [the workflow file reference](references/workflow-files.md), and resume the plan's workflow if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
+2. Delegate to `lucid:workspace` to resume the plan's workflow if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
 3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Two cases need another shape:
    - The code resists the change: put a ticket that reshapes the code, with no change in behavior, before the tickets it makes easy.
    - One mechanical change reaches so many places that no single ticket can leave the checks green, such as a renamed column or a new type for a shared value: use expand and contract. The first ticket adds the new form beside the old one, the next ones move the callers in batches, and the last one removes the old form. Each batch is blocked by the first ticket, and the last ticket by every batch.

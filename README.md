@@ -71,7 +71,7 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
-| `/lucid:workspace` | clearing the temporary files Lucid saves, and handing a session over |
+| `/lucid:workspace` | the saved state of work: resume it, save a result, clear the files, hand a session over |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request, and a local page that maps Lucid's own skills |
 
 Every skill runs under the `lucid:` namespace, which keeps it apart from Claude Code's built-in skills and from other plugins.

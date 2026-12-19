@@ -7,12 +7,12 @@ metadata:
   deliverable: one integration branch with every ticket built, checked and reviewed
   version: 0.1.0
   status: active
-  requires: lucid:building-implement-change lucid:building-inspect-changes lucid:git
+  requires: lucid:building-implement-change lucid:building-inspect-changes lucid:git lucid:workspace
 ---
 Input: a set of tickets with what blocks what, as Workflow Files or in an issue tracker.
 
 1. Check the input. If it is one ticket, or a plan with no tickets yet, or if the tickets leave a decision open, say so and stop: the Front Door routes the request. If the project has no git repo, say that this skill needs one, and stop. Done when the input is a set of tickets that can be built.
-2. Read [the workflow file reference](references/workflow-files.md), [the ticket file reference](references/ticket-files.md) and the project's domain documents, as [the domain document reference](references/domain-docs.md) says. Read every ticket and the plan behind them. If tickets wait for each other in a circle, or a ticket has no "Done when", say which and stop. Done when you know which tickets are ready.
+2. Delegate to `lucid:workspace` to find the workflow that holds the tickets. Read [the ticket file reference](references/ticket-files.md) and the project's domain documents, as [the domain document reference](references/domain-docs.md) says. Read every ticket and the plan behind them. If tickets wait for each other in a circle, or a ticket has no "Done when", say which and stop. Done when you know which tickets are ready.
 3. Show the user the order, which tickets can run at the same time, the name of the integration branch, and where it starts. Say that the skill makes commits, branches and worktrees in this repo, and pushes nothing. All git work in the steps below goes through `lucid:git`. Ask it for uncommitted changes in the current checkout, and if there are any, say what they are and ask what to do with them. Wait for a yes. Done when the user agreed.
 4. Delegate the integration branch to `lucid:git`, from the agreed start, and run the project's checks on it. Done when the branch exists and you know which checks fail before any work.
 5. Build each ready ticket, at most three at a time, following its "Checkout" line:

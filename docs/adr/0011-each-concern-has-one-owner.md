@@ -1,0 +1,23 @@
+# Each concern has one owner, and other skills Delegate to it
+
+[ADR 0010](0010-git-does-all-git-work.md) gave all git work one home. The same problem showed in other places: 17 skills each carried the rules for saving and resuming work, while the `workspace` Skill Domain only cleared files. A concern now belongs to one Skill Domain. When two skills need the same job, the job moves to the Skill Domain that owns it, and they Delegate. When they need the same rule or form, it is a Shared File.
+
+- `workspace` owns saved state. Every skill resumes and saves Workflow Files through `lucid:workspace`.
+- `language` owns explaining a concept, which moves from `thinking`, and every Glossary entry, also those of the authoring skills.
+- `authoring` owns the map of Lucid's skills, and `inventory` is retired.
+- `building` has `lucid:inquiry` find the cause of a bug before it fixes one whose cause is unknown.
+- Secrets and personal data follow one Shared File, because it is a rule and not a job.
+
+`workspace` sits at Layer 1, below all its users, so the Layers above it move up by one.
+
+## Considered Options
+
+- **Keep the save and resume rules as a Shared File in each skill**: rejected. The copies stay equal, but each skill still has to apply them itself, and the Skill Domain named after the job does not do it.
+- **Merge `inventory` into `ask`**: rejected. `ask` has a Portable Export, and the map needs a local Bun server.
+- **Merge `thinking` and `planning`**: rejected. One ends in insight and the other in a decision, and the boundary between Skill Domains rests on their output.
+
+## Consequences
+
+- A skill that saves its result loads the `workspace` Front Door and its skills. That costs tokens in each such session, once for each skill.
+- Moved skills have new names. `/lucid:inventory` no longer exists: `/lucid:authoring` opens the map.
+- The Layers have new numbers, so a Layer named in an older ADR can differ from `layers.yaml`.

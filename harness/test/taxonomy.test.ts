@@ -12,12 +12,12 @@ describe("the repo's layers.yaml and taxonomy.yaml", () => {
     expect([...layerErrors, ...taxonomyErrors]).toEqual([]);
   });
 
-  test("hold the ten Skill Domains by Layer, apex first, 47 capabilities (three retired) and the closed list of 42 verbs", () => {
+  test("hold the ten Skill Domains by Layer, apex first, 49 capabilities (three retired) and the closed list of 44 verbs", () => {
     expect(taxonomy!.domains.map((d) => [d.id, d.layer])).toEqual([
-      ["ask", 6], ["inventory", 5], ["authoring", 4], ["building", 4], ["planning", 3], ["thinking", 2], ["inquiry", 1], ["workspace", 1], ["language", 0], ["git", 0],
+      ["ask", 6], ["inventory", 5], ["authoring", 5], ["building", 5], ["planning", 4], ["thinking", 3], ["inquiry", 2], ["workspace", 1], ["language", 0], ["git", 0],
     ]);
-    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(47);
-    expect(taxonomy!.verbs.size).toBe(42);
+    expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(49);
+    expect(taxonomy!.verbs.size).toBe(44);
   });
 
   test("authoring and inventory are repo-bound", () => {

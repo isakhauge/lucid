@@ -103,7 +103,7 @@ The Skill Domain of reasoning tools applied to any problem, such as first princi
 _Avoid_: reasoning domain
 
 **workspace**:
-The Skill Domain of the Workflow Files that Lucid saves in a project: clearing them, and packing a session's state so that the work can go on elsewhere.
+The Skill Domain of the saved state of work: resuming a workflow, saving its results as Workflow Files, clearing them, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door.
 
 **Workflow File**:
 A temporary document that a skill saves in `.lucid/<workflow>/` of the user's project, shared by all worktrees of the repo, so that a later skill or session can go on from it. Git ignores it. An ADR or a Glossary entry is permanent, and is not one.
