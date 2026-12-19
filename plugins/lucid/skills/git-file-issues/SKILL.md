@@ -19,7 +19,7 @@ Input: one or more bugs, ideas or saved tickets for an issue tracker, or an issu
    - an idea: who needs it and why, and what they would see when it is done;
    - a ticket: its change in behavior, its "Done when" and how to verify it.
 
-   Write in full, plain sentences for someone who was not in this conversation. Mark what you do not know as unknown, and invent no steps. Leave out secrets and personal data, since a tracker can be public. Done when someone else could start on each issue.
+   Write in full, plain sentences for someone who was not in this conversation. Mark what you do not know as unknown, and invent no steps. Follow [the secrets rule](references/secrets.md), since a tracker can be public. Done when someone else could start on each issue.
 6. Show the user the tracker, the issues with their labels, and the duplicates, and ask before you create anything: an issue notifies people and is hard to take back. Go on without asking only if the user already said to create them without a look. Done when the user agreed, or wants only the text.
 7. Create the issues, the ones that block others first, so that each can name its blockers by number. Use the tracker's own blocking links if it has them, otherwise a line "Blocked by #<number>". Use only labels that exist. If one fails, stop, and say which exist now, so that none is created twice. Done when each agreed issue has its link.
 8. For a saved ticket, add the line "Issue: <link>" under its title, and keep its `status`. Done when each ticket names its issue.
