@@ -1,16 +1,9 @@
 <div align="center">
 
 <picture>
-  <source srcset="plugins/lucid/skills/inventory-map-skills/assets/gem-still.webp" media="(prefers-reduced-motion: reduce)">
-  <img src="plugins/lucid/skills/inventory-map-skills/assets/gem.webp" width="180" height="180" alt="">
+  <source srcset="docs/assets/hero-still.webp" media="(prefers-reduced-motion: reduce)">
+  <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
 </picture>
-
-<h1>
-  <picture>
-    <source srcset="docs/assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/wordmark-light.svg" width="280" alt="Lucid: Dream beyond the horizon">
-  </picture>
-</h1>
 
 <h3>🏔️ Ambitious Harness For Any Intellectual Expedition</h3>
 
