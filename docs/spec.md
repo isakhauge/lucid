@@ -100,6 +100,7 @@ All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Li
 | `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/lucid/issues/20), [#23](https://github.com/isakhauge/lucid/issues/23) |
 | `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/lucid/issues/20) |
 | `requires` | when the body References another skill | space-separated Qualified Names (`lucid:<name>`) | [#10](https://github.com/isakhauge/lucid/issues/10) |
+| `purpose` | no, until every Internal Skill is classified | `capability` \| `preference` | [#105](https://github.com/isakhauge/lucid/issues/105) |
 
 ### 3.4 `name`
 

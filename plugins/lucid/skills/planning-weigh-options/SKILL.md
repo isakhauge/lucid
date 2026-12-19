@@ -7,6 +7,7 @@ metadata:
   deliverable: options compared against stated criteria, ending in one recommendation
   version: 0.2.0
   status: active
+  purpose: preference
 ---
 Input: a decision to make, with the options the user sees.
 

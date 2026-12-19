@@ -178,6 +178,12 @@ _Avoid_: no-skill arm, baseline arm
 A skill's score minus the Control's score over the same cases: what the skill adds to plain Claude.
 _Avoid_: skill gain, score delta
 
+**Capability Skill**:
+A skill whose value is a better result than plain Claude gives. It must show Uplift.
+
+**Preference Skill**:
+A skill whose value is a result in the form the user wants, such as a fixed table or an ADR line. It needs no Uplift, but it must do no harm.
+
 **Store**:
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
 _Avoid_: telemetry DB, telemetry database

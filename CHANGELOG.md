@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- planning-weigh-options is a Preference Skill: its value is a consistent form (the criteria, the table, one recommendation and the ADR line). On 2026-12-19 it scored 0.93 against 0.70 for the Control on 5 cases, with an Uplift interval from 0.00 to +0.57, and most of the gain came from form.
+
 ## 0.5.0 - 2026-12-18
 
 ### Skills

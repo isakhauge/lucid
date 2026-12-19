@@ -3,9 +3,10 @@ import { files, VALID_BODY, withFm, withMeta } from "./fixture";
 import { NAME_PATTERN } from "./fm";
 import { meta, violation } from "./util";
 
-export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires"];
+export const METADATA_KEYS = ["task-type", "deliverable", "version", "status", "successor", "requires", "purpose"];
 export const REQUIRED_METADATA = ["task-type", "deliverable", "version", "status"];
 export const TASK_TYPES = ["sequential", "mixed", "judgment"];
+export const PURPOSES = ["capability", "preference"];
 export const STATUSES = ["scoped", "migrating", "active", "deprecated"];
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$/;
 const PLUGIN = "lucid";
@@ -39,12 +40,13 @@ export const META_002 = defineRule({
   id: "META-002",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line.",
+  statement: "`metadata` values are well formed: `task-type`, `status` and `purpose` from their lists, `version` SemVer, `deliverable` one line.",
   rationale: "The Harness computes releases, routing and density budgets from these values (spec sections 3.3, 6, 13).",
   fixtures: {
-    pass: [{ note: "well-formed values", files: files() }],
+    pass: [{ note: "well-formed values", files: files() }, { note: "a purpose", files: files(withMeta({ purpose: "preference" })) }],
     fail: [
       { note: "unknown task type", files: files(withMeta({ "task-type": "creative" })) },
+      { note: "unknown purpose", files: files(withMeta({ purpose: "format" })) },
       { note: "unknown status", files: files(withMeta({ status: "draft" })) },
       { note: "version not SemVer", files: files(withMeta({ version: "1.0" })) },
       { note: "deliverable on two lines", files: files(withMeta({ deliverable: "A thing.\nAnd another." })) },
@@ -59,6 +61,8 @@ export const META_002 = defineRule({
     if (tt !== undefined && !TASK_TYPES.includes(tt)) out.push(violation(`\`metadata.task-type\` "${tt}" is not one of ${TASK_TYPES.join(", ")}`));
     const st = str("status");
     if (st !== undefined && !STATUSES.includes(st)) out.push(violation(`\`metadata.status\` "${st}" is not one of ${STATUSES.join(", ")}`));
+    const p = m.purpose;
+    if (p !== undefined && !PURPOSES.includes(String(p))) out.push(violation(`\`metadata.purpose\` "${String(p)}" is not one of ${PURPOSES.join(", ")}`));
     const v = str("version");
     if (v !== undefined && !SEMVER.test(v)) out.push(violation(`\`metadata.version\` "${v}" is not SemVer`));
     const d = str("deliverable");
