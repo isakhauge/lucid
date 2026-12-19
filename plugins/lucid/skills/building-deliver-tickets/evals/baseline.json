@@ -1,0 +1,20 @@
+{
+  "static": {
+    "hash": "2a4a849bcf61f3ba7303ad8b12ffa20177a9dc6f231a69127ae231ceba343a39",
+    "errors": 0,
+    "warnings": 0
+  },
+  "judged": {
+    "mean": 0.9444444444444445,
+    "ci95": [
+      0.8355555555555556,
+      1
+    ],
+    "mde": 0.2199887763691481,
+    "n": 3,
+    "models": [
+      "claude-sonnet-5-5"
+    ],
+    "recordedAt": "2026-12-19T13:34:13.549Z"
+  }
+}

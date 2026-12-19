@@ -1,6 +1,6 @@
 ---
 name: authoring
-description: Runs the skill lifecycle. Use when asked to scope, write, check, fix, tighten, split, merge or retire a skill, or when skills overlap or go unused.
+description: Runs the skill lifecycle. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
 argument-hint: "[what you want to do with a skill]"
 metadata:
   task-type: judgment

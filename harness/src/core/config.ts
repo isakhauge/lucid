@@ -6,7 +6,7 @@ export interface HarnessConfig {
   judgeModel: string;
   /** The cheap judge for the nightly missed-trigger audit. */
   storeJudgeModel: string;
-  budgetUsd: { local: number; ci: number; nightly: number; storeJudge: number };
+  budgetUsd: { local: number; ci: number; nightly: number; release: number; storeJudge: number };
   tokens: { charsPerToken: number };
   density: { sequential: number; mixed: number; judgment: number };
   /** LANG-004: a prose metric warns above factor x the Plugin median, once there are minSkills skills. */
@@ -46,7 +46,7 @@ export function validateConfig(raw: unknown): string[] {
     if (!isNumRecord(c[key])) errors.push(`${key}: object of numbers required`);
   }
   const budget = c.budgetUsd as Record<string, unknown> | undefined;
-  for (const k of ["local", "ci", "nightly", "storeJudge"]) {
+  for (const k of ["local", "ci", "nightly", "release", "storeJudge"]) {
     if (budget && !isNum(budget[k])) errors.push(`budgetUsd.${k}: number required`);
   }
   const tokens = c.tokens as Record<string, unknown> | undefined;

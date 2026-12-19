@@ -100,6 +100,7 @@ All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Li
 | `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/lucid/issues/20), [#23](https://github.com/isakhauge/lucid/issues/23) |
 | `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/lucid/issues/20) |
 | `requires` | when the body References another skill | space-separated Qualified Names (`lucid:<name>`) | [#10](https://github.com/isakhauge/lucid/issues/10) |
+| `purpose` | no, until every Internal Skill is classified | `capability` \| `preference` | [#105](https://github.com/isakhauge/lucid/issues/105) |
 
 ### 3.4 `name`
 
@@ -115,7 +116,7 @@ Every description is one line, in the third person, verb first. Its form depends
   1. A what-clause.
   2. `Use when …`, within the first 300 characters, naming the requests that should reach it in the words users say.
   3. `Not for …, see <sibling>.`, only when the collision rule (section 8.9) flags a sibling.
-- **Internal Skill** (FM-009): a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
+- **Internal Skill** (FM-009): a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
 Limits: at most 1,024 characters for one description, and at most 5,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
 
@@ -139,7 +140,12 @@ Anything else in the folder fails the Linter.
 
 - There is no template, only shape rules.
 - Do not open with an H1 that restates the name.
-- Write steps as a numbered list. Each step has a checkable completion criterion.
+- The shape follows `metadata.task-type` ([#104](https://github.com/isakhauge/lucid/issues/104)):
+  - `judgment`: state the intent, and the reason behind each rule that is not obvious. Use numbered steps only where order matters.
+  - `mixed`: use numbered steps for the ordered part, and prose for the rest.
+  - `sequential`: use numbered steps throughout.
+- Each numbered step has a checkable completion criterion. A body without steps says when the work is finished.
+- A skill written before this rule changes shape at its next rewrite, not before.
 - Group reference material by concept.
 - Use relative forward-slash links, one level deep, and say whether to read or to run the target.
 - Claude Code variables (`${CLAUDE_SKILL_DIR}`, …) are allowed only in the source. The export rewrites them.
@@ -258,7 +264,7 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
 - **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
 - **`workspace`**: its Front Door Delegates to `workspace-clear-files`, which lists the saved workflows, asks the user to confirm, and deletes only the ones they chose. `workspace-pack-session` writes one handoff file outside the project. It copies in what the reader cannot open, such as `.lucid/`.
-- **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` creates branches, commits and worktrees after the user agrees, and never pushes unasked. It Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code.
+- **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` creates branches, commits and worktrees after the user agrees, and never pushes unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code.
 
 **Workflow Files**: `planning-grill-plan`, `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `building-prototype-design`, `building-inspect-changes` and `building-survey-architecture` save their result in `.lucid/<workflow>/` of the user's project, and resume from it. The Shared File `shared/references/workflow-files.md` sets the file names, the opening lines and the resume rules. Each Ticket is a file of its own, in `tickets/` or `decisions/`, and `shared/references/ticket-files.md` sets its form and how a session claims it: `mkdir` of a `.claim` folder, which only one session can win. `.lucid/.gitignore` holds `*`, so git ignores the folder and the project's own `.gitignore` stays unchanged. All worktrees of a repo share the `.lucid/` of the main worktree, so state outlives any other worktree. `planning-slice-plan` decides for each ticket whether it is built in the current checkout or in its own worktree, and creates none. `workspace-clear-files` never deletes a worktree or a branch. The other skills answer in the reply, and permanent files such as ADRs stay in their own place.
 
@@ -480,6 +486,9 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
   - Each Internal Skill has `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill (EVAL-003). It measures how soft the isolation is.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/lucid/issues/5)): a case passes when most of its runs pass.
 - `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.
+- `harness eval --control` also runs the Control: the quality cases of Internal Skills as plain requests, against a plugin copy with no skills. The built-in `--ablation with-without` does not fit, because it sends the same `/lucid:…` command to a run that has no such command. The Control leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files. It drops graders that check for the Skill tool.
+- Uplift is the mean of the paired differences, skill score minus Control score, with a 95% interval from a bootstrap that resamples cases. The call is uplift (the interval is above 0), harm (below 0), no uplift (it holds 0) or unmeasured (fewer than 5 paired cases). Many graders check the skill's own output shape, so read Uplift as an upper bound.
+- `harness eval --case <folder name>` runs only the named cases, and can be repeated.
 - `harness eval --static` runs only the free static Baseline check.
 - `harness eval --estimate` is free too. It shows each run's cases and agent runs, and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
 - A case tagged `repo` runs in a copy of this repo. The Runner gives the staged case a `case.yaml` whose `scaffold_script` clones the repo at its working state (`git stash create`, or HEAD when the tree is clean; untracked files are left out, so stage new files first), and passes `--scaffold`. `prompt.md` frontmatter has no scaffold key, so the scaffold must sit in `case.yaml`.
@@ -500,6 +509,7 @@ The caps are config values, passed as `--max-cost-usd`.
 | Local | $1 |
 | CI | $5 |
 | Nightly (includes the full trigger matrix) | $10 |
+| Release (the whole Plugin, with the Control) | $15 |
 | Store judge passes, per nightly pass | $1 |
 
 ### 8.7 CI

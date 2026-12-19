@@ -9,7 +9,7 @@ export const BODY_WARN_TOKENS = 2000;
 export const BODY_MAX_TOKENS = 5000;
 export const REFERENCE_TOC_LINES = 100;
 export const REFERENCE_WARN_TOKENS = 10000;
-export const DESCRIPTION_BUDGET_CHARS = 4000;
+export const DESCRIPTION_BUDGET_CHARS = 5000;
 export const FRONT_DOOR_MAX_TOKENS = 1000;
 
 /** A text of exactly this many estimated tokens; fixtures sit on both sides of each limit. */
@@ -122,7 +122,7 @@ export const SIZE_005 = defineRule({
   profiles: ["claude-code"],
   statement: `The descriptions of all skills together are at most ${DESCRIPTION_BUDGET_CHARS.toLocaleString("en-US")} characters.`,
   rationale:
-    "Every description sits in the agent's context in every session, Internal Skills' included, and the skill listing drops descriptions past its budget; the Plugin shares one budget (spec section 4, ADR 0007).",
+    "Every description sits in the agent's context in every session, Internal Skills' included, and the skill listing drops descriptions past its budget; the Plugin shares one budget (spec section 4, ADR 0007, ADR 0009).",
   fixtures: {
     pass: [
       { note: `exactly ${DESCRIPTION_BUDGET_CHARS} characters`, files: { ...described("a-skill", DESCRIPTION_BUDGET_CHARS / 2), ...described("b-skill", DESCRIPTION_BUDGET_CHARS / 2) } },

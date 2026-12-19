@@ -15,9 +15,17 @@ A skill whose result feeds a later step saves it as a Workflow File, so that a l
 |---|---|
 | a plan summary | `plan.md` |
 | research findings | `research-<topic>.md` |
+| a field's map, picks and findings | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
+| a code map | `code-<area>.md` |
+| a diagnosis | `diagnosis-<symptom>.md` |
 | a concept list | `concepts-<domain>.md` |
+| a questionnaire for another person | `questionnaire-<topic>.md` |
 | a decision map | `map.md` |
-| tickets | `tickets.md` |
+| the map's decision tickets | `decisions/<NN>-<slug>.md` |
+| build tickets | `tickets/<NN>-<slug>.md` |
+| a prototype's question and verdict | `prototype-<question>.md` |
+| a review of changes | `review-<branch>.md` |
+| a survey of the architecture | `architecture-<area>.md` |
 
 ## Resume
 

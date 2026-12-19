@@ -6,12 +6,12 @@ import { corpusFromSkillsDir, loadCorpus } from "../lint/corpus";
 import { dirname, join, relative, sep } from "node:path";
 import { exportDomain } from "../export/portable";
 import { importSkill } from "../import/skill";
-import { mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync } from "node:fs";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
 import { applyRelease } from "../release/apply";
 import { BASELINE_FILE, checkStatic, contentHash, parseBaseline } from "../eval/baseline";
 import { type Budget, type EvalReport, estimateEvals, formatEstimate, formatEvalReport, runEvals } from "../eval/run";
-import type { Kind } from "../eval/stage";
+import { type Kind, KINDS } from "../eval/stage";
 import { loadConfig } from "./config";
 import { pairs } from "../lint/collision";
 import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
@@ -127,7 +127,7 @@ export const COMMANDS: Command[] = [
   {
     path: ["eval"],
     summary:
-      "Run Evals: eval [skill...] [--budget local|ci|nightly] [--kind trigger|quality] [--runs n] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free.",
+      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free.",
     tool: "eval",
     async run(args) {
       let budget: Budget = "local";
@@ -135,21 +135,34 @@ export const COMMANDS: Command[] = [
       let json = false;
       let staticOnly = false;
       let estimate = false;
+      let control = false;
+      let concurrency: number | undefined;
       let cap: number | undefined;
       const kinds: Kind[] = [];
+      const cases: string[] = [];
       const names: string[] = [];
       for (let i = 0; i < args.length; i++) {
         const a = args[i]!;
         if (a === "--json") json = true;
         else if (a === "--static") staticOnly = true;
         else if (a === "--estimate") estimate = true;
+        else if (a === "--control") control = true;
+        else if (a === "--case") {
+          const c = args[++i];
+          if (!c) return { ok: false, message: "--case needs a case folder name" };
+          cases.push(c);
+        }
+        else if (a === "--concurrency") {
+          concurrency = Number(args[++i]);
+          if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) return { ok: false, message: "--concurrency needs a whole number from 1 to 8" };
+        }
         else if (a === "--cap") {
           cap = Number(args[++i]);
           if (!Number.isFinite(cap) || cap < 0) return { ok: false, message: "--cap needs a dollar amount" };
         }
         else if (a === "--budget") {
           const b = args[++i];
-          if (b !== "local" && b !== "ci" && b !== "nightly") return { ok: false, message: `Unknown budget: ${b}` };
+          if (b !== "local" && b !== "ci" && b !== "nightly" && b !== "release") return { ok: false, message: `Unknown budget: ${b}` };
           budget = b;
         } else if (a === "--kind") {
           const k = args[++i];
@@ -164,6 +177,11 @@ export const COMMANDS: Command[] = [
       const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
       const skills = names.length > 0 ? names : corpus.skills.map((s) => s.name);
+
+      const known = (c: string) => skills.some((s) => (kinds.length ? kinds : KINDS).some((k) => existsSync(join(PLUGIN_ROOT, "skills", s, "evals", k, c, "prompt.md"))));
+      const unknown = cases.filter((c) => !known(c));
+      if (unknown.length > 0) return { ok: false, message: `No such case in the chosen skills: ${unknown.join(", ")}` };
+      const only = cases.length ? cases : undefined;
 
       if (staticOnly) {
         const report = lint(corpus, RULES);
@@ -180,7 +198,7 @@ export const COMMANDS: Command[] = [
       }
 
       if (estimate) {
-        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, runs, kinds: kinds.length ? kinds : undefined });
+        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined });
         return { ok: true, message: json ? JSON.stringify(e) : formatEstimate(e), data: e };
       }
 
@@ -189,7 +207,7 @@ export const COMMANDS: Command[] = [
       const config = loadConfig();
       // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
       if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
-      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, runs, kinds: kinds.length ? kinds : undefined, outDir, claude });
+      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude });
       const failed = report.invocations.filter((i) => i.status === "failed");
       return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
     },

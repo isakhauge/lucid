@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Suggests which Lucid skills fit a request. Use when the user asks which skill to use, what Lucid can do, or where to start.
+description: Suggests which Lucid skills fit a request. Use when the user asks which skill to use or which one fits, what Lucid can do, or where to start.
 argument-hint: "[what you want to do]"
 metadata:
   task-type: judgment

@@ -10,7 +10,7 @@ All Plugin data lives in `metadata`, as a closed set of string keys. These rules
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
 | [META-001](#meta-001) | error | claude-code, portable | `metadata` uses only the Plugin's closed key set, and holds the required keys `task-type`, `deliverable`, `version` and `status`. |
-| [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line. |
+| [META-002](#meta-002) | error | claude-code, portable | `metadata` values are well formed: `task-type`, `status` and `purpose` from their lists, `version` SemVer, `deliverable` one line. |
 | [META-003](#meta-003) | error | claude-code | A `deprecated` skill names its `successor` (a skill name or `none`); only a deprecated skill has one. |
 | [META-005](#meta-005) | error | claude-code | `metadata.requires` is a space-separated list of `lucid:<name>` references, without duplicates or self-references. |
 | [META-006](#meta-006) | error | claude-code | A `scoped` skill's body is one line: its deliverable and, for an Internal Skill, its planned row; a skill with another status has a written body. |
@@ -27,7 +27,7 @@ All Plugin data lives in one closed mapping, so every skill can be read, checked
 
 ### META-002
 
-`metadata` values are well formed: `task-type` and `status` from their lists, `version` SemVer, `deliverable` one line.
+`metadata` values are well formed: `task-type`, `status` and `purpose` from their lists, `version` SemVer, `deliverable` one line.
 
 The Harness computes releases, routing and density budgets from these values (spec sections 3.3, 6, 13).
 
@@ -65,7 +65,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 ---
 1. Write the fixture. Done when the file exists.
@@ -74,7 +74,9 @@ user-invocable: false
 ### META-002 examples
 
 - Passes: well-formed values.
+- Passes: a purpose.
 - Fails: unknown task type.
+- Fails: unknown purpose.
 - Fails: unknown status.
 - Fails: version not SemVer.
 - Fails: deliverable on two lines.
@@ -84,7 +86,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"creative","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
@@ -104,7 +106,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"deprecated"…
 ---
@@ -123,7 +125,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
@@ -142,7 +144,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---

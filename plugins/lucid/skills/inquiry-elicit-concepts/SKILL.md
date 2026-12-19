@@ -1,6 +1,6 @@
 ---
 name: inquiry-elicit-concepts
-description: Elicits the concepts a person thinks in. Only loaded when Delegated by lucid:inquiry; not for direct use.
+description: Elicits a person's concepts. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: judgment
@@ -10,7 +10,7 @@ metadata:
 ---
 Input: a domain the user knows from experience, and optionally material or a concept list to start from.
 
-1. Check the input. If the answer lies in material that the user wants read, or the user wants a plan questioned, one term defined or a name for a concept, say so and stop: the Front Door routes the request. Done when the input is a domain that the user can speak about.
+1. Check the input. If it is not a domain whose concepts are to be drawn out of the user, say what it is instead and stop: the Front Door routes the request. Done when the input is a domain that the user can speak about.
 2. Read [the workflow file reference](references/workflow-files.md), and resume the domain's workflow if one is saved. Then set the frame: the domain, what the concepts are for, and whose view counts. Read any material the user gave, so that you ask only what it leaves open. Done when you can state the frame in one or two sentences, with your assumptions marked.
 3. Open with a real case. If the user already told one, skip to step 4. Otherwise ask the user to walk through the last time they did the work, step by step, in their own words. Offer no concept, category or example answer of your own, because the user would take it over. Done when the question is sent, with the frame above it, or a case is already there.
 4. Listen for candidates in what the user said: the nouns they lean on, the distinctions they draw, and the rules they apply without explaining. Keep their words. Done when each candidate has a quote.

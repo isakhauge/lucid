@@ -3,10 +3,11 @@
 
 Every Front Door of the Plugin but this Skill Domain's own, with its description.
 
-- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, write, check, fix, tighten, split, merge or retire a skill, or when skills overlap or go unused.
-- `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why something fails, what sources say, to list concepts or question the user on a design.
-- `lucid:inventory`: Shows what Lucid holds and how its parts link. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
-- `lucid:language`: Shortens or simplifies text, defines terms, names concepts. Use when text is too long or hard to read, a term is unclear, or a concept needs a name.
-- `lucid:planning`: Turns goals into decisions, tickets and ADRs. Use when a goal needs decisions mapped, a plan needs tickets, or a decision needs weighing or a record.
-- `lucid:thinking`: Reasons about ideas, plans, problems and concepts. Use when an idea needs critique, a plan a premortem, a problem a breakdown, or a concept a primer.
-- `lucid:workspace`: Clears saved workflow files. Use when asked to clean up, empty or delete Lucid's temporary files or the .lucid folder.
+- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
+- `lucid:building`: Builds and reviews code. Use when asked to implement a change or tickets, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
+- `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why it fails or returns a bad result, which versions or dates are current, what sources or a field say, to list concepts, to be interviewed, or for a questionnaire.
+- `lucid:inventory`: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
+- `lucid:language`: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, or when a concept needs a name or a name needs checking.
+- `lucid:planning`: Turns goals into decisions. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
+- `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles, or a concept explained to a newcomer.
+- `lucid:workspace`: Manages saved session state. Use when asked to clear or remove Lucid's temporary or workflow files or the .lucid folder, or for a handoff.

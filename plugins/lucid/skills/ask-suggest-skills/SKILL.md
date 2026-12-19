@@ -1,13 +1,13 @@
 ---
 name: ask-suggest-skills
-description: Suggests the Front Doors that fit a request. Only loaded when Delegated by lucid:ask; not for direct use.
+description: Suggests Front Doors that fit a request. Internal to lucid:ask.
 user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the Front Doors that fit a request, each with why and how to start it
   version: 0.1.0
   status: active
-  requires: lucid:authoring lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:workspace
+  requires: lucid:authoring lucid:building lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:workspace
 ---
 Input: a task, goal or question in the user's words.
 

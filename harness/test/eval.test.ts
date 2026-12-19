@@ -3,9 +3,9 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
-import { checkStatic, contentHash, judgedEntry, verdict } from "../src/eval/baseline";
+import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
-import { stage, tagsOf, withTags } from "../src/eval/stage";
+import { plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -94,6 +94,12 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
+  test("stages only the named cases", () => {
+    const s = stage(plugin(), ["a-skill"], undefined, undefined, ["two", "three"]);
+    expect(s.cases.map((c) => c.name)).toEqual(["a-skill--trigger--two", "a-skill--quality--three"]);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
   test("tagsOf reads frontmatter tags", () => {
     expect(tagsOf("---\ntags: [a, b]\n---\nx")).toEqual(["a", "b"]);
     expect(tagsOf("x")).toEqual([]);
@@ -129,11 +135,12 @@ describe("estimateEvals", () => {
   test("counts the invocations and agent runs, and spends nothing", () => {
     const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 1), budget: "local" });
     expect(e.invocations).toEqual([
-      { model: "m1", kind: "trigger", cases: 2, agentRuns: 6 },
-      { model: "m2", kind: "trigger", cases: 2, agentRuns: 6 },
-      { model: "m1", kind: "quality", cases: 1, agentRuns: 3 },
+      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
+      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
+      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3 },
     ]);
     expect(e.agentRuns).toBe(15);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(3);
     expect(formatEstimate(e)).toContain("The $1 local cap");
   });
 });
@@ -187,8 +194,79 @@ describe("runEvals", () => {
   });
 });
 
+describe("Control and Uplift", () => {
+  /** An Internal Skill with a plain case, a repo case and a case that only the Skill tool can pass; and a Front Door. */
+  function controlPlugin(): string {
+    const root = plugin();
+    const write = (path: string, text: string) => {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    write("skills/a-skill/SKILL.md", "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    write("skills/a-skill/evals/quality/three/graders/routes.md", "---\ntype: tool_used\ntool: Skill\n---\n");
+    write("skills/a-skill/evals/quality/in-repo/prompt.md", "---\ntags: [repo]\n---\n/p:a-skill go\n");
+    write("skills/a-skill/evals/quality/in-repo/graders/g.md", "---\ntype: regex\npattern: x\n---\n");
+    write("skills/a-skill/evals/quality/routes-only/prompt.md", "/p:a-skill go\n");
+    write("skills/a-skill/evals/quality/routes-only/graders/g.md", "---\ntype: tool_used\ntool: Skill\n---\n");
+    write("skills/a/SKILL.md", "---\nname: a\n---\nBody.\n");
+    write("skills/a/evals/quality/door/prompt.md", "/p:a go\n");
+    write("skills/a/evals/quality/door/graders/g.md", "---\ntype: regex\npattern: x\n---\n");
+    return root;
+  }
+
+  test("plainRequest drops the command wherever it stands, and keeps paths and URLs", () => {
+    expect(plainRequest("/lucid:planning pick a database")).toBe("pick a database");
+    expect(plainRequest("Make two files. Then run:\n/lucid:building go on")).toBe("Make two files. Then run:\ngo on");
+    expect(plainRequest("see docs/a:b and https://x.y/z")).toBe("see docs/a:b and https://x.y/z");
+  });
+
+  test("the Control holds no skill, no command, no Front Door and no repo case", () => {
+    const s = stageControl(controlPlugin(), ["a-skill", "a"]);
+    expect(s.cases.map((c) => c.name)).toEqual(["a-skill--quality--three"]);
+    expect(existsSync(join(s.root, "skills"))).toBe(false);
+    const dir = join(s.root, "eval-staged", "a-skill--quality--three");
+    expect(readFileSync(join(dir, "prompt.md"), "utf8")).toEndWith("---\ngo\n");
+    expect(existsSync(join(dir, "graders", "g.md"))).toBe(true);
+    expect(existsSync(join(dir, "graders", "routes.md"))).toBe(false);
+    expect(existsSync(join(s.root, "eval-staged", "a-skill--quality--in-repo"))).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("uplift calls: the interval against 0, and a floor of 5 cases", () => {
+    const pairs = (n: number, skill: number, control: number) => Array.from({ length: n }, () => ({ skill, control }));
+    expect(uplift([])).toBeUndefined();
+    expect(uplift(pairs(4, 1, 0))!.call).toBe("unmeasured");
+    expect(uplift(pairs(5, 1, 0.5))).toEqual({ mean: 0.5, ci95: [0.5, 0.5], n: 5, control: 0.5, call: "uplift" });
+    expect(uplift(pairs(5, 0, 1))!.call).toBe("harm");
+    const mixed = [...pairs(3, 1, 0), ...pairs(3, 0, 1)];
+    expect(uplift(mixed)!.call).toBe("no uplift");
+    expect(uplift(mixed)).toEqual(uplift(mixed));
+  });
+
+  test("a run with the Control pairs the arms and keeps the Control out of the skill's score", () => {
+    const opts = { pluginRoot: controlPlugin(), skills: ["a-skill", "a"], config: config(["m1"], 10), budget: "local" as const, kinds: ["quality" as const], control: true };
+    expect(estimateEvals(opts).invocations.map((i) => [i.arm, i.cases])).toEqual([["skill", 4], ["control", 1]]);
+    const r = runEvals({ ...opts, outDir: join(tmp, "out-control"), claude: FAKE });
+    expect(r.invocations.map((i) => i.arm)).toEqual(["skill", "control"]);
+    expect(r.skills[0]!.cases).toHaveLength(3);
+    expect(r.skills[0]!.uplift).toMatchObject({ mean: 0, n: 1, control: 1, call: "unmeasured" });
+    expect(r.skills[1]!.uplift).toBeUndefined();
+    expect(formatEvalReport(r)).toContain("Uplift +0.00 [+0.00, +0.00] over Control 1.00 on 1 case(s): unmeasured");
+  });
+});
+
 test("harness eval --static runs free and passes on the repo", () => {
   const r = Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "--static"]);
   expect(r.exitCode).toBe(0);
   expect(r.stdout.toString() + r.stderr.toString()).toContain("static Baseline");
+});
+
+test("harness eval --case narrows the estimate, and refuses an unknown case", () => {
+  const cli = (...args: string[]) => Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "authoring", "--kind", "trigger", "--estimate", ...args]);
+  const one = cli("--runs", "1", "--case", "check-by-path");
+  expect(one.exitCode).toBe(0);
+  expect(one.stdout.toString()).toContain("1 case(s) x 1 run(s) = 1 agent run(s)");
+  const none = cli("--case", "no-such-case");
+  expect(none.exitCode).not.toBe(0);
+  expect(none.stdout.toString() + none.stderr.toString()).toContain("No such case in the chosen skills: no-such-case");
 });

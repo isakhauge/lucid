@@ -86,8 +86,9 @@ export function withTags(promptMd: string, add: string[]): string {
 /**
  * Copies the plugin to a temp folder and stages the skills' cases outside its skills/, because
  * `claude plugin eval` refuses an eval directory inside skills/. Each case gets the tags `skill:<name>` and its kind.
+ * `only` keeps the cases with those folder names.
  */
-export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind[] = KINDS, repoRoot?: string): Stage {
+export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind[] = KINDS, repoRoot?: string, only?: readonly string[]): Stage {
   const root = mkdtempSync(join(tmpdir(), "harness-eval-"));
   cpSync(pluginRoot, root, { recursive: true });
   const cases: StagedCase[] = [];
@@ -99,7 +100,7 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
       if (!existsSync(dir)) continue;
       for (const c of readdirSync(dir).sort()) {
         const src = join(dir, c);
-        if (!statSync(src).isDirectory()) continue;
+        if (!statSync(src).isDirectory() || (only && !only.includes(c))) continue;
         const name = caseName(skill, kind, c);
         const dest = join(root, STAGED_DIR, name);
         cpSync(src, dest, { recursive: true });
@@ -128,6 +129,45 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
     }
   }
   return { root, cases, scaffold };
+}
+
+/** A request without its `/<plugin>:<skill>` command, as the Control gets it. */
+export const plainRequest = (promptMd: string) => promptMd.replace(/(^|\s)\/[a-z0-9-]+:[a-z0-9-]+[ \t]*/g, "$1");
+
+/** True for a grader that only a loaded skill can pass: it checks for a call of the Skill tool. */
+function needsSkill(graderMd: string): boolean {
+  const fm = parseFrontmatter(graderMd);
+  return fm?.type === "tool_used" && fm.tool === "Skill";
+}
+
+/**
+ * Stages the Control: the same quality cases as plain requests, with every skill removed from the plugin copy.
+ * It leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files.
+ * A grader that checks for the Skill tool is dropped, and so is a case with no other grader.
+ */
+export function stageControl(pluginRoot: string, skills: string[], only?: readonly string[]): Stage {
+  const internal = skills.filter((s) => {
+    const md = join(pluginRoot, "skills", s, "SKILL.md");
+    return existsSync(md) && parseFrontmatter(readFileSync(md, "utf8"))?.["user-invocable"] === false;
+  });
+  const s = stage(pluginRoot, internal, ["quality"], undefined, only);
+  rmSync(join(s.root, "skills"), { recursive: true, force: true });
+  const cases = s.cases.filter((c) => {
+    const dir = join(s.root, STAGED_DIR, c.name);
+    const prompt = join(dir, "prompt.md");
+    const text = readFileSync(prompt, "utf8");
+    const graders = join(dir, "graders");
+    const files = existsSync(graders) ? readdirSync(graders) : [];
+    const kept = files.filter((g) => !needsSkill(readFileSync(join(graders, g), "utf8")));
+    if (tagsOf(text).includes(REPO_TAG) || kept.length === 0) {
+      rmSync(dir, { recursive: true, force: true });
+      return false;
+    }
+    for (const g of files) if (!kept.includes(g)) rmSync(join(graders, g));
+    writeFileSync(prompt, plainRequest(text));
+    return true;
+  });
+  return { ...s, cases };
 }
 
 /** prompt.md frontmatter, or undefined. */

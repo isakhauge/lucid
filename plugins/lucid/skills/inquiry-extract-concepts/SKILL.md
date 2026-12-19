@@ -1,6 +1,6 @@
 ---
 name: inquiry-extract-concepts
-description: Extracts concepts from text, code or data. Only loaded when Delegated by lucid:inquiry; not for direct use.
+description: Extracts concepts from text, code or data. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -10,7 +10,7 @@ metadata:
 ---
 Input: material that exists, such as documents, transcripts, code or data, and optionally the question the concepts must serve.
 
-1. Check the input. If the knowledge sits in a person's head and not in the material, or the user wants to know how code runs, wants one term defined or wants a name for a concept, say so and stop: the Front Door routes the request. Done when the input is material to read.
+1. Check the input. If it is not existing material whose concepts the user wants listed, say what it is instead and stop: the Front Door routes the request. Done when the input is material to read.
 2. Read [the workflow file reference](references/workflow-files.md), and resume the material's workflow if one is saved. Then set the scope: which material counts, and what the list is for. Take the purpose from the request, or state the one you assume. If the material is too large to read in full, choose a sample that covers each kind of source, and name what you left out. Done when the sources are listed and the purpose is one sentence.
 3. Read the sources and collect candidates: recurring nouns, defined terms, types, tables and fields, states, roles, events and rules. Include an idea that the material relies on and never names. Record where each one occurs. Done when every source is read and each candidate has a location.
 4. Turn the candidates into Concepts with the tests in [the concept list reference](references/concept-list.md), which you read now. Merge synonyms, split words that carry two meanings, and drop words that no rule or decision depends on. Judge by what the material relies on, because a frequent word can be unimportant and a rare one central. Done when each candidate is kept, merged, split or dropped.

@@ -1,10 +1,13 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
-import { BASELINE_FILE, judgedEntry, parseBaseline, verdict, type JudgedEntry, type Verdict } from "./baseline";
-import { KINDS, type Kind, parseCaseName, STAGED_DIR, stage } from "./stage";
+import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
+import { KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
-export type Budget = "local" | "ci" | "nightly";
+export type Budget = "local" | "ci" | "nightly" | "release";
+
+/** The skill arm, or the Control: the same quality cases as plain requests with no skill visible. */
+export type Arm = "skill" | "control";
 
 export interface EvalOptions {
   pluginRoot: string;
@@ -16,8 +19,14 @@ export interface EvalOptions {
   /** Where the report and the raw results go. */
   outDir: string;
   kinds?: readonly Kind[];
+  /** Only the cases with these folder names. */
+  cases?: readonly string[];
   /** Runs per case; 3 gives the majority vote. */
   runs?: number;
+  /** Also run the Control, and give each Internal Skill its Uplift. */
+  control?: boolean;
+  /** Agent runs at once, 1 to 8 (default 1). */
+  concurrency?: number;
   /** The command that starts Claude Code; tests pass a fake. */
   claude?: string[];
 }
@@ -25,6 +34,7 @@ export interface EvalOptions {
 export interface Invocation {
   model: string;
   kind: Kind;
+  arm: Arm;
   /** "ran", "partial" (the cap stopped it inside) or "skipped" (the cap was spent before it started). */
   status: "ran" | "partial" | "skipped" | "failed";
   costUsd: number;
@@ -55,6 +65,8 @@ export interface SkillResult {
   judged: JudgedEntry;
   baseline?: JudgedEntry;
   verdict: Verdict;
+  /** Present when the Control ran for this skill. */
+  uplift?: Uplift;
 }
 
 export interface EvalReport {
@@ -87,7 +99,7 @@ export interface Estimate {
   capUsd: number;
   /** Runs per case. */
   runs: number;
-  invocations: { model: string; kind: Kind; cases: number; agentRuns: number }[];
+  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number }[];
   /** Agent runs in all; each llm grader adds a judge call per run. */
   agentRuns: number;
 }
@@ -99,26 +111,39 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
   const count = (kind: Kind) =>
     opts.skills.reduce((n, skill) => {
       const dir = join(opts.pluginRoot, "skills", skill, "evals", kind);
-      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory()).length : 0);
+      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory() && (!opts.cases || opts.cases.includes(c))).length : 0);
     }, 0);
-  const invocations = plan(opts.config, kinds)
-    .map(({ model, kind }) => ({ model, kind, cases: count(kind), agentRuns: count(kind) * runs }))
+  const controlCases = () => {
+    const s = stageControl(opts.pluginRoot, opts.skills, opts.cases);
+    rmSync(s.root, { recursive: true, force: true });
+    return s.cases.length;
+  };
+  const invocations = plan(opts.config, kinds, opts.control)
+    .map(({ model, kind, arm }) => {
+      const cases = arm === "control" ? controlCases() : count(kind);
+      return { model, kind, arm, cases, agentRuns: cases * runs };
+    })
     .filter((i) => i.cases > 0);
   const agentRuns = invocations.reduce((n, i) => n + i.agentRuns, 0);
   return { budget: opts.budget, capUsd: opts.config.budgetUsd[opts.budget], runs, invocations, agentRuns };
 }
 
 export function formatEstimate(e: Estimate): string {
-  const lines = e.invocations.map((i) => `${i.kind} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s)`);
+  const lines = e.invocations.map((i) => `${label(i)} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s)`);
   lines.push(`${e.agentRuns} agent run(s) in all. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
   return lines.join("\n");
 }
 
-/** One (model, kind) invocation per pair: trigger cases on every target model, quality cases on the first. */
-function plan(config: HarnessConfig, kinds: readonly Kind[]): { model: string; kind: Kind }[] {
-  const out: { model: string; kind: Kind }[] = [];
-  if (kinds.includes("trigger")) for (const model of config.targetModels) out.push({ model, kind: "trigger" });
-  if (kinds.includes("quality")) out.push({ model: config.targetModels[0]!, kind: "quality" });
+const label = (i: { kind: Kind; arm: Arm }) => (i.arm === "control" ? `${i.kind} Control` : i.kind);
+
+/** Trigger cases on every target model, then quality cases on the first, then their Control when asked. */
+function plan(config: HarnessConfig, kinds: readonly Kind[], control = false): { model: string; kind: Kind; arm: Arm }[] {
+  const out: { model: string; kind: Kind; arm: Arm }[] = [];
+  if (kinds.includes("trigger")) for (const model of config.targetModels) out.push({ model, kind: "trigger", arm: "skill" });
+  if (kinds.includes("quality")) {
+    out.push({ model: config.targetModels[0]!, kind: "quality", arm: "skill" });
+    if (control) out.push({ model: config.targetModels[0]!, kind: "quality", arm: "control" });
+  }
   return out;
 }
 
@@ -131,19 +156,23 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const startedAt = new Date().toISOString();
   mkdirSync(opts.outDir, { recursive: true });
 
-  const staged = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot);
+  const stages: Partial<Record<Arm, Stage>> = {};
   const invocations: Invocation[] = [];
   const cases: CaseResult[] = [];
+  const controls: CaseResult[] = [];
   let spent = 0;
   try {
-    for (const { model, kind } of plan(opts.config, kinds)) {
+    stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
+    if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
+    for (const { model, kind, arm } of plan(opts.config, kinds, opts.control)) {
+      const staged = stages[arm]!;
       if (!staged.cases.some((c) => c.kind === kind)) continue;
       const remaining = capUsd - spent;
       if (remaining <= 0) {
-        invocations.push({ model, kind, status: "skipped", costUsd: 0 });
+        invocations.push({ model, kind, arm, status: "skipped", costUsd: 0 });
         continue;
       }
-      const resultFile = join(opts.outDir, `${kind}-${model}.json`);
+      const resultFile = join(opts.outDir, `${kind}-${model}${arm === "control" ? "-control" : ""}.json`);
       const args = [
         "plugin", "eval", staged.root,
         "--eval-dir", STAGED_DIR,
@@ -157,24 +186,25 @@ export function runEvals(opts: EvalOptions): EvalReport {
         "--no-publish",
         "--trust-plugin",
         "--json", resultFile,
+        ...(opts.concurrency ? ["--concurrency", String(opts.concurrency)] : []),
         ...(staged.scaffold ? ["--scaffold"] : []),
         "--allow-tools", ...grants(staged.cases.filter((c) => c.kind === kind)),
       ];
       const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
       if (!existsSync(resultFile)) {
-        invocations.push({ model, kind, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
+        invocations.push({ model, kind, arm, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
         continue;
       }
       const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
       const cost = json.costUsd ?? 0;
       spent += cost;
-      invocations.push({ model, kind, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile });
+      invocations.push({ model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile });
       for (const c of json.cases ?? []) {
         const parsed = parseCaseName(c.name);
         if (!parsed) continue;
         const withRuns = c.arms?.with ?? [];
         const passedRuns = withRuns.filter((run) => run.passed).length;
-        cases.push({
+        (arm === "control" ? controls : cases).push({
           name: c.name,
           kind: parsed.kind,
           model,
@@ -188,7 +218,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
       }
     }
   } finally {
-    rmSync(staged.root, { recursive: true, force: true });
+    for (const s of Object.values(stages)) rmSync(s.root, { recursive: true, force: true });
   }
 
   const models = [...new Set(invocations.filter((i) => i.status !== "skipped").map((i) => i.model))];
@@ -197,7 +227,17 @@ export function runEvals(opts: EvalOptions): EvalReport {
     const judged = judgedEntry(own.map((c) => c.score), models, startedAt);
     const file = join(opts.pluginRoot, "skills", skill, ...BASELINE_FILE.split("/"));
     const baseline = parseBaseline(existsSync(file) ? readFileSync(file, "utf8") : undefined)?.judged;
-    return { skill, cases: own, mean: judged.mean, judged, baseline, verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean) };
+    // Only cases that ran without an error in both arms are paired.
+    const pairs = own.flatMap((c) => {
+      const control = controls.find((x) => x.name === c.name && x.model === c.model);
+      return control && control.runs > 0 && c.runs > 0 && control.errors + c.errors === 0 ? [{ skill: c.score, control: control.score }] : [];
+    });
+    const gain = uplift(pairs);
+    return {
+      skill, cases: own, mean: judged.mean, judged, baseline,
+      verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean),
+      ...(gain ? { uplift: gain } : {}),
+    };
   });
 
   const reportFile = join(opts.outDir, "report.json");
@@ -207,12 +247,16 @@ export function runEvals(opts: EvalOptions): EvalReport {
   return report;
 }
 
+const signed = (x: number) => `${x < 0 ? "-" : "+"}${Math.abs(x).toFixed(2)}`;
+const formatUplift = (u: Uplift) =>
+  `Uplift ${signed(u.mean)} [${signed(u.ci95[0])}, ${signed(u.ci95[1])}] over Control ${u.control.toFixed(2)} on ${u.n} case(s): ${u.call}`;
+
 /** One line per skill, then the spend. */
 export function formatEvalReport(r: EvalReport): string {
   const lines = r.skills.map((s) => {
     const passed = s.cases.filter((c) => c.passed).length;
     const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)})` : "";
-    return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}`;
+    return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });
   const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
   if (errored.length > 0) {
@@ -220,7 +264,7 @@ export function formatEvalReport(r: EvalReport): string {
     lines.push(`${runs} run(s) in ${errored.length} case(s) ended in an error, so their scores do not measure the skill: ${errored[0]!.error!.split("\n")[0]!.slice(0, 200)}`);
   }
   for (const i of r.invocations.filter((x) => x.status !== "ran"))
-    lines.push(`${i.kind} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
+    lines.push(`${label(i)} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
   lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.partial ? ", stopped at the cap: results are partial" : ""}. Report: ${r.reportFile}`);
   return lines.join("\n");
 }

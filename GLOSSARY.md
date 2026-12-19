@@ -79,11 +79,14 @@ The Skill Domain at the top Layer that knows every Front Door and suggests which
 The Skill Domain of the skill lifecycle: skills about skills.
 
 **inquiry**:
-The Skill Domain of finding knowledge by asking or searching: grilling a person, searching a codebase, researching primary sources. Its output is knowledge.
+The Skill Domain of finding knowledge by asking or searching: asking a person for the concepts they use, searching a codebase, researching primary sources. Its output is knowledge.
 _Avoid_: research domain, discovery domain
 
+**building**:
+The Skill Domain of writing and reviewing code in the user's project. Its output is code, and findings about code.
+
 **planning**:
-The Skill Domain of turning goals into decisions, maps, tickets and ADRs. Its output is decisions.
+The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions.
 
 **language**:
 The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
@@ -97,10 +100,13 @@ The Skill Domain of reasoning tools applied to any problem, such as first princi
 _Avoid_: reasoning domain
 
 **workspace**:
-The Skill Domain of the Workflow Files that Lucid saves in a project, and clearing them.
+The Skill Domain of the Workflow Files that Lucid saves in a project: clearing them, and packing a session's state so that the work can go on elsewhere.
 
 **Workflow File**:
 A temporary document that a skill saves in `.lucid/<workflow>/` of the user's project, shared by all worktrees of the repo, so that a later skill or session can go on from it. Git ignores it. An ADR or a Glossary entry is permanent, and is not one.
+
+**Ticket**:
+One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
 
 ## Language
 
@@ -164,6 +170,20 @@ _Avoid_: score snapshot
 **Verdict**:
 The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.
 
+**Control**:
+The Eval arm that sends a quality case's request as plain words, with no skill visible.
+_Avoid_: no-skill arm, baseline arm
+
+**Uplift**:
+A skill's score minus the Control's score over the same cases: what the skill adds to plain Claude.
+_Avoid_: skill gain, score delta
+
+**Capability Skill**:
+A skill whose value is a better result than plain Claude gives. It must show Uplift.
+
+**Preference Skill**:
+A skill whose value is a result in the form the user wants, such as a fixed table or an ADR line. It needs no Uplift, but it must do no harm.
+
 **Store**:
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
 _Avoid_: telemetry DB, telemetry database
@@ -203,3 +223,4 @@ Append-only. Each entry records a word that meant two things and how it was reso
 - **build** meant both the Portable Export and ordinary software builds. Resolved: the generated Domain copy is the **Portable Export**; "build" stays an everyday word.
 - **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalized) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
 - **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.
+- **grilling** a person on a plan was listed under **inquiry**, whose output is knowledge, but it settles decisions. Resolved: it belongs to **planning**. Asking a person for the concepts they use stays in **inquiry**.

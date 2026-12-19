@@ -32,7 +32,7 @@ export type DomainExport = { domain: string; files: Record<string, string>; skil
 const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
 const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
 /** An Internal Skill's Delegation sentence (FM-009): a folded skill is reached through this export's SKILL.md, so it is dropped. */
-const DELEGATION_SENTENCE = /\s*Only loaded when Delegated by [a-z0-9-]+:[a-z0-9-]+; not for direct use\./;
+const DELEGATION_SENTENCE = /\s*Internal to [a-z0-9-]+:[a-z0-9-]+\./;
 
 /** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
 function frontmatterText(fm: Record<string, unknown>): string {

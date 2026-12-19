@@ -1,6 +1,6 @@
 # The map form
 
-A map is one document, usually a tracking issue, with one ticket for each open decision. It ends when nothing is left to decide. Building is a separate effort.
+A map is one document with one ticket for each open decision: the Workflow File `map.md` with a file per ticket in `decisions/`, or a tracking issue with its child issues. It ends when nothing is left to decide. Building is a separate effort.
 
 ## The map
 
@@ -29,6 +29,8 @@ What the map does not cover, one item per line.
 ## A decision ticket
 
 ```markdown
+Type: grilling | weighing | research | prototype | task
+
 ## Question
 
 The one question this ticket answers.
@@ -36,6 +38,17 @@ The one question this ticket answers.
 Decide: the parts the answer must settle, as a list in one sentence.
 ```
 
+The type says how the ticket gets settled:
+
+| Type | Use it when | Who |
+|---|---|---|
+| `grilling` | the answer sits in the user's head; the default | with the user |
+| `weighing` | known options compete | with the user |
+| `research` | a decision waits on a fact from outside sources or from the code | the agent alone |
+| `prototype` | nobody can judge the question without something to look at or try | with the user |
+| `task` | a decision waits on work, such as getting access to a service | whoever can do it |
+
 - A research ticket has the title "Research: <topic>" and asks for findings instead of a decision.
-- A ticket that waits for another says so: "Blocked by <ticket>".
-- When a ticket closes, its resolution comment holds the full decision, and the map gets one line under "Decisions so far".
+- A ticket that waits for another says so: "Blocked by <ticket>" in the reply, and `blocked-by` in its file.
+- When a ticket closes, its "Result" holds the full decision, and the map gets one line under "Decisions so far".
+- A ticket that turns out to lie beyond the destination is dropped, and the map gets one line under "Out of scope" with the reason.

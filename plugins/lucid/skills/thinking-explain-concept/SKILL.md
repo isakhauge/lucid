@@ -1,6 +1,6 @@
 ---
 name: thinking-explain-concept
-description: Explains a concept to a newcomer. Only loaded when Delegated by lucid:thinking; not for direct use.
+description: Explains a concept to a newcomer. Internal to lucid:thinking.
 user-invocable: false
 metadata:
   task-type: judgment

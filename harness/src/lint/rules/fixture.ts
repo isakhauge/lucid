@@ -10,7 +10,7 @@ export const VALID_METADATA = {
 };
 
 /** The sentence that ends an Internal Skill's description (FM-009), for a Skill Domain. */
-export const delegatedBy = (sd: string) => `Only loaded when Delegated by lucid:${sd}; not for direct use.`;
+export const delegatedBy = (sd: string) => `Internal to lucid:${sd}.`;
 
 /** A valid Internal Skill frontmatter for a skill folder named fixture-skill, in the Skill Domain `fixture`. */
 export const VALID: Frontmatter = {

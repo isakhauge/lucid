@@ -1,6 +1,6 @@
 ---
 name: language-name-concept
-description: Names a concept that fits the Glossary. Only loaded when Delegated by lucid:language; not for direct use.
+description: Names a concept that fits the Glossary. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: judgment
