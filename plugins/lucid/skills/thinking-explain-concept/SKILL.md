@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-  version: 0.2.0
+  version: 0.3.0
   status: active
 ---
 Input: a concept to explain, and optionally who the reader is.
