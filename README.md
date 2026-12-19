@@ -1,7 +1,9 @@
 <div align="center">
 
 <picture>
+  <source srcset="docs/assets/hero-light-still.webp" media="(prefers-color-scheme: light) and (prefers-reduced-motion: reduce)">
   <source srcset="docs/assets/hero-still.webp" media="(prefers-reduced-motion: reduce)">
+  <source srcset="docs/assets/hero-light.webp" media="(prefers-color-scheme: light)">
   <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
 </picture>
 
@@ -16,6 +18,11 @@
 </div>
 
 Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You say what you want in your own words, and Lucid hands the work to the skill made for it.
+
+<picture>
+  <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
+  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+</picture>
 
 ## Install
 
@@ -36,23 +43,25 @@ Ask a question, or bring a half-formed idea:
 /lucid:inquiry why does the build fail?
 /lucid:thinking what could go wrong with this plan?
 /lucid:planning split this plan into tickets
+/lucid:building implement the first ticket
 /lucid:language make this paragraph easier to read
 ```
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## How it works
+## The nine Front Doors
 
-The skills are grouped into Skill Domains, and each Skill Domain has one Front Door: the skill you start. The Front Door Delegates the work to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. Internal Skills stay out of the slash-command menu, so you only have these eight commands to know:
+Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
 | Front Door | What it covers |
 |---|---|
 | `/lucid:ask` | suggests which Front Doors fit a request |
 | `/lucid:thinking` | reasoning tools for any problem |
+| `/lucid:building` | writing and reviewing code: a change, a set of tickets, a prototype, a diff, the architecture |
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
-| `/lucid:workspace` | clearing the temporary files Lucid saves |
+| `/lucid:workspace` | clearing the temporary files Lucid saves, and handing a session over |
 | `/lucid:inventory` | a local page that maps Lucid's own skills |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
 
@@ -65,9 +74,11 @@ Two Front Doors need more than the plugin:
 
 ## Pick up where you left off
 
-Skills whose result feeds a later step save it in `.lucid/<workflow>/` in your project: plan summaries, research, concept lists, decision maps and tickets. A later session resumes from those files, from any git worktree of the repo. Git ignores the folder.
+Skills whose result feeds a later step save it in `.lucid/<workflow>/` in your project: plan summaries, research, concept lists, decision maps, tickets and reviews. Each ticket has its own file, and a session claims it before it starts, so several worktrees can share the work. A later session resumes from those files, from any git worktree of the repo. Git ignores the folder.
 
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself.
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` does, when you ask it to build the whole set, and it asks you first.
+
+When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. Git ignores `.lucid/`, so `/lucid:workspace` can also pack a session into one handoff file for another tool, computer or person.
 
 `/lucid:workspace` lists the saved workflows and deletes the ones you choose, after you confirm.
 
