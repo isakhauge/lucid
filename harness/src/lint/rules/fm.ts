@@ -226,7 +226,7 @@ export const FM_009 = defineRule({
   id: "FM-009",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
+  statement: "An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
   rationale:
     "`user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).",
   fixtures: {

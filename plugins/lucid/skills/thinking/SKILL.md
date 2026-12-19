@@ -1,6 +1,6 @@
 ---
 name: thinking
-description: Reasons about ideas, plans, problems and concepts. Use when an idea needs critique, a plan a premortem, a problem a breakdown, or a concept a primer.
+description: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles, or a concept explained to a newcomer.
 argument-hint: "[what you want to reason about]"
 metadata:
   task-type: judgment

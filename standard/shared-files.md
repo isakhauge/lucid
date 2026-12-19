@@ -80,7 +80,7 @@ Failing example, `skills/a-skill/SKILL.md`:
 ```text
 ---
 name: "a-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---

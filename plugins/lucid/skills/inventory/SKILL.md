@@ -1,6 +1,6 @@
 ---
 name: inventory
-description: Shows what Lucid holds and how its parts link. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
+description: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
 metadata:
   task-type: judgment
   deliverable: the result of the inventory skill that fits the request

@@ -14,7 +14,7 @@ const singular = (w: string) => (w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.en
  * An Internal Skill's description claims no trigger (FM-009): its Front Door carries them, so it gives none.
  */
 export function triggerText(description: string): string {
-  if (/\bOnly loaded when Delegated by\b/.test(description) && !/\bUse when\b/i.test(description)) return "";
+  if (/\bInternal to [a-z0-9-]+:[a-z0-9-]+\./.test(description) && !/\bUse when\b/i.test(description)) return "";
   const use = /\bUse when\b([\s\S]*)/i.exec(description);
   const text = use ? use[1]! : description;
   return text.split(/\bNot for\b/i)[0]!;

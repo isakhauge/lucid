@@ -1,6 +1,6 @@
 ---
 name: planning-weigh-options
-description: Weighs options by criteria, recommends one. Only loaded when Delegated by lucid:planning; not for direct use.
+description: Weighs options by criteria, recommends one. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: judgment
@@ -11,7 +11,7 @@ metadata:
 Input: a decision to make, with the options the user sees.
 
 1. Check the input. If the decision is already made, or several decisions are open, say so and stop: the Front Door routes the request. Done when the input is one decision to make.
-2. State the decision as one question. Done when the question names what is chosen and for what.
+2. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says, and state the decision as one question. Done when the question names what is chosen and for what.
 3. Set the criteria. Take them from the user, or propose them from the context. Mark each one as a must-have or as a weighted preference, and ask the user to confirm the set once. Done when the user confirms the criteria.
 4. Complete the options. Add any obvious option the user left out, and "do nothing" when it is real. Drop each option that fails a must-have, and say which one. Done when every remaining option meets every must-have.
 5. Compare the options in a table: one row for each option, one column for each criterion. Give each cell a short verdict with its evidence or source, and mark each guess. Done when every cell is filled.

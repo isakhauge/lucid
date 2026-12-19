@@ -27,7 +27,7 @@ An Internal Skill of the language Skill Domain, where `<sd>` stands for that Ski
 ```markdown
 ---
 name: language-compress-prose
-description: Compresses prose with no fact lost. Only loaded when Delegated by lucid:<sd>; not for direct use.
+description: Compresses prose with no fact lost. Internal to lucid:<sd>.
 user-invocable: false
 metadata:
   task-type: sequential

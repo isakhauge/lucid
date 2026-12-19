@@ -1,6 +1,6 @@
 ---
 name: thinking-critique-idea
-description: Critiques an idea by its weakest points. Only loaded when Delegated by lucid:thinking; not for direct use.
+description: Critiques an idea by its weakest points. Internal to lucid:thinking.
 user-invocable: false
 metadata:
   task-type: judgment

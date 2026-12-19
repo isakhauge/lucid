@@ -65,7 +65,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 ---
 1. Write the fixture. Done when the file exists.
@@ -84,7 +84,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"creative","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
@@ -104,7 +104,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"deprecated"…
 ---
@@ -123,7 +123,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
 ---
@@ -142,7 +142,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"scoped"}
 ---

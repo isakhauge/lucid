@@ -1,6 +1,6 @@
 ---
 name: language
-description: Shortens or simplifies text, defines terms, names concepts. Use when text is too long or hard to read, a term is unclear, or a concept needs a name.
+description: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, or when a concept needs a name or a name needs checking.
 argument-hint: "[what you want to do with words]"
 metadata:
   task-type: judgment

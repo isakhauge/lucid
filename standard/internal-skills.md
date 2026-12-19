@@ -44,7 +44,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -60,7 +60,7 @@ Failing example, `skills/base-draft-part/SKILL.md`:
 ```text
 ---
 name: "base-draft-part"
-description: "Drafts a part. Only loaded when Delegated by lucid:base; not for direct use."
+description: "Drafts a part. Internal to lucid:base."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---

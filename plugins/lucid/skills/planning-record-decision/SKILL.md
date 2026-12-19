@@ -1,6 +1,6 @@
 ---
 name: planning-record-decision
-description: Records a hard-to-reverse decision as an ADR. Only loaded when Delegated by lucid:planning; not for direct use.
+description: Records a hard-to-reverse decision as an ADR. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: mixed

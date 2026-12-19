@@ -17,7 +17,7 @@ Frontmatter is the part of a skill that every agent surface reads first: the nam
 | [FM-006](#fm-006) | error | claude-code | A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say. |
 | [FM-007](#fm-007) | warning | claude-code | A description is written in the third person, verb first, with no `I` or `you`. |
 | [FM-008](#fm-008) | warning | claude-code | A description is one line. |
-| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
+| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
 <!-- /generated -->
 
 ## Rationale
@@ -73,7 +73,7 @@ The skill listing and the slash-command menu show one line; a line break splits 
 
 ### FM-009
 
-An Internal Skill's description is a what-clause, then `Only loaded when Delegated by lucid:<sd>; not for direct use.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
+An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
 
 `user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).
 <!-- /generated -->
@@ -106,7 +106,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 when_to_use: "When testing."
@@ -124,7 +124,7 @@ Failing example, `SKILL.md`:
 ```text
 ---
 name: "fixture-skill"
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
@@ -144,7 +144,7 @@ Failing example, `SKILL.md`:
 
 ```text
 ---
-description: "Drafts a fixture. Only loaded when Delegated by lucid:fixture; not for direct use."
+description: "Drafts a fixture. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---

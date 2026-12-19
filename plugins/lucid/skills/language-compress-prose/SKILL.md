@@ -1,6 +1,6 @@
 ---
 name: language-compress-prose
-description: Compresses prose with no fact lost. Only loaded when Delegated by lucid:language; not for direct use.
+description: Compresses prose with no fact lost. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: sequential
