@@ -203,7 +203,8 @@ export const COMMANDS: Command[] = [
       }
 
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
-      const outDir = join(REPO_ROOT, "dist", "evals", new Date().toISOString().replace(/[:.]/g, "-"));
+      // The process id keeps apart two runs that start in the same millisecond.
+      const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
       const config = loadConfig();
       // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
       if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
