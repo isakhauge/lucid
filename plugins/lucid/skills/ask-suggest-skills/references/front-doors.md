@@ -3,11 +3,10 @@
 
 Every Front Door of the Plugin but this Skill Domain's own, with its description.
 
-- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
+- `lucid:authoring`: Runs the skill lifecycle. Use when asked to map how skills link, or to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
 - `lucid:building`: Builds, tests and reviews code. Use when asked to implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 - `lucid:git`: Does all git work. Use when asked to commit, push, rebase, resolve conflicts, set up a worktree, open a pull request, create issues, or search the history.
 - `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why it fails or returns a bad result, which versions or dates are current, what sources or a field say, to list concepts, to be interviewed, or for a questionnaire.
-- `lucid:inventory`: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
 - `lucid:language`: Improves words and wording. Use when the user asks to shorten, compress, simplify or rewrite text, when a term is unclear or needs defining, a concept needs explaining to a newcomer, or a name needs finding or checking.
 - `lucid:planning`: Turns goals into decisions. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
 - `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles.

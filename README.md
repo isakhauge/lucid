@@ -58,7 +58,7 @@ Ask a question, or bring a half-formed idea:
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## The ten Front Doors
+## The nine Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
@@ -72,15 +72,14 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
 | `/lucid:workspace` | clearing the temporary files Lucid saves, and handing a session over |
-| `/lucid:inventory` | a local page that maps Lucid's own skills |
-| `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
+| `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request, and a local page that maps Lucid's own skills |
 
 Every skill runs under the `lucid:` namespace, which keeps it apart from Claude Code's built-in skills and from other plugins.
 
-Two Front Doors need more than the plugin:
+`/lucid:authoring` needs more than the plugin:
 
-- `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
-- `/lucid:authoring` calls the Harness, which lives only in this repo. It works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
+- The map of the skills runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
+- The lifecycle steps call the Harness, which lives only in this repo. They work only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
 
 ## Pick up where you left off
 
@@ -94,7 +93,7 @@ When a decision or a term should outlive the plan, `/lucid:planning` offers to r
 
 ## See the whole map
 
-`/lucid:inventory` opens a local page that shows every skill by Layer, and how the skills link. It takes no arguments.
+`/lucid:authoring show me the map` opens a local page that shows every skill by Layer, and how the skills link.
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">
@@ -144,4 +143,4 @@ docs/assets/               the images of this README
 
 ## License
 
-[MIT](LICENSE). The fonts bundled in `plugins/lucid/skills/inventory-map-skills/assets/fonts/` are under the SIL Open Font License 1.1 (see `OFL.txt` there).
+[MIT](LICENSE). The fonts bundled in `plugins/lucid/skills/authoring-map-skills/assets/fonts/` are under the SIL Open Font License 1.1 (see `OFL.txt` there).

@@ -76,7 +76,7 @@ _Avoid_: competitor skill
 The Skill Domain at the top Layer that knows every Front Door and suggests which ones fit a request. It suggests and does not Delegate.
 
 **authoring**:
-The Skill Domain of the skill lifecycle: skills about skills.
+The Skill Domain of the skill lifecycle and of the map of Lucid's own skills: skills about skills.
 
 **inquiry**:
 The Skill Domain of finding knowledge by asking or searching: asking a person for the concepts they use, searching a codebase, researching primary sources. Its output is knowledge.
@@ -96,7 +96,7 @@ The Skill Domain of words: their meaning (vocabulary, glossaries) and their word
 _Avoid_: writing domain
 
 **inventory**:
-The Skill Domain of looking at a set of skills from the outside: what it holds (skills, scripts, MCP servers) and how its parts link. It reads and never changes.
+A retired Skill Domain: the map of Lucid's skills now belongs to **authoring**.
 
 **thinking**:
 The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.

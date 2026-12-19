@@ -8,12 +8,12 @@
   status: active
 - id: inventory
   layer: 5
-  concern: Looking at a set of skills from the outside, what it holds and how its parts link.
-  status: active
+  concern: Looking at a set of skills from the outside, what it holds and how its parts link. Now part of authoring.
+  status: retired
   export: false
 - id: authoring
   layer: 4
-  concern: The skill lifecycle, skills about skills.
+  concern: The skill lifecycle and a map of Lucid's skills, skills about skills.
   status: active
   export: false
 - id: building

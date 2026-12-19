@@ -1,7 +1,7 @@
 ---
 type: tool_used
 tool: Skill
-input_match: 'lucid:(authoring|inquiry|inventory|language|planning|thinking)'
+input_match: 'lucid:(authoring|building|git|inquiry|language|planning|thinking|workspace)'
 min: 0
 max: 0
 ---
