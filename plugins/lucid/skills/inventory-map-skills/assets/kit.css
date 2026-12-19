@@ -23,7 +23,7 @@ code,.mono{font-family:var(--k-mono)}
 .k-bar{position:relative;z-index:10;display:flex;align-items:center;gap:16px;height:52px;padding:0 16px 0 20px;background:var(--k-card);border-bottom:1px solid var(--k-hair)}
 .k-bar .z{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px}.k-bar .z.r{justify-content:flex-end;gap:4px}
 .k-brand{flex:none;height:32px;padding:0 6px;margin-left:-6px;border-radius:8px;display:flex;align-items:center;gap:6px;color:var(--k-ink);text-decoration:none}
-.k-brand img{width:22px;height:22px;display:block;filter:drop-shadow(0 0 3px light-dark(rgba(47,104,230,0.25),rgba(47,125,255,0.55)))}
+.k-brand img{width:28px;height:28px;margin:-3px;display:block;filter:drop-shadow(0 0 3px light-dark(rgba(47,104,230,0.25),rgba(47,125,255,0.55)))}
 .k-brand b{font-size:15px;font-weight:700;letter-spacing:-0.01em}
 .k-field{position:relative;flex:0 1 420px;min-width:160px;display:flex;align-items:center;gap:8px;height:32px;padding:0 8px 0 12px;border-radius:8px;background:var(--k-fill);color:var(--k-muted)}
 .k-field input{flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:13px;color:var(--k-ink);outline:none}

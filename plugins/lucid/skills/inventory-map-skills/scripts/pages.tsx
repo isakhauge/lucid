@@ -78,7 +78,7 @@ export function Page({ title, bodyClass, children }: Props & { title: string, bo
 export function Bar({ name, graph = false }: { name: string, graph?: boolean }) {
   return (
     <header className="k-bar">
-      <div className="z"><a className="k-brand" href="/"><img src="/logo.svg" alt="" /><b>{name}</b></a></div>
+      <div className="z"><a className="k-brand" href="/"><img src="/gem-still.webp" alt="" /><b>{name}</b></a></div>
       <label className="k-field">
         <Icon d={ICON.search} />
         <input id="q" type="text" placeholder="Search skills, scripts and tools" aria-label="Search" autocomplete="off" />
