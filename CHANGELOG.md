@@ -7,6 +7,7 @@
 - Saved findings and decisions are no longer rewritten. A new entry gets its date, and an old one that no longer holds is marked as superseded.
 - Clearing a Mission refuses while a checkout in it holds uncommitted or unmerged work, and says what it is and how to finish or discard it.
 - When a Mission opens in a git repo, or a repo joins it, Lucid asks once whether the work gets a worktree. It goes inside the Mission and no longer beside the repo, also when `/lucid:building` builds a set of tickets. Other worktrees still go beside their repo.
+- A grilling saves every decision after each round, with its date, its reason and the rejected options. One that stops midway goes on without asking them again.
 
 ## 0.6.0 - 2026-12-19
 
