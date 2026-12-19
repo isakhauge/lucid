@@ -99,7 +99,7 @@ When `/lucid:planning` splits a plan into tickets, it also decides where to buil
 
 When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. A Mission stays on your computer, so `/lucid:workspace` can also pack a session into one handoff file for another tool, computer or person.
 
-`/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm.
+`/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work.
 
 ## See the whole map
 
