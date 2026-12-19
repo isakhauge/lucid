@@ -79,8 +79,9 @@ code,.mono{font-family:var(--k-mono)}
 /* a soft light behind the gem, fading out before the hero's edge */
 .d-hero::before{content:"";position:absolute;z-index:-1;left:50%;top:-40px;width:min(720px,100%);height:460px;transform:translateX(-50%);background:radial-gradient(closest-side,light-dark(rgba(47,104,230,0.10),rgba(47,125,255,0.16)),transparent);pointer-events:none}
 .d-hero .k-gem{width:216px;height:216px}
-.d-hero h1{font-size:clamp(52px,9vw,80px);line-height:1;font-weight:600;letter-spacing:-0.045em;margin:4px 0 16px}
-.d-hero .tag{margin:0 0 12px;font-size:24px;line-height:32px;font-weight:500;letter-spacing:-0.02em;color:var(--k-ink)}
+.d-hero{--mark:clamp(88px,14vw,120px)}
+.d-hero h1{font-size:var(--mark);line-height:1;font-weight:700;letter-spacing:-0.045em;margin:4px 0 0}
+.d-hero .tag{margin:0 0 24px;font-size:calc(var(--mark)*0.2084);line-height:1.4;font-weight:300;letter-spacing:-0.01em;font-variation-settings:"opsz" 32;color:var(--k-ink)}
 .d-hero .lead{margin:0 0 32px;max-width:48ch;font-size:17px;line-height:26px;color:var(--k-muted);text-wrap:balance}
 .d-hero .k-pri{min-height:44px;padding:0 22px;font-size:14px;transition:opacity .15s}.d-hero .k-pri:hover{opacity:.86}
 .k-pri:focus-visible,.e-doors dt a:focus-visible,.k-brand:focus-visible{outline:2px solid var(--k-blue);outline-offset:3px}

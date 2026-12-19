@@ -8,11 +8,9 @@
 <h1>
   <picture>
     <source srcset="docs/assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/wordmark-light.svg" height="56" alt="Lucid">
+    <img src="docs/assets/wordmark-light.svg" width="280" alt="Lucid: Dream beyond the horizon">
   </picture>
 </h1>
-
-<h3>Dream past the horizon.</h3>
 
 Ambitious Claude Code skills for any intellectual expedition.
 

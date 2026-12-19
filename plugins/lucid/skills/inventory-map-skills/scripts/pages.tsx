@@ -101,8 +101,8 @@ Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,3000))]).then(lif
 document.getElementById('q').addEventListener('keydown',e=>{const v=e.target.value.trim();if(e.key==='Enter'&&v)location.href='/graph?q='+encodeURIComponent(v)});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();document.getElementById('q').focus()}});`
 
-/** Lucid's tagline, under the logo here and in the README. */
-export const TAGLINE = 'Dream past the horizon.'
+/** Lucid's tagline, part of the wordmark here and in the README's wordmark SVGs. */
+export const TAGLINE = 'Dream beyond the horizon'
 
 /** The spinning gem, or the still one when the user asks for less motion; client.ts writes the same markup. */
 export const Gem = () => (
