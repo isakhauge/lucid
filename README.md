@@ -12,7 +12,7 @@
   </picture>
 </h1>
 
-Ambitious Claude Code skills for any intellectual expedition.
+Ambitious Harness For Any Intellectual Expedition
 
 [![CI](https://img.shields.io/github/actions/workflow/status/isakhauge/lucid/harness-test.yml?branch=main&style=flat-square&label=CI)](https://github.com/isakhauge/lucid/actions/workflows/harness-test.yml)
 [![Release](https://img.shields.io/github/v/release/isakhauge/lucid?style=flat-square&label=release&color=2f68e6)](https://github.com/isakhauge/lucid/releases/latest)
