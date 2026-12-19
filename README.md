@@ -19,6 +19,10 @@
 
 Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You say what you want in your own words, and Lucid hands the work to the skill made for it.
 
+```bash
+/lucid:ask Let’s explore uncharted territories
+```
+
 <picture>
   <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
   <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
