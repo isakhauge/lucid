@@ -78,6 +78,50 @@ export function judgedEntry(scores: number[], models: string[], recordedAt = new
   return { mean, ci95: [clamp(mean - Z95 * se), clamp(mean + Z95 * se)], mde: Z_MDE * Math.SQRT2 * se, n, models, recordedAt };
 }
 
+/** Uplift needs at least this many paired cases; with fewer, the skill is unmeasured. */
+export const UPLIFT_MIN_CASES = 5;
+
+export type UpliftCall = "uplift" | "no uplift" | "harm" | "unmeasured";
+
+/** Skill score minus Control score over the same cases, with a 95% interval from a bootstrap that resamples cases. */
+export interface Uplift {
+  mean: number;
+  ci95: [number, number];
+  /** Paired cases. */
+  n: number;
+  /** The Control's mean over those cases. */
+  control: number;
+  call: UpliftCall;
+}
+
+const RESAMPLES = 2000;
+
+/** A small seeded generator (mulberry32), so the same scores always give the same interval. */
+function seeded(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function uplift(pairs: { skill: number; control: number }[]): Uplift | undefined {
+  const n = pairs.length;
+  if (n === 0) return undefined;
+  const diffs = pairs.map((p) => p.skill - p.control);
+  const random = seeded(n);
+  const means = Array.from({ length: RESAMPLES }, () => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) sum += diffs[Math.floor(random() * n)]!;
+    return sum / n;
+  }).sort((a, b) => a - b);
+  const ci95: [number, number] = [means[Math.floor(RESAMPLES * 0.025)]!, means[Math.ceil(RESAMPLES * 0.975) - 1]!];
+  const call = n < UPLIFT_MIN_CASES ? "unmeasured" : ci95[0] > 0 ? "uplift" : ci95[1] < 0 ? "harm" : "no uplift";
+  return { mean: stats(diffs).mean, ci95, n, control: stats(pairs.map((p) => p.control)).mean, call };
+}
+
 export type Verdict = "no regression" | "inconclusive" | "confirmed" | "no baseline";
 
 /**

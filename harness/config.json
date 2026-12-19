@@ -6,6 +6,7 @@
     "local": 1,
     "ci": 5,
     "nightly": 10,
+    "release": 15,
     "storeJudge": 1
   },
   "tokens": {

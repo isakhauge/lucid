@@ -4,7 +4,7 @@ import { loadConfig, validateConfig } from "../src/core/config";
 describe("config", () => {
   test("the committed config is valid and matches the spec's caps", () => {
     const c = loadConfig();
-    expect(c.budgetUsd).toEqual({ local: 1, ci: 5, nightly: 10, storeJudge: 1 });
+    expect(c.budgetUsd).toEqual({ local: 1, ci: 5, nightly: 10, release: 15, storeJudge: 1 });
     expect(c.judgeModel).toBe("claude-opus-5-5");
     expect(c.targetModels).toContain("claude-sonnet-5-5");
   });

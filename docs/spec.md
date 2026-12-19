@@ -480,6 +480,8 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
   - Each Internal Skill has `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill (EVAL-003). It measures how soft the isolation is.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/lucid/issues/5)): a case passes when most of its runs pass.
 - `harness eval [skill...]` runs one `claude plugin eval` per model and case kind, with `--ablation none`, and passes the budget left under the cap as `--max-cost-usd`. Once the cap is spent, it skips the rest and marks the results partial. It writes `report.json` and the raw results to `dist/evals/<timestamp>/`.
+- `harness eval --control` also runs the Control: the quality cases of Internal Skills as plain requests, against a plugin copy with no skills. The built-in `--ablation with-without` does not fit, because it sends the same `/lucid:…` command to a run that has no such command. The Control leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files. It drops graders that check for the Skill tool.
+- Uplift is the mean of the paired differences, skill score minus Control score, with a 95% interval from a bootstrap that resamples cases. The call is uplift (the interval is above 0), harm (below 0), no uplift (it holds 0) or unmeasured (fewer than 5 paired cases). Many graders check the skill's own output shape, so read Uplift as an upper bound.
 - `harness eval --static` runs only the free static Baseline check.
 - `harness eval --estimate` is free too. It shows each run's cases and agent runs, and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
 - A case tagged `repo` runs in a copy of this repo. The Runner gives the staged case a `case.yaml` whose `scaffold_script` clones the repo at its working state (`git stash create`, or HEAD when the tree is clean; untracked files are left out, so stage new files first), and passes `--scaffold`. `prompt.md` frontmatter has no scaffold key, so the scaffold must sit in `case.yaml`.
@@ -500,6 +502,7 @@ The caps are config values, passed as `--max-cost-usd`.
 | Local | $1 |
 | CI | $5 |
 | Nightly (includes the full trigger matrix) | $10 |
+| Release (the whole Plugin, with the Control) | $15 |
 | Store judge passes, per nightly pass | $1 |
 
 ### 8.7 CI

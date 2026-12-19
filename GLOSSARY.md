@@ -170,6 +170,14 @@ _Avoid_: score snapshot
 **Verdict**:
 The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.
 
+**Control**:
+The Eval arm that sends a quality case's request as plain words, with no skill visible.
+_Avoid_: no-skill arm, baseline arm
+
+**Uplift**:
+A skill's score minus the Control's score over the same cases: what the skill adds to plain Claude.
+_Avoid_: skill gain, score delta
+
 **Store**:
 The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
 _Avoid_: telemetry DB, telemetry database

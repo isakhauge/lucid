@@ -130,6 +130,45 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
   return { root, cases, scaffold };
 }
 
+/** A request without its `/<plugin>:<skill>` command, as the Control gets it. */
+export const plainRequest = (promptMd: string) => promptMd.replace(/(^|\s)\/[a-z0-9-]+:[a-z0-9-]+[ \t]*/g, "$1");
+
+/** True for a grader that only a loaded skill can pass: it checks for a call of the Skill tool. */
+function needsSkill(graderMd: string): boolean {
+  const fm = parseFrontmatter(graderMd);
+  return fm?.type === "tool_used" && fm.tool === "Skill";
+}
+
+/**
+ * Stages the Control: the same quality cases as plain requests, with every skill removed from the plugin copy.
+ * It leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files.
+ * A grader that checks for the Skill tool is dropped, and so is a case with no other grader.
+ */
+export function stageControl(pluginRoot: string, skills: string[]): Stage {
+  const internal = skills.filter((s) => {
+    const md = join(pluginRoot, "skills", s, "SKILL.md");
+    return existsSync(md) && parseFrontmatter(readFileSync(md, "utf8"))?.["user-invocable"] === false;
+  });
+  const s = stage(pluginRoot, internal, ["quality"]);
+  rmSync(join(s.root, "skills"), { recursive: true, force: true });
+  const cases = s.cases.filter((c) => {
+    const dir = join(s.root, STAGED_DIR, c.name);
+    const prompt = join(dir, "prompt.md");
+    const text = readFileSync(prompt, "utf8");
+    const graders = join(dir, "graders");
+    const files = existsSync(graders) ? readdirSync(graders) : [];
+    const kept = files.filter((g) => !needsSkill(readFileSync(join(graders, g), "utf8")));
+    if (tagsOf(text).includes(REPO_TAG) || kept.length === 0) {
+      rmSync(dir, { recursive: true, force: true });
+      return false;
+    }
+    for (const g of files) if (!kept.includes(g)) rmSync(join(graders, g));
+    writeFileSync(prompt, plainRequest(text));
+    return true;
+  });
+  return { ...s, cases };
+}
+
 /** prompt.md frontmatter, or undefined. */
 function parseFrontmatter(promptMd: string): Record<string, unknown> | undefined {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(promptMd);
