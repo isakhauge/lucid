@@ -191,7 +191,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
   - declines a request its Skill Domain does not cover, so the agent can pick another Front Door from its description;
   - does no domain work itself, and its body stays under 1,000 tokens.
 - An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
-- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`.
+- **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Workflow Files themselves goes in `workspace`.
 
 ### 5.2 Naming grammar
 
@@ -221,6 +221,7 @@ Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is m
 | 2 | `thinking` | reasoning tools applied to any problem |
 | 1 | `inquiry` | finding knowledge by asking or searching |
 | 0 | `language` | words, their meaning and their wording |
+| 0 | `workspace` | the temporary files that Lucid's workflows save in a project, and clearing them |
 
 **Domain Layering** applies the dependency rule to every `lucid:<name>` a skill names:
 
@@ -248,16 +249,21 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem`, `thinking-explain-concept` |
 | `inquiry` | active | `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts` |
 | `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-name-concept` |
+| `workspace` | active | `workspace-clear-files` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
 - **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
+- **`workspace`**: its Front Door Delegates to `workspace-clear-files`, which lists the saved workflows, asks the user to confirm, and deletes only the ones they chose.
+
+**Workflow Files**: `inquiry-grill-plan`, `inquiry-research-question`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `planning-chart-map` and `planning-slice-plan` save their result in `.lucid/<workflow>/` of the user's project, and resume from it. The Shared File `shared/references/workflow-files.md` sets the file names, the opening lines and the resume rules. `.lucid/.gitignore` holds `*`, so git ignores the folder and the project's own `.gitignore` stays unchanged. All worktrees of a repo share the `.lucid/` of the main worktree, so state outlives any other worktree. `planning-slice-plan` decides for each ticket whether it is built in the current checkout or in its own worktree, and creates none. `workspace-clear-files` never deletes a worktree or a branch. The other skills answer in the reply, and permanent files such as ADRs stay in their own place.
 
 Deliverables of the capabilities:
 
 | Capability | Deliverable |
 |---|---|
+| clear-files | a .lucid folder without the workflows the user chose to clear |
 | suggest-skills | the Front Doors that fit a request, each with why and how to start it |
 | map-skills | a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them |
 | grill-plan | an interview of a person, one question round at a time, until the plan is a shared understanding |

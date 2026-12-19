@@ -52,7 +52,7 @@ Not sure which one fits? `/lucid:ask` suggests where to start.
 
 ## How it works
 
-The skills are grouped into Skill Domains, and each Skill Domain has one Front Door: the skill you start. The Front Door Delegates the work to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. Internal Skills stay out of the slash-command menu, so you only have these seven commands to know:
+The skills are grouped into Skill Domains, and each Skill Domain has one Front Door: the skill you start. The Front Door Delegates the work to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. Internal Skills stay out of the slash-command menu, so you only have these eight commands to know:
 
 | Front Door | What it covers |
 |---|---|
@@ -61,6 +61,7 @@ The skills are grouped into Skill Domains, and each Skill Domain has one Front D
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
+| `/lucid:workspace` | clearing the temporary files Lucid saves |
 | `/lucid:inventory` | a local page that maps Lucid's own skills |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
 
@@ -70,6 +71,14 @@ Two Front Doors need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
 - `/lucid:authoring` calls the Harness, which lives only in this repo. It works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
+
+## Pick up where you left off
+
+Skills whose result feeds a later step save it in `.lucid/<workflow>/` in your project: plan summaries, research, concept lists, decision maps and tickets. A later session resumes from those files, from any git worktree of the repo. Git ignores the folder.
+
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself.
+
+`/lucid:workspace` lists the saved workflows and deletes the ones you choose, after you confirm.
 
 ## See the whole map
 

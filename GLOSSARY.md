@@ -96,6 +96,12 @@ The Skill Domain of looking at a set of skills from the outside: what it holds (
 The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
 _Avoid_: reasoning domain
 
+**workspace**:
+The Skill Domain of the Workflow Files that Lucid saves in a project, and clearing them.
+
+**Workflow File**:
+A temporary document that a skill saves in `.lucid/<workflow>/` of the user's project, shared by all worktrees of the repo, so that a later skill or session can go on from it. Git ignores it. An ADR or a Glossary entry is permanent, and is not one.
+
 ## Language
 
 **Task Type**:
