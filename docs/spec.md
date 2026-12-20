@@ -330,7 +330,8 @@ How close pairs stay apart:
 - For `language-compress-prose` and `language-simplify-prose`, the strength, the tense and the scope of a claim are facts that stay.
 - `language-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
 - `planning-weigh-options` rates the options on one criterion at a time and adds the ratings up, with equal weights unless the user set others first. A recommendation that goes against the totals names the fact that overrides them.
-- `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
+- `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea. Each weak point quotes the words it attacks, and a point that would fit any idea is dropped.
+- `thinking-premortem-plan` compares each cause with similar past cases before it ranks the likelihood. A comparison without a source carries the word "guess".
 - `inquiry-research-question` answers one question, narrow or broad. `inquiry-research-field` maps a whole field, stops for the user to confirm the picked sources, and then reads them in depth. Both follow the references of their best sources and later work that cites them, up to a stated stopping point, and compare each key claim with its passage before they deliver.
 - `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `planning-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.
 - `planning-chart-map` draws a map, and `planning-resolve-ticket` settles one Ticket of it.
