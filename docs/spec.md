@@ -327,6 +327,7 @@ Deliverables of the capabilities:
 How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
+- For `language-compress-prose` and `language-simplify-prose`, the strength, the tense and the scope of a claim are facts that stay.
 - `language-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
 - `planning-weigh-options` rates the options on one criterion at a time and adds the ratings up, with equal weights unless the user set others first. A recommendation that goes against the totals names the fact that overrides them.
 - `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.

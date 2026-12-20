@@ -6,8 +6,8 @@ These rules follow the writing rules of ASD-STE100 Simplified Technical English.
 
 - Keep a sentence that tells the reader what to do to 20 words or fewer, and a sentence that describes to 25 words or fewer.
 - Give one instruction in each sentence, as a command: "Restart the service", not "The service should be restarted".
-- Use the active voice, and the simple present, past or future tense.
-- Put a condition before the action that depends on it: "If the build fails, read the log."
+- Use the active voice, and the simple present, past or future tense. Keep `may have` and `might have` when the source doubts something in the past: no simple tense says the same.
+- Put a condition before the action that depends on it: "If the build fails, read the log." This holds for "only if" and "unless" too: "Open the valve only if the light is green" becomes "If the light is green, open the valve. Otherwise, keep it closed."
 - Keep the articles ("a", "the") and the connecting words ("because", "so", "if"). A text without them is shorter, but harder to read.
 - Put no more than three nouns in a row. "The release branch name rule" becomes "the rule for the name of the release branch".
 
@@ -23,8 +23,15 @@ These rules follow the writing rules of ASD-STE100 Simplified Technical English.
 
 - Write about one topic in each paragraph, in six sentences or fewer.
 - Put steps and parallel items in a list. Number the steps when their order matters.
+- Give a text of more than about 200 words, or with three or more topics, a short subheading for each topic. Name the topic in it, and add no new claim.
+
+## What a claim says
+
+- Keep how strong a claim is: `may`, `probably` and `in our tests` are part of it. Remove a hedge only when it repeats another, such as `might possibly`, or carries no doubt, such as `it should be noted that`.
+- Keep the tense and the group: "lowered pain in 100 adults" does not become "lowers pain".
+- Do not turn a finding into a general rule or into advice.
 
 ## What stays exactly as it is
 
 - Technical names, commands, paths, identifiers, error messages, numbers with units and quotations.
-- Terms from the project's Glossary. When the reader may not know a term, explain it the first time it appears, and keep the term.
+- Terms from the project's Glossary. When a term is new to the reader, explain it the first time it appears, and keep the term.
