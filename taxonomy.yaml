@@ -7,6 +7,10 @@ capabilities:
     - name: ask-suggest-skills
       deliverable: the Front Doors that fit a request, each with why and how to start it
       status: active
+  expedition:
+    - name: expedition-pursue-goal
+      deliverable: the saved log of one leg toward a goal, and candidates for the next question with one recommended
+      status: active
   inventory:
     - name: inventory-map-skills
       deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
@@ -218,6 +222,7 @@ verbs:
   trace: { meaning: "answer a question from a repo's state and history", banned: [blame, track] }
   arrange: { meaning: make or remove branches and worktrees, banned: [organize, setup] }
   merge: { meaning: bring the work of two branches together, banned: [join, combine] }
+  pursue: { meaning: work one leg toward a goal and offer the next question, banned: [chase, follow] }
   resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
   save: { meaning: write a result to a Workflow File, banned: [store, persist] }
   list: { meaning: show the Tickets of a piece of work with their state, banned: [enumerate] }

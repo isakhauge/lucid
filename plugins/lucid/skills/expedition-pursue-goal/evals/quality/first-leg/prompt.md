@@ -1,0 +1,6 @@
+---
+tags: [quality]
+max_turns: 40
+allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, Agent, WebSearch, WebFetch]
+---
+/lucid:expedition the goal: decide whether a small web service can turn off TLS 1.0 and 1.1 without cutting off users. Keep the leg short, with a few primary sources. The home of Missions is .lucid/missions in this folder.
