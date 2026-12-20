@@ -19,6 +19,7 @@
 - An architecture survey looks in the history for files that change together across module folders, above all where neither imports the other. It names each such pair with its commits, and treats it as a place to look, not as proof of bad design.
 - Questions come in the question dialog where the platform has one, with the recommended answer first and what follows from each answer. Open questions, such as how you work, stay in plain text.
 - The descriptions of 19 Internal Skills are shorter, so that all skills together take less of the agent's context.
+- A handoff names the changed files, the last check command word for word with its result, and whether it ran after the last edit. It says what is risky or urgent now and what to do if it happens, and gives the path of the raw log when the reader can open it.
 
 ## 0.6.0 - 2026-12-19
 
