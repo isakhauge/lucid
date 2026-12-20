@@ -16,6 +16,7 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a plan summary | `plan.md` |
 | research findings | `research-<topic>.md` |
 | a field's map, picks and findings | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
+| the text of a source, and the report on it | `sources/<source>.md`, `reports/<source>.md` |
 | a code map | `code-<area>.md` |
 | a diagnosis | `diagnosis-<symptom>.md` |
 | a concept list | `concepts-<domain>.md` |

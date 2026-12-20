@@ -20,6 +20,7 @@
 - Questions come in the question dialog where the platform has one, with the recommended answer first and what follows from each answer. Open questions, such as how you work, stay in plain text.
 - The descriptions of 19 Internal Skills are shorter, so that all skills together take less of the agent's context.
 - A handoff names the changed files, the last check command word for word with its result, and whether it ran after the last edit. It says what is risky or urgent now and what to do if it happens, and gives the path of the raw log when the reader can open it.
+- Research keeps what it read in the Mission: the text of each open source, a full report on each source with the passages behind its claims, and why each source was picked or rejected. It keeps no PDFs and no data sets. Every claim of a field study has its own link, and says how settled it is, how many sources support it and whether the full text was read.
 
 ## 0.6.0 - 2026-12-19
 
