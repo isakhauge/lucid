@@ -11,6 +11,7 @@
 - A grilling, and the building of one change, ask only questions whose answers would change the work. They show the rest as assumptions that you can correct.
 - Building a change first runs the tests that reach the files it will change. When a test fails, it decides whether the code, the test or the environment is wrong, and repairs only that.
 - Covering code with tests names the kind of each break that proves a test, and says what the breaks cannot prove.
+- Research follows the references of its best sources and later work that cites them, and says where it stopped. Before it delivers, it compares each key claim with the passage behind it, and corrects, marks or removes one that the passage does not state. Each pick of a field study names its closest other source and what it adds.
 
 ## 0.6.0 - 2026-12-19
 
