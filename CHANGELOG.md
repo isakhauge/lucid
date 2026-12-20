@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- New: `/lucid:expedition` pursues a goal leg by leg. It saves the evidence and the rival answers, and offers candidates for the next question, one of them recommended. It is not released until it has been compared with a field study.
+- New: `/lucid:expedition` pursues a goal leg by leg. It saves the evidence and the rival answers, and offers candidates for the next question, one of them recommended. It goes on over many legs: each starts from the saved log, a repeated question is dropped, a thread that finds nothing twice is left, and the closing report covers every thread. It is not released until it has been compared with a field study.
 - Saved work moves to Missions: one folder for each goal, `~/.lucid/missions/<goal>/`, for work in any number of repos. Lucid no longer looks in `.lucid/<workflow>/` of a project, and leaves those folders where they are. To go on with such work, move its folder: `mkdir -p ~/.lucid/missions && mv .lucid/<workflow> ~/.lucid/missions/`.
 - Claude Code asks before it writes to the new place in its default mode. The README shows how to allow it once.
 - Saved findings and decisions are no longer rewritten. A new entry gets its date, and an old one that no longer holds is marked as superseded.
