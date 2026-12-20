@@ -328,6 +328,7 @@ How close pairs stay apart:
 
 - Compression is one Shared File procedure. Both `language-compress-prose` and the Harness's compress-then-verify command use it, and the Harness adds the Eval gate.
 - `language-explain-concept` starts from a concept. `language-simplify-prose` starts from existing text.
+- `planning-weigh-options` rates the options on one criterion at a time and adds the ratings up, with equal weights unless the user set others first. A recommendation that goes against the totals names the fact that overrides them.
 - `planning-grill-plan` draws out the person's intent, and `thinking-critique-idea` judges the idea.
 - `inquiry-research-question` answers one question, narrow or broad. `inquiry-research-field` maps a whole field, stops for the user to confirm the picked sources, and then reads them in depth. Both follow the references of their best sources and later work that cites them, up to a stated stopping point, and compare each key claim with its passage before they deliver.
 - `inquiry-extract-concepts` finds concepts in material, and `inquiry-elicit-concepts` draws them out of a person. `planning-grill-plan` also questions a person, but its subject is a plan. Naming and defining a concept stay in `language`.

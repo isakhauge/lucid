@@ -13,6 +13,7 @@
 - Covering code with tests names the kind of each break that proves a test, and says what the breaks cannot prove.
 - Research follows the references of its best sources and later work that cites them, and says where it stopped. Before it delivers, it compares each key claim with the passage behind it, and corrects, marks or removes one that the passage does not state. Each pick of a field study names its closest other source and what it adds.
 - Refining a skill may end with no change when the feedback is about one odd result. Each fix names the requests that gain from it, every attempt is logged with its score, and `no regression` is reported as "no drop was seen", not as a gain.
+- Weighing options shows its rule: ratings from 1 to 5, one criterion at a time, added up with equal weights unless you set others first. A recommendation against the totals names the fact that overrides them.
 
 ## 0.6.0 - 2026-12-19
 
