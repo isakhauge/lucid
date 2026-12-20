@@ -1,6 +1,6 @@
 ---
 name: thinking-premortem-plan
-description: Premortems a plan by assuming it failed. Internal to lucid:thinking.
+description: Premortems a plan. Internal to lucid:thinking.
 user-invocable: false
 metadata:
   task-type: judgment

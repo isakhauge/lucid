@@ -1,6 +1,6 @@
 ---
 name: authoring-refine-skill
-description: Refines a skill from a report or feedback. Internal to lucid:authoring.
+description: Refines a skill from feedback. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: mixed

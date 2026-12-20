@@ -1,6 +1,6 @@
 ---
 name: authoring-retire-skill
-description: Retires a skill and redirects its users. Internal to lucid:authoring.
+description: Retires a skill. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: mixed

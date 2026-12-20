@@ -1,6 +1,6 @@
 ---
 name: inquiry-diagnose-bug
-description: Diagnoses a bug's root cause, with evidence. Internal to lucid:inquiry.
+description: Diagnoses a bug's root cause. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: judgment

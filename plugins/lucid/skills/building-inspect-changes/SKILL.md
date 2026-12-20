@@ -1,6 +1,6 @@
 ---
 name: building-inspect-changes
-description: Inspects a diff against standards and spec. Internal to lucid:building.
+description: Inspects a diff for flaws. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed

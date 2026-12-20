@@ -1,6 +1,6 @@
 ---
 name: authoring-check-skill
-description: Checks a skill against the Skill Standard. Internal to lucid:authoring.
+description: Checks a skill by the Standard. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: mixed

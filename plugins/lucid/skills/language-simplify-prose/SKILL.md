@@ -1,6 +1,6 @@
 ---
 name: language-simplify-prose
-description: Simplifies text for second-language readers. Internal to lucid:language.
+description: Simplifies hard-to-read text. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: mixed

@@ -1,6 +1,6 @@
 ---
 name: planning-grill-plan
-description: Grills a person until a plan is shared. Internal to lucid:planning.
+description: Grills a person on a plan. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: judgment

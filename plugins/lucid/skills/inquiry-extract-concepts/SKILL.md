@@ -1,6 +1,6 @@
 ---
 name: inquiry-extract-concepts
-description: Extracts concepts from text, code or data. Internal to lucid:inquiry.
+description: Extracts concepts from material. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: mixed
