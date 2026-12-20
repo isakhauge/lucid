@@ -16,6 +16,7 @@
 - Weighing options shows its rule: ratings from 1 to 5, one criterion at a time, added up with equal weights unless you set others first. A recommendation against the totals names the fact that overrides them.
 - Shortening or simplifying a text keeps how strong each claim is, its tense and the group it is about. "May have lowered pain in 100 adults" does not become "lowers pain". A long simplified text gets short subheadings.
 - A critique quotes the words that each weak point attacks, and drops a point that would fit any idea. Figures that the idea gives count as evidence for its assumptions. A premortem names similar past cases and how often each cause hit them, with a source or the word "guess", before it ranks the causes.
+- An architecture survey looks in the history for files that change together across module folders, above all where neither imports the other. It names each such pair with its commits, and treats it as a place to look, not as proof of bad design.
 
 ## 0.6.0 - 2026-12-19
 
