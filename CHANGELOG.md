@@ -12,6 +12,7 @@
 - Building a change first runs the tests that reach the files it will change. When a test fails, it decides whether the code, the test or the environment is wrong, and repairs only that.
 - Covering code with tests names the kind of each break that proves a test, and says what the breaks cannot prove.
 - Research follows the references of its best sources and later work that cites them, and says where it stopped. Before it delivers, it compares each key claim with the passage behind it, and corrects, marks or removes one that the passage does not state. Each pick of a field study names its closest other source and what it adds.
+- Refining a skill may end with no change when the feedback is about one odd result. Each fix names the requests that gain from it, every attempt is logged with its score, and `no regression` is reported as "no drop was seen", not as a gain.
 
 ## 0.6.0 - 2026-12-19
 

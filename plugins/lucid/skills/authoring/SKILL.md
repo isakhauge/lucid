@@ -16,7 +16,7 @@ This Front Door routes each request to the authoring skill that does the work, c
 | a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
 | a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
 | a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
-| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
+| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress, or the reason to leave it as it is | check the skill again, if it changed |
 | overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
 | a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 

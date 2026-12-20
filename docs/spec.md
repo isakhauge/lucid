@@ -550,7 +550,7 @@ The caps are config values, passed as `--max-cost-usd`.
 - a static entry, gated by content hash, that must match exactly;
 - a judged entry with the mean, the 95% CI and the MDE, over case scores. The MDE is 2.8 × √2 × the standard error (a two-sample comparison at 80% power and α = 0.05).
 
-A judged change gets a Verdict: no regression (no drop), inconclusive (a drop below the MDE) or confirmed (a drop of at least the MDE). A skill without a judged entry gets "no baseline".
+A judged change gets a Verdict: no regression (no drop), inconclusive (a drop below the MDE) or confirmed (a drop of at least the MDE). A skill without a judged entry gets "no baseline". "No regression" is never reported as a gain: an edit that scored higher counts as one only after a fresh run confirms it.
 
 - A confirmed regression opens an Improvement Proposal. It never blocks a merge.
 - A confirmed regression blocks the Release PR (section 13).
@@ -811,7 +811,7 @@ Each row names the Internal Skill to Delegate to, what the Front Door expects ba
 | a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft the skill's body |
 | a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
 | a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
-| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress | check the skill again |
+| a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress, or the reason to leave it as it is | check the skill again, if it changed |
 | overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
 | a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
