@@ -486,7 +486,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness release` | open a Release PR | 13 |
 | `harness import <path>` | bring in one of the user's own skills | 14 |
 
-MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`.
+MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. The server refuses a call with an unknown argument, and the `eval` tool starts a paid run only with `--paid`, so that a malformed call costs nothing. The CLI does not ask for `--paid`.
 
 ### 8.3 Rule registry and Linter
 

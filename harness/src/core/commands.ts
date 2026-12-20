@@ -50,6 +50,8 @@ export interface Command {
   summary: string;
   /** MCP tool name, when the command is exposed to Authoring Skills. */
   tool?: string;
+  /** Why an MCP call with these arguments is refused, if it is. The CLI does not ask. */
+  refuseTool?(args: string[]): string | undefined;
   run(args: string[]): Promise<CommandResult>;
 }
 
@@ -127,8 +129,13 @@ export const COMMANDS: Command[] = [
   {
     path: ["eval"],
     summary:
-      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free.",
+      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
     tool: "eval",
+    // An agent that gets the arguments wrong must not start a paid run by accident.
+    refuseTool(args) {
+      if (["--static", "--estimate", "--paid"].some((flag) => args.includes(flag))) return undefined;
+      return 'this call would start a paid run. Use args ["<skill>", "--static"] or ["<skill>", "--estimate"] for a free check, or add "--paid" once the user has agreed to pay';
+    },
     async run(args) {
       let budget: Budget = "local";
       let runs: number | undefined;
@@ -164,6 +171,8 @@ export const COMMANDS: Command[] = [
           const b = args[++i];
           if (b !== "local" && b !== "ci" && b !== "nightly" && b !== "release") return { ok: false, message: `Unknown budget: ${b}` };
           budget = b;
+        } else if (a === "--paid") {
+          // Only the MCP tool asks for it, see refuseTool.
         } else if (a === "--kind") {
           const k = args[++i];
           if (k !== "trigger" && k !== "quality") return { ok: false, message: `Unknown kind: ${k}` };
