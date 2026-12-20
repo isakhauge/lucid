@@ -11,6 +11,8 @@ metadata:
 ---
 Input: an approved plan, spec or design, as text or as a file.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again. If decisions are still open, name them and stop before you look for the plan: the Front Door routes the request. If it is not loaded in this session, load the Front Door of this Skill Domain with the Skill tool now, and give it the request with those decisions. Done when the input is a plan whose decisions are made.
 2. Delegate to `lucid:workspace` to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
 3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Two cases need another shape:

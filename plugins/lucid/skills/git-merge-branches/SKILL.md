@@ -10,6 +10,8 @@ metadata:
 ---
 Input: two branches to bring together, by a merge or a rebase, or one that stopped on a conflict.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the work is not committed yet, or the merge belongs in a pull request on the host, say so and stop: the Front Door routes the request. Done when you know which branch takes in which.
 2. Look at the state: both branches, uncommitted work, and any merge or rebase that is unfinished. If uncommitted work is in the way, ask what to do with it. Note the commit that each branch is on, so that the way back is known. Done when you can undo the merge.
 3. Choose the way. Do what was asked, otherwise what the project's history shows. Use a merge by default. A rebase writes new commits: use it only on a branch that nobody else has, or when the user agrees. Done when the way is settled.

@@ -10,6 +10,8 @@ metadata:
 ---
 Input: a plan with a goal and steps, as text or as a file.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is an idea with no steps yet, or if something has already failed and the user needs its cause, say so and stop: the Front Door routes the request. Done when the input is a plan with a goal.
 2. Read the plan and every file it names. State the goal, the date or event at which the plan is judged, and the steps. If the plan has no goal, ask the user for it once. Done when the goal, the judgment point and the steps are stated.
 3. Assume failure. Write "It is <judgment point>, and the plan failed", and describe the failure in two concrete sentences. Done when the failure is concrete enough to measure.

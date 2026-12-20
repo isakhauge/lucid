@@ -11,6 +11,8 @@ metadata:
 ---
 Input: the session so far, and optionally who goes on with it and what they will do.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the user wants files deleted, or if the work goes on in Claude Code on this computer and its Mission already says everything, say so and stop: a later session resumes from those. Done when something has to travel: to another tool, folder, computer or person, or to a side task.
 2. Find out what comes next: the goal of the next session, and whether its reader can open this repo and this computer's files. Take it from the request, and ask only if a wrong guess would make the file useless. Done when both are known.
 3. Collect the state: the goal, what is done, what is decided and why, what was tried and failed, what is open, and the exact next step. Find the saved files of this work with `lucid:workspace-resume-work`. Done when a newcomer would need to ask nothing about these six.

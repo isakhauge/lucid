@@ -10,6 +10,8 @@ metadata:
 ---
 Input: uncommitted work in a git repo.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If there is no git repo, nothing to commit, or the user wants work shared that is already committed, say so and stop: the Front Door routes the request. If a merge or a rebase is unfinished, or files hold conflict markers, say which and stop. Done when there is work to commit and the repo is in a normal state.
 2. Read the whole change: `git status`, the staged and the unstaged diff, and each new file. Read the last commits too, for the form of their messages, and any rule on commits in files such as `CONTRIBUTING.md`, `AGENTS.md` or `CLAUDE.md`. Done when you can say what each change is for.
 3. Leave out what does not belong in git: files that can hold a secret, such as `.env` or a key, build output, debug leftovers, and large files made by a tool. Name each one to the user with the reason, and treat a secret as [the secrets rule](references/secrets.md) says, also one that git already tracks. Done when every changed file is in or out.

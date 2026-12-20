@@ -20,6 +20,8 @@ This Front Door routes each request to the authoring skill that does the work, c
 | overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
 | a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain works on the skill lifecycle and does not cover the request, and stop. Done when one row is chosen.
 2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If a part is missing, say which. Done when the user has the result.

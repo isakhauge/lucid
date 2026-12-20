@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a plan, an idea or a design, as text or as a file.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is not a plan, idea or design that the user wants drawn out by questions, rather than judged, say what it is instead and stop: the Front Door routes the request. Done when the input is a plan to grill.
 2. Delegate to `lucid:workspace` to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and every document, ticket or code it names. If a saved `plan.md` holds earlier rounds, its decisions stand: ask about one again only when something new speaks against it, and name what that is. Done when you can say the plan back in three sentences, and know which questions are already answered.
 3. List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material, look up every fact you can find yourself, and keep only the questions that need the person. Then test each one that is left:
@@ -28,7 +30,7 @@ Input: a plan, an idea or a design, as text or as a file.
 
    Recommend a real answer, also when you have to guess: "keep deleted files for 30 days", not "decide how long to keep them". Say what makes a guess a good one to plan with.
 
-   If the platform has a question dialog, use it. Show the new assumptions before the questions, one line each, and say that the user can correct any of them. If no question is left, show them and go to step 8. Done when the round is sent.
+   In a question dialog, the two lines become the options. Show the new assumptions before the questions, one line each, and say that the user can correct any of them. If no question is left, show them and go to step 8. Done when the round is sent.
 5. Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Then save the round to the Workflow File `plan.md` through `lucid:workspace`, before you ask the next one. Add one entry for each answer and each assumption, under its heading from step 3:
 
    ```markdown

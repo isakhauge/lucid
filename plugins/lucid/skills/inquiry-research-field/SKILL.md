@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a whole field or topic to learn in breadth, then in depth.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is not a field to survey in outside sources, say what it is instead and stop: the Front Door routes the request. Done when the input is a field.
 2. Delegate to `lucid:workspace` to resume the topic's Mission, and save each file below through it. If the topic has files, resume at the first phase whose file is missing or `open`, unless the user says it is finished. Otherwise, state the field, its boundary and the user's goal. Done when the phase to run is known.
 3. Map. Run a *systematic mapping study* in three bands: *established* (consensus knowledge, mature practice), *frontier* (emerging work) and *speculative* (fringe science, protoscience, unproven ideas). Find 5 to 10 papers or other primary sources per band, with one subagent each if available, and read their abstracts. Record URL, date, band, subtopic and main claim. Then follow the trail from the two or three best sources of each band: first their references, then later work that cites them. Stop after a round that adds no new subtopic or main claim, or after two rounds, and say which in the map. Save `research-<topic>-map.md`: a grid of subtopics by band, with the thin cells marked. Done when each band has its sources, or a reason for fewer, and the trail reached its stopping point.

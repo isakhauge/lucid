@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a task, goal or question in the user's words.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the user wants the task done rather than a skill named, say so and stop: the Front Door routes the request. Done when the input asks which skill fits.
 2. Read [the Front Door catalog](references/front-doors.md). It lists every other Front Door of the Plugin with its description. Done when you know each Front Door's job and triggers.
 3. Restate the request in one sentence, as the outcome the user wants. If the request is too vague to match, ask one question about the outcome, and wait. Done when the outcome is clear.

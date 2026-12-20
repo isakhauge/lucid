@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a codebase, or an area of it, whose structure makes changes hard.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is a diff to review, a bug, or a restructuring that is already decided, say so and stop: the Front Door routes the request. Done when the input is code whose structure is in question.
 2. Delegate to `lucid:workspace` to resume the area's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Done when you know the project's terms and the decisions that stand.
 3. Choose where to look. Ask `lucid:git` two things: which files change most often, and which pairs of files in different module folders change in the same commits, with those commits. A file's module folder is the lowest folder that holds it. Count a pair from two shared commits on, and leave out commits that touch most of the code, such as a format run. Take the area the user named, with the pairs that reach into it. Otherwise take the areas where the work and the pairs are: better structure pays off there. If there is no history, say so and go on without it. Done when you have at most three areas, with the reason for each, and the list of pairs.

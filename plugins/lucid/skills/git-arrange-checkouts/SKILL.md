@@ -10,6 +10,8 @@ metadata:
 ---
 Input: a branch or a worktree to make, to switch to or to remove.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it asks to bring the work of one branch into another, or to record uncommitted work, say so and stop: the Front Door routes the request. If there is no git repo, say so and stop. Done when you know which branches and worktrees should exist afterwards.
 2. Look at what exists: the current branch, uncommitted work, all branches and all worktrees. If uncommitted work would be moved or hidden, say what it is and ask what to do with it. Never stash or discard it unasked. Done when nothing can be lost.
 3. To make a branch, start it from the point that was named, otherwise from the main branch, and say which. Name it in the form that the project's other branches use. If the name is taken, ask before you use that branch again. Done when the branch starts at the right commit.

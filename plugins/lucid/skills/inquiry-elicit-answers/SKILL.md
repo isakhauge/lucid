@@ -11,6 +11,8 @@ metadata:
 ---
 Input: something the user needs to know or decide, and another person who holds the answer.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the user can answer it, or if outside sources or the code can, say so and stop: the Front Door routes the request. Done when the answer sits with somebody else.
 2. Delegate to `lucid:workspace` to resume the topic's Mission if one is saved. If the user brings a filled-in questionnaire, skip to step 7. Otherwise go on. Done when you know which case it is.
 3. Take from the request who the reader is: their role, what they know that the user does not, how they relate to the user, and when the answers are needed. Done when each of the four is known or noted as missing.

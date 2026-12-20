@@ -11,6 +11,8 @@ metadata:
 ---
 Input: bugs, ideas or pieces of work to write down as Tickets, with the place: files, an issue tracker, or both.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is a plan that is not split into pieces of work yet, or a question about which work to do, or a Ticket that exists and only needs a change, say so and stop: the Front Door routes the request. Done when the input is a list of things that can each be a Ticket.
 2. Settle the place. Take the one that the request names. Without one, use files for the Tickets of a saved Mission, and the tracker on the repo's host for a single bug or idea. For files, read [the ticket file reference](references/ticket-files.md), and get the Mission's folder from `lucid:workspace`. For a tracker, find its tool, such as `gh`, `glab` or a connected MCP server, and read the project's issue templates and labels. Done when you know where the Tickets go, or that you can only write their text.
 3. If the Tickets exist as files and should go to a tracker, read each file. Skip one that is `done` or `dropped`, and one that already names its issue. Done when you have every Ticket that needs an issue.

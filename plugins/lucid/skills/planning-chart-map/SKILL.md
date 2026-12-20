@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a destination: a goal that needs several decisions before anyone can build it.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the decisions are made, if there is only one decision between known options, if a decision is made and needs a record, or if a saved map needs its next ticket settled, say so and stop: the Front Door routes the request. Done when the input is a destination that needs several decisions.
 2. Delegate to `lucid:workspace` to resume the destination's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then write the destination in one paragraph: what exists when the map ends, in the terms of the project's Glossary. Ask the user to confirm it, and list what is out of scope. Done when the user confirms the destination.
 3. Collect the notes: the constraints, conventions and sources that every ticket must respect. Done when each note is one line.

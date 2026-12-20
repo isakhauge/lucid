@@ -11,6 +11,8 @@ metadata:
 ---
 Input: a set of tickets with what blocks what, as Workflow Files or in an issue tracker.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is one ticket, or a plan with no tickets yet, or if the tickets leave a decision open, say so and stop: the Front Door routes the request. If the project has no git repo, say that this skill needs one, and stop. Done when the input is a set of tickets that can be built.
 2. Delegate to `lucid:tracking` for the tickets, their order and the ones that are ready. Read the project's domain documents, as [the domain document reference](references/domain-docs.md) says. Read every ticket and the plan behind them. If tickets wait for each other in a circle, or a ticket has no "Done when", say which and stop. Done when you know which tickets are ready.
 3. Show the user the order, which tickets can run at the same time, the name of the integration branch, and where it starts. Say that the skill makes commits and branches in this repo and worktrees in the tickets' Mission, and pushes nothing. All git work in the steps below goes through `lucid:git`. Ask it for uncommitted changes in the current checkout, and if there are any, say what they are and ask what to do with them. Wait for a yes. Done when the user agreed.

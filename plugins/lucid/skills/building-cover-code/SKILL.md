@@ -10,6 +10,8 @@ metadata:
 ---
 Input: code that already works and has no tests, or too few.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the behavior should change, if a bug is to be fixed, or if a diff is to be reviewed, say so and stop: the Front Door routes the request. Done when the input is existing code whose behavior should stay.
 2. Read the code, its callers, its existing tests and the project's rules for tests. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Run the existing tests. Done when you know what the code promises its callers, how the project runs tests, and what passes today.
 3. Choose what to cover. List the behaviors that a caller relies on: the normal case, each branch, the edges of each range, empty and wrong input, and errors. Put first what would hurt most if it broke, and what changes often. Skip what the tests already cover and what cannot break. Test at the highest public interface that shows the behavior. If the list is long, show it and ask where to stop. Done when each behavior on the list has its place in a test.

@@ -10,6 +10,8 @@ metadata:
 ---
 Input: a branch with commits to share, a pull request whose text or commits are out of date, or findings to post on one. The same steps hold for a host that calls it a merge request.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If the work is not committed yet, say so and stop: the Front Door routes the request. The same holds when the commits sit on the main branch and need a branch of their own. To post findings on a pull request, show the text, post it when the user agrees, and go to step 8. If other uncommitted work is in the checkout, say that it will not be part of the pull request. Done when the input is a branch with commits.
 2. Find the remote, the base branch and the tool for the host, such as `gh` or `glab`. Take the base that the user named, otherwise the one the branch started from. Check whether the branch already has a pull request: then update that one. Done when you know the base, and whether the pull request is new.
 3. Read every commit and the whole diff from the base. Find the reason for the change in the ticket, the issue or the conversation. If the diff holds a secret, as [the secrets rule](references/secrets.md) defines it, or work that does not belong to this change, say so and ask before you push. Done when you can say what changes for a user, an operator or another system, and why.

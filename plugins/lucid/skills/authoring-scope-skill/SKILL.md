@@ -12,6 +12,8 @@ This skill works in the isakhauge/lucid repo, where the Harness runs. In any oth
 
 Input: a new idea, or an accepted Skill Suggestion that names a Gap in `taxonomy.yaml`.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it names a skill folder that exists, such as a Skill Brief to draft or a skill to judge, improve, split, merge or retire, say so and stop: the Front Door routes the request. Done when the input is a new idea or a Gap.
 2. Place it. Read `layers.yaml` and pick the one Skill Domain whose `concern` fits the skill's deliverable. If none fits, the idea needs a new Skill Domain: propose an id (one lowercase word), a one-sentence concern, and a Layer lower than the highest one in `layers.yaml`, the apex, so that the Skill Domain there can suggest the new Front Door, and higher than the Layer of each Skill Domain it will Delegate to. Ask the user to agree, and write nothing until they do. Done when one Skill Domain, existing or agreed, and one capability are chosen.
 3. Name it `<sd>-<verb>-<object>`, where `<sd>` is the Skill Domain's id. Take the verb from the closed list in `taxonomy.yaml`, and take the object from the Glossary when a term fits. Done when the name passes `NAME-001` to `NAME-004`; fetch a rule's text with the Harness MCP tool `skills-harness:standard_rule` (or `bun run harness standard rule <ID>`).

@@ -11,6 +11,8 @@ metadata:
 ---
 Input: one change in behavior to build: a ticket, a description, or a bug whose cause is known.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If it is a set of tickets, a question that needs a prototype, a diff to review, or tests for code that should stay as it is, or if a decision it depends on is open, say so and stop: the Front Door routes the request. A decision is open only when two plausible answers would lead to different work. For any smaller gap, write down the likeliest answer as an assumption and go on. Done when the input is one change whose decisions are made.
 2. If the change belongs to a saved Mission, Delegate to `lucid:workspace` to find it. If the change is a ticket, read it, and have `lucid:tracking` claim it, which also checks that it is ready. Then read the project's domain documents as [the domain document reference](references/domain-docs.md) says, and the project's own rules for code and tests. Done when you can state the change as what a user, an operator or another system will see, and the ticket, if any, is claimed.
 3. Choose the seams. A _seam_ is a public interface where a test can watch the behavior without reaching inside. Prefer one that the project already tests at, and the highest one that shows the change. Name each seam with what a test there catches and what it misses. Ask the user only when two seams fit and the choice changes what gets proven, such as a test that would miss a part of the change. Otherwise, or if a ticket or the user already named the seams, or nobody is there to ask, go on and report the choice with its reason. Done when the seams are settled.

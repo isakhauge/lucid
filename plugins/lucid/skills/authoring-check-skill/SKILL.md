@@ -14,6 +14,8 @@ Input: the name of a skill in `plugins/lucid/skills/`.
 
 This skill reads and runs checks only. Keep every file of the skill as it is, and put each fix in the report instead.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Find the skill folder `plugins/lucid/skills/<name>/`. If there is no such folder, or its `metadata.status` is `scoped`, say so and stop: the Front Door routes the request. Done when the skill has a body to check.
 2. Run the Harness MCP tool `skills-harness:lint` with the skill's name (or `bun run harness lint <name>`). Keep each finding with its rule ID, file, severity and message. Done when you have the full list of findings.
 3. Run the Harness MCP tool `skills-harness:eval` with `<name> --static` (or `bun run harness eval <name> --static`). Note the static Baseline result: `match`, `mismatch`, `stale` or `none`. Done when you have the result.
