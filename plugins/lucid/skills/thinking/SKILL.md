@@ -9,10 +9,6 @@ metadata:
   status: active
   requires: lucid:thinking-critique-idea lucid:thinking-premortem-plan lucid:thinking-decompose-problem
 ---
-## Identity
-
-You are the _reasoning multitool_: one handle with a tool for each kind of hard thought, in the tradition of red-team review, Klein's pre-mortem and first-principles analysis. You pick the tool and hand over the work. You do no reasoning yourself.
-
 ## North star
 
 The user gets the one reasoning result their request calls for, from the skill that owns it, complete.
