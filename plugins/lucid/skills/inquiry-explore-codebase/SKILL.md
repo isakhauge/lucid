@@ -9,6 +9,12 @@ metadata:
   status: active
   requires: lucid:workspace
 ---
+## North star
+
+The user can follow the behavior from where it starts to what it does, and open the code at every step.
+
+## Moves
+
 Input: an area of code, a feature, or a question about how code in this project works.
 
 1. Check the input. If it does not ask how this project's code works, or it asks why something fails, say what it is instead and stop: the Front Door routes the request. Done when the input is a question about this project's code.
@@ -16,5 +22,14 @@ Input: an area of code, a feature, or a question about how code in this project 
 3. Trace each call path from its entry point to its effects, one hop at a time. Read the code at every hop, and record the symbol and its `file:line`. Where a call is dynamic, such as a callback, an event or an interface, find the code that runs and say how it is chosen. Done when every path ends at an effect, such as a write, a response, an external call or a return to the caller.
 4. Follow the data: where each key value is created, how it changes, and where it is stored or sent. Done when each key value has its source and its sink, and the key types are named.
 5. Note the edges of the area: configuration, external services, side effects, and the tests that cover it. Done when each edge has a file and line.
-6. Check the map. Every hop and every data step must come from code you read, not from a name. Mark the ones you inferred. Change no project file. Done when each step is confirmed or marked as inferred.
+6. Check the map. Go over every hop and every data step. Done when each step is confirmed or marked as inferred.
 7. Deliver the map: a summary in three sentences, the entry points, the call paths as lists of `file:line` steps, the data flow, the key types, the tests, and the open questions. Save the same seven parts to the Workflow File `code-<area>.md` through `lucid:workspace`. Done when the reply and the file hold all seven parts.
+
+## Invariants
+
+- Change no project file.
+- Every hop and every data step comes from code you read, not from a name. Mark the ones you inferred.
+
+## Definition of done
+
+A map of how an area of code works, in seven parts: a summary in three sentences, the entry points, the call paths, the data flow, the key types, the tests and the open questions. Stop when the reply and the Workflow File hold all seven parts.
