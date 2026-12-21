@@ -1,6 +1,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
+/** The sentence that marks an Internal Skill's description (FM-009): `Internal to lucid:<sd>.`, with the space before it. */
+export const INTERNAL_SENTENCE = /\s*\bInternal to [a-z0-9-]+:[a-z0-9-]+\./;
+
+/** True when a description has the Internal Skill form: such a skill is Delegated to, never started from a prompt. */
+export const isInternalDescription = (description: string) => INTERNAL_SENTENCE.test(description);
+
 /** One skill folder, loaded from disk or built from a fixture. Paths use forward slashes. */
 export interface Skill {
   /** Folder name. */

@@ -1,5 +1,5 @@
 import type { Corpus } from "../lint/corpus";
-import type { Skill } from "../lint/skill";
+import { INTERNAL_SENTENCE, type Skill } from "../lint/skill";
 import { CATALOG_FILE, CATALOG_SKILL } from "../lint/catalog";
 import { type Domain, splitName } from "../lint/taxonomy";
 import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
@@ -31,8 +31,6 @@ export type DomainExport = { domain: string; files: Record<string, string>; skil
 
 const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
 const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
-/** An Internal Skill's Delegation sentence (FM-009): a folded skill is reached through this export's SKILL.md, so it is dropped. */
-const DELEGATION_SENTENCE = /\s*Internal to [a-z0-9-]+:[a-z0-9-]+\./;
 
 /** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
 function frontmatterText(fm: Record<string, unknown>): string {
@@ -134,7 +132,8 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
       if (to) moved.set(f, to);
     }
     const sfm = (s.frontmatter ?? {}) as Record<string, unknown>;
-    const head = [`# ${s.name}`, "", String(sfm.description ?? "").replace(DELEGATION_SENTENCE, "").trim(), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
+    // An Internal Skill's Delegation sentence (FM-009): a folded skill is reached through this export's SKILL.md, so it is dropped.
+    const head = [`# ${s.name}`, "", String(sfm.description ?? "").replace(INTERNAL_SENTENCE, "").trim(), "", `Deliverable: ${String(metaOf(s)?.deliverable ?? "")}`];
     if (sfm["argument-hint"]) head.push(`Input: ${String(sfm["argument-hint"])}`);
     put(`references/${s.name}.md`, `${head.join("\n")}\n\n${rewrite(s.body, { ...ctx, at: "references", moved })}`);
     for (const [from, to] of moved) {
