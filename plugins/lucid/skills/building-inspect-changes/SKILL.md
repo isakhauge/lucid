@@ -1,6 +1,6 @@
 ---
 name: building-inspect-changes
-description: Inspects a diff against standards and spec. Internal to lucid:building.
+description: Inspects a diff for flaws. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -11,9 +11,11 @@ metadata:
 ---
 Input: changes to review: a branch, a pull request, a commit range or uncommitted work.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If there is no change to read, or the user wants the structure of a whole codebase judged, say so and stop: the Front Door routes the request. Done when the input is a change.
 2. Fix the range. Delegate to `lucid:git`: give it the start that the user named, if any, and whether uncommitted work belongs in the review, and ask for one command that prints the whole diff. If the user pasted a diff, use that instead. Tell the user the start. Done when you can read the whole diff.
-3. Find the spec: what the change was asked to do. Look at what the user gave, then the tickets and the plan in `.lucid/`, found through `lucid:workspace`, then the issues that the commits or the pull request name, then the spec files in the repo. If there is none, ask the user once. Done when you have the spec, or know that there is none.
+3. Find the spec: what the change was asked to do. Look at what the user gave, then the tickets and the plan in the Mission, found through `lucid:workspace`, then the issues that the commits or the pull request name, then the spec files in the repo. If there is none, ask the user once. Done when you have the spec, or know that there is none.
 4. Find the standards: every file that says how code is written here, such as `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CLAUDE.md` and `AGENTS.md`, and the domain documents as [the domain document reference](references/domain-docs.md) says. Add [the list of code smells](references/code-smells.md). Done when the list of sources is complete.
 5. Review on the two axes apart, with one subagent each if available, so that neither colors the other. Give each one the diff command and its own sources.
    - _Standards_: where the diff breaks a documented rule, with the rule and its file. Then the smells, each marked as a judgment call. A documented rule wins over a smell. Skip what the project's tools already check.

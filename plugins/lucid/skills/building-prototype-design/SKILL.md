@@ -1,6 +1,6 @@
 ---
 name: building-prototype-design
-description: Prototypes a design to answer one question. Internal to lucid:building.
+description: Prototypes a design to try. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: judgment
@@ -11,8 +11,10 @@ metadata:
 ---
 Input: a design question that needs something to try or to look at.
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Check the input. If reading, a comparison or a conversation can answer it, or if the user wants the real feature, say so and stop: the Front Door routes the request. Done when the input is a question that a prototype can answer.
-2. Delegate to `lucid:workspace` to resume the question's workflow if one is saved, and read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Write the question in one sentence, with what the user will be able to decide after trying the prototype. Done when the question is written.
+2. Delegate to `lucid:workspace` to resume the question's Mission if one is saved, and read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Write the question in one sentence, with what the user will be able to decide after trying the prototype. Done when the question is written.
 3. Choose the form by the question:
    - "Does this logic hold up?", about states, rules or data: one HTML file that opens with a double click, with no server and no install. It shows the whole state in the project's words, has one button for each action, and has a few guided cases: the normal one, an awkward one, and one that should be refused. Keep the logic in pure functions apart from the page, so that it can move to the real code.
    - "What should it look like?": three versions that differ in structure, not only in color, in the project's own components and styles. Put them in the page where the result would live, with a switch between them that shows only outside production.

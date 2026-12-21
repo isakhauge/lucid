@@ -1,6 +1,6 @@
 ---
 name: planning-record-decision
-description: Records a hard-to-reverse decision as an ADR. Internal to lucid:planning.
+description: Records a decision as an ADR. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -9,6 +9,8 @@ metadata:
   status: active
 ---
 Input: a decision that is made, with what the user knows of why.
+
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
 
 1. Check the input. If the decision is not made yet, or several decisions are still open, say so and stop: the Front Door routes the request. Done when the input is a decision that is made.
 2. Test whether it needs an ADR. It does when all three hold: it is hard to reverse, a future reader would find it surprising without its context, and it chose one real option over another. If one test fails, say which one, suggest a code comment or a commit message instead, and stop. Done when all three tests pass.

@@ -5,7 +5,7 @@ Each ticket is one Workflow File of its own, so that sessions in different workt
 
 ## Where
 
-In the workflow's folder, `.lucid/<workflow>/`:
+In the folder of the Mission, `~/.lucid/missions/<goal>/` unless the user names another home:
 
 - `tickets/<NN>-<slug>.md`: a build ticket, one change in behavior.
 - `decisions/<NN>-<slug>.md`: a decision ticket of a map.

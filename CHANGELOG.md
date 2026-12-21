@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased
+
+- New: `/lucid:expedition` pursues a goal leg by leg. It saves the evidence and the rival answers, and offers candidates for the next question, one of them recommended. It goes on over many legs: each starts from the saved log, a repeated question is dropped, a thread that finds nothing twice is left, and the closing report covers every thread. It is not released: in a blind comparison with a field study, it won 1 of 3 topics, and it needed 2.
+- New: `/lucid:dream` is for a user who has no goal yet. It asks what you care about, offers four goals from modest to wildly ambitious, each with what would have to be true, and saves the one you pick in a Mission, with the rejected ones. It ends with an offer to start an expedition from that goal. It stays out of the Release with the expedition.
+- Saved work moves to Missions: one folder for each goal, `~/.lucid/missions/<goal>/`, for work in any number of repos. Lucid no longer looks in `.lucid/<workflow>/` of a project, and leaves those folders where they are. To go on with such work, move its folder: `mkdir -p ~/.lucid/missions && mv .lucid/<workflow> ~/.lucid/missions/`.
+- Claude Code asks before it writes to the new place in its default mode. The README shows how to allow it once.
+- Saved findings and decisions are no longer rewritten. A new entry gets its date, and an old one that no longer holds is marked as superseded.
+- Clearing a Mission refuses while a checkout in it holds uncommitted or unmerged work, and says what it is and how to finish or discard it.
+- When a Mission opens in a git repo, or a repo joins it, Lucid asks once whether the work gets a worktree. It goes inside the Mission and no longer beside the repo, also when `/lucid:building` builds a set of tickets. Other worktrees still go beside their repo.
+- A grilling saves every decision after each round, with its date, its reason and the rejected options. One that stops midway goes on without asking them again.
+- A grilling, and the building of one change, ask only questions whose answers would change the work. They show the rest as assumptions that you can correct.
+- Building a change first runs the tests that reach the files it will change. When a test fails, it decides whether the code, the test or the environment is wrong, and repairs only that.
+- Covering code with tests names the kind of each break that proves a test, and says what the breaks cannot prove.
+- Research follows the references of its best sources and later work that cites them, and says where it stopped. Before it delivers, it compares each key claim with the passage behind it, and corrects, marks or removes one that the passage does not state. Each pick of a field study names its closest other source and what it adds.
+- Refining a skill may end with no change when the feedback is about one odd result. Each fix names the requests that gain from it, every attempt is logged with its score, and `no regression` is reported as "no drop was seen", not as a gain.
+- Weighing options shows its rule: ratings from 1 to 5, one criterion at a time, added up with equal weights unless you set others first. A recommendation against the totals names the fact that overrides them.
+- Shortening or simplifying a text keeps how strong each claim is, its tense and the group it is about. "May have lowered pain in 100 adults" does not become "lowers pain". A long simplified text gets short subheadings.
+- A critique quotes the words that each weak point attacks, and drops a point that would fit any idea. Figures that the idea gives count as evidence for its assumptions. A premortem names similar past cases and how often each cause hit them, with a source or the word "guess", before it ranks the causes.
+- An architecture survey looks in the history for files that change together across module folders, above all where neither imports the other. It names each such pair with its commits, and treats it as a place to look, not as proof of bad design.
+- Questions come in the question dialog where the platform has one, with the recommended answer first and what follows from each answer. Open questions, such as how you work, stay in plain text.
+- The descriptions of 19 Internal Skills are shorter, so that all skills together take less of the agent's context.
+- A handoff names the changed files, the last check command word for word with its result, and whether it ran after the last edit. It says what is risky or urgent now and what to do if it happens, and gives the path of the raw log when the reader can open it.
+- Research keeps what it read in the Mission: the text of each open source, a full report on each source with the passages behind its claims, and why each source was picked or rejected. It keeps no PDFs and no data sets. Every claim of a field study has its own link, and says how settled it is, how many sources support it and whether the full text was read.
+
 ## 0.6.0 - 2026-12-19
 
 ### Skills

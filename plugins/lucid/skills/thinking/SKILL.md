@@ -17,6 +17,8 @@ This Front Door routes each request to the thinking skill that does the work, an
 | a plan whose likely causes of failure need finding before it starts | `lucid:thinking-premortem-plan` | the ranked causes of failure, with warning signs and preventions |
 | a problem that needs first principles and independent parts | `lucid:thinking-decompose-problem` | the first principles, the parts with their dependencies, and the part to start with |
 
-1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say that this Skill Domain reasons about ideas, plans and problems and does not cover the request, and stop. Done when one row is chosen.
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
+1. Match the request to one row. If two rows fit, also when the request names both jobs, ask the user which result they want, or which comes first, in the words of the two rows. Load no skill before they answer. If no row fits, say that this Skill Domain reasons about ideas, plans and problems and does not cover the request, and stop. Done when one row is chosen.
 2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.

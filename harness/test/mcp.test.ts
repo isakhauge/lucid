@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { handleMessage } from "../src/mcp/protocol";
 import { VERSION } from "../src/core/commands";
@@ -47,6 +47,47 @@ describe("mcp protocol", () => {
     expect(bad?.error?.code).toBe(-32602);
     const unknown = await handleMessage({ jsonrpc: "2.0", id: 6, method: "resources/list" });
     expect(unknown?.error?.code).toBe(-32601);
+  });
+
+  test("a call with an unknown argument is refused, not run without it", async () => {
+    const r = await handleMessage({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "version", arguments: { name: "x", static: "true" } } });
+    expect(r?.error?.code).toBe(-32602);
+    expect(r?.error?.message).toContain("name, static");
+  });
+
+  describe("the eval tool", () => {
+    // A stand-in for claude, so that no test can start a paid run.
+    const before = process.env.HARNESS_CLAUDE;
+    beforeAll(() => { process.env.HARNESS_CLAUDE = JSON.stringify(["false"]); });
+    afterAll(() => {
+      if (before === undefined) delete process.env.HARNESS_CLAUDE;
+      else process.env.HARNESS_CLAUDE = before;
+    });
+    const call = (args?: string[]) =>
+      handleMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "eval", arguments: args ? { args } : {} } });
+
+    test("refuses a paid run that the call does not ask for", async () => {
+      for (const args of [undefined, [], ["language-name-concept"]]) {
+        const r = await call(args);
+        expect(r?.error?.code).toBe(-32602);
+        expect(r?.error?.message).toContain("--paid");
+      }
+    });
+
+    test("runs the free checks without --paid", async () => {
+      for (const flag of ["--static", "--estimate"]) {
+        const r = await call(["language-name-concept", flag]);
+        expect(r?.error).toBeUndefined();
+        expect((r?.result as { isError: boolean }).isError).toBe(false);
+      }
+    });
+
+    test("starts the run when the call asks for it with --paid", async () => {
+      const r = await call(["language-name-concept", "--kind", "trigger", "--paid"]);
+      expect(r?.error).toBeUndefined();
+      const text = (r?.result as { content: { text: string }[] }).content[0]!.text;
+      expect(JSON.parse(text)).toHaveProperty("invocations");
+    });
   });
 });
 

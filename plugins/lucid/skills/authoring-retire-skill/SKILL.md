@@ -1,6 +1,6 @@
 ---
 name: authoring-retire-skill
-description: Retires a skill and redirects its users. Internal to lucid:authoring.
+description: Retires a skill. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -11,6 +11,8 @@ metadata:
 This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.
 
 Input: the name of a skill in `plugins/lucid/skills/`, the reason to retire it, and its successor or `none`.
+
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
 
 1. Find the skill folder and read its status. If there is no such folder, tell the user so and stop. If it is already `deprecated`, report its successor and stop. If the input asks to split or merge it into new skills, or to fix it, say so and stop: the Front Door routes the request. If the skill is a Front Door, or retiring it would remove a whole Skill Domain, tell the user that this is out of scope and stop. Done when the skill is an `active`, `migrating` or `scoped` Internal Skill, and the input asks to retire it.
 2. Check the reason. For an unused skill, run `bun run harness store query unused-skills` and quote the result. For a human decision, quote the user. Done when the reason has its evidence.

@@ -16,6 +16,18 @@
 | All tests are written first, then all the code | they test an imagined design | one test, then its code, then the next |
 | It passes on its first run | it may not test the change at all | break the code on purpose, and see it fail |
 
+## Breaks that prove a test
+
+Break the code on purpose, see the test fail, and put the code back. These small breaks resemble real faults most often:
+
+| Break | Example |
+|---|---|
+| flip a comparison or move its boundary | `>=` becomes `>`, or `<` |
+| swap and/or | `a && b` becomes `a \|\| b` |
+| delete a statement | remove a guard, a call or an assignment |
+
+A break shows that a test guards a line. It does not show that the algorithm is right, or that no case is missing: code that was never written cannot be broken.
+
 ## Stand-ins
 
 Replace only what you do not control: an outside service, the clock, chance, and sometimes the disk or the database. Use your own code as it is. Pass such a dependency in from outside, so that a test can hand over its own version, and give each outside operation its own function, so that a stand-in returns one known shape.

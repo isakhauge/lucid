@@ -88,6 +88,12 @@ The Skill Domain of writing and reviewing code in the user's project. Its output
 **planning**:
 The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions.
 
+**expedition**:
+The Skill Domain of pursuing a goal over several legs, where each leg ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one.
+
+**dream**:
+The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how.
+
 **git**:
 The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door.
 
@@ -106,10 +112,13 @@ _Avoid_: reasoning domain
 The Skill Domain of keeping track of pieces of work: filing Tickets or issues, listing the ones that are ready, and claiming and closing them. What the Tickets are is decided in **planning**.
 
 **workspace**:
-The Skill Domain of the saved state of work: resuming a workflow, saving its results as Workflow Files, clearing them, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door.
+The Skill Domain of the saved state of work: resuming a Mission, saving its results as Workflow Files, clearing it, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door.
+
+**Mission**:
+One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.
 
 **Workflow File**:
-A temporary document that a skill saves in `.lucid/<workflow>/` of the user's project, shared by all worktrees of the repo, so that a later skill or session can go on from it. Git ignores it. An ADR or a Glossary entry is permanent, and is not one.
+A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.
 
 **Ticket**:
 One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
@@ -230,3 +239,4 @@ Append-only. Each entry records a word that meant two things and how it was reso
 - **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalized) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
 - **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.
 - **grilling** a person on a plan was listed under **inquiry**, whose output is knowledge, but it settles decisions. Resolved: it belongs to **planning**. Asking a person for the concepts they use stays in **inquiry**.
+- **session** was proposed as the name for a goal and its saved state, and it already means one sitting with Claude Code. Resolved: the goal and its state are a **Mission**; "session" stays an everyday word for one sitting.

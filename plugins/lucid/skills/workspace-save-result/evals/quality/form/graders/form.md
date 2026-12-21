@@ -1,5 +1,5 @@
 ---
 type: regex
-target: { source: file, path: '.lucid/api-client/research-rate-limit.md' }
+target: { source: file, path: '.lucid/missions/api-client/research-rate-limit.md' }
 pattern: 'status: done'
 ---

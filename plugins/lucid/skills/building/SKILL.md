@@ -21,6 +21,8 @@ This Front Door routes each request to the building skill that does the work, an
 | a diff, a branch or a pull request to review | `lucid:building-inspect-changes` | two separate lists of findings: against the standards and against the spec |
 | a codebase whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates to restructure, with no code changed |
 
+Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+
 1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If what to build is still undecided, say that this must be settled first, and stop. If no row fits, say that this Skill Domain builds, tests and reviews code and does not cover the request, and stop. Done when one row is chosen.
 2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. For a row with two skills, give the result of the first to the second. If the first finds no root cause, stop there and report it. Done when each skill reaches its own end.
 3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If that row has already stopped once, ask the user which result they want. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.

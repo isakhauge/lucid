@@ -55,9 +55,16 @@ export async function handleMessage(msg: RpcMessage): Promise<RpcResponse | null
       const name = msg.params?.name;
       const command = COMMANDS.find((c) => c.tool && c.tool === name);
       if (!command) return fail(-32602, `Unknown tool: ${String(name)}`);
-      const rawArgs = (msg.params?.arguments as { args?: unknown } | undefined)?.args ?? [];
+      const given = (msg.params?.arguments ?? {}) as Record<string, unknown>;
+      // Without this check, a call that names its arguments runs as one with none.
+      const unknown = Object.keys(given).filter((key) => key !== "args");
+      if (unknown.length > 0)
+        return fail(-32602, `Unknown arguments: ${unknown.join(", ")}. Put everything in args, as on the CLI, such as {"args": ["<name>", "--static"]}`);
+      const rawArgs = given.args ?? [];
       if (!Array.isArray(rawArgs) || !rawArgs.every((a) => typeof a === "string"))
         return fail(-32602, "arguments.args must be an array of strings");
+      const refusal = command.refuseTool?.(rawArgs);
+      if (refusal) return fail(-32602, `${command.tool}: ${refusal}`);
       const result = await command.run(rawArgs);
       const text = result.data === undefined ? result.message : JSON.stringify(result.data);
       return reply({ content: [{ type: "text", text }], isError: !result.ok });

@@ -7,6 +7,10 @@ capabilities:
     - name: ask-suggest-skills
       deliverable: the Front Doors that fit a request, each with why and how to start it
       status: active
+  expedition:
+    - name: expedition-pursue-goal
+      deliverable: the saved log of one leg toward a goal, and candidates for the next question with one recommended
+      status: active
   inventory:
     - name: inventory-map-skills
       deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
@@ -143,13 +147,13 @@ capabilities:
       status: active
   workspace:
     - name: workspace-resume-work
-      deliverable: the saved files of one workflow, read and checked, with where the work goes on, or the name of a new folder for it
+      deliverable: the saved files of one Mission, read and checked, with where the work goes on, or the name of a new one
       status: active
     - name: workspace-save-result
       deliverable: one Workflow File that holds a result in full, in a form that a later session can go on from
       status: active
     - name: workspace-clear-files
-      deliverable: a .lucid folder without the workflows the user chose to clear
+      deliverable: a home of Missions without the ones the user chose to clear
       status: active
     - name: workspace-pack-session
       deliverable: one handoff file that lets a new session or person go on with the work
@@ -173,6 +177,10 @@ capabilities:
       status: active
     - name: git-merge-branches
       deliverable: one branch that holds the work of another, with every conflict settled by what both sides intend
+      status: active
+  dream:
+    - name: dream-elicit-goal
+      deliverable: "one goal that the user picked, saved in a Mission"
       status: active
 
 verbs:
@@ -202,7 +210,7 @@ verbs:
   explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }
   map: { meaning: show what a set of skills holds and how its parts link, banned: [draw, visualize] }
   suggest: { meaning: name the Front Doors that fit a request, banned: [recommend] }
-  clear: { meaning: delete the saved workflow files a person chose, banned: [clean, wipe] }
+  clear: { meaning: delete the saved Missions a person chose, banned: [clean, wipe] }
   resolve: { meaning: settle one open decision ticket, banned: [settle, close] }
   implement: { meaning: build one change and prove that it works, banned: [code, develop] }
   deliver: { meaning: build a set of tickets onto one branch, banned: [ship, execute] }
@@ -218,6 +226,7 @@ verbs:
   trace: { meaning: "answer a question from a repo's state and history", banned: [blame, track] }
   arrange: { meaning: make or remove branches and worktrees, banned: [organize, setup] }
   merge: { meaning: bring the work of two branches together, banned: [join, combine] }
+  pursue: { meaning: work one leg toward a goal and offer the next question, banned: [chase, follow] }
   resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
   save: { meaning: write a result to a Workflow File, banned: [store, persist] }
   list: { meaning: show the Tickets of a piece of work with their state, banned: [enumerate] }

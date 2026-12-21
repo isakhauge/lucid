@@ -1,6 +1,6 @@
 ---
 name: thinking-decompose-problem
-description: Decomposes a problem into first principles. Internal to lucid:thinking.
+description: Decomposes a problem. Internal to lucid:thinking.
 user-invocable: false
 metadata:
   task-type: judgment
