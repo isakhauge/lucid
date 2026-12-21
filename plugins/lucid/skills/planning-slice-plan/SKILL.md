@@ -9,11 +9,15 @@ metadata:
   status: active
   requires: lucid:workspace lucid:tracking
 ---
+## North star
+
+Anyone can take the next ticket, build it, and prove it done without waiting for another one.
+
+## Moves
+
 Input: an approved plan, spec or design, as text or as a file.
 
-Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-
-1. Check the input. Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again. If decisions are still open, name them and stop before you look for the plan: the Front Door routes the request. If it is not loaded in this session, load the Front Door of this Skill Domain with the Skill tool now, and give it the request with those decisions. Done when the input is a plan whose decisions are made.
+1. Check the input. If decisions are still open, name them and stop before you look for the plan: the Front Door routes the request. If it is not loaded in this session, load the Front Door of this Skill Domain with the Skill tool now, and give it the request with those decisions. Done when the input is a plan whose decisions are made.
 2. Delegate to `lucid:workspace` to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
 3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Two cases need another shape:
    - The code resists the change: put a ticket that reshapes the code, with no change in behavior, before the tickets it makes easy.
@@ -31,7 +35,20 @@ Ask the user every question as [the question rule](references/questions.md) says
    - the tickets change the same files;
    - the tickets need one exclusive resource, such as a database or a port.
 
-   A blocked ticket's worktree starts only after its blockers are merged. Add a line to each ticket: "Checkout: current", or "Checkout: worktree, branch `<branch>`". This is a decision only: create no worktree or branch. Done when every ticket has its line and the reason is given.
+   A blocked ticket's worktree starts only after its blockers are merged. Add a line to each ticket: "Checkout: current", or "Checkout: worktree, branch `<branch>`". Done when every ticket has its line and the reason is given.
 7. Check the slices. Every part of the plan lands in a ticket, no ticket waits on work that no ticket does, and every "Done when" is checkable on its own. Fix any ticket that fails. Done when all three checks pass.
 8. Deliver the tickets in order, with the checkout choice and its reason first. Delegate to `lucid:tracking` to file each one in the Mission's `tickets/`, and in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
 9. Ask the user whether a ticket is too large, too small or blocked by the wrong one, and update the files from the answer. Done when the question is asked, and each change the user wants is in the files.
+
+## Invariants
+
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again.
+- Each ticket delivers one change in behavior end to end, and fits in one pull request.
+- The checkout is a decision only: create no worktree or branch.
+- File tickets in an issue tracker only when the user asks.
+- Each ticket has the line "Checkout: current", or "Checkout: worktree, branch `<branch>`".
+
+## Definition of done
+
+Tickets that can each be verified on their own, in order, with the checkout choice and its reason first, in the reply and in the Mission's `tickets/`. Stop when the user was asked about their size and order, and each change they want is in the files.
