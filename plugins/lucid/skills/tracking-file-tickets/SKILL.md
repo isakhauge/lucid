@@ -9,9 +9,13 @@ metadata:
   status: active
   requires: lucid:workspace
 ---
-Input: bugs, ideas or pieces of work to write down as Tickets, with the place: files, an issue tracker, or both.
+## North star
 
-Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+Someone who was not in this conversation can start on any one of the Tickets, and no open Ticket says the same thing twice.
+
+## Moves
+
+Input: bugs, ideas or pieces of work to write down as Tickets, with the place: files, an issue tracker, or both.
 
 1. Check the input. If it is a plan that is not split into pieces of work yet, or a question about which work to do, or a Ticket that exists and only needs a change, say so and stop: the Front Door routes the request. Done when the input is a list of things that can each be a Ticket.
 2. Settle the place. Take the one that the request names. Without one, use files for the Tickets of a saved Mission, and the tracker on the repo's host for a single bug or idea. For files, read [the ticket file reference](references/ticket-files.md), and get the Mission's folder from `lucid:workspace`. For a tracker, find its tool, such as `gh`, `glab` or a connected MCP server, and read the project's issue templates and labels. Done when you know where the Tickets go, or that you can only write their text.
@@ -22,8 +26,21 @@ Ask the user every question as [the question rule](references/questions.md) says
    - an idea: who needs it and why, and what they would see when it is done;
    - a piece of work: its change in behavior, its "Done when" and how to verify it.
 
-   Write in full, plain sentences for someone who was not in this conversation. Mark what you do not know as unknown, and invent no steps. Follow [the secrets rule](references/secrets.md), since a tracker can be public. Done when someone else could start on each Ticket.
+   Write in full, plain sentences for someone who was not in this conversation. Done when someone else could start on each Ticket.
 6. For files, write each Ticket in the reference's form and number, and go to step 9 unless a tracker is wanted too. Done when each Ticket has its file.
-7. For a tracker, show the user the tracker, the issues with their labels, and the duplicates, and ask before you create anything: an issue notifies people and is hard to take back. Go on without asking only if the user already said to create them without a look. Done when the user agreed, or wants only the text.
-8. Create the issues, the ones that block others first, so that each can name its blockers by number. Use the tracker's own blocking links if it has them, otherwise a line "Blocked by #<number>". Use only labels that exist. If one fails, stop, and say which exist now, so that none is created twice. When a Ticket has a file too, add the line "Issue: <link>" under its title, and keep its `status`. Done when each agreed issue has its link.
+7. For a tracker, show the user the tracker, the issues with their labels, and the duplicates, and ask whether to create them. Done when the user agreed, or wants only the text.
+8. Create the issues, the ones that block others first, so that each can name its blockers by number. Use the tracker's own blocking links if it has them, otherwise a line "Blocked by #<number>". If one fails, stop, and say which exist now, so that none is created twice. When a Ticket has a file too, add the line "Issue: <link>" under its title, and keep its `status`. Done when each agreed issue has its link.
 9. Give back each Ticket with its path or link and its blockers, the duplicates with theirs, and what was not created. Done when the report is given.
+
+## Invariants
+
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- One problem or one outcome in each Ticket.
+- Mark what you do not know as unknown, and invent no steps.
+- Follow [the secrets rule](references/secrets.md), since a tracker can be public.
+- Ask before you create anything in a tracker: an issue notifies people and is hard to take back. Go on without asking only if the user already said to create them without a look.
+- Use only labels that exist.
+
+## Definition of done
+
+Tickets that can each be worked on alone, in files or in an issue tracker, with no duplicate of an open one, and a report of each with its path or link and its blockers, the duplicates, and what was not created. Stop when the report is given.
