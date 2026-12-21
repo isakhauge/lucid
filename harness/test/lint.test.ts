@@ -11,8 +11,10 @@ const CLI = join(import.meta.dir, "..", "src", "cli.ts");
 // A skill that passes every rule: VALID drafts a fixture, so the name is authoring-draft-fixture, an Internal Skill of authoring.
 const GOOD_NAME = "authoring-draft-fixture";
 const GOOD_FM = withFm({ name: GOOD_NAME, description: `Drafts a fixture. ${delegatedBy("authoring")}` });
+// The body follows the body template (BODY-004).
+const GOOD_BODY = "## North star\n\nA fixture that a reader can run.\n\n## Moves\n\n1. Write the fixture. Done when the file exists.\n\n## Invariants\n\n- Write one fixture.\n\n## Definition of done\n\nThe fixture exists.\n";
 const GOOD = {
-  "SKILL.md": skillMd(GOOD_FM),
+  "SKILL.md": skillMd(GOOD_FM, GOOD_BODY),
   "evals/trigger/direct-request/prompt.md": "---\ntags: [trigger]\n---\ndraft a fixture\n",
   "evals/trigger/direct-request/graders/door.md": "---\ntype: tool_used\ntool: Skill\ninput_match: 'lucid:authoring(?!-)'\nmin: 1\n---\n",
 };

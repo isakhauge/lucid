@@ -4,7 +4,7 @@ import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
 import { LAYERS_PATH, splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
-import { fm } from "./util";
+import { fm, isFrontDoor } from "./util";
 
 /** A fixture Layer Registry: one active Skill Domain, one retired one. */
 const LAYERS = `- id: widget
@@ -222,5 +222,28 @@ export const NAME_004 = defineRule({
     if (verb === undefined || object === undefined || typeof d !== "string") return [];
     const first = d.trim().replace(/^Deprecated:[^.]*\.\s*/, "").split(/\s+/)[0] ?? "";
     return baseForms(first).includes(verb) ? [] : [`description starts with "${first}", but the name's verb is \`${verb}\``];
+  }),
+});
+
+/** FM-011 lives with the naming rules, because it reads the closed verb list. */
+export const FM_011 = defineRule({
+  id: "FM-011",
+  severity: "warning",
+  profiles: ["claude-code"],
+  statement: "A Front Door's description does not open with a `taxonomy.yaml` verb.",
+  rationale: "A Front Door that opens with a verb has no hook (ADR 0016).",
+  fixtures: {
+    pass: [
+      { note: "opens with a hook", files: { ...BASE, ...skillAt("widget", "Workshop of checked parts. Use when testing a rule.") } },
+      { note: "Internal Skills are exempt", files: { ...BASE, ...skillAt("widget-check-part") } },
+    ],
+    fail: [{ note: "opens with a listed verb", files: { ...BASE, ...skillAt("widget", "Checks parts. Use when testing a rule.") } }],
+  },
+  checkCorpus: eachSkill((s, t) => {
+    const d = fm(s)?.description;
+    if (!isFrontDoor(s) || typeof d !== "string") return [];
+    const first = d.trim().split(/\s+/)[0] ?? "";
+    const verb = baseForms(first).find((w) => t.verbs.has(w));
+    return verb ? [`description opens with the verb \`${verb}\`; open with the Skill Domain's Identity Hook`] : [];
   }),
 });

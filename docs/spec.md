@@ -113,15 +113,17 @@ All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Li
 
 ### 3.5 `description`
 
-Every description is one line, in the third person, verb first. Its form depends on the kind of skill:
+Every description is one line, in the third person. Its form depends on the kind of skill:
 
-- **Front Door** (FM-006):
-  1. A what-clause.
-  2. `Use when …`, within the first 300 characters, naming the requests that should reach it in the words users say.
-  3. `Not for …, see <sibling>.`, only when the collision rule (section 8.9) flags a sibling.
-- **Internal Skill** (FM-009): a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
+- **Front Door** (FM-006, FM-010, FM-011, [ADR 0016](adr/0016-front-door-descriptions-open-with-an-identity-hook.md)):
+  1. The Skill Domain's Identity Hook, then a definition of intent in terms of art.
+  2. `Use when …`, within the first 300 characters, naming every branch of the Skill Domain.
+  3. `Not for …, see lucid:<sibling>.`, only when the collision rule (section 8.9) flags a sibling.
 
-Limits: at most 1,024 characters for one description, and at most 5,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
+  About 240 characters on average, and a warning above 300.
+- **Internal Skill** (FM-009): a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
+
+Limits: at most 1,024 characters for one description, and at most 6,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
 
 ### 3.6 Folder layout (closed)
 
@@ -141,14 +143,13 @@ Anything else in the folder fails the Linter.
 
 ### 3.7 Body
 
-- There is no template, only shape rules.
+- Every body follows one template ([ADR 0017](adr/0017-every-skill-body-follows-one-template.md), BODY-004): `## North star`, `## Terms`, `## Principles`, `## Moves`, `## Invariants`, `## Definition of done`, `## Failure modes`, `## Boundaries`, in that order. North star, Moves, Invariants and Definition of done are required.
+- A Front Door uses North star, Moves (the routing table, then Match, Delegate and Compose), Invariants, Definition of done and Boundaries.
+- Moves opens with the `Input: …` line and its check, and follows `metadata.task-type`: `sequential` uses numbered steps, each ending in "Done when …"; `judgment` uses a toolkit, with order only where it matters; `mixed` numbers the ordered part.
+- Definition of done expands `metadata.deliverable` and ends with the stop signal.
+- Invariants keep hard constraints verbatim.
+- Boundaries describe a neighbor by its job and never name it; the move is to stop and hand back to the Front Door.
 - Do not open with an H1 that restates the name.
-- The shape follows `metadata.task-type` ([#104](https://github.com/isakhauge/lucid/issues/104)):
-  - `judgment`: state the intent, and the reason behind each rule that is not obvious. Use numbered steps only where order matters.
-  - `mixed`: use numbered steps for the ordered part, and prose for the rest.
-  - `sequential`: use numbered steps throughout.
-- Each numbered step has a checkable completion criterion. A body without steps says when the work is finished.
-- A skill written before this rule changes shape at its next rewrite, not before.
 - Group reference material by concept.
 - Use relative forward-slash links, one level deep, and say whether to read or to run the target.
 - Claude Code variables (`${CLAUDE_SKILL_DIR}`, …) are allowed only in the source. The export rewrites them.
@@ -174,7 +175,7 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lu
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
-| Descriptions | 5,000 characters for all skills together, since every description sits in the agent's context (error) |
+| Descriptions | 6,000 characters for all skills together, since every description sits in the agent's context (error) |
 | Front Door body | under 1,000 tokens (error) |
 
 Tokens are counted with the calibrated local estimate (section 8.10).
@@ -439,7 +440,7 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/lucid
 
 | Rule | Check |
 |---|---|
-| **Register**: dense imperative, active voice, one instruction per sentence, Leading Words, no filler. Terse fragments only in `sequential` skills; `judgment` skills keep full sentences. | Eval, warnings |
+| **Register**: dense imperative, active voice, one instruction per sentence, Leading Words, no filler. Terse fragments only in `sequential` skills; `judgment` skills keep full sentences. By section: Principles are declarative stances, each with its reason; Moves, Invariants and Definition of done are dense imperative. No body uses the second person to cast the model ("You are…"). | Eval, warnings |
 | **Task Type**: `metadata.task-type` is required. | error |
 | **Emphasis**: ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT is banned everywhere. A bold span counts when it opens with the word. A lowercase "never" in a guardrail stays allowed. | error |
 | **Negation**: steer by the positive target. A prohibition is only a guardrail that cannot be phrased positively, and it comes with its positive target. | warning on 2+ qualifying clauses or on cyclic exceptions; routes to a reorder Eval |
@@ -814,10 +815,12 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/luci
   - The form is in the Shared File `shared/references/skill-brief.md`.
 - **draft**:
   - Writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - Writes the body in the template (section 3.7), with Moves shaped by Task Type and Definition of done from `metadata.deliverable`. For a Front Door, writes the description by FM-006 with the hook from the Skill Domain's Glossary entry.
   - When an Internal Skill goes `active`, it adds the planned row to its Front Door's routing table and the skill to the Front Door's `metadata.requires`.
   - For a Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
 - **check**:
   - Always runs the free Linter.
+  - Review adds: the hook is the Skill Domain's; `Use when` names every branch; Definition of done agrees with `metadata.deliverable`; each Principle has its reason; Boundaries name no skill and hand back; no "You are…"; for a rewrite, every invariant of the old body is present and growth is about 1.5× or the old body was too thin.
   - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:
