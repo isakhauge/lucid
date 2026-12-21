@@ -2,7 +2,7 @@
 
 ## Intent
 
-Skills are written in a dense imperative register with no shouted emphasis, no filler and American spelling. These rules catch what a deterministic check can see. Prose metrics and negation patterns are warnings that route to an Eval.
+Skills are written in a dense imperative register with no shouted emphasis, no filler and American spelling. By section: Principles are declarative stances, each with its reason; Moves, Invariants and Definition of done are dense imperative. No body uses the second person to cast the model ("You are…"). These rules catch what a deterministic check can see. Prose metrics and negation patterns are warnings that route to an Eval.
 
 ## Rules
 

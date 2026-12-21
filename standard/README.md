@@ -23,10 +23,10 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 <!-- generated:index -->
 | Area | Prefix | Rules |
 |---|---|---|
-| [Frontmatter](frontmatter.md) | `FM` | FM-001, FM-002, FM-003, FM-004, FM-005, FM-006, FM-007, FM-008, FM-009 |
+| [Frontmatter](frontmatter.md) | `FM` | FM-001, FM-002, FM-003, FM-004, FM-005, FM-006, FM-007, FM-008, FM-009, FM-010, FM-011 |
 | [Metadata](metadata.md) | `META` | META-001, META-002, META-003, META-005, META-006 |
 | [Folder layout](layout.md) | `LAY` | LAY-001, LAY-002 |
-| [Body](body.md) | `BODY` | BODY-001, BODY-002, BODY-003 |
+| [Body](body.md) | `BODY` | BODY-001, BODY-002, BODY-003, BODY-004 |
 | [Size](size.md) | `SIZE` | SIZE-001, SIZE-002, SIZE-003, SIZE-004, SIZE-005, SIZE-006 |
 | [Naming](naming.md) | `NAME` | NAME-001, NAME-002, NAME-003, NAME-004 |
 | [Layer Registry](layers.md) | `REG` | REG-001, REG-002, REG-003 |
