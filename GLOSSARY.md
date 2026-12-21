@@ -117,6 +117,9 @@ The Skill Domain of the saved state of work: resuming a Mission, saving its resu
 **Mission**:
 One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.
 
+**Mission pane**:
+The pane beside the chat that shows the goal of the open **Mission**, its current leg, its open questions and its latest evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.
 
