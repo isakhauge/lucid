@@ -143,14 +143,13 @@ Anything else in the folder fails the Linter.
 
 ### 3.7 Body
 
-- There is no template, only shape rules.
+- Every body follows one template ([ADR 0017](adr/0017-every-skill-body-follows-one-template.md), BODY-004): `## North star`, `## Terms`, `## Principles`, `## Moves`, `## Invariants`, `## Definition of done`, `## Failure modes`, `## Boundaries`, in that order. North star, Moves, Invariants and Definition of done are required.
+- A Front Door uses North star, Moves (the routing table, then Match, Delegate and Compose), Invariants, Definition of done and Boundaries.
+- Moves opens with the `Input: …` line and its check, and follows `metadata.task-type`: `sequential` uses numbered steps, each ending in "Done when …"; `judgment` uses a toolkit, with order only where it matters; `mixed` numbers the ordered part.
+- Definition of done expands `metadata.deliverable` and ends with the stop signal.
+- Invariants keep hard constraints verbatim.
+- Boundaries describe a neighbor by its job and never name it; the move is to stop and hand back to the Front Door.
 - Do not open with an H1 that restates the name.
-- The shape follows `metadata.task-type` ([#104](https://github.com/isakhauge/lucid/issues/104)):
-  - `judgment`: state the intent, and the reason behind each rule that is not obvious. Use numbered steps only where order matters.
-  - `mixed`: use numbered steps for the ordered part, and prose for the rest.
-  - `sequential`: use numbered steps throughout.
-- Each numbered step has a checkable completion criterion. A body without steps says when the work is finished.
-- A skill written before this rule changes shape at its next rewrite, not before.
 - Group reference material by concept.
 - Use relative forward-slash links, one level deep, and say whether to read or to run the target.
 - Claude Code variables (`${CLAUDE_SKILL_DIR}`, …) are allowed only in the source. The export rewrites them.
@@ -441,7 +440,7 @@ Source: [Decide the language and style rules](https://github.com/isakhauge/lucid
 
 | Rule | Check |
 |---|---|
-| **Register**: dense imperative, active voice, one instruction per sentence, Leading Words, no filler. Terse fragments only in `sequential` skills; `judgment` skills keep full sentences. | Eval, warnings |
+| **Register**: dense imperative, active voice, one instruction per sentence, Leading Words, no filler. Terse fragments only in `sequential` skills; `judgment` skills keep full sentences. By section: Principles are declarative stances, each with its reason; Moves, Invariants and Definition of done are dense imperative. No body uses the second person to cast the model ("You are…"). | Eval, warnings |
 | **Task Type**: `metadata.task-type` is required. | error |
 | **Emphasis**: ALL-CAPS or bold MUST, CRITICAL, ALWAYS, NEVER or IMPORTANT is banned everywhere. A bold span counts when it opens with the word. A lowercase "never" in a guardrail stays allowed. | error |
 | **Negation**: steer by the positive target. A prohibition is only a guardrail that cannot be phrased positively, and it comes with its positive target. | warning on 2+ qualifying clauses or on cyclic exceptions; routes to a reorder Eval |
@@ -811,10 +810,12 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/luci
   - The form is in the Shared File `shared/references/skill-brief.md`.
 - **draft**:
   - Writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
+  - Writes the body in the template (section 3.7), with Moves shaped by Task Type and Definition of done from `metadata.deliverable`. For a Front Door, writes the description by FM-006 with the hook from the Skill Domain's Glossary entry.
   - When an Internal Skill goes `active`, it adds the planned row to its Front Door's routing table and the skill to the Front Door's `metadata.requires`.
   - For a Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
 - **check**:
   - Always runs the free Linter.
+  - Review adds: the hook is the Skill Domain's; `Use when` names every branch; Definition of done agrees with `metadata.deliverable`; each Principle has its reason; Boundaries name no skill and hand back; no "You are…"; for a rewrite, every invariant of the old body is present and growth is about 1.5× or the old body was too thin.
   - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:

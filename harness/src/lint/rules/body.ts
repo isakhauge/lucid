@@ -79,3 +79,61 @@ export const BODY_003 = defineRule({
     return status(skill) === "scoped" ? [violation("skill is scoped: run authoring-draft-skill to write its body")] : [];
   },
 });
+
+/** The body template's H2 sections, in order (ADR 0017). */
+export const TEMPLATE_SECTIONS = ["North star", "Terms", "Principles", "Moves", "Invariants", "Definition of done", "Failure modes", "Boundaries"];
+const REQUIRED_SECTIONS = ["North star", "Moves", "Invariants", "Definition of done"];
+
+/** The H2 headings of a markdown body, outside fenced code. */
+export function h2Headings(body: string): string[] {
+  const out: string[] = [];
+  let fenced = false;
+  for (const line of body.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+    else if (!fenced) {
+      const m = /^##\s+(.+?)\s*#*\s*$/.exec(line);
+      if (m) out.push(m[1]!);
+    }
+  }
+  return out;
+}
+
+const templateBody = (sections: string[]) => sections.map((s) => `## ${s}\n\nText.\n`).join("\n");
+
+export const BODY_004 = defineRule({
+  id: "BODY-004",
+  severity: "warning",
+  profiles: ["claude-code"],
+  statement: `The body's H2 headings are drawn from ${TEMPLATE_SECTIONS.map((s) => `\`${s}\``).join(", ").replace(/, (`[^`]+`)$/, " and $1")}, in that order, and include ${REQUIRED_SECTIONS.map((s) => `\`${s}\``).join(", ").replace(/, (`[^`]+`)$/, " and $1")}.`,
+  rationale:
+    "One template puts intent first and keeps hard constraints in one place, so every body is read the same way (spec section 3.7, ADR 0017). A `scoped` skill is exempt: its body is one line (BODY-003). It stays a warning while pre-template bodies exist.",
+  fixtures: {
+    pass: [
+      { note: "the four required sections", files: files(undefined, templateBody(REQUIRED_SECTIONS)) },
+      { note: "all eight sections", files: files(undefined, templateBody(TEMPLATE_SECTIONS)) },
+      { note: "scoped skill is exempt", files: files(withMeta({ status: "scoped" }), "A fixture.\n") },
+    ],
+    fail: [
+      { note: "missing Moves", files: files(undefined, templateBody(["North star", "Invariants", "Definition of done"])) },
+      { note: "Invariants before Moves", files: files(undefined, templateBody(["North star", "Invariants", "Moves", "Definition of done"])) },
+      { note: "## Identity", files: files(undefined, templateBody(["Identity", ...REQUIRED_SECTIONS])) },
+      { note: "## Concepts, an unknown heading", files: files(undefined, templateBody(["North star", "Concepts", "Moves", "Invariants", "Definition of done"])) },
+    ],
+  },
+  check(skill) {
+    // Without frontmatter the skill may be a Skill Brief; FM-001 reports it first.
+    if (!skill.frontmatter || status(skill) === "scoped") return [];
+    const headings = h2Headings(skill.body);
+    const out = [];
+    let last = -1;
+    for (const h of headings) {
+      const at = TEMPLATE_SECTIONS.indexOf(h);
+      if (at < 0) out.push(violation(`\`## ${h}\` is not a section of the body template`));
+      else if (at <= last) out.push(violation(`\`## ${h}\` is out of the template's order`));
+      else last = at;
+    }
+    const missing = REQUIRED_SECTIONS.filter((s) => !headings.includes(s));
+    if (missing.length > 0) out.push(violation(`the body lacks ${missing.map((s) => `\`## ${s}\``).join(", ")}`));
+    return out;
+  },
+});
