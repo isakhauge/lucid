@@ -8,6 +8,12 @@ metadata:
   version: 0.3.0
   status: active
 ---
+## North star
+
+The text is as dense as its reader can still read, and every fact of the source survives with its meaning, conditions and strength intact.
+
+## Moves
+
 Input: a text, or the path of a file that holds it. An optional target density, such as "half the length" or "terse fragments".
 
 1. Check the input. If it asks for text that second-language readers can follow, what a term means, or a new name, say so and stop: the Front Door routes the request. Done when the input is a text to compress.
@@ -15,3 +21,17 @@ Input: a text, or the path of a file that holds it. An optional target density, 
 3. Compress the text to the target density. With no target, compress as far as the reader can still read: terse fragments for steps followed in order, full sentences for reasoning. Done when pass 2 of the procedure is applied.
 4. Check every fact of the list against the result, and put back any fact that is missing or changed. Done when every fact is present with its conditions and negations, and each claim is as strong, in the same tense and about the same group as in the source.
 5. Deliver. If the input was a file, rewrite that file. Otherwise reply with the compressed text. Done when the text is delivered, followed by one line with the word counts, the ratio and "facts kept: N of N".
+
+## Invariants
+
+- Follow [the compression procedure](references/compression.md): its three passes, its cut order and its list of what to keep exactly.
+- The text is followed by one line with the word counts, the ratio and "facts kept: N of N".
+
+## Definition of done
+
+The compressed text, in the file or the reply, with every fact of the list present, followed by the one-line count. Stop when it is delivered.
+
+## Failure modes
+
+- **Softened claim**: "may have lowered" becomes "lowers". Fix: in pass 3, check strength, tense and scope, not only presence.
+- **Lost negation or condition**: "only when" or "not" cut as filler. Fix: in pass 1, list each as its own fact.
