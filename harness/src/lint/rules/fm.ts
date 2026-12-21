@@ -150,6 +150,9 @@ export const FM_005 = defineRule({
 
 const USE_WHEN = "Use when";
 
+/** FM-006: the character by which `Use when …` must start, where truncated listings still show it. */
+const USE_WHEN_BY = 300;
+
 /** FM-010's warning line for one Front Door's description. */
 export const FRONT_DOOR_DESCRIPTION_CHARS = 300;
 
@@ -185,7 +188,7 @@ export const FM_006 = defineRule({
     const at = d.indexOf(USE_WHEN);
     if (at < 0) return [violation("description has no `Use when …` clause")];
     if (at === 0) return [violation("description must open with the Identity Hook and a definition of intent before `Use when …`")];
-    if (at > 300) return [violation(`\`Use when …\` starts at character ${at}; it must start within the first 300`)];
+    if (at > USE_WHEN_BY) return [violation(`\`Use when …\` starts at character ${at}; it must start within the first ${USE_WHEN_BY}`)];
     return [];
   },
 });
@@ -278,7 +281,7 @@ export const FM_010 = defineRule({
   profiles: ["claude-code"],
   statement: `A Front Door's description is at most ${FRONT_DOOR_DESCRIPTION_CHARS} characters.`,
   rationale:
-    "About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec section 4); 300 is the warning line.",
+    "About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec sections 3.5 and 4); 300 is the warning line.",
   fixtures: {
     pass: [
       { note: `exactly ${FRONT_DOOR_DESCRIPTION_CHARS} characters`, files: files(frontDoor("fixture", sized(FRONT_DOOR_DESCRIPTION_CHARS))) },
