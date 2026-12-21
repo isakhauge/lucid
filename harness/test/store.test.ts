@@ -183,6 +183,87 @@ describe("Store", () => {
     closeStore(db);
   });
 
+  test("each Invocation records the span open in its turn as its parent, and a re-import adds no rows", () => {
+    const dir = mkdtempSync(join(tmp, "parents-"));
+    const file = join(dir, "projects", "proj", "s-2.jsonl");
+    mkdirSync(join(dir, "projects", "proj"), { recursive: true });
+    writeFileSync(
+      file,
+      [
+        user("which skill fits?"),
+        assistant([toolUse("p1", "Skill", { skill: "lucid:ask" })]),
+        user([toolResult("p1")]),
+        assistant([toolUse("p2", "Skill", { skill: "lucid:ask-suggest-skills" })], { attributionSkill: "lucid:ask" }),
+        user([toolResult("p2")]),
+        user("grill my plan"),
+        assistant([toolUse("p3", "Skill", { skill: "lucid:planning" })]),
+        user([toolResult("p3")]),
+        assistant([toolUse("p4", "Skill", { skill: "lucid:planning-grill-plan" })], { attributionSkill: "lucid:planning" }),
+        user([toolResult("p4")]),
+        assistant([toolUse("p5", "Skill", { skill: "lucid:workspace" })], { attributionSkill: "lucid:planning-grill-plan" }),
+        user([toolResult("p5")]),
+      ].join("\n"),
+    );
+    const db = openStore(join(dir, "store.sqlite"));
+    const parents = () =>
+      db
+        .query(
+          `SELECT c.skill_name AS skill, p.skill_name AS parent FROM skill_invocations c
+           LEFT JOIN skill_invocations p ON p.invocation_id = c.parent_invocation_id ORDER BY c.seq`,
+        )
+        .all();
+    importFiles(db, [file]);
+    expect(parents()).toEqual([
+      { skill: "lucid:ask", parent: null },
+      { skill: "lucid:ask-suggest-skills", parent: "lucid:ask" },
+      { skill: "lucid:planning", parent: null },
+      { skill: "lucid:planning-grill-plan", parent: "lucid:planning" },
+      { skill: "lucid:workspace", parent: "lucid:planning-grill-plan" },
+    ]);
+    const before = counts(db);
+    // A changed file is re-read, so the rows and their parents are written again, not added.
+    appendFileSync(file, `\n${assistant([{ type: "text", text: "done" }])}`);
+    expect(importFiles(db, [file])).toMatchObject({ imported: 1 });
+    expect(counts(db)).toEqual(before);
+    expect(parents()).toHaveLength(5);
+    expect(parents()[4]).toEqual({ skill: "lucid:workspace", parent: "lucid:planning-grill-plan" });
+    closeStore(db);
+  });
+
+  test("the parent migration makes the next import re-read transcripts imported before it", () => {
+    const { db, dir, main } = setup();
+    importFiles(db, [dir]);
+    // Back to schema 4: no parent column, and the checkpoints of the first import.
+    db.run("DROP INDEX idx_invocations_parent");
+    db.run("ALTER TABLE skill_invocations DROP COLUMN parent_invocation_id");
+    db.run("PRAGMA user_version = 4");
+    closeStore(db);
+    const migrated = openStore(join(dir, "store.sqlite"));
+    expect(importFiles(migrated, [main])).toMatchObject({ imported: 1, unchanged: 0 });
+    closeStore(migrated);
+  });
+
+  test("purge unlinks a kept span from its purged parent", () => {
+    const { db, dir } = setup();
+    const file = join(dir, "projects", "proj", "s-3.jsonl");
+    writeFileSync(
+      file,
+      [
+        user("a prompt"),
+        assistant([toolUse("q1", "Skill", { skill: "p:door" })]),
+        user([toolResult("q1")]),
+        assistant([toolUse("q2", "Skill", { skill: "p:door-work" })], { attributionSkill: "p:door" }),
+      ].join("\n"),
+    );
+    importFiles(db, [file]);
+    const child = db.query("SELECT started_at FROM skill_invocations WHERE skill_name = 'p:door-work'").get() as { started_at: number };
+    purge(db, new Date(child.started_at));
+    expect(db.query("SELECT skill_name, parent_invocation_id FROM skill_invocations WHERE source = (SELECT source FROM skill_invocations WHERE skill_name = 'p:door-work')").all()).toEqual([
+      { skill_name: "p:door-work", parent_invocation_id: null },
+    ]);
+    closeStore(db);
+  });
+
   test("sessionFiles adds the subagent transcripts", () => {
     const { db, main } = setup();
     expect(sessionFiles(main)).toHaveLength(2);

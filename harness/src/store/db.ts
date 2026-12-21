@@ -270,6 +270,13 @@ const MIGRATIONS: string[] = [
   ALTER TABLE suggestion_candidates ADD COLUMN updated_at INTEGER;
   CREATE UNIQUE INDEX idx_suggestion_key ON suggestion_candidates(key);
   `,
+  // 5: each Invocation's parent, the span open in the same turn when it anchored (ADR 0015).
+  // Clearing the checkpoints makes the next import re-read every transcript and fill in the older rows.
+  `
+  ALTER TABLE skill_invocations ADD COLUMN parent_invocation_id INTEGER REFERENCES skill_invocations(invocation_id);
+  CREATE INDEX idx_invocations_parent ON skill_invocations(parent_invocation_id);
+  DELETE FROM transcript_ingest_state;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

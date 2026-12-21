@@ -136,8 +136,8 @@ export function importTranscript(db: Database, file: string): number | "unchange
     const session = t.sessionId ?? source;
     const ids: (number | undefined)[] = [];
     const insInv = db.query(
-      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count, parent_invocation_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
     );
     for (const i of t.invocations) {
       if (!keep(i.startedAt)) {
@@ -147,7 +147,7 @@ export function importTranscript(db: Database, file: string): number | "unchange
       const row = insInv.get(
         session, source, i.seq, i.skill, i.invokedBy, i.anchor, t.isSubagent ? 1 : 0, i.confirmed ? 1 : 0,
         i.startedAt, i.endedAt, i.endKind, i.outcome, i.endedAt - i.startedAt, i.inputTokens, i.outputTokens,
-        i.toolCalls, i.errors, i.denials, i.corrections,
+        i.toolCalls, i.errors, i.denials, i.corrections, i.parent === undefined ? null : (ids[i.parent] ?? null),
       ) as { invocation_id: number };
       ids.push(row.invocation_id);
       written++;
@@ -211,6 +211,7 @@ export function purge(db: Database, before: Date): Record<string, number> {
     // Calls and events after the date may still point at an older span; keep them, unlinked.
     db.query("UPDATE invocation_tool_calls SET invocation_id = NULL WHERE invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     db.query("UPDATE feedback_events SET invocation_id = NULL WHERE invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
+    db.query("UPDATE skill_invocations SET parent_invocation_id = NULL WHERE parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     del("skill_invocations", "started_at < ?", ms);
     del("sessions", "started_at < ?", ms);
     del("missed_trigger_candidates", "COALESCE(prompt_at, 0) < ?", ms);

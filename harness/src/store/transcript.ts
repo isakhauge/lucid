@@ -9,6 +9,8 @@ import { simhash } from "./fingerprint";
 export interface ParsedInvocation {
   seq: number;
   skill: string;
+  /** Index into `invocations` of the span open in the same turn when this one anchored, or undefined. */
+  parent?: number;
   invokedBy: "user" | "claude";
   anchor: "skill_tool_use" | "typed_command";
   confirmed: boolean;
@@ -112,15 +114,16 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     open.endedAt = Math.max(open.endedAt, open.startedAt);
     open = undefined;
   };
+  const current = () => (open ? out.invocations.indexOf(open) : undefined);
   const start = (skill: string, invokedBy: ParsedInvocation["invokedBy"], anchor: ParsedInvocation["anchor"], at: number, confirmed: boolean) => {
+    const parent = current();
     close("next_anchor");
     open = {
-      seq: seq++, skill, invokedBy, anchor, confirmed, startedAt: at, endedAt: at, endKind: "session_end", outcome: "success",
+      seq: seq++, skill, parent, invokedBy, anchor, confirmed, startedAt: at, endedAt: at, endKind: "session_end", outcome: "success",
       inputTokens: 0, outputTokens: 0, toolCalls: 0, errors: 0, denials: 0, corrections: 0, interrupted: false,
     };
     out.invocations.push(open);
   };
-  const current = () => (open ? out.invocations.indexOf(open) : undefined);
   const feedback = (kind: ParsedFeedback["kind"], at: number, invocation = current()) => out.feedback.push({ kind, at, invocation });
 
   for (const line of text.split("\n")) {
