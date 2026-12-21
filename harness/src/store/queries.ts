@@ -19,7 +19,8 @@ const RATES = ["error", "denial", "interrupt", "correction", "retry"] as const;
 export interface WeakSkill {
   skill: string;
   invocations: number;
-  rates: Record<(typeof RATES)[number], number>;
+  /** An Internal Skill's RATES, or a Front Door's `routingMiss` alone. */
+  rates: Partial<Record<(typeof RATES)[number] | "routingMiss", number>>;
   medianDurationMs: number;
   medianTokens: number;
   /** What is above the multiple of the Plugin median: a rate name, "duration" or "tokens". */
@@ -32,7 +33,8 @@ export interface WeakSkill {
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
  * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
  * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Front Doors are
- * left out of the medians and the flags: their spans close as soon as they Delegate (ADR 0015).
+ * left out of those medians and flags: their spans close as soon as they Delegate (ADR 0015). A Front Door
+ * is flagged only on its Routing Miss rate, against the Front Door median, floored the same way.
  */
 export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): WeakSkill[] {
   const since = now - cfg.weakWindowDays * DAY;
@@ -61,14 +63,15 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
     };
   });
   const floor = 1 / cfg.weakMinInvocations;
-  for (const k of RATES) {
-    const m = Math.max(median(skills.map((s) => s.rates[k])), floor);
-    for (const s of skills)
-      if (s.rates[k] > cfg.weakRateMultiple * m) {
+  const flagRate = (group: WeakSkill[], k: (typeof RATES)[number] | "routingMiss") => {
+    const m = Math.max(median(group.map((s) => s.rates[k]!)), floor);
+    for (const s of group)
+      if (s.rates[k]! > cfg.weakRateMultiple * m) {
         s.flags.push(k);
-        s.worst = Math.max(s.worst, s.rates[k] / m);
+        s.worst = Math.max(s.worst, s.rates[k]! / m);
       }
-  }
+  };
+  for (const k of RATES) flagRate(skills, k);
   for (const [flag, get] of [["duration", (s: WeakSkill) => s.medianDurationMs], ["tokens", (s: WeakSkill) => s.medianTokens]] as const) {
     const m = median(skills.map(get));
     for (const s of skills)
@@ -77,7 +80,47 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
         s.worst = Math.max(s.worst, get(s) / m);
       }
   }
-  return skills.filter((s) => s.flags.length > 0).sort((a, b) => b.flags.length - a.flags.length || a.skill.localeCompare(b.skill));
+  const misses = routingMisses(db, doors, since);
+  const doorSkills: WeakSkill[] = rows.filter((r) => doors.has(r.skill)).map((r) => ({
+    skill: r.skill,
+    invocations: r.n,
+    rates: { routingMiss: (misses.get(r.skill) ?? 0) / r.n },
+    medianDurationMs: 0,
+    medianTokens: 0,
+    flags: [],
+    worst: 0,
+  }));
+  flagRate(doorSkills, "routingMiss");
+  return [...skills, ...doorSkills].filter((s) => s.flags.length > 0).sort((a, b) => b.flags.length - a.flags.length || a.skill.localeCompare(b.skill));
+}
+
+/**
+ * Routing Misses per Front Door since `since`: a Front Door span followed in the same session, within 2
+ * user turns, by an anchor of a different Front Door, with no child span in between (ADR 0015). User turns
+ * are the prompts after the span up to that anchor, plus the anchor itself when it is a typed command,
+ * since a typed command records no prompt.
+ */
+function routingMisses(db: Database, doors: Set<string>, since: number): Map<string, number> {
+  const out = new Map<string, number>();
+  if (doors.size === 0) return out;
+  const list = JSON.stringify([...doors]);
+  const rows = db
+    .query(
+      `SELECT d.skill_name AS skill,
+              (SELECT COUNT(*) FROM prompt_fingerprints p WHERE p.session_id = d.session_id AND p.at > d.started_at AND p.at <= e.started_at)
+                + (e.anchor_kind = 'typed_command') AS turns,
+              EXISTS (SELECT 1 FROM skill_invocations c WHERE c.parent_invocation_id = d.invocation_id AND c.started_at <= e.started_at) AS delegated
+       FROM skill_invocations d
+       JOIN skill_invocations e ON e.invocation_id = (
+         SELECT n.invocation_id FROM skill_invocations n
+         WHERE n.session_id = d.session_id AND n.skill_name != d.skill_name AND n.skill_name IN (SELECT value FROM json_each(?))
+           AND (n.started_at > d.started_at OR (n.started_at = d.started_at AND n.seq > d.seq))
+         ORDER BY n.started_at, n.seq LIMIT 1)
+       WHERE d.started_at >= ? AND d.skill_name IN (SELECT value FROM json_each(?))`,
+    )
+    .all(list, since, list) as { skill: string; turns: number; delegated: number }[];
+  for (const r of rows) if (r.turns <= 2 && !r.delegated) out.set(r.skill, (out.get(r.skill) ?? 0) + 1);
+  return out;
 }
 
 /** Unused skills: the Plugin's own registered skills with no Invocation in `unusedDays`. */

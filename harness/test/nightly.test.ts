@@ -143,6 +143,36 @@ describe("weak-skills", () => {
     expect(runQuery(db, "weak-skills", qcfg, NOW)).toEqual([]);
     db.close();
   });
+
+  test("a Front Door is flagged on its Routing Miss rate; a decline and a Delegation are no miss", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    for (const s of ["planning", "building", "inquiry", "git"]) reg.run(`${OWN}:${s}`, "Routes a request. Use when a request needs a skill.", OWN);
+    reg.run(`${OWN}:planning-grill-plan`, "Does the work. Internal to lucid:planning.", OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, ?, ?, ?, ?, 'next_anchor', 'success', 10, ?) RETURNING invocation_id`,
+    );
+    const span = (session: string, seq: number, skill: string, at: number, parent: number | null = null, typed = false) =>
+      (inv.get(session, seq, `${OWN}:${skill}`, typed ? "user" : "claude", typed ? "typed_command" : "skill_tool_use", at, at, parent) as { invocation_id: number }).invocation_id;
+    const prompt = db.query("INSERT INTO prompt_fingerprints (session_id, source, seq, fingerprint, at) VALUES (?, 'src', ?, 'f', ?)");
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // planning: re-routed to building one prompt later (a miss) in 6 sessions; in 4 it Delegated first.
+      const door = span(`m${i}`, 0, "planning", at);
+      if (i >= 6) span(`m${i}`, 1, "planning-grill-plan", at + 1, door);
+      prompt.run(`m${i}`, 0, at + 2);
+      span(`m${i}`, 2, "building", at + 3, null, i % 2 === 0);
+      // inquiry declines: git anchors only in the third user turn, after 3 prompts or as a command typed after 2.
+      span(`d${i}`, 0, "inquiry", at);
+      const typed = i < 8;
+      for (let p = 1; p <= (typed ? 2 : 3); p++) prompt.run(`d${i}`, p, at + p);
+      span(`d${i}`, 1, "git", at + 4, null, typed);
+    }
+    const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; rates: Record<string, number>; flags: string[] }[];
+    expect(weak.map(({ skill, rates, flags }) => ({ skill, rates, flags }))).toEqual([{ skill: `${OWN}:planning`, rates: { routingMiss: 0.6 }, flags: ["routingMiss"] }]);
+    db.close();
+  });
 });
 
 describe("merge-candidates", () => {
