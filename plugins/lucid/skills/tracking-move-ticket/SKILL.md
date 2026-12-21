@@ -9,6 +9,12 @@ metadata:
   status: active
   requires: lucid:workspace
 ---
+## North star
+
+The Ticket says truthfully who has it, where it stands and what came out, and no two sessions work on it at once.
+
+## Moves
+
 Input: one Ticket that exists, and what should happen to it: claim, release, update, close or drop.
 
 1. Find the Ticket from its path, its link or its number. For a file, read [the ticket file reference](references/ticket-files.md). If the number alone is given, get the Mission's folder from `lucid:workspace`. If there is no such Ticket, say so and stop. Done when you have the Ticket and its state.
@@ -20,6 +26,17 @@ Input: one Ticket that exists, and what should happen to it: claim, release, upd
    - _Drop_: set `status: dropped`, say why under "Result", and remove the claim.
 
    Set `updated` each time. Done when the file and the claim agree.
-3. In an issue tracker, use its own parts: set the assignee to claim, and remove it to release. Close with the result as the last comment. Check the assignee first, and take no issue from somebody else. Do only what was asked, since each change notifies people. Done when the issue shows the new state.
+3. In an issue tracker, use its own parts: set the assignee to claim, and remove it to release. Close with the result as the last comment. Check the assignee first. Done when the issue shows the new state.
 4. If the Ticket exists as a file and as an issue, change both. Done when they agree.
-5. Follow [the secrets rule](references/secrets.md) in what you write. Give back the Ticket with its path or link, its new state, and the Tickets that became ready. Done when the result is given.
+5. Give back the Ticket with its path or link, its new state, and the Tickets that became ready. Done when the result is given.
+
+## Invariants
+
+- Claim a Ticket before any work on it, with `mkdir` and without `-p`, so that only one session can win.
+- Take no issue from somebody else.
+- Do only what was asked, since each change in a tracker notifies people.
+- Follow [the secrets rule](references/secrets.md) in what you write.
+
+## Definition of done
+
+One Ticket in its next state, with the reason or the result written on it, the same in its file and its issue, and the Tickets that became ready. Stop when the result is given.
