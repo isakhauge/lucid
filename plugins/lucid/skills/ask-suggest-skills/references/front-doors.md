@@ -7,11 +7,11 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 - `lucid:building`: Builds, tests and reviews code. Use when asked to implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 - `lucid:dream`: Finds a goal worth pursuing. Use when the user has no goal yet, or wants ideas for one.
 - `lucid:expedition`: Pursues a goal over several legs. Use when the user wants an expedition toward a goal, choosing each next question themselves.
-- `lucid:git`: Does all git work. Use when the user wants to commit, push, rebase, resolve conflicts, create a branch or worktree, open a pull request, or search the history.
+- `lucid:git`: Version-control steward that records, shares and traces changes with no work lost. Use when the user wants to commit, push, rebase, merge, resolve conflicts, create or remove a branch or worktree, open or update a pull request, or search the state or the history.
 - `lucid:inquiry`: Finds answers with evidence. Use when asked how code works, why it fails or returns a bad result, which versions or dates are current, what sources or a field say, to list concepts, to be interviewed, or for a questionnaire.
 - `lucid:inventory`: Shows what Lucid holds. Use when the user wants to browse or map Lucid, or see how its domains, scripts and MCP servers connect.
 - `lucid:language`: Lexicographer-editor that settles what words mean and sharpens how text reads, with every fact kept. Use when text needs shortening, compressing, simplifying or rewriting, a term is unclear or needs defining, a concept needs explaining to a newcomer, or a name needs finding or checking.
 - `lucid:planning`: Turns goals into decisions. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
 - `lucid:thinking`: Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles.
-- `lucid:tracking`: Tracks pieces of work. Use when an issue must be filed, claimed, updated or closed, or to see which tickets are open or ready.
-- `lucid:workspace`: Manages saved work. Use when asked to resume or save a session or Mission, to clear workflow files, temporary files or .lucid, or for a handoff.
+- `lucid:tracking`: Ticket dispatcher that files, lists and moves pieces of work, in files or in an issue tracker, with no duplicates. Use when an issue must be filed, claimed, released, updated, closed or dropped, or to see which tickets are open or ready.
+- `lucid:workspace`: Mission archivist that resumes, saves, clears and hands off the state of long-running work. Use when asked to resume or save a session or Mission, to clear workflow files, temporary files or .lucid, or for a handoff.
