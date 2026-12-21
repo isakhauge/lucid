@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
 import { type GraderTag, gradersOf, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
@@ -114,14 +114,15 @@ interface RunJsonRun {
   passed?: boolean;
   error?: string;
   graders?: { name: string; passed: boolean; weight?: number; scored?: boolean }[];
-  /** The run's trace (JSON lines), a file in a per-run temp folder that the OS clears; `claude plugin eval` reports its path. */
+  /** The run's trace (JSON lines) at `<temp>/out/trace.jsonl`, in a per-run temp folder `e-*`; `claude plugin eval` reports its path, and keeps the folder only with `--keep-temp`. */
   tracePath?: string;
 }
 
 /**
  * Keeps each run of a case as `<dir>/<case>/run-<n>.json` (its score and graders), with a copy of its trace file
  * (the file at `tracePath`) as `run-<n>.trace.jsonl` beside it. The files live in the report folder, so they outlast the temp dirs.
- * `first` is the number of the first run. Returns the traces copied and the runs with no trace file to copy.
+ * Then it removes the run's temp folder, which `--keep-temp` kept for the copy. `first` is the number of the first run.
+ * Returns the traces copied and the runs with no trace file to copy.
  */
 export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): { kept: number; missing: number } {
   const caseDir = join(dir, name);
@@ -134,8 +135,30 @@ export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], f
       copyFileSync(run.tracePath, join(caseDir, `run-${n}.trace.jsonl`));
       kept++;
     }
+    if (run.tracePath) removeRunTemp(run.tracePath);
   });
   return { kept, missing: runs.length - kept };
+}
+
+/**
+ * Removes the temp folder `e-*` that holds a run's `out/trace.jsonl`, and nothing else: any other path is left alone.
+ * The tool makes the folder and parts of it read-only, so write access is given back first.
+ */
+function removeRunTemp(tracePath: string): void {
+  const out = dirname(tracePath);
+  const temp = dirname(out);
+  if (basename(tracePath) !== "trace.jsonl" || basename(out) !== "out" || !basename(temp).startsWith("e-") || !existsSync(temp)) return;
+  const writable = (path: string) => {
+    if (lstatSync(path).isSymbolicLink()) return;
+    chmodSync(path, 0o700);
+    if (statSync(path).isDirectory()) for (const entry of readdirSync(path)) writable(join(path, entry));
+  };
+  try {
+    writable(temp);
+    rmSync(temp, { recursive: true, force: true });
+  } catch {
+    // A folder that cannot be removed stays for the OS to clear; the trace is already copied.
+  }
 }
 
 /** A run's score from its Task Graders alone (untagged ones count as Task); the run's own score when it lists no graders. */
@@ -287,6 +310,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
         // The tool's own files stay in the report folder too; its default results folder is inside the staged copy.
         "--output-dir", join(opts.outDir, invName, "_tool"),
         "--trust-plugin",
+        // Without it the tool deletes each run's temp folder, and its trace with it, before the traces can be copied.
+        "--keep-temp",
         "--json", resultFile,
         ...(opts.concurrency ? ["--concurrency", String(opts.concurrency)] : []),
         ...(staged.scaffold ? ["--scaffold"] : []),

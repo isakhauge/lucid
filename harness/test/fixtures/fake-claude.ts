@@ -1,9 +1,9 @@
 // Stands in for `claude plugin eval` in tests: reads the staged cases and writes a result document.
 // FAKE_TRACE=none leaves `tracePath` out of every run; FAKE_TRACE=gone points it at a file that does not exist.
 // FAKE_PARTIAL=1 marks the result partial (as a cap hit after whole cases) and still gives every run.
-// Like the tool, it writes `aggregate-result.json` into `--output-dir`.
+// Like the tool, it writes `aggregate-result.json` into `--output-dir`, and deletes each run's temp folder before it exits unless `--keep-temp` is given.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -32,15 +32,21 @@ const names = readdirSync(dir).filter((n) => {
 // The ceiling is checked before each run starts, so a run already started may pass it.
 const partial = cost > cap;
 const flagged = partial || process.env.FAKE_PARTIAL === "1";
-// Like the real tool, each run writes its trace to its own temp file outside the staged copy and reports `tracePath`.
-const traceDir = mkdtempSync(join(tmpdir(), "fake-trace-"));
+// Like the real tool, each run writes its trace to `out/trace.jsonl` in its own read-only temp folder `e-*`, which holds
+// a `sealed` folder no one may read, and reports `tracePath`.
+const temps: string[] = [];
 const tracePath = (name: string, i: number) => {
   if (process.env.FAKE_TRACE === "none") return {};
-  const path = join(traceDir, `${name}-${i}`, "out", "trace.jsonl");
+  const temp = mkdtempSync(join(tmpdir(), "e-"));
+  const path = join(temp, "out", "trace.jsonl");
   if (process.env.FAKE_TRACE !== "gone") {
-    mkdirSync(join(path, ".."), { recursive: true });
+    mkdirSync(join(temp, "out"));
     writeFileSync(path, `${JSON.stringify({ type: "user", case: name, call: i })}\n`);
-  }
+    mkdirSync(join(temp, "sealed"));
+    chmodSync(join(temp, "sealed"), 0o000);
+    chmodSync(temp, 0o500);
+    temps.push(temp);
+  } else rmSync(temp, { recursive: true });
   return { tracePath: path };
 };
 const cases = names.map((name) => {
@@ -64,5 +70,12 @@ const outputDir = args.includes("--output-dir") ? opt("--output-dir") : undefine
 if (outputDir) {
   mkdirSync(outputDir, { recursive: true });
   writeFileSync(join(outputDir, "aggregate-result.json"), JSON.stringify({ cases: names, runs }));
+}
+if (!args.includes("--keep-temp")) {
+  for (const temp of temps) {
+    chmodSync(temp, 0o700);
+    chmodSync(join(temp, "sealed"), 0o700);
+    rmSync(temp, { recursive: true });
+  }
 }
 process.exit(flagged ? 2 : 0);
