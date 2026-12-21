@@ -15,3 +15,4 @@ No skill chooses the next question or helps a user find a goal worth the effort:
 - The descriptions of all skills stand at 4,964 of the 5,000 characters that `SIZE-005` allows. Those of the Internal Skills are trimmed to make room.
 - The design of `expedition` is unproven. It ships only when it beats `inquiry-research-field` on at least two of three topics, at an equal token budget, judged by the user without knowing which is which.
 - An expedition needs the user after every leg, so it does not run unattended.
+- 2026-12-21: the comparison is done, and `expedition` won 1 of 3 topics. Both Skill Domains were merged into `main` all the same, with [#120](https://github.com/isakhauge/lucid/pull/120), so an install from `main` holds them. The README and the CHANGELOG say that the design is not proven.

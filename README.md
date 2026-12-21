@@ -58,13 +58,15 @@ Ask a question, or bring a half-formed idea:
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## The eleven Front Doors
+## The thirteen Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
 | Front Door | What it covers |
 |---|---|
 | `/lucid:ask` | suggests which Front Doors fit a request |
+| `/lucid:dream` | finding a goal worth pursuing, for when you have none yet |
+| `/lucid:expedition` | pursuing a goal over several legs, where you choose each next question |
 | `/lucid:thinking` | reasoning tools for any problem |
 | `/lucid:building` | writing, testing and reviewing code: a change, a set of tickets, missing tests, a prototype, a diff, the architecture |
 | `/lucid:git` | all git work: commits, branches, worktrees, merges, history and pull requests |
@@ -82,6 +84,19 @@ Two Front Doors need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
 - `/lucid:authoring` calls the Harness, which lives only in this repo. It works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
+
+## Find a goal, then pursue it
+
+```
+/lucid:dream
+/lucid:expedition can a small web service turn off TLS 1.0 without cutting off users?
+```
+
+`/lucid:dream` is for when you have no goal yet. It asks what you care about and offers four goals, from modest to wildly ambitious, each with what would have to be true for it. It saves the one you pick in a Mission, with the ones you rejected.
+
+`/lucid:expedition` pursues a goal leg by leg. A leg names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended.
+
+Both are new, and the design of the expedition is not proven. In a blind comparison on three topics, at an equal token budget, it won one against a field study by `/lucid:inquiry`.
 
 ## Pick up where you left off
 
@@ -142,6 +157,9 @@ plugins/lucid/             the plugin (the only part an install receives)
       scripts/             optional: Bun TypeScript scripts
       assets/              optional: files the skill uses in its output
       evals/               trigger and quality Evals, and the Baseline
+  hooks/                   the Mission pane, the one part that is code
+  layers.yaml              a copy of the Layer Registry, for the map
+  tsconfig.json            for the type check of hooks/
 .mcp.json                  dev-only project MCP config that starts the Harness
 .github/                   CI and Release workflows
 layers.yaml                the Layer Registry: every Skill Domain and its Layer
