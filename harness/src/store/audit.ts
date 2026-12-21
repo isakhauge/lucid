@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "node:fs";
-import { isOwnSkill } from "./registry";
+import { isInternalDescription, isOwnSkill } from "./registry";
 import { parseTranscript } from "./transcript";
 
 export type JudgeVerdict = "plausible_miss" | "not_a_miss";
@@ -16,7 +16,7 @@ export interface AuditOptions {
   judge?: Judge;
   judgeModel: string;
   now?: number;
-  /** Which skills may be candidates; default: the Plugin's own. */
+  /** Which skills may be candidates; default: the Plugin's own. An Internal Skill never is. */
   candidate?: (skill: string) => boolean;
 }
 
@@ -38,17 +38,20 @@ export const contentWords = (text: string) => new Set((text.toLowerCase().match(
 /**
  * The missed-trigger audit. For each prompt in the window whose turn started no skill, the cheap first
  * pass ranks the registry with FTS5 BM25; the best skill is a candidate when it shares two or more
- * content words with the prompt. The judge then reads each unjudged candidate, newest first, until the
- * cap is spent; the rest stay `unjudged` and are counted. The prompt text stays in memory.
+ * content words with the prompt. Internal Skills are left out: only Front Doors start from a prompt.
+ * The judge then reads each unjudged candidate, newest first, until the cap is spent; the rest stay
+ * `unjudged` and are counted. The prompt text stays in memory.
  */
 export async function auditMissedTriggers(db: Database, opts: AuditOptions): Promise<AuditReport> {
   const now = opts.now ?? Date.now();
   const since = now - opts.windowDays * 86_400_000;
-  const allowed = opts.candidate ?? isOwnSkill;
   const report: AuditReport = { prompts: 0, candidates: 0, judged: 0, unjudged: 0, spentUsd: 0, stoppedAtCap: false };
   const registry = new Map((db.query("SELECT skill_name, description FROM skill_registry").all() as { skill_name: string; description: string }[]).map((r) => [r.skill_name, r.description]));
+  const candidate = opts.candidate ?? isOwnSkill;
+  const allowed = (skill: string) => candidate(skill) && !isInternalDescription(registry.get(skill) ?? "");
+  // No LIMIT: the best match that may be a candidate can rank below any number of Internal Skills.
   const search = db.query(
-    "SELECT skill_name, bm25(skill_registry_fts) AS score FROM skill_registry_fts WHERE skill_registry_fts MATCH ? ORDER BY score LIMIT 5",
+    "SELECT skill_name, bm25(skill_registry_fts) AS score FROM skill_registry_fts WHERE skill_registry_fts MATCH ? ORDER BY score",
   );
   const exists = db.query("SELECT id, judge_verdict FROM missed_trigger_candidates WHERE turn_fingerprint = ? AND candidate_skill = ?");
   const insert = db.query(

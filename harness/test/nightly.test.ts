@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
-import type { Judge } from "../src/store/audit";
+import { auditMissedTriggers, type Judge } from "../src/store/audit";
 import { closeStore, openStore } from "../src/store/db";
 import { mineWorkflows } from "../src/store/mining";
 import { nightlyDue, runNightly } from "../src/store/nightly";
@@ -118,6 +118,138 @@ describe("nightly pass", () => {
     const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW });
     expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
     expect(r.recalibration.status).toBe("skipped");
+    db.close();
+  });
+});
+
+describe("weak-skills", () => {
+  test("tiny Front Door spans flag no Internal Skill, and no Front Door is listed", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    const doors = ["ask", "planning", "building"].map((s) => `${OWN}:${s}`);
+    const internals = ["planning-grill-plan", "building-implement-change"].map((s) => `${OWN}:${s}`);
+    for (const s of doors) reg.run(s, "Routes a request. Use when a request needs a skill.", OWN);
+    for (const s of internals) reg.run(s, "Does the work. Internal to lucid:planning.", OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', ?, ?, ?)`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // A Front Door span closes as soon as it Delegates: 10 ms and 10 tokens. One door errors 8 times in 10.
+      doors.forEach((s, k) => inv.run(`s${i}`, k, s, at, at + 10, s.endsWith(":ask") && i < 8 ? "error" : "success", 10, 10));
+      internals.forEach((s, k) => inv.run(`s${i}`, 3 + k, s, at, at + 60_000, "success", 60_000, 5_000));
+    }
+    expect(runQuery(db, "weak-skills", qcfg, NOW)).toEqual([]);
+    db.close();
+  });
+
+  test("a Front Door is flagged on its Routing Miss rate; a decline and a Delegation are no miss", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    for (const s of ["planning", "building", "inquiry", "git"]) reg.run(`${OWN}:${s}`, "Routes a request. Use when a request needs a skill.", OWN);
+    reg.run(`${OWN}:planning-grill-plan`, "Does the work. Internal to lucid:planning.", OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, ?, ?, ?, ?, 'next_anchor', 'success', 10, ?) RETURNING invocation_id`,
+    );
+    const span = (session: string, seq: number, skill: string, at: number, parent: number | null = null, typed = false) =>
+      (inv.get(session, seq, `${OWN}:${skill}`, typed ? "user" : "claude", typed ? "typed_command" : "skill_tool_use", at, at, parent) as { invocation_id: number }).invocation_id;
+    const prompt = db.query("INSERT INTO prompt_fingerprints (session_id, source, seq, fingerprint, at) VALUES (?, 'src', ?, 'f', ?)");
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // planning: re-routed to building one prompt later (a miss) in 6 sessions; in 4 it Delegated first.
+      const door = span(`m${i}`, 0, "planning", at);
+      if (i >= 6) span(`m${i}`, 1, "planning-grill-plan", at + 1, door);
+      prompt.run(`m${i}`, 0, at + 2);
+      span(`m${i}`, 2, "building", at + 3, null, i % 2 === 0);
+      // inquiry declines: git anchors only in the third user turn, after 3 prompts or as a command typed after 2.
+      span(`d${i}`, 0, "inquiry", at);
+      const typed = i < 8;
+      for (let p = 1; p <= (typed ? 2 : 3); p++) prompt.run(`d${i}`, p, at + p);
+      span(`d${i}`, 1, "git", at + 4, null, typed);
+    }
+    const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; rates: Record<string, number>; flags: string[] }[];
+    expect(weak.map(({ skill, rates, flags }) => ({ skill, rates, flags }))).toEqual([{ skill: `${OWN}:planning`, rates: { routingMiss: 0.6 }, flags: ["routingMiss"] }]);
+    db.close();
+  });
+});
+
+describe("merge-candidates", () => {
+  test("a Delegation pair is skipped; two skills that only share sessions are still reported", () => {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000, ?) RETURNING invocation_id`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      const door = inv.get(`s${i}`, 0, `${OWN}:planning`, at, at, null) as { invocation_id: number };
+      inv.run(`s${i}`, 1, `${OWN}:planning-grill-plan`, at + 1, at + 1, door.invocation_id);
+      inv.run(`s${i}`, 2, `${OWN}:drafting-notes`, at + 2, at + 2, null);
+      inv.run(`s${i}`, 3, `${OWN}:writing-notes`, at + 3, at + 3, null);
+    }
+    const pairs = (runQuery(db, "merge-candidates", qcfg, NOW) as { a: string; b: string }[]).map((p) => `${p.a} ${p.b}`);
+    expect(pairs).toContain(`${OWN}:drafting-notes ${OWN}:writing-notes`);
+    expect(pairs).not.toContain(`${OWN}:planning ${OWN}:planning-grill-plan`);
+    db.close();
+  });
+
+  test("a pair joined through a chain of Delegations is skipped", () => {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000, ?) RETURNING invocation_id`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // survey-architecture Delegates to workspace, which Delegates to workspace-save-result: the two ends are never linked directly.
+      let parent: number | null = null;
+      ["building-survey-architecture", "workspace", "workspace-save-result"].forEach((s, k) => {
+        parent = (inv.get(`s${i}`, k, `${OWN}:${s}`, at + k, at + k, parent) as { invocation_id: number }).invocation_id;
+      });
+    }
+    expect(runQuery(db, "merge-candidates", qcfg, NOW)).toEqual([]);
+    db.close();
+  });
+});
+
+describe("missed-trigger audit", () => {
+  test("an Internal Skill is never a candidate; its Front Door may be", async () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    reg.run(`${OWN}:planning-grill-plan`, "Grills a person on a plan. Internal to lucid:planning.", OWN);
+    reg.run(`${OWN}:planning`, "Turns goals into decisions. Use when a plan needs questioning, or a decision needs a record.", OWN);
+    const file = join(tmp, "s-internal.jsonl");
+    const ts = new Date(NOW - 3_600_000).toISOString();
+    writeFileSync(
+      file,
+      [
+        JSON.stringify({ type: "user", sessionId: "s-internal", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        JSON.stringify({ type: "assistant", sessionId: "s-internal", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
+      ].join("\n"),
+    );
+    await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
+    expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
+    db.close();
+  });
+
+  test("a Front Door is found when more than five Internal Skills rank above it", async () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    for (let i = 0; i < 6; i++) reg.run(`${OWN}:planning-step-${i}`, "Grills a person on a plan that needs questioning. Internal to lucid:planning.", OWN);
+    reg.run(`${OWN}:planning`, "Turns goals into decisions. Use when a plan needs questioning, or a decision needs a record.", OWN);
+    const file = join(tmp, "s-deep.jsonl");
+    const ts = new Date(NOW - 3_600_000).toISOString();
+    writeFileSync(
+      file,
+      [
+        JSON.stringify({ type: "user", sessionId: "s-deep", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        JSON.stringify({ type: "assistant", sessionId: "s-deep", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
+      ].join("\n"),
+    );
+    await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
+    expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
     db.close();
   });
 });
