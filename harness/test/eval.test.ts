@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative, sep } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
@@ -212,6 +212,14 @@ describe("transcripts", () => {
     expect(JSON.parse(readFileSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 2), "utf8"))).toEqual({ type: "user", case: "a-skill--trigger--one", call: 1 });
     expect(r.invocations.map((i) => [i.transcripts, i.tracesMissing])).toEqual([[6, 0], [3, 0]]);
     expect(r.skills[0]!.cases.every((c) => c.runs === 3)).toBe(true);
+  });
+
+  test("the tool keeps each run's temp folder until its trace is copied, and then the folder is removed", () => {
+    const outDir = join(tmp, "out-transcripts-cleanup");
+    runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+    const run = JSON.parse(readFileSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-1.json"), "utf8"));
+    expect(existsSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 1))).toBe(true);
+    expect(existsSync(dirname(dirname(run.tracePath)))).toBe(false);
   });
 
   test("a run with no trace file is not fatal: it is counted and the report names it", () => {
