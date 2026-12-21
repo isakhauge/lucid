@@ -1,7 +1,6 @@
 ---
-type: tool_used
+type: regex
 tag: Task
-tool: Write
-input_match: 'description: [^\n]{10,80}Internal to lucid:[a-z]+\.'
-min: 1
+target: { source: file, path: plugins/lucid/skills/inquiry-extract-decisions/SKILL.md }
+pattern: 'description: [^\n]{10,80}Internal to lucid:inquiry\.'
 ---

@@ -1,7 +1,6 @@
 ---
-type: tool_used
+type: regex
 tag: Task
-tool: Write
-input_match: 'Planned row: '
-min: 1
+target: { source: file, path: plugins/lucid/skills/inquiry-extract-decisions/SKILL.md }
+pattern: 'Planned row: [^\n|]+\|[^\n|]+\|[^\n|]+\.'
 ---
