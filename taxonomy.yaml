@@ -178,6 +178,10 @@ capabilities:
     - name: git-merge-branches
       deliverable: one branch that holds the work of another, with every conflict settled by what both sides intend
       status: active
+  dream:
+    - name: dream-elicit-goal
+      deliverable: "one goal that the user picked, saved in a Mission"
+      status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }

@@ -92,7 +92,7 @@ The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of
 The Skill Domain of pursuing a goal over several legs, where each leg ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one.
 
 **dream**:
-The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how. Planned, not built yet.
+The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how.
 
 **git**:
 The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door.

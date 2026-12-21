@@ -19,6 +19,7 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a field's map, picks and findings | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
 | the text of a source, and the report on it | `sources/<source>.md`, `reports/<source>.md` |
 | the log of an expedition | `expedition-<topic>.md` |
+| the goal that a dream ended in, with the rejected goals and the conditions | `dream-<topic>.md` |
 | a code map | `code-<area>.md` |
 | a diagnosis | `diagnosis-<symptom>.md` |
 | a concept list | `concepts-<domain>.md` |

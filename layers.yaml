@@ -3,8 +3,12 @@
 # Skill Domain and the Front Doors of lower Layers. The Linter checks this file (REG-*) and every skill against it (DL-*).
 
 - id: ask
-  layer: 6
+  layer: 7
   concern: Knowing every Front Door and suggesting which ones fit a request.
+  status: active
+- id: dream
+  layer: 6
+  concern: "Drawing out what a user cares about and ending in one chosen goal, saved in a Mission. Its output is a goal."
   status: active
 - id: expedition
   layer: 5
