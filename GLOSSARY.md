@@ -73,46 +73,46 @@ A public skill outside this Plugin that already does a planned capability. The T
 _Avoid_: competitor skill
 
 **ask**:
-The Skill Domain at the top Layer that knows every Front Door and suggests which ones fit a request. It suggests and does not Delegate.
+The Skill Domain at the top Layer that knows every Front Door and suggests which ones fit a request. It suggests and does not Delegate. Its Identity Hook is _Lucid concierge_.
 
 **authoring**:
-The Skill Domain of the skill lifecycle: skills about skills.
+The Skill Domain of the skill lifecycle: skills about skills. Its Identity Hook is _skill foundry_.
 
 **inquiry**:
-The Skill Domain of finding knowledge by asking or searching: asking a person for the concepts they use, searching a codebase, researching primary sources. Its output is knowledge.
+The Skill Domain of finding knowledge by asking or searching: asking a person for the concepts they use, searching a codebase, researching primary sources. Its output is knowledge. Its Identity Hook is _evidence-first detective_.
 _Avoid_: research domain, discovery domain
 
 **building**:
-The Skill Domain of writing and reviewing code in the user's project. Its output is code, and findings about code.
+The Skill Domain of writing and reviewing code in the user's project. Its output is code, and findings about code. Its Identity Hook is _master builder_.
 
 **planning**:
-The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions.
+The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions. Its Identity Hook is _wayfinder_.
 
 **expedition**:
-The Skill Domain of pursuing a goal over several legs, where each leg ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one.
+The Skill Domain of pursuing a goal over several legs, where each leg ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one. Its Identity Hook is _basecamp-to-summit expedition_.
 
 **dream**:
-The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how.
+The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
 
 **git**:
-The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door.
+The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door. Its Identity Hook is _version-control steward_.
 
 **language**:
-The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone).
+The Skill Domain of words: their meaning (vocabulary, glossaries) and their wording (prose quality, compression, tone). Its Identity Hook is _lexicographer-editor_.
 _Avoid_: writing domain
 
 **inventory**:
-The Skill Domain of looking at a set of skills from the outside: what it holds (skills, scripts, MCP servers) and how its parts link. It reads and never changes.
+The Skill Domain of looking at a set of skills from the outside: what it holds (skills, scripts, MCP servers) and how its parts link. It reads and never changes. Its Identity Hook is _read-only cataloguer_.
 
 **thinking**:
-The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on.
+The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on. Its Identity Hook is _reasoning multitool_.
 _Avoid_: reasoning domain
 
 **tracking**:
-The Skill Domain of keeping track of pieces of work: filing Tickets or issues, listing the ones that are ready, and claiming and closing them. What the Tickets are is decided in **planning**.
+The Skill Domain of keeping track of pieces of work: filing Tickets or issues, listing the ones that are ready, and claiming and closing them. What the Tickets are is decided in **planning**. Its Identity Hook is _ticket dispatcher_.
 
 **workspace**:
-The Skill Domain of the saved state of work: resuming a Mission, saving its results as Workflow Files, clearing it, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door.
+The Skill Domain of the saved state of work: resuming a Mission, saving its results as Workflow Files, clearing it, and packing a session's state so that the work can go on elsewhere. Other skills save and resume only through its Front Door. Its Identity Hook is _Mission archivist_.
 
 **Mission**:
 One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.
