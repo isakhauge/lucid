@@ -207,8 +207,12 @@ The per-user SQLite database, outside the repo, that holds usage, eval and diagn
 _Avoid_: telemetry DB, telemetry database
 
 **Invocation**:
-One run of a skill as the Store counts it: from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session.
+One run of a skill as the Store counts it: from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. Its parent is the Invocation that Delegated to it: the span open in the same turn when it anchored, or, for the first span of a subagent transcript, the span open when the Agent tool was called.
 _Avoid_: skill span, skill call record
+
+**Routing Miss**:
+A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no child Invocation in between. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt that started no skill at all.
+_Avoid_: misroute
 
 **Fingerprint**:
 A SimHash or MinHash sketch of a prompt that lets the Store group similar prompts without keeping their text.

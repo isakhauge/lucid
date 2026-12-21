@@ -613,7 +613,7 @@ All tunable values live in config:
 
 ## 9. Store
 
-Source: [Decide Store schema and data capture](https://github.com/isakhauge/lucid/issues/14), [ADR 0004](adr/0004-content-free-store-fed-by-transcript-import.md), [Research: Claude Code signals available for skill telemetry](https://github.com/isakhauge/lucid/issues/7).
+Source: [Decide Store schema and data capture](https://github.com/isakhauge/lucid/issues/14), [ADR 0004](adr/0004-content-free-store-fed-by-transcript-import.md), [ADR 0015](adr/0015-invocations-link-to-the-span-that-delegated-them.md), [Research: Claude Code signals available for skill telemetry](https://github.com/isakhauge/lucid/issues/7).
 
 - **Location**: `~/.skills-harness/store.sqlite`. It uses `bun:sqlite` in WAL mode. Migrations are versioned with `PRAGMA user_version`. The Store is never committed.
 - **Capture**:
@@ -638,6 +638,8 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 
   The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/lucid/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).
 - **Invocation**: a span from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. `attributionSkill` only confirms that the turns inside the span belong to the skill.
+  - Spans stay flat. Each records `parent_invocation_id`: the span open in the same turn when it anchored. The first span of a subagent transcript points at the span open in the main transcript when the Agent tool was called, matched by agent id. Work a caller does after its delegate returns stays in the delegate's span.
+  - A Routing Miss is a Front Door span followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no child span in between.
   - A typed command is an anchor only when the next assistant record's `attributionSkill` names it, so built-in commands such as `/clear` are not.
   - The outcome is `interrupted`, `denied` (`toolDenialKind`), `error` (`is_error`) or `success`, in that order. `userModified` counts as a correction. A new span of a skill after one that did not succeed counts as a retry.
 - **Public boundary**:
@@ -645,16 +647,16 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - Session ids, hashes, Fingerprints, paths, project and branch names, and other plugins' skill names never leave the Store.
   - Suggestion paraphrases leave it only after a human review.
 - **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
-  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. A median of 0 is floored at one event in `weakMinInvocations`.
+  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. Medians and flags cover Internal Skills only. A Front Door is flagged only on its Routing Miss rate. A median of 0 is floored at one event in `weakMinInvocations`.
   - `unused-skills`: the Plugin's own registered skills with zero Invocations in 60 days.
-  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans).
+  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id` is skipped, because Delegation is no merge signal.
   - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
   - `uncovered-workflows`: the top patterns by session support.
 - **Public boundary in code**: `--public` keeps only the Plugin's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.
 - **Nightly pass** (`harness store nightly [--no-judge]`): the SessionEnd hook imports the session. If the last nightly pass is more than 24 hours old, the hook also starts one in the background. A pass runs these steps:
   - It refreshes `skill_registry` from the installed plugins, `~/.claude/skills` and this repo's plugin.
   - It runs the rollups into `skill_metrics_daily`.
-  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Plugin's own skills, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
+  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Plugin's own Front Doors, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
   - It runs the workflow mining. It takes contiguous tool patterns of 3 to 6 steps outside every span. Repeats of one tool collapse to one step, and a pattern needs `suggestion.minSessions`, `minDays` and `minProjects`. A sub-pattern with the same support as a longer one is dropped.
   - It runs the named queries.
   - It runs the token recalibration: `count_tokens` on the Plugin's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
