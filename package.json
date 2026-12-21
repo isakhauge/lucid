@@ -6,7 +6,7 @@
   "scripts": {
     "harness": "bun harness/src/cli.ts",
     "check": "tsc -p tsconfig.json --noEmit",
-    "test": "bun test harness plugins"
+    "test": "bun test harness plugins tools"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
