@@ -277,6 +277,19 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_invocations_parent ON skill_invocations(parent_invocation_id);
   DELETE FROM transcript_ingest_state;
   `,
+  // 6: a subagent's first span links to the span that started its Agent call, in the main transcript (ADR 0015).
+  `
+  ALTER TABLE skill_invocations ADD COLUMN agent_id TEXT;   -- set on the spans of a subagent transcript
+  CREATE INDEX idx_invocations_agent ON skill_invocations(agent_id, seq);
+  -- One row per Agent call of a main transcript, so the link holds whichever file is imported first.
+  CREATE TABLE subagent_links (
+    agent_id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,              -- the main transcript's hashed path
+    parent_invocation_id INTEGER NOT NULL REFERENCES skill_invocations(invocation_id)
+  );
+  CREATE INDEX idx_subagent_links_source ON subagent_links(source);
+  DELETE FROM transcript_ingest_state;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

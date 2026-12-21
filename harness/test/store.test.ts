@@ -233,7 +233,10 @@ describe("Store", () => {
   test("the parent migration makes the next import re-read transcripts imported before it", () => {
     const { db, dir, main } = setup();
     importFiles(db, [dir]);
-    // Back to schema 4: no parent column, and the checkpoints of the first import.
+    // Back to schema 4: no subagent links, no parent column, and the checkpoints of the first import.
+    db.run("DROP TABLE subagent_links");
+    db.run("DROP INDEX idx_invocations_agent");
+    db.run("ALTER TABLE skill_invocations DROP COLUMN agent_id");
     db.run("DROP INDEX idx_invocations_parent");
     db.run("ALTER TABLE skill_invocations DROP COLUMN parent_invocation_id");
     db.run("PRAGMA user_version = 4");
@@ -261,6 +264,60 @@ describe("Store", () => {
     expect(db.query("SELECT skill_name, parent_invocation_id FROM skill_invocations WHERE source = (SELECT source FROM skill_invocations WHERE skill_name = 'p:door-work')").all()).toEqual([
       { skill_name: "p:door-work", parent_invocation_id: null },
     ]);
+    closeStore(db);
+  });
+
+  test("a subagent's first span links to the span that started the Agent, whichever file is imported first", () => {
+    const dir = mkdtempSync(join(tmp, "subagent-"));
+    const main = join(dir, "s-4.jsonl");
+    const sub = join(dir, "s-4", "subagents", "agent-ab12.jsonl");
+    mkdirSync(join(dir, "s-4", "subagents"), { recursive: true });
+    writeFileSync(
+      main,
+      [
+        user("research this"),
+        assistant([toolUse("m1", "Skill", { skill: "lucid:inquiry" })]),
+        user([toolResult("m1")]),
+        assistant([toolUse("m2", "Agent", { prompt: "go" })], { attributionSkill: "lucid:inquiry" }),
+        user([toolResult("m2")], { toolUseResult: { status: "completed", agentId: "ab12" } }),
+      ].join("\n"),
+    );
+    writeFileSync(
+      sub,
+      [
+        user("go", { isSidechain: true, agentId: "ab12" }),
+        assistant([toolUse("n1", "Skill", { skill: "lucid:inquiry-research-question" })], { isSidechain: true, agentId: "ab12" }),
+        user([toolResult("n1")], { isSidechain: true, agentId: "ab12" }),
+        assistant([toolUse("n2", "Skill", { skill: "lucid:workspace" })], { isSidechain: true, agentId: "ab12" }),
+        user([toolResult("n2")], { isSidechain: true, agentId: "ab12" }),
+      ].join("\n"),
+    );
+    const parents = (db: Database) =>
+      db
+        .query(
+          `SELECT c.skill_name AS skill, p.skill_name AS parent FROM skill_invocations c
+           LEFT JOIN skill_invocations p ON p.invocation_id = c.parent_invocation_id ORDER BY c.is_subagent, c.seq`,
+        )
+        .all();
+    const expected = [
+      { skill: "lucid:inquiry", parent: null },
+      { skill: "lucid:inquiry-research-question", parent: "lucid:inquiry" },
+      { skill: "lucid:workspace", parent: "lucid:inquiry-research-question" },
+    ];
+    for (const order of [[main, sub], [sub, main]]) {
+      const db = openStore(join(mkdtempSync(join(dir, "store-")), "store.sqlite"));
+      for (const f of order) importFiles(db, [f]);
+      expect(parents(db), order[0] === main ? "main first" : "subagent first").toEqual(expected);
+      closeStore(db);
+    }
+    // A changed main transcript replaces its rows; the subagent's span links to the new ones.
+    const db = openStore(join(mkdtempSync(join(dir, "store-")), "store.sqlite"));
+    importFiles(db, [main, sub]);
+    appendFileSync(main, `\n${assistant([{ type: "text", text: "done" }])}`);
+    expect(importFiles(db, [main])).toMatchObject({ imported: 1, failed: 0 });
+    expect(parents(db)).toEqual(expected);
+    purge(db, new Date(Date.parse("2027-01-01T00:00:00Z")));
+    expect(parents(db)).toEqual([]);
     closeStore(db);
   });
 

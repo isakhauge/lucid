@@ -90,7 +90,7 @@ export function sessionFiles(transcriptPath: string): string[] {
   return [transcriptPath, ...(existsSync(sub) ? walk(sub).filter((f) => f.endsWith(".jsonl")) : [])];
 }
 
-const TRANSCRIPT_TABLES = ["feedback_events", "invocation_tool_calls", "prompt_fingerprints", "skill_invocations", "sessions"];
+const TRANSCRIPT_TABLES = ["subagent_links", "feedback_events", "invocation_tool_calls", "prompt_fingerprints", "skill_invocations", "sessions"];
 
 /**
  * Imports one transcript. The checkpoint is the last record uuid plus a content hash of the file: an
@@ -115,10 +115,15 @@ export function importTranscript(db: Database, file: string): number | "unchange
 
   const isSubagent = file.split(sep).includes("subagents") || file.includes("/subagents/");
   const t = parseTranscript(text, { isSubagent });
+  const agentId = t.isSubagent ? (t.agentId ?? /^agent-(.+)\.jsonl$/.exec(basename(file))?.[1]) : undefined;
   const floor = purgeFloor(db);
   const keep = (at: number) => at >= floor;
   let written = 0;
   db.transaction(() => {
+    // Subagent spans of other files may point at this file's rows: unlink them, and link them again below.
+    db.query(
+      "UPDATE skill_invocations SET parent_invocation_id = NULL WHERE source != ? AND parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE source = ?)",
+    ).run(source, source);
     for (const table of TRANSCRIPT_TABLES) db.query(`DELETE FROM ${table} WHERE source = ?`).run(source);
     if (t.sessionId && t.startedAt !== undefined && keep(t.startedAt)) {
       const verb = t.isSubagent ? "INSERT OR IGNORE" : "INSERT OR REPLACE";
@@ -136,8 +141,8 @@ export function importTranscript(db: Database, file: string): number | "unchange
     const session = t.sessionId ?? source;
     const ids: (number | undefined)[] = [];
     const insInv = db.query(
-      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count, parent_invocation_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count, parent_invocation_id, agent_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
     );
     for (const i of t.invocations) {
       if (!keep(i.startedAt)) {
@@ -147,12 +152,25 @@ export function importTranscript(db: Database, file: string): number | "unchange
       const row = insInv.get(
         session, source, i.seq, i.skill, i.invokedBy, i.anchor, t.isSubagent ? 1 : 0, i.confirmed ? 1 : 0,
         i.startedAt, i.endedAt, i.endKind, i.outcome, i.endedAt - i.startedAt, i.inputTokens, i.outputTokens,
-        i.toolCalls, i.errors, i.denials, i.corrections, i.parent === undefined ? null : (ids[i.parent] ?? null),
+        i.toolCalls, i.errors, i.denials, i.corrections, i.parent === undefined ? null : (ids[i.parent] ?? null), agentId ?? null,
       ) as { invocation_id: number };
       ids.push(row.invocation_id);
       written++;
     }
     const id = (n?: number) => (n === undefined ? null : (ids[n] ?? null));
+    const insLink = db.query("INSERT OR REPLACE INTO subagent_links (agent_id, source, parent_invocation_id) VALUES (?, ?, ?)");
+    const link = db.query(
+      `UPDATE skill_invocations SET parent_invocation_id = (SELECT parent_invocation_id FROM subagent_links WHERE agent_id = ?1)
+       WHERE invocation_id = (SELECT invocation_id FROM skill_invocations WHERE agent_id = ?1 ORDER BY seq LIMIT 1)
+         AND EXISTS (SELECT 1 FROM subagent_links WHERE agent_id = ?1)`,
+    );
+    for (const a of t.agents) {
+      const parent = id(a.invocation);
+      if (parent === null) continue;
+      insLink.run(a.agentId, source, parent);
+      link.run(a.agentId);
+    }
+    if (agentId) link.run(agentId);
     const insCall = db.query("INSERT INTO invocation_tool_calls (session_id, source, invocation_id, seq, tool_name, is_error, denied, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
     for (const c of t.toolCalls) if (keep(c.at)) insCall.run(session, source, id(c.invocation), c.seq, c.tool, c.isError ? 1 : 0, c.denied ? 1 : 0, c.at);
     const insFb = db.query("INSERT INTO feedback_events (session_id, source, invocation_id, kind, at) VALUES (?, ?, ?, ?, ?)");
@@ -212,6 +230,7 @@ export function purge(db: Database, before: Date): Record<string, number> {
     db.query("UPDATE invocation_tool_calls SET invocation_id = NULL WHERE invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     db.query("UPDATE feedback_events SET invocation_id = NULL WHERE invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     db.query("UPDATE skill_invocations SET parent_invocation_id = NULL WHERE parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
+    db.query("DELETE FROM subagent_links WHERE parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     del("skill_invocations", "started_at < ?", ms);
     del("sessions", "started_at < ?", ms);
     del("missed_trigger_candidates", "COALESCE(prompt_at, 0) < ?", ms);

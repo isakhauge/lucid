@@ -633,7 +633,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - The only free text stored is skill descriptions, which are public.
 - **Retention**: rows are kept forever. `harness store purge --before <date>` deletes on demand, and records the date so a re-import does not bring the rows back. Claude Code deletes transcripts after 30 days by default, so text that was not stored cannot be recovered.
 - **Schema**:
-  - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls` (every tool call; a call outside a span has no Invocation), `feedback_events`, `prompt_fingerprints`, `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
+  - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls` (every tool call; a call outside a span has no Invocation), `feedback_events`, `prompt_fingerprints`, `subagent_links` (each Agent call of a main transcript, with the span open when it was called), `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
   - Harness tables: `lint_runs`, `eval_runs`, `eval_results`, `compression_attempts`, `suggestion_candidates`, `proposals`.
 
   The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/lucid/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).

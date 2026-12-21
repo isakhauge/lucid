@@ -43,9 +43,17 @@ export interface ParsedFeedback {
   at: number;
 }
 
+/** An Agent call of the main transcript: the subagent it started, and the span open when it was called. */
+export interface ParsedAgent {
+  agentId: string;
+  invocation?: number;
+}
+
 export interface ParsedTranscript {
   sessionId?: string;
   isSubagent: boolean;
+  /** A subagent transcript's own agent id. */
+  agentId?: string;
   cwd?: string;
   gitBranch?: string;
   entrypoint?: string;
@@ -56,6 +64,7 @@ export interface ParsedTranscript {
   invocations: ParsedInvocation[];
   toolCalls: ParsedToolCall[];
   feedback: ParsedFeedback[];
+  agents: ParsedAgent[];
   /** `text` is set only with `withText`, for in-memory audits; the importer never asks for it. */
   prompts: { seq: number; fingerprint: string; at: number; text?: string }[];
 }
@@ -65,6 +74,7 @@ type TranscriptRecord = {
   type?: string;
   uuid?: string;
   sessionId?: string;
+  agentId?: string;
   timestamp?: string;
   cwd?: string;
   gitBranch?: string;
@@ -82,6 +92,8 @@ type TranscriptRecord = {
 };
 
 const COMMAND = /<command-name>\/?([^<\s]+)<\/command-name>/;
+/** The tools that start a subagent: `Agent`, called `Task` in older transcripts. */
+const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const INTERRUPT = /^\[Request interrupted by user/;
 /** Text Claude Code writes into user records that the user did not type as a prompt. */
 const NOT_A_PROMPT = /^\s*<(local-command-|command-|system-reminder|bash-|task-notification)/;
@@ -100,6 +112,7 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     invocations: [],
     toolCalls: [],
     feedback: [],
+    agents: [],
     prompts: [],
   };
   const byToolUseId = new Map<string, ParsedToolCall>();
@@ -148,7 +161,10 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     out.cwd ??= r.cwd;
     out.gitBranch ??= r.gitBranch;
     out.entrypoint ??= r.entrypoint;
-    if (r.isSidechain) out.isSubagent = true;
+    if (r.isSidechain) {
+      out.isSubagent = true;
+      out.agentId ??= r.agentId;
+    }
     out.startedAt ??= lastAt;
     out.endedAt = lastAt;
     if (r.uuid) out.lastUuid = r.uuid;
@@ -190,7 +206,8 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
       if (b.type === "tool_result") {
         const call = b.tool_use_id ? byToolUseId.get(b.tool_use_id) : undefined;
         const inv = call?.invocation !== undefined ? out.invocations[call.invocation] : undefined;
-        const result = (r.toolUseResult && typeof r.toolUseResult === "object" ? r.toolUseResult : {}) as { userModified?: boolean; interrupted?: boolean };
+        const result = (r.toolUseResult && typeof r.toolUseResult === "object" ? r.toolUseResult : {}) as { userModified?: boolean; interrupted?: boolean; agentId?: unknown };
+        if (call && AGENT_TOOLS.has(call.tool) && typeof result.agentId === "string" && result.agentId) out.agents.push({ agentId: result.agentId, invocation: call.invocation });
         if (b.is_error && call) {
           call.isError = true;
           if (inv) inv.errors++;
