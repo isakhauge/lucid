@@ -3,7 +3,7 @@
 
 Every Front Door of the Plugin but this Skill Domain's own, with its description.
 
-- `lucid:authoring`: Runs the skill lifecycle. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
+- `lucid:authoring`: Skill foundry that takes skills from idea to retirement, held to the Standard. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
 - `lucid:building`: Builds, tests and reviews code. Use when asked to implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 - `lucid:dream`: Finds a goal worth pursuing. Use when the user has no goal yet, or wants ideas for one.
 - `lucid:expedition`: Pursues a goal over several legs. Use when the user wants an expedition toward a goal, choosing each next question themselves.
