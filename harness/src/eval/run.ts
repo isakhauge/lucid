@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
@@ -48,8 +48,10 @@ export interface Invocation {
   resultFile?: string;
   /** Mixed cases that the cap left at their first runs, with no step-up. */
   stepUpSkipped?: string[];
-  /** Transcript files kept for this invocation's case runs, under `<outDir>/<kind>-<model>[-control]/`. */
+  /** Trace files kept (copied from each run's `tracePath`) beside the run files, under `<outDir>/<kind>-<model>[-control]/`. */
   transcripts?: number;
+  /** Runs with no trace file to keep: no `tracePath`, or the file is gone. */
+  tracesMissing?: number;
 }
 
 export interface CaseResult {
@@ -112,19 +114,28 @@ interface RunJsonRun {
   passed?: boolean;
   error?: string;
   graders?: { name: string; passed: boolean; weight?: number; scored?: boolean }[];
-  /** The run's messages, as `claude plugin eval` reports them. */
-  transcript?: unknown;
+  /** The run's trace (JSON lines), a file in a per-run temp folder that the OS clears; `claude plugin eval` reports its path. */
+  tracePath?: string;
 }
 
 /**
- * Keeps each run of a case as `<dir>/<case>/run-<n>.json`: its score, graders and transcript.
- * The files live in the report folder, so they outlast the staged temp dirs. `first` is the number of the first run. Returns the number written.
+ * Keeps each run of a case as `<dir>/<case>/run-<n>.json` (its score and graders), with a copy of its trace file
+ * (the file at `tracePath`) as `run-<n>.trace.jsonl` beside it. The files live in the report folder, so they outlast the temp dirs.
+ * `first` is the number of the first run. Returns the traces copied and the runs with no trace file to copy.
  */
-export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): number {
+export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): { kept: number; missing: number } {
   const caseDir = join(dir, name);
   mkdirSync(caseDir, { recursive: true });
-  runs.forEach((run, i) => writeFileSync(join(caseDir, `run-${first + i}.json`), `${JSON.stringify(run, null, 2)}\n`));
-  return runs.length;
+  let kept = 0;
+  runs.forEach((run, i) => {
+    const n = first + i;
+    writeFileSync(join(caseDir, `run-${n}.json`), `${JSON.stringify(run, null, 2)}\n`);
+    if (run.tracePath && existsSync(run.tracePath)) {
+      copyFileSync(run.tracePath, join(caseDir, `run-${n}.trace.jsonl`));
+      kept++;
+    }
+  });
+  return { kept, missing: runs.length - kept };
 }
 
 /** A run's score from its Task Graders alone (untagged ones count as Task); the run's own score when it lists no graders. */
@@ -282,7 +293,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
       const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
       const cost = json.costUsd ?? 0;
       spent += cost;
-      const invocation: Invocation = { model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0 };
+      const invocation: Invocation = { model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0, tracesMissing: 0 };
       invocations.push(invocation);
       const tagsOf = (name: string) => staged.cases.find((x) => x.name === name)?.graders ?? {};
       /** A run passes by its Task Graders alone; the Format gate is separate. */
@@ -293,7 +304,9 @@ export function runEvals(opts: EvalOptions): EvalReport {
         if (!parseCaseName(c.name)) continue;
         found.set(c.name, c.arms?.with ?? []);
         aggregate.set(c.name, c.aggregates?.score);
-        invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), c.name, found.get(c.name)!);
+        const k = keepTranscripts(join(opts.outDir, invName), c.name, found.get(c.name)!);
+        invocation.transcripts! += k.kept;
+        invocation.tracesMissing! += k.missing;
       }
 
       // The K=5 step-up: a case that is mixed over its first runs (some pass, some fail, none ended in an error) gets 2 more runs, from the same cap.
@@ -324,7 +337,9 @@ export function runEvals(opts: EvalOptions): EvalReport {
           invocation.costUsd += more.costUsd ?? 0;
           if (more.partial) invocation.status = "partial";
           const extraRuns = more.cases?.find((c) => c.name === name)?.arms?.with ?? [];
-          invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), name, extraRuns, rs.length + 1);
+          const k = keepTranscripts(join(opts.outDir, invName), name, extraRuns, rs.length + 1);
+          invocation.transcripts! += k.kept;
+          invocation.tracesMissing! += k.missing;
           rs.push(...extraRuns);
           stepped.add(name);
         }
@@ -401,6 +416,8 @@ export function formatEvalReport(r: EvalReport): string {
   if (up.length > 0) lines.push(`${up.length} case(s) stepped up from ${STEP_UP_FROM} to ${STEP_UP_TO} runs (mixed results): ${up.map((c) => c.name).join(", ")}.`);
   const left = r.invocations.flatMap((i) => i.stepUpSkipped ?? []);
   if (left.length > 0) lines.push(`the cap left ${left.length} mixed case(s) at ${STEP_UP_FROM} runs: ${left.join(", ")}.`);
+  const noTrace = r.invocations.reduce((n, i) => n + (i.tracesMissing ?? 0), 0);
+  if (noTrace > 0) lines.push(`${noTrace} run(s) have no trace file to keep (no \`tracePath\`, or the file is gone).`);
   const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
   if (errored.length > 0) {
     const runs = errored.reduce((n, c) => n + c.errors, 0);

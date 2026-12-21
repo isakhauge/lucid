@@ -1,6 +1,8 @@
 // Stands in for `claude plugin eval` in tests: reads the staged cases and writes a result document.
+// FAKE_TRACE=none leaves `tracePath` out of every run; FAKE_TRACE=gone points it at a file that does not exist.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const args = process.argv.slice(2);
@@ -27,6 +29,17 @@ const names = readdirSync(dir).filter((n) => {
 });
 // The ceiling is checked before each run starts, so a run already started may pass it.
 const partial = cost > cap;
+// Like the real tool, each run writes its trace to its own temp file outside the staged copy and reports `tracePath`.
+const traceDir = mkdtempSync(join(tmpdir(), "fake-trace-"));
+const tracePath = (name: string, i: number) => {
+  if (process.env.FAKE_TRACE === "none") return {};
+  const path = join(traceDir, `${name}-${i}`, "out", "trace.jsonl");
+  if (process.env.FAKE_TRACE !== "gone") {
+    mkdirSync(join(path, ".."), { recursive: true });
+    writeFileSync(path, `${JSON.stringify({ type: "user", case: name, call: i })}\n`);
+  }
+  return { tracePath: path };
+};
 const cases = names.map((name) => {
   const gdir = join(dir, name, "graders");
   const stems = existsSync(gdir) ? readdirSync(gdir).map((f) => f.replace(/\.md$/, "")) : [];
@@ -39,7 +52,7 @@ const cases = names.map((name) => {
   const scoreOf = (i: number) => scripted[name]?.[done + i] ?? runScore;
   return {
     name,
-    arms: { with: Array.from({ length: n }, (_, i) => ({ score: scoreOf(i), passed: scoreOf(i) >= 1, graders, transcript: [{ role: "user", text: name }, { role: "assistant", text: "x" }], ...(error ? { error } : {}) })) },
+    arms: { with: Array.from({ length: n }, (_, i) => ({ score: scoreOf(i), passed: scoreOf(i) >= 1, graders, ...tracePath(name, done + i), ...(error ? { error } : {}) })) },
     aggregates: { score: runScore },
   };
 });

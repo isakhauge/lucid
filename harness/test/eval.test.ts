@@ -195,17 +195,38 @@ describe("runEvals", () => {
 });
 
 describe("transcripts", () => {
-  test("every case run keeps its transcript file in the report folder, after the temp dirs are gone", () => {
+  const traceOf = (outDir: string, inv: string, name: string, n: number) => join(outDir, inv, name, `run-${n}.trace.jsonl`);
+
+  test("every case run keeps a copy of its trace file in the report folder, after the temp dirs are gone", () => {
     const outDir = join(tmp, "out-transcripts");
     const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
     const files = (inv: string, name: string) => readdirSync(join(outDir, inv, name)).sort();
-    expect(files("trigger-m1", "a-skill--trigger--one")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
-    expect(files("trigger-m1", "a-skill--trigger--two")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
-    expect(files("quality-m1", "a-skill--quality--three")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
+    const both = (n: number) => [1, 2, 3].flatMap((i) => [`run-${i}.json`, `run-${i}.trace.jsonl`]).slice(0, n);
+    expect(files("trigger-m1", "a-skill--trigger--one")).toEqual(both(6));
+    expect(files("trigger-m1", "a-skill--trigger--two")).toEqual(both(6));
+    expect(files("quality-m1", "a-skill--quality--three")).toEqual(both(6));
+    // The copy has the content of the file `tracePath` named, and the run file keeps that key like the real tool's.
     const run = JSON.parse(readFileSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-2.json"), "utf8"));
-    expect(run.transcript[0].text).toBe("a-skill--trigger--one");
-    expect(r.invocations.map((i) => i.transcripts)).toEqual([6, 3]);
+    expect(run.transcript).toBeUndefined();
+    expect(JSON.parse(readFileSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 2), "utf8"))).toEqual({ type: "user", case: "a-skill--trigger--one", call: 1 });
+    expect(r.invocations.map((i) => [i.transcripts, i.tracesMissing])).toEqual([[6, 0], [3, 0]]);
     expect(r.skills[0]!.cases.every((c) => c.runs === 3)).toBe(true);
+  });
+
+  test("a run with no trace file is not fatal: it is counted and the report names it", () => {
+    for (const mode of ["none", "gone"]) {
+      process.env.FAKE_TRACE = mode;
+      try {
+        const outDir = join(tmp, `out-transcripts-${mode}`);
+        const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+        expect(existsSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-1.json"))).toBe(true);
+        expect(existsSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 1))).toBe(false);
+        expect(r.invocations.map((i) => [i.transcripts, i.tracesMissing])).toEqual([[0, 6], [0, 3]]);
+        expect(formatEvalReport(r)).toContain("9 run(s) have no trace file to keep");
+      } finally {
+        delete process.env.FAKE_TRACE;
+      }
+    }
   });
 
   test("the Control's transcripts sit beside the skill arm's, under their own folder", () => {
@@ -243,7 +264,7 @@ describe("K=5 step-up", () => {
       expect(by["a-skill--quality--three"]!.runs).toBe(3);
       expect(by["a-skill--quality--three"]!.steppedUp).toBe(false);
       // The extra runs keep their transcripts too, numbered after the first 3.
-      expect(readdirSync(join(outDir, "trigger-m1", "a-skill--trigger--one")).sort()).toEqual(["run-1.json", "run-2.json", "run-3.json", "run-4.json", "run-5.json"]);
+      expect(readdirSync(join(outDir, "trigger-m1", "a-skill--trigger--one")).sort()).toEqual([1, 2, 3, 4, 5].flatMap((i) => [`run-${i}.json`, `run-${i}.trace.jsonl`]));
       expect(r.invocations[0]).toMatchObject({ kind: "trigger", status: "ran", costUsd: 1, transcripts: 8 });
       expect(r.spentUsd).toBe(1.5);
     });
