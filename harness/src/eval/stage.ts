@@ -18,13 +18,14 @@ export interface StagedCase {
   graders: Record<string, GraderTag>;
 }
 
-/** A Task Grader measures the job; a Format Grader checks output shape and only gates the skill arm. */
-export type GraderTag = "Task" | "Format";
+/** The `tag` of a grader. A Task Grader measures the job; a Format Grader checks output shape and only gates the skill arm. */
+export const GRADER_TAGS = ["Task", "Format"] as const;
+export type GraderTag = (typeof GRADER_TAGS)[number];
 
 /** The `tag` in a grader's frontmatter, or undefined. */
 export function gradersOf(graderMd: string): GraderTag | undefined {
   const tag = parseFrontmatter(graderMd)?.tag;
-  return tag === "Task" || tag === "Format" ? tag : undefined;
+  return GRADER_TAGS.find((t) => t === tag);
 }
 
 /** Records the tag of each grader in a staged case and removes the `tag` key, which `claude plugin eval` does not know. */

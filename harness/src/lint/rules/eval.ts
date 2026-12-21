@@ -1,3 +1,4 @@
+import { GRADER_TAGS } from "../../eval/stage";
 import { defineRule, type Violation } from "../registry";
 import { parseSkillMd, type Skill } from "../skill";
 import { files, frontDoor } from "./fixture";
@@ -9,8 +10,6 @@ const PROMPT_KEYS = [
   "model", "max_turns", "timeout_seconds", "allowed_tools", "disallowed_tools", "append_system_prompt", "env",
 ];
 const COMMON_GRADER_KEYS = ["type", "weight", "arm", "tag"];
-/** The `tag` of a grader: a Task Grader measures the job; a Format Grader measures output shape and only gates the skill arm (decision #102). */
-export const GRADER_TAGS = ["Task", "Format"];
 /** Grader types, with their options and the options they need. */
 const GRADERS: Record<string, { options: string[]; required: string[] }> = {
   regex: { options: ["pattern", "flags", "match", "target"], required: ["pattern"] },
@@ -182,17 +181,20 @@ export const EVAL_003 = defineRule({
   },
 });
 
+const TAG_CHOICE = GRADER_TAGS.map((t) => `\`tag: ${t}\``).join(" or ");
 const TAGGED = "---\ntype: regex\npattern: 'done'\ntag: Task\n---\n";
 const quality = (extra: Record<string, string>) =>
   files(undefined, undefined, { "evals/quality/one/prompt.md": "---\ntags: [quality]\n---\nGo.\n", ...extra });
 
 export const EVAL_004 = defineRule({
   id: "EVAL-004",
-  severity: "error",
+  severity: "warning",
+  // A new error-severity rule ships as a warning for one Release (spec section 7, Rollout); 0.7.0 ships the warning.
+  promotesIn: "0.8.0",
   profiles: ["claude-code"],
   statement: "Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.",
   rationale:
-    "Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 7.1).",
+    "Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 8.4).",
   fixtures: {
     pass: [
       { note: "a Task grader and a Format grader", files: quality({ "evals/quality/one/graders/a.md": TAGGED, "evals/quality/one/graders/b.md": TAGGED.replace("Task", "Format") }) },
@@ -201,6 +203,7 @@ export const EVAL_004 = defineRule({
     fail: [
       { note: "a quality grader with no tag", files: quality({ "evals/quality/one/graders/a.md": TAGGED, "evals/quality/one/graders/b.md": REGEX }) },
       { note: "a tag that is neither Task nor Format", files: quality({ "evals/quality/one/graders/a.md": TAGGED.replace("Task", "Both") }) },
+      { note: "a trigger grader with a tag that is neither Task nor Format", files: okCase({ "evals/trigger/one/graders/done.md": REGEX.replace("---\n", "---\ntag: Both\n") }) },
     ],
   },
   check(skill) {
@@ -208,8 +211,9 @@ export const EVAL_004 = defineRule({
     for (const [dir, f] of cases(skill)) {
       for (const g of [...f.keys()].filter((p) => /^graders\/[^/]+\.md$/.test(p))) {
         const tag = parseSkillMd(f.get(g)!).frontmatter?.tag;
-        if (tag === undefined ? dir.startsWith("evals/quality/") : !GRADER_TAGS.includes(String(tag)))
-          out.push(violation("a quality grader needs `tag: Task` or `tag: Format`", `${dir}/${g}`));
+        if (tag === undefined) {
+          if (dir.startsWith("evals/quality/")) out.push(violation(`a quality grader needs ${TAG_CHOICE}`, `${dir}/${g}`));
+        } else if (!(GRADER_TAGS as readonly string[]).includes(String(tag))) out.push(violation("`tag` must be `Task` or `Format`", `${dir}/${g}`));
       }
     }
     return out;

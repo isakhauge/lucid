@@ -5,7 +5,8 @@ import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
-import { gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { EVAL_004 } from "../src/lint/rules/eval";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -480,6 +481,31 @@ describe("Task and Format Graders", () => {
     const e = estimateEvals({ ...opts(taggedPlugin()) });
     expect(e.invocations[0]!.graders).toEqual({ Task: 1, Format: 1, untagged: 0 });
     expect(formatEstimate(e)).toContain("1 Task, 1 Format grader(s)");
+  });
+});
+
+describe("EVAL-004", () => {
+  const SKILL = "---\nname: fixture-skill\n---\nBody.\n";
+  const prompt = (kind: string) => `---\ntags: [${kind}]\n---\nGo.\n`;
+  const messages = (kind: string, grader: string) =>
+    EVAL_004.check(skillFromFiles("fixture-skill", { "SKILL.md": SKILL, [`evals/${kind}/one/prompt.md`]: prompt(kind), [`evals/${kind}/one/graders/g.md`]: grader })).map((v) => v.message);
+
+  test("it ships as a warning for one Release, with promotes-in (spec section 7, Rollout)", () => {
+    expect(EVAL_004.severity).toBe("warning");
+    expect(EVAL_004.promotesIn).toBe("0.8.0");
+    expect(EVAL_004.rationale).not.toContain("section 7.1");
+    expect(EVAL_004.rationale).toContain("section 8.4");
+  });
+
+  test("a bad tag on a trigger grader says the tag must be Task or Format, not that a quality grader needs one", () => {
+    expect(messages("trigger", "---\ntype: regex\npattern: x\ntag: Both\n---\n")).toEqual(["`tag` must be `Task` or `Format`"]);
+    expect(messages("quality", "---\ntype: regex\npattern: x\ntag: Both\n---\n")).toEqual(["`tag` must be `Task` or `Format`"]);
+    expect(messages("quality", "---\ntype: regex\npattern: x\n---\n")).toEqual(["a quality grader needs `tag: Task` or `tag: Format`"]);
+    expect(messages("trigger", "---\ntype: regex\npattern: x\n---\n")).toEqual([]);
+  });
+
+  test("the tag values come from one constant", () => {
+    expect([...GRADER_TAGS]).toEqual(["Task", "Format"]);
   });
 });
 
