@@ -306,6 +306,32 @@ describe("K=5 step-up", () => {
     });
   });
 
+  test("a first invocation that is already partial leaves every mixed case at 3, and the report names them", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      process.env.FAKE_PARTIAL = "1";
+      try {
+        const r = run(join(tmp, "out-stepup-partial-first"));
+        expect(r.invocations[0]!.stepUpSkipped).toEqual(["a-skill--trigger--one", "a-skill--trigger--two"]);
+        expect(r.skills[0]!.cases.map((c) => c.runs)).toEqual([3, 3, 3]);
+        expect(formatEvalReport(r)).toContain("the cap left 2 mixed case(s) at 3 runs: a-skill--trigger--one, a-skill--trigger--two");
+      } finally {
+        delete process.env.FAKE_PARTIAL;
+      }
+    });
+  });
+
+  test("each step-up call has its own tool output folder, so the first call's aggregate is kept", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const outDir = join(tmp, "out-stepup-dirs");
+      run(outDir);
+      const tool = join(outDir, "trigger-m1", "_tool");
+      const aggregate = (dir: string) => JSON.parse(readFileSync(join(dir, "aggregate-result.json"), "utf8"));
+      expect(aggregate(tool)).toEqual({ cases: ["a-skill--trigger--one", "a-skill--trigger--two"], runs: 3 });
+      expect(aggregate(join(tool, "stepup-a-skill--trigger--one"))).toEqual({ cases: ["a-skill--trigger--one"], runs: 2 });
+      expect(aggregate(join(tool, "stepup-a-skill--trigger--two"))).toEqual({ cases: ["a-skill--trigger--two"], runs: 2 });
+    });
+  });
+
   test("the estimate counts the extra runs, worst case, in its cap", () => {
     const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local" });
     expect(e.invocations.map((i) => [i.agentRuns, i.stepUpRuns])).toEqual([[10, 4], [5, 2]]);

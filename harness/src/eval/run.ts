@@ -318,20 +318,23 @@ export function runEvals(opts: EvalOptions): EvalReport {
 
       // The K=5 step-up: a case that is mixed over its first runs (some pass, some fail, none ended in an error) gets 2 more runs, from the same cap.
       const stepped = new Set<string>();
-      if (stepUpRunsOf(runs) > 0 && !json.partial) {
+      if (stepUpRunsOf(runs) > 0) {
         const mixed = [...found].filter(([name, rs]) => {
           const passes = rs.map((run) => taskPassed(run, tagsOf(name))).filter(Boolean).length;
           return rs.length === runs && rs.every((run) => !run.error) && passes > 0 && passes < rs.length;
         });
         for (const [name, rs] of mixed) {
           const left = capUsd - spent;
-          if (left <= 0) {
+          // A first call that stopped at the cap already spent it: every mixed case stays at 3 and the report names it.
+          if (json.partial || left <= 0) {
             (invocation.stepUpSkipped ??= []).push(name);
             invocation.status = "partial";
             continue;
           }
           const extraFile = join(opts.outDir, `${invName}.stepup-${stepped.size + 1}.json`);
-          const extraArgs = args.map((a, i) => (args[i - 1] === "--runs" ? String(stepUpRunsOf(runs)) : args[i - 1] === "--max-cost-usd" ? left.toFixed(4) : args[i - 1] === "--json" ? extraFile : a));
+          // Each call has its own tool folder, so the aggregate of the first call is not overwritten.
+          const extraDir = join(opts.outDir, invName, "_tool", `stepup-${name}`);
+          const extraArgs = args.map((a, i) => (args[i - 1] === "--runs" ? String(stepUpRunsOf(runs)) : args[i - 1] === "--max-cost-usd" ? left.toFixed(4) : args[i - 1] === "--json" ? extraFile : args[i - 1] === "--output-dir" ? extraDir : a));
           const extra = Bun.spawnSync([...claude, ...extraArgs, "--case", name], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
           if (!existsSync(extraFile)) {
             (invocation.stepUpSkipped ??= []).push(name);

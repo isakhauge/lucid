@@ -1,5 +1,7 @@
 // Stands in for `claude plugin eval` in tests: reads the staged cases and writes a result document.
 // FAKE_TRACE=none leaves `tracePath` out of every run; FAKE_TRACE=gone points it at a file that does not exist.
+// FAKE_PARTIAL=1 marks the result partial (as a cap hit after whole cases) and still gives every run.
+// Like the tool, it writes `aggregate-result.json` into `--output-dir`.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,6 +31,7 @@ const names = readdirSync(dir).filter((n) => {
 });
 // The ceiling is checked before each run starts, so a run already started may pass it.
 const partial = cost > cap;
+const flagged = partial || process.env.FAKE_PARTIAL === "1";
 // Like the real tool, each run writes its trace to its own temp file outside the staged copy and reports `tracePath`.
 const traceDir = mkdtempSync(join(tmpdir(), "fake-trace-"));
 const tracePath = (name: string, i: number) => {
@@ -56,5 +59,10 @@ const cases = names.map((name) => {
     aggregates: { score: runScore },
   };
 });
-writeFileSync(out, JSON.stringify({ schemaVersion: 1, costUsd: cost, partial, cases }));
-process.exit(partial ? 2 : 0);
+writeFileSync(out, JSON.stringify({ schemaVersion: 1, costUsd: cost, partial: flagged, cases }));
+const outputDir = args.includes("--output-dir") ? opt("--output-dir") : undefined;
+if (outputDir) {
+  mkdirSync(outputDir, { recursive: true });
+  writeFileSync(join(outputDir, "aggregate-result.json"), JSON.stringify({ cases: names, runs }));
+}
+process.exit(flagged ? 2 : 0);
