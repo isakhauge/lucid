@@ -8,6 +8,12 @@ metadata:
   version: 0.1.0
   status: active
 ---
+## North star
+
+The question has an answer that anyone can check by running the same command or opening the same commit.
+
+## Moves
+
 Input: a question that the state or the history of a repo can answer.
 
 1. Check the input. If it asks to change a branch, a commit or a pull request, say so and stop: the Front Door routes the request. Done when the input is a question.
@@ -19,4 +25,14 @@ Input: a question that the state or the history of a repo can answer.
    - _Which commit broke it?_ You need a check that fails now, and a commit where it passes. Run `git bisect run` with the check in a new worktree in a temporary folder, so that the user's checkout stays as it is, and remove that worktree afterwards. Confirm the result: the check passes on the commit before, and fails on the one found.
 
    Done when the question has its answer.
-3. Give each fact with the command or the commit that shows it. Say what the history cannot show, such as a shallow clone or a squashed merge. Do not guess a reason that no commit states. Done when the answer is given and the checkout is as it was.
+3. Give each fact with the command or the commit that shows it. Say what the history cannot show, such as a shallow clone or a squashed merge. Done when the answer is given and the checkout is as it was.
+
+## Invariants
+
+- Change nothing: the checkout is as it was when the answer is given.
+- Give each fact with the command or the commit that shows it.
+- Do not guess a reason that no commit states.
+
+## Definition of done
+
+Facts that answer the question, each with the command or commit behind it, and what the history cannot show. Stop when the answer is given.

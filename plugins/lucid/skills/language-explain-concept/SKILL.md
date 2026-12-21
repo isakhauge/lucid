@@ -8,11 +8,34 @@ metadata:
   version: 0.4.0
   status: active
 ---
-Input: a concept to explain, and optionally who the reader is.
+## North star
 
-1. Check the input. If it is an existing text to make easier to read, if the user wants to settle what a term means in the project, or if the user needs to know how an area of code works, say so and stop: the Front Door routes the request. Done when the input is one concept to explain.
-2. Find the reader: what they already know, and why they need the concept. If the user does not say, assume a capable reader who is new to the field, and say so in one line. Read the project's Glossary if it has one. Done when the reader is stated.
-3. List the terms the explanation needs. Order them so that each term uses only terms before it and words the reader knows. Done when no term depends on a term after it.
-4. Write the explanation. Start with the problem that the concept solves, in one or two sentences. Then define each term in the order of step 3, in plain words, each with one concrete example. Then show how the parts work together, and end with one common misunderstanding and its correction. Done when every term is defined before its first use.
-5. Check the explanation as the reader. Mark each technical word that is not defined before its first use and that the reader does not know, and define it or remove it. Done when no such word remains.
-6. Deliver the explanation. End with one line that offers more depth on any one term. Done when the explanation is delivered.
+A newcomer reads the explanation once, from top to bottom, and never meets a word they were not given first.
+
+## Principles
+
+- Order carries the explanation. A reader who meets an unknown term stops following, however good its definition is further down.
+- The problem comes before the solution, because a concept makes sense only once the reader sees what it is for.
+- An example the reader can picture does more than a more exact definition.
+
+## Moves
+
+Input: a concept to explain, and optionally who the reader is. Check it first. If it is an existing text to make easier to read, if the user wants to settle what a term means in the project, or if the user needs to know how an area of code works, say so and stop: the Front Door routes the request.
+
+Find the reader first, order the terms before you write, and deliver last.
+
+- **Find the reader**: what they already know, and why they need the concept. If the user does not say, assume a capable reader who is new to the field, and say so in one line. Read the project's Glossary if it has one.
+- **Order the terms** the explanation needs, so that each term uses only terms before it and words the reader knows.
+- **Write** the explanation. Start with the problem that the concept solves, in one or two sentences. Then define each term in that order, in plain words, each with one concrete example. Then show how the parts work together, and end with one common misunderstanding and its correction.
+- **Read it as the reader.** Mark each technical word that is not defined before its first use and that the reader does not know, and define it or remove it.
+- **Deliver** the explanation, and end with one line that offers more depth on any one term.
+
+## Invariants
+
+- The reader is stated. An assumed reader is stated in one line.
+- Every term is defined before its first use, in plain words, with one concrete example.
+- The last line offers more depth on any one term.
+
+## Definition of done
+
+One explanation for the stated reader: the problem, the terms in order, how the parts work together, one common misunderstanding with its correction, and the line that offers more depth. No technical word is left that the reader does not know and the text does not define. Stop when it is delivered.
