@@ -138,8 +138,8 @@ export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): 
 /**
  * Merge candidates: skill pairs invoked in the same session in most of their sessions. The share is
  * the sessions with both over the sessions of the less-used skill; each skill needs `mergeMinSpans` spans.
- * A pair joined by `parent_invocation_id` in more than half of the sessions with both is skipped: a
- * Delegation always co-occurs, so it is no merge signal (ADR 0015).
+ * A pair joined by `parent_invocation_id`, directly or through a chain of parents, in more than half of the
+ * sessions with both is skipped: a Delegation always co-occurs, so it is no merge signal (ADR 0015).
  */
 export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b: string; share: number; together: number }[] {
   const rows = db.query("SELECT skill_name, session_id, COUNT(*) AS n FROM skill_invocations GROUP BY skill_name, session_id").all() as {
@@ -155,12 +155,21 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
   }
   const key = (x: string, y: string) => (x < y ? `${x}\n${y}` : `${y}\n${x}`);
   const linked = new Map<string, Set<string>>();
-  const links = db.query(
-    "SELECT c.skill_name AS child, p.skill_name AS parent, c.session_id AS session FROM skill_invocations c JOIN skill_invocations p ON p.invocation_id = c.parent_invocation_id",
-  ).all() as { child: string; parent: string; session: string }[];
-  for (const l of links) {
-    const k = key(l.child, l.parent);
-    (linked.get(k) ?? linked.set(k, new Set()).get(k)!).add(l.session);
+  const all = db.query("SELECT invocation_id AS id, skill_name AS skill, session_id AS session, parent_invocation_id AS parent FROM skill_invocations").all() as {
+    id: number;
+    skill: string;
+    session: string;
+    parent: number | null;
+  }[];
+  const byId = new Map(all.map((r) => [r.id, r]));
+  for (const c of all) {
+    // Each ancestor once, so a cycle in bad data cannot loop.
+    const seen = new Set<number>();
+    for (let up = c.parent === null ? undefined : byId.get(c.parent); up && !seen.has(up.id); up = up.parent === null ? undefined : byId.get(up.parent)) {
+      seen.add(up.id);
+      const k = key(c.skill, up.skill);
+      (linked.get(k) ?? linked.set(k, new Set()).get(k)!).add(c.session);
+    }
   }
   const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans).sort();
   const out: { a: string; b: string; share: number; together: number }[] = [];

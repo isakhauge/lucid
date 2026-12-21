@@ -649,7 +649,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 - **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
   - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. Medians and flags cover Internal Skills only. A Front Door is flagged only on its Routing Miss rate. A median of 0 is floored at one event in `weakMinInvocations`.
   - `unused-skills`: the Plugin's own registered skills with zero Invocations in 60 days.
-  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id` is skipped, because Delegation is no merge signal.
+  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id`, directly or through a chain of parents, is skipped, because Delegation is no merge signal.
   - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
   - `uncovered-workflows`: the top patterns by session support.
 - **Public boundary in code**: `--public` keeps only the Plugin's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.

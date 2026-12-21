@@ -194,6 +194,24 @@ describe("merge-candidates", () => {
     expect(pairs).not.toContain(`${OWN}:planning ${OWN}:planning-grill-plan`);
     db.close();
   });
+
+  test("a pair joined through a chain of Delegations is skipped", () => {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000, ?) RETURNING invocation_id`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // survey-architecture Delegates to workspace, which Delegates to workspace-save-result: the two ends are never linked directly.
+      let parent: number | null = null;
+      ["building-survey-architecture", "workspace", "workspace-save-result"].forEach((s, k) => {
+        parent = (inv.get(`s${i}`, k, `${OWN}:${s}`, at + k, at + k, parent) as { invocation_id: number }).invocation_id;
+      });
+    }
+    expect(runQuery(db, "merge-candidates", qcfg, NOW)).toEqual([]);
+    db.close();
+  });
 });
 
 describe("missed-trigger audit", () => {
