@@ -11,6 +11,12 @@ export const isOwnSkill = (name: string) => name.startsWith(`${OWN_PLUGIN}:`);
 /** True when a description has the Internal Skill form (`Internal to lucid:<sd>.`): such a skill is Delegated to, never started from a prompt. */
 export const isInternalDescription = (description: string) => /\bInternal to [a-z0-9-]+:[a-z0-9-]+\./.test(description);
 
+/** The Plugin's Front Doors: its own registered skills whose description lacks the Internal Skill form. */
+export function frontDoors(db: Database): Set<string> {
+  const rows = db.query("SELECT skill_name, description FROM skill_registry").all() as { skill_name: string; description: string }[];
+  return new Set(rows.filter((r) => isOwnSkill(r.skill_name) && !isInternalDescription(r.description)).map((r) => r.skill_name));
+}
+
 export interface SkillSource {
   /** The plugin name, or "user" for ~/.claude/skills. */
   source: string;

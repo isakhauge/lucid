@@ -122,6 +122,29 @@ describe("nightly pass", () => {
   });
 });
 
+describe("weak-skills", () => {
+  test("tiny Front Door spans flag no Internal Skill, and no Front Door is listed", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    const doors = ["ask", "planning", "building"].map((s) => `${OWN}:${s}`);
+    const internals = ["planning-grill-plan", "building-implement-change"].map((s) => `${OWN}:${s}`);
+    for (const s of doors) reg.run(s, "Routes a request. Use when a request needs a skill.", OWN);
+    for (const s of internals) reg.run(s, "Does the work. Internal to lucid:planning.", OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', ?, ?, ?)`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      // A Front Door span closes as soon as it Delegates: 10 ms and 10 tokens. One door errors 8 times in 10.
+      doors.forEach((s, k) => inv.run(`s${i}`, k, s, at, at + 10, s.endsWith(":ask") && i < 8 ? "error" : "success", 10, 10));
+      internals.forEach((s, k) => inv.run(`s${i}`, 3 + k, s, at, at + 60_000, "success", 60_000, 5_000));
+    }
+    expect(runQuery(db, "weak-skills", qcfg, NOW)).toEqual([]);
+    db.close();
+  });
+});
+
 describe("missed-trigger audit", () => {
   test("an Internal Skill is never a candidate; its Front Door may be", async () => {
     const db = openStore(":memory:");

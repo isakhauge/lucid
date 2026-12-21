@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { median } from "./rollup";
-import { isOwnSkill } from "./registry";
+import { frontDoors, isOwnSkill } from "./registry";
 
 export interface QueryConfig {
   weakRateMultiple: number;
@@ -31,7 +31,8 @@ export interface WeakSkill {
 /**
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
  * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
- * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill.
+ * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Front Doors are
+ * left out of the medians and the flags: their spans close as soon as they Delegate (ADR 0015).
  */
 export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): WeakSkill[] {
   const since = now - cfg.weakWindowDays * DAY;
@@ -45,8 +46,9 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
        FROM skill_invocations i WHERE i.started_at >= ? GROUP BY i.skill_name HAVING n >= ?`,
     )
     .all(since, since, cfg.weakMinInvocations) as ({ skill: string; n: number } & Record<(typeof RATES)[number], number>)[];
+  const doors = frontDoors(db);
   const per = db.query("SELECT duration_ms, input_tokens + output_tokens AS tokens FROM skill_invocations WHERE skill_name = ? AND started_at >= ?");
-  const skills = rows.map((r) => {
+  const skills = rows.filter((r) => !doors.has(r.skill)).map((r) => {
     const spans = per.all(r.skill, since) as { duration_ms: number; tokens: number }[];
     return {
       skill: r.skill,
