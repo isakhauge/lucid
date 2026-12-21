@@ -95,6 +95,8 @@ export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): 
 /**
  * Merge candidates: skill pairs invoked in the same session in most of their sessions. The share is
  * the sessions with both over the sessions of the less-used skill; each skill needs `mergeMinSpans` spans.
+ * A pair joined by `parent_invocation_id` in more than half of the sessions with both is skipped: a
+ * Delegation always co-occurs, so it is no merge signal (ADR 0015).
  */
 export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b: string; share: number; together: number }[] {
   const rows = db.query("SELECT skill_name, session_id, COUNT(*) AS n FROM skill_invocations GROUP BY skill_name, session_id").all() as {
@@ -108,6 +110,15 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
     (sessions.get(r.skill_name) ?? sessions.set(r.skill_name, new Set()).get(r.skill_name)!).add(r.session_id);
     spans.set(r.skill_name, (spans.get(r.skill_name) ?? 0) + r.n);
   }
+  const key = (x: string, y: string) => (x < y ? `${x}\n${y}` : `${y}\n${x}`);
+  const linked = new Map<string, Set<string>>();
+  const links = db.query(
+    "SELECT c.skill_name AS child, p.skill_name AS parent, c.session_id AS session FROM skill_invocations c JOIN skill_invocations p ON p.invocation_id = c.parent_invocation_id",
+  ).all() as { child: string; parent: string; session: string }[];
+  for (const l of links) {
+    const k = key(l.child, l.parent);
+    (linked.get(k) ?? linked.set(k, new Set()).get(k)!).add(l.session);
+  }
   const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans).sort();
   const out: { a: string; b: string; share: number; together: number }[] = [];
   for (let i = 0; i < names.length; i++) {
@@ -115,6 +126,7 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
       const a = sessions.get(names[i]!)!;
       const b = sessions.get(names[j]!)!;
       const together = [...a].filter((s) => b.has(s)).length;
+      if ((linked.get(key(names[i]!, names[j]!))?.size ?? 0) * 2 > together) continue;
       const share = together / Math.min(a.size, b.size);
       if (share >= cfg.mergeCoInvocationShare) out.push({ a: names[i]!, b: names[j]!, share, together });
     }

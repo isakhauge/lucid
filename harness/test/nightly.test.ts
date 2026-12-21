@@ -145,6 +145,27 @@ describe("weak-skills", () => {
   });
 });
 
+describe("merge-candidates", () => {
+  test("a Delegation pair is skipped; two skills that only share sessions are still reported", () => {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, parent_invocation_id)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000, ?) RETURNING invocation_id`,
+    );
+    for (let i = 0; i < 10; i++) {
+      const at = NOW - (i + 1) * DAY;
+      const door = inv.get(`s${i}`, 0, `${OWN}:planning`, at, at, null) as { invocation_id: number };
+      inv.run(`s${i}`, 1, `${OWN}:planning-grill-plan`, at + 1, at + 1, door.invocation_id);
+      inv.run(`s${i}`, 2, `${OWN}:drafting-notes`, at + 2, at + 2, null);
+      inv.run(`s${i}`, 3, `${OWN}:writing-notes`, at + 3, at + 3, null);
+    }
+    const pairs = (runQuery(db, "merge-candidates", qcfg, NOW) as { a: string; b: string }[]).map((p) => `${p.a} ${p.b}`);
+    expect(pairs).toContain(`${OWN}:drafting-notes ${OWN}:writing-notes`);
+    expect(pairs).not.toContain(`${OWN}:planning ${OWN}:planning-grill-plan`);
+    db.close();
+  });
+});
+
 describe("missed-trigger audit", () => {
   test("an Internal Skill is never a candidate; its Front Door may be", async () => {
     const db = openStore(":memory:");
