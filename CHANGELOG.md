@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `harness eval` extends a case from 3 to 5 runs when its first 3 are mixed, from the same budget cap; a case's score is the mean over all its runs. `--estimate` counts the extra runs at their worst case, and the report names the cases that stepped up.
 - `harness eval` keeps every case run's transcript in the report folder, as `dist/evals/<timestamp>/<kind>-<model>[-control]/<case>/run-<n>.json`, and no longer loses it when the staged copy is deleted.
 - Every grader of a quality Eval carries `tag: Task` or `tag: Format`, and the Linter requires it (EVAL-004). The Eval Runner scores and gives Verdicts and Uplift from Task Graders only; a failed Format Grader gates the skill arm and is reported, and the Control leaves Format Graders out. `harness eval --estimate` lists the graders by tag.
 - New: `/lucid:expedition` pursues a goal leg by leg. It saves the evidence and the rival answers, and offers candidates for the next question, one of them recommended. It goes on over many legs: each starts from the saved log, a repeated question is dropped, a thread that finds nothing twice is left, and the closing report covers every thread. Its design is not proven: in a blind comparison with a field study, at an equal token budget, it won 1 of 3 topics.

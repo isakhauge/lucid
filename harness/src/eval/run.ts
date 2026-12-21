@@ -4,6 +4,11 @@ import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
 import { type GraderTag, gradersOf, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
+/** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
+export const STEP_UP_FROM = 3;
+export const STEP_UP_TO = 5;
+const stepUpRunsOf = (runs: number) => (runs === STEP_UP_FROM ? STEP_UP_TO - STEP_UP_FROM : 0);
+
 export type Budget = "local" | "ci" | "nightly" | "release";
 
 /** The skill arm, or the Control: the same quality cases as plain requests with no skill visible. */
@@ -21,7 +26,7 @@ export interface EvalOptions {
   kinds?: readonly Kind[];
   /** Only the cases with these folder names. */
   cases?: readonly string[];
-  /** Runs per case; 3 gives the majority vote. */
+  /** Runs per case (default 3). A mixed case of 3 goes on to 5; no other count steps up. */
   runs?: number;
   /** Also run the Control, and give each Internal Skill its Uplift. */
   control?: boolean;
@@ -41,6 +46,8 @@ export interface Invocation {
   exitCode?: number;
   error?: string;
   resultFile?: string;
+  /** Mixed cases that the cap left at their first runs, with no step-up. */
+  stepUpSkipped?: string[];
   /** Transcript files kept for this invocation's case runs, under `<outDir>/<kind>-<model>[-control]/`. */
   transcripts?: number;
 }
@@ -52,6 +59,8 @@ export interface CaseResult {
   score: number;
   runs: number;
   passedRuns: number;
+  /** The case was mixed over its first 3 runs and was extended to 5. */
+  steppedUp: boolean;
   /** A majority of the runs passed: every Task Grader, and every Format Grader of the skill arm. */
   passed: boolean;
   /** Runs where a Format Grader failed: the skill arm's gate. Such a run still counts in `score` by its Task Graders. */
@@ -109,12 +118,12 @@ interface RunJsonRun {
 
 /**
  * Keeps each run of a case as `<dir>/<case>/run-<n>.json`: its score, graders and transcript.
- * The files live in the report folder, so they outlast the staged temp dirs. Returns the number written.
+ * The files live in the report folder, so they outlast the staged temp dirs. `first` is the number of the first run. Returns the number written.
  */
-export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[]): number {
+export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): number {
   const caseDir = join(dir, name);
   mkdirSync(caseDir, { recursive: true });
-  runs.forEach((run, i) => writeFileSync(join(caseDir, `run-${i + 1}.json`), `${JSON.stringify(run, null, 2)}\n`));
+  runs.forEach((run, i) => writeFileSync(join(caseDir, `run-${first + i}.json`), `${JSON.stringify(run, null, 2)}\n`));
   return runs.length;
 }
 
@@ -134,9 +143,11 @@ export interface Estimate {
   capUsd: number;
   /** Runs per case. */
   runs: number;
-  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number; graders: GraderCounts }[];
-  /** Agent runs in all; each llm grader adds a judge call per run. */
+  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number; stepUpRuns: number; graders: GraderCounts }[];
+  /** Agent runs in all, worst case: every case mixed, so every case steps up. Each llm grader adds a judge call per run. */
   agentRuns: number;
+  /** The part of `agentRuns` that is step-up. */
+  stepUpRuns: number;
 }
 
 /** Graders by tag; `untagged` ones count as Task when a run is scored. */
@@ -183,16 +194,22 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
   const invocations = plan(opts.config, kinds, opts.control)
     .map(({ model, kind, arm }) => {
       const { cases, graders } = arm === "control" ? controlCases() : count(kind);
-      return { model, kind, arm, cases, agentRuns: cases * runs, graders };
+      const stepUpRuns = cases * stepUpRunsOf(runs);
+      return { model, kind, arm, cases, agentRuns: cases * runs + stepUpRuns, stepUpRuns, graders };
     })
     .filter((i) => i.cases > 0);
   const agentRuns = invocations.reduce((n, i) => n + i.agentRuns, 0);
-  return { budget: opts.budget, capUsd: opts.config.budgetUsd[opts.budget], runs, invocations, agentRuns };
+  const stepUpRuns = invocations.reduce((n, i) => n + i.stepUpRuns, 0);
+  return { budget: opts.budget, capUsd: opts.config.budgetUsd[opts.budget], runs, invocations, agentRuns, stepUpRuns };
 }
 
 export function formatEstimate(e: Estimate): string {
-  const lines = e.invocations.map((i) => `${label(i)} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s); ${formatCounts(i.graders)}`);
-  lines.push(`${e.agentRuns} agent run(s) in all. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
+  const upTo = e.runs + stepUpRunsOf(e.runs);
+  const lines = e.invocations.map((i) => {
+    const runs = i.stepUpRuns > 0 ? `${e.runs} run(s), up to ${upTo} on a mixed case = ${i.agentRuns} agent run(s) at most` : `${e.runs} run(s) = ${i.agentRuns} agent run(s)`;
+    return `${label(i)} on ${i.model}: ${i.cases} case(s) x ${runs}; ${formatCounts(i.graders)}`;
+  });
+  lines.push(`${e.agentRuns} agent run(s) in all${e.stepUpRuns > 0 ? `, ${e.stepUpRuns} of them step-up` : ""}. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
   return lines.join("\n");
 }
 
@@ -267,23 +284,68 @@ export function runEvals(opts: EvalOptions): EvalReport {
       spent += cost;
       const invocation: Invocation = { model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0 };
       invocations.push(invocation);
+      const tagsOf = (name: string) => staged.cases.find((x) => x.name === name)?.graders ?? {};
+      /** A run passes by its Task Graders alone; the Format gate is separate. */
+      const taskPassed = (run: RunJsonRun, tags: Record<string, GraderTag>) => (Object.values(tags).includes("Format") ? taskScore(run, tags) >= 1 : run.passed === true);
+      const found = new Map<string, RunJsonRun[]>();
+      const aggregate = new Map<string, number | undefined>();
       for (const c of json.cases ?? []) {
-        const parsed = parseCaseName(c.name);
-        if (!parsed) continue;
-        const withRuns = c.arms?.with ?? [];
-        invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), c.name, withRuns);
-        const tags = staged.cases.find((x) => x.name === c.name)?.graders ?? {};
+        if (!parseCaseName(c.name)) continue;
+        found.set(c.name, c.arms?.with ?? []);
+        aggregate.set(c.name, c.aggregates?.score);
+        invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), c.name, found.get(c.name)!);
+      }
+
+      // The K=5 step-up: a case that is mixed over its first runs (some pass, some fail, none ended in an error) gets 2 more runs, from the same cap.
+      const stepped = new Set<string>();
+      if (stepUpRunsOf(runs) > 0 && !json.partial) {
+        const mixed = [...found].filter(([name, rs]) => {
+          const passes = rs.map((run) => taskPassed(run, tagsOf(name))).filter(Boolean).length;
+          return rs.length === runs && rs.every((run) => !run.error) && passes > 0 && passes < rs.length;
+        });
+        for (const [name, rs] of mixed) {
+          const left = capUsd - spent;
+          if (left <= 0) {
+            (invocation.stepUpSkipped ??= []).push(name);
+            invocation.status = "partial";
+            continue;
+          }
+          const extraFile = join(opts.outDir, `${invName}.stepup-${stepped.size + 1}.json`);
+          const extraArgs = args.map((a, i) => (args[i - 1] === "--runs" ? String(stepUpRunsOf(runs)) : args[i - 1] === "--max-cost-usd" ? left.toFixed(4) : args[i - 1] === "--json" ? extraFile : a));
+          const extra = Bun.spawnSync([...claude, ...extraArgs, "--case", name], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
+          if (!existsSync(extraFile)) {
+            (invocation.stepUpSkipped ??= []).push(name);
+            invocation.status = "partial";
+            invocation.error = extra.stderr.toString().trim().slice(-2000);
+            continue;
+          }
+          const more = JSON.parse(readFileSync(extraFile, "utf8")) as RunJson;
+          spent += more.costUsd ?? 0;
+          invocation.costUsd += more.costUsd ?? 0;
+          if (more.partial) invocation.status = "partial";
+          const extraRuns = more.cases?.find((c) => c.name === name)?.arms?.with ?? [];
+          invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), name, extraRuns, rs.length + 1);
+          rs.push(...extraRuns);
+          stepped.add(name);
+        }
+      }
+
+      for (const [name, withRuns] of found) {
+        const tags = tagsOf(name);
         // Only the Task Graders make the score; a failed Format Grader gates the skill arm's pass.
         const formatFailedRuns = withRuns.filter((run) => formatFailed(run, tags)).length;
         const taskScores = withRuns.map((run) => taskScore(run, tags));
         const hasFormat = Object.values(tags).includes("Format");
         const passedRuns = withRuns.filter((run, i) => (hasFormat ? taskScores[i]! >= 1 : run.passed) && !formatFailed(run, tags)).length;
+        // The score is the mean over all of a case's runs, so a stepped-up case weighs the same as any other in its skill's mean.
+        const mean = withRuns.length > 0 && (hasFormat || stepped.has(name)) ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (aggregate.get(name) ?? 0);
         (arm === "control" ? controls : cases).push({
-          name: c.name,
-          kind: parsed.kind,
+          name,
+          kind: parseCaseName(name)!.kind,
           model,
-          score: hasFormat && withRuns.length > 0 ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (c.aggregates?.score ?? 0),
+          score: mean,
           runs: withRuns.length,
+          steppedUp: stepped.has(name),
           formatFailedRuns,
           passedRuns,
           passed: withRuns.length > 0 && passedRuns * 2 > withRuns.length,
@@ -335,6 +397,10 @@ export function formatEvalReport(r: EvalReport): string {
   });
   const gated = r.skills.flatMap((s) => s.cases).filter((c) => c.formatFailedRuns > 0);
   if (gated.length > 0) lines.push(`Format gate failed in ${gated.length} case(s): ${gated.map((c) => c.name).join(", ")}. Scores count Task Graders only.`);
+  const up = r.skills.flatMap((s) => s.cases).filter((c) => c.steppedUp);
+  if (up.length > 0) lines.push(`${up.length} case(s) stepped up from ${STEP_UP_FROM} to ${STEP_UP_TO} runs (mixed results): ${up.map((c) => c.name).join(", ")}.`);
+  const left = r.invocations.flatMap((i) => i.stepUpSkipped ?? []);
+  if (left.length > 0) lines.push(`the cap left ${left.length} mixed case(s) at ${STEP_UP_FROM} runs: ${left.join(", ")}.`);
   const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
   if (errored.length > 0) {
     const runs = errored.reduce((n, c) => n + c.errors, 0);

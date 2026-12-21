@@ -135,12 +135,12 @@ describe("estimateEvals", () => {
   test("counts the invocations and agent runs, and spends nothing", () => {
     const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 1), budget: "local" });
     expect(e.invocations).toEqual([
-      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6, graders: { Task: 0, Format: 0, untagged: 2 } },
-      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6, graders: { Task: 0, Format: 0, untagged: 2 } },
-      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3, graders: { Task: 0, Format: 0, untagged: 1 } },
+      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 10, stepUpRuns: 4, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 10, stepUpRuns: 4, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 5, stepUpRuns: 2, graders: { Task: 0, Format: 0, untagged: 1 } },
     ]);
-    expect(e.agentRuns).toBe(15);
-    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(3);
+    expect(e.agentRuns).toBe(25);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(5);
     expect(formatEstimate(e)).toContain("The $1 local cap");
   });
 });
@@ -215,6 +215,84 @@ describe("transcripts", () => {
     runEvals({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local", kinds: ["quality"], control: true, outDir, claude: FAKE });
     expect(existsSync(join(outDir, "quality-m1", "a-skill--quality--three", "run-1.json"))).toBe(true);
     expect(existsSync(join(outDir, "quality-m1-control", "a-skill--quality--three", "run-1.json"))).toBe(true);
+  });
+});
+
+describe("K=5 step-up", () => {
+  const scripted = (scores: Record<string, number[]>, fn: () => void) => {
+    process.env.FAKE_SCORES = JSON.stringify(scores);
+    try {
+      fn();
+    } finally {
+      delete process.env.FAKE_SCORES;
+    }
+  };
+  const run = (outDir: string, extra: object = {}) => runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE, ...extra });
+
+  test("a case with mixed results over 3 runs goes to 5, and one with equal results stays at 3", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1, 1, 0], "a-skill--trigger--two": [0, 0, 0], "a-skill--quality--three": [1, 1, 1] }, () => {
+      const outDir = join(tmp, "out-stepup");
+      const r = run(outDir);
+      const by = Object.fromEntries(r.skills[0]!.cases.map((c) => [c.name, c]));
+      expect(by["a-skill--trigger--one"]!.runs).toBe(5);
+      expect(by["a-skill--trigger--one"]!.steppedUp).toBe(true);
+      // The score is the mean over all 5 runs, and the case passes by majority of 5.
+      expect(by["a-skill--trigger--one"]!.score).toBeCloseTo(0.6, 5);
+      expect(by["a-skill--trigger--one"]!.passed).toBe(true);
+      expect(by["a-skill--trigger--two"]!.runs).toBe(3);
+      expect(by["a-skill--quality--three"]!.runs).toBe(3);
+      expect(by["a-skill--quality--three"]!.steppedUp).toBe(false);
+      // The extra runs keep their transcripts too, numbered after the first 3.
+      expect(readdirSync(join(outDir, "trigger-m1", "a-skill--trigger--one")).sort()).toEqual(["run-1.json", "run-2.json", "run-3.json", "run-4.json", "run-5.json"]);
+      expect(r.invocations[0]).toMatchObject({ kind: "trigger", status: "ran", costUsd: 1, transcripts: 8 });
+      expect(r.spentUsd).toBe(1.5);
+    });
+  });
+
+  test("3 equal results stay at 3, also when they are partial scores", () => {
+    // Equal partial scores are equal results: no step-up.
+    scripted({ "a-skill--trigger--one": [0.5, 0.5, 0.5] }, () => {
+      expect(run(join(tmp, "out-stepup-equal")).skills[0]!.cases[0]!.runs).toBe(3);
+    });
+  });
+
+  test("the report names the cases that stepped up and those the cap left", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", outDir: join(tmp, "out-stepup-report"), claude: FAKE });
+      const text = formatEvalReport(r);
+      expect(text).toContain("1 case(s) stepped up from 3 to 5 runs (mixed results): a-skill--trigger--one");
+      expect(text).toContain("the cap left 1 mixed case(s) at 3 runs: a-skill--trigger--two");
+    });
+  });
+
+  test("no step-up for one run, or for 5 runs asked for", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1, 0, 1] }, () => {
+      expect(run(join(tmp, "out-stepup-k1"), { runs: 1 }).skills[0]!.cases[0]!.runs).toBe(1);
+      expect(run(join(tmp, "out-stepup-k5"), { runs: 5 }).skills[0]!.cases[0]!.runs).toBe(5);
+    });
+  });
+
+  test("the step-up spends from the same cap, and is skipped once the cap is spent", () => {
+    // Each call costs $0.5. The cap of $1 pays 2 calls: the trigger invocation and one step-up; the second step-up and the rest are skipped.
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", outDir: join(tmp, "out-stepup-cap"), claude: FAKE });
+      expect(r.spentUsd).toBe(1);
+      const runs = r.skills[0]!.cases.map((c) => [c.name, c.runs]);
+      expect(runs).toEqual([["a-skill--trigger--one", 5], ["a-skill--trigger--two", 3]]);
+      expect(r.partial).toBe(true);
+      expect(r.invocations.map((i) => `${i.kind}/${i.status}`)).toEqual(["trigger/partial", "quality/skipped"]);
+      expect(r.invocations[0]!.stepUpSkipped).toEqual(["a-skill--trigger--two"]);
+    });
+  });
+
+  test("the estimate counts the extra runs, worst case, in its cap", () => {
+    const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local" });
+    expect(e.invocations.map((i) => [i.agentRuns, i.stepUpRuns])).toEqual([[10, 4], [5, 2]]);
+    expect(e.agentRuns).toBe(15);
+    expect(e.stepUpRuns).toBe(6);
+    expect(formatEstimate(e)).toContain("2 case(s) x 3 run(s), up to 5 on a mixed case = 10 agent run(s) at most");
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", runs: 1 }).agentRuns).toBe(3);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", runs: 5 }).agentRuns).toBe(15);
   });
 });
 
@@ -361,6 +439,8 @@ test("harness eval --case narrows the estimate, and refuses an unknown case", ()
   const one = cli("--runs", "1", "--case", "check-by-path");
   expect(one.exitCode).toBe(0);
   expect(one.stdout.toString()).toContain("1 case(s) x 1 run(s) = 1 agent run(s)");
+  const worst = cli("--case", "check-by-path");
+  expect(worst.stdout.toString()).toContain("1 case(s) x 3 run(s), up to 5 on a mixed case = 5 agent run(s) at most");
   const none = cli("--case", "no-such-case");
   expect(none.exitCode).not.toBe(0);
   expect(none.stdout.toString() + none.stderr.toString()).toContain("No such case in the chosen skills: no-such-case");
