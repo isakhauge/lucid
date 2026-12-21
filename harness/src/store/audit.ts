@@ -49,8 +49,9 @@ export async function auditMissedTriggers(db: Database, opts: AuditOptions): Pro
   const registry = new Map((db.query("SELECT skill_name, description FROM skill_registry").all() as { skill_name: string; description: string }[]).map((r) => [r.skill_name, r.description]));
   const candidate = opts.candidate ?? isOwnSkill;
   const allowed = (skill: string) => candidate(skill) && !isInternalDescription(registry.get(skill) ?? "");
+  // No LIMIT: the best match that may be a candidate can rank below any number of Internal Skills.
   const search = db.query(
-    "SELECT skill_name, bm25(skill_registry_fts) AS score FROM skill_registry_fts WHERE skill_registry_fts MATCH ? ORDER BY score LIMIT 5",
+    "SELECT skill_name, bm25(skill_registry_fts) AS score FROM skill_registry_fts WHERE skill_registry_fts MATCH ? ORDER BY score",
   );
   const exists = db.query("SELECT id, judge_verdict FROM missed_trigger_candidates WHERE turn_fingerprint = ? AND candidate_skill = ?");
   const insert = db.query(

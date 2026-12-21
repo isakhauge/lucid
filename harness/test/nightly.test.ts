@@ -215,6 +215,25 @@ describe("missed-trigger audit", () => {
     expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
     db.close();
   });
+
+  test("a Front Door is found when more than five Internal Skills rank above it", async () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    for (let i = 0; i < 6; i++) reg.run(`${OWN}:planning-step-${i}`, "Grills a person on a plan that needs questioning. Internal to lucid:planning.", OWN);
+    reg.run(`${OWN}:planning`, "Turns goals into decisions. Use when a plan needs questioning, or a decision needs a record.", OWN);
+    const file = join(tmp, "s-deep.jsonl");
+    const ts = new Date(NOW - 3_600_000).toISOString();
+    writeFileSync(
+      file,
+      [
+        JSON.stringify({ type: "user", sessionId: "s-deep", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        JSON.stringify({ type: "assistant", sessionId: "s-deep", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
+      ].join("\n"),
+    );
+    await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
+    expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
+    db.close();
+  });
 });
 
 describe("public boundary", () => {
