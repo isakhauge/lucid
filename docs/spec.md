@@ -47,8 +47,11 @@ plugins/lucid/
   .claude-plugin/
     plugin.json          plugin manifest (version written by `harness release`)
   skills/<name>/         one folder per skill, flat (section 3)
+  hooks/                 the Mission pane: hooks.json, register.tsx, mission.ts and its test (section 5.8)
+  layers.yaml            the copy of the Layer Registry that `inventory-map-skills` reads
+  tsconfig.json          for the type check of hooks/
 .mcp.json                dev-only project MCP config that starts the Harness
-package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness`)
+package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness plugins`)
 GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
 layers.yaml              the Layer Registry: Skill Domains, Layers, concerns (copied to plugins/lucid/)
 taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
@@ -62,7 +65,7 @@ docs/spec.md             this document
 dist/portable/<sd>/      Portable Export output (gitignored)
 ```
 
-The plugin ships skills only: the plugin root is `plugins/lucid/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
+The plugin ships its skills, the copy of the Layer Registry and the Mission pane (section 5.8), and nothing else: the plugin root is `plugins/lucid/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
 
 In the rest of this document, `skills/<name>/` is short for `plugins/lucid/skills/<name>/`.
 
@@ -417,6 +420,18 @@ One skill per Skill Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 - `${CLAUDE_SKILL_DIR}/` and `${CLAUDE_PLUGIN_ROOT}/` are dropped, so paths are relative to the skill folder. `$ARGUMENTS` becomes "the user's input". PORT-001 fails any variable the export cannot rewrite.
 - `metadata.version` is the plugin version. A skill with TypeScript scripts adds a `compatibility` note that the export needs Bun.
 - CI runs `harness export --repo-bound`, which also exports repo-bound Skill Domains, so the `portable` Profile checks real content on every PR. The release workflow zips each export and attaches it to the GitHub Release.
+
+### 5.8 The Mission pane
+
+`plugins/lucid/hooks/` is the one part of the plugin that is code and not a skill. `hooks.json` names the module `register.tsx`, which Claude Code loads in every session. It runs on the user's computer with the user's permissions. Without it, every skill works as before.
+
+- **When it shows**: in an interactive session, once a tool call names a `mission.md`, in its path or in its command. The folder of that file is the open Mission, and a later `mission.md` in another folder replaces it. `/mission` opens the pane again. In a session that is not interactive, such as `claude -p`, it shows nothing.
+- **What it shows**: the goal, the current leg, the open questions and the latest evidence.
+- **What it reads**: the `.md` files of the Mission's folder, and no other file. Every two seconds it lists them, and reads them again only when a name, a size or a change time differs. It changes no file and sends nothing.
+- **Line starts**: `mission.ts` finds the four parts by fixed line starts, so they are a contract with the skills that write the files.
+  - With an expedition log, `expedition-*.md`, the one with `status: open` first: the goal is the first `Goal:` line, the leg is the last `Leg:` line, and the evidence is the last `Evidence:` line. An open question is a `Candidate:` line that no `Picked:`, `Rejected:` or `Dropped:` line names. `expedition-pursue-goal` writes each of these at the start of a line of its own.
+  - Without a log: the goal is the heading of `mission.md`, the leg is "no leg yet" with the `next` of `mission.md`, the open questions are the conditions that a `dream-*.md` marks `Unchecked`, and the evidence is the last entry under `## Log` of `mission.md`.
+- **Checks**: `mission.ts` calls nothing of Claude Code, so `bun test` covers it in `harness/test/mission-pane.test.ts`. `claude plugin test plugins/lucid` runs `hooks/register.test.ts`; `bunfig.toml` keeps `bun test` away from that file, and CI does not run it. The Eval case `first-leg` of `expedition-pursue-goal` checks `Goal:`, `Leg:`, `Evidence:` and `Candidate:` in the log. No check covers `Picked:`, `Rejected:` or `Dropped:`. The types of `hooks/` are checked by `tsc -p plugins/lucid/tsconfig.json --noEmit`, which needs the types that Claude Code writes to `plugins/lucid/.claude-plugin/types/` when it loads the plugin from the folder. Git ignores them, so CI does not run this check either.
 
 ## 6. Language and style
 

@@ -142,6 +142,9 @@ plugins/lucid/             the plugin (the only part an install receives)
       scripts/             optional: Bun TypeScript scripts
       assets/              optional: files the skill uses in its output
       evals/               trigger and quality Evals, and the Baseline
+  hooks/                   the Mission pane, the one part that is code
+  layers.yaml              a copy of the Layer Registry, for the map
+  tsconfig.json            for the type check of hooks/
 .mcp.json                  dev-only project MCP config that starts the Harness
 .github/                   CI and Release workflows
 layers.yaml                the Layer Registry: every Skill Domain and its Layer
