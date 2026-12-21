@@ -8,9 +8,13 @@ metadata:
   version: 0.3.0
   status: active
 ---
-Input: a decision that is made, with what the user knows of why.
+## North star
 
-Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+A reader who was not there learns what was chosen, why, and what it costs, and does not reopen the decision by accident.
+
+## Moves
+
+Input: a decision that is made, with what the user knows of why.
 
 1. Check the input. If the decision is not made yet, or several decisions are still open, say so and stop: the Front Door routes the request. Done when the input is a decision that is made.
 2. Test whether it needs an ADR. It does when all three hold: it is hard to reverse, a future reader would find it surprising without its context, and it chose one real option over another. If one test fails, say which one, suggest a code comment or a commit message instead, and stop. Done when all three tests pass.
@@ -23,4 +27,14 @@ Ask the user every question as [the question rule](references/questions.md) says
    - `## Consequences`: what follows, the costs included.
 
    Done when the file exists in the project's form.
-6. Report the path, the decision, and the documents that should link to the ADR. Change those documents only when the user asks. Done when the report is given.
+6. Report the path, the decision, and the documents that should link to the ADR. Done when the report is given.
+
+## Invariants
+
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Write an ADR only when all three tests hold: hard to reverse, surprising without its context, and one real option chosen over another.
+- Change the documents that should link to the ADR only when the user asks.
+
+## Definition of done
+
+An ADR for a trade-off that is hard to reverse, as the next number in the project's folder and in its form; or the test that failed, with a code comment or a commit message suggested instead. Stop when the report is given.
