@@ -14,10 +14,12 @@ Frontmatter is the part of a skill that every agent surface reads first: the nam
 | [FM-003](#fm-003) | error | portable | Portable Export frontmatter uses only the six open-standard keys. |
 | [FM-004](#fm-004) | error | claude-code, portable | `name` is 1-64 characters of lowercase kebab-case, without `claude` or `anthropic`, and equals the folder name. |
 | [FM-005](#fm-005) | error | claude-code, portable | Open-standard fields have their standard types: `description` 1-1,024 characters, `compatibility` at most 500, `allowed-tools` a string, `metadata` a map of strings. |
-| [FM-006](#fm-006) | error | claude-code | A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say. |
-| [FM-007](#fm-007) | warning | claude-code | A description is written in the third person, verb first, with no `I` or `you`. |
+| [FM-006](#fm-006) | error | claude-code | A Front Door's description opens with its Identity Hook and a definition of intent, then one `Use when …` clause starting within the first 300 characters that names every branch of its Skill Domain; a `Not for …, see lucid:<sibling>.` sentence may follow. |
+| [FM-007](#fm-007) | warning | claude-code | A description is written in the third person, with no `I` or `you`, no angle brackets and no markdown. |
 | [FM-008](#fm-008) | warning | claude-code | A description is one line. |
-| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
+| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
+| [FM-010](#fm-010) | warning | claude-code | A Front Door's description is at most 300 characters. |
+| [FM-011](#fm-011) | warning | claude-code | A Front Door's description does not open with a `taxonomy.yaml` verb. |
 <!-- /generated -->
 
 ## Rationale
@@ -55,15 +57,15 @@ Values outside the Agent Skills specification fail on other surfaces (spec secti
 
 ### FM-006
 
-A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say.
+A Front Door's description opens with its Identity Hook and a definition of intent, then one `Use when …` clause starting within the first 300 characters that names every branch of its Skill Domain; a `Not for …, see lucid:<sibling>.` sentence may follow.
 
-The agent picks a Front Door from its description alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).
+The agent picks a Front Door from its description alone. The hook frames what the Domain is, and the trigger must sit early, where truncated listings still show it (spec section 3.5, ADR 0016). The Linter checks the clause and its position; review checks that the hook is the Domain's and that every branch is named.
 
 ### FM-007
 
-A description is written in the third person, verb first, with no `I` or `you`.
+A description is written in the third person, with no `I` or `you`, no angle brackets and no markdown.
 
-Descriptions are injected into the agent's context; first and second person confuse who acts (spec section 3.5).
+Descriptions are injected into the agent's context; first and second person confuse who acts, and angle brackets and markdown render as noise in the listing (spec section 3.5).
 
 ### FM-008
 
@@ -73,9 +75,21 @@ The skill listing and the slash-command menu show one line; a line break splits 
 
 ### FM-009
 
-An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
+An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
 
 `user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).
+
+### FM-010
+
+A Front Door's description is at most 300 characters.
+
+About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec section 4); 300 is the warning line.
+
+### FM-011
+
+A Front Door's description does not open with a `taxonomy.yaml` verb.
+
+A Front Door that opens with a verb has no hook (ADR 0016).
 <!-- /generated -->
 
 ## Examples
@@ -173,18 +187,18 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 
 ### FM-006 examples
 
-- Passes: what-clause, then Use when.
+- Passes: a hook, then Use when.
 - Passes: Internal Skills are exempt.
 - Fails: no Use when.
-- Fails: Use when too late.
-- Fails: starts with the trigger.
+- Fails: Use when past 300.
+- Fails: opens with Use when.
 
 Failing example, `SKILL.md`:
 
 ```text
 ---
 name: "fixture"
-description: "Routes fixture work."
+description: "Fixture workshop that turns a rule into examples."
 metadata: {"task-type":"judgment","deliverable":"routing only","version":"0.1.0","status":"active"}
 ---
 1. Write the fixture. Done when the file exists.
@@ -192,17 +206,18 @@ metadata: {"task-type":"judgment","deliverable":"routing only","version":"0.1.0"
 
 ### FM-007 examples
 
-- Passes: third person, verb first.
+- Passes: third person, plain text.
 - Fails: second person.
 - Fails: first person.
-- Fails: not verb first.
+- Fails: angle brackets.
+- Fails: markdown.
 
 Failing example, `SKILL.md`:
 
 ```text
 ---
 name: "fixture-skill"
-description: "You can draft a fixture with this. Use when testing."
+description: "You can draft a fixture with this. Internal to lucid:fixture."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---
@@ -234,6 +249,7 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 - Fails: another Skill Domain.
 - Fails: a Use when clause.
 - Fails: no what-clause.
+- Fails: not verb first.
 
 Failing example, `SKILL.md`:
 
@@ -241,6 +257,41 @@ Failing example, `SKILL.md`:
 ---
 name: "fixture-skill"
 description: "Drafts a fixture."
+user-invocable: false
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
+---
+1. Write the fixture. Done when the file exists.
+```
+
+### FM-010 examples
+
+- Passes: exactly 300 characters.
+- Passes: Internal Skills are exempt.
+- Fails: 301 characters.
+
+Failing example, `SKILL.md`:
+
+```text
+---
+name: "fixture"
+description: "Fixture workshop. Use when testingxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…
+metadata: {"task-type":"judgment","deliverable":"routing only","version":"0.1.0","status":"active"}
+---
+1. Write the fixture. Done when the file exists.
+```
+
+### FM-011 examples
+
+- Passes: opens with a hook.
+- Passes: Internal Skills are exempt.
+- Fails: opens with a listed verb.
+
+Failing example, `skills/widget/SKILL.md`:
+
+```text
+---
+name: "widget"
+description: "Checks parts. Use when testing a rule."
 user-invocable: false
 metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active"}
 ---

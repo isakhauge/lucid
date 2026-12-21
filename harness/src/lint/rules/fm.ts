@@ -150,22 +150,32 @@ export const FM_005 = defineRule({
 
 const USE_WHEN = "Use when";
 
+/** FM-010's warning line for one Front Door's description. */
+export const FRONT_DOOR_DESCRIPTION_CHARS = 300;
+
+/** A Front Door description of exactly n characters: a hook, then a Use when clause, padded. */
+const sized = (n: number): string => {
+  const head = "Fixture workshop. Use when testing";
+  return `${head}${"x".repeat(n - head.length - 1)}.`;
+};
+
 export const FM_006 = defineRule({
   id: "FM-006",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A Front Door's description is a what-clause, then `Use when …` within the first 300 characters, naming the requests that should reach it in the words users say.",
+  statement:
+    "A Front Door's description opens with its Identity Hook and a definition of intent, then one `Use when …` clause starting within the first 300 characters that names every branch of its Skill Domain; a `Not for …, see lucid:<sibling>.` sentence may follow.",
   rationale:
-    "The agent picks a Front Door from its description alone; the what-clause and first trigger must sit early, where truncated listings still show them (spec section 3.5).",
+    "The agent picks a Front Door from its description alone. The hook frames what the Domain is, and the trigger must sit early, where truncated listings still show it (spec section 3.5, ADR 0016). The Linter checks the clause and its position; review checks that the hook is the Domain's and that every branch is named.",
   fixtures: {
     pass: [
-      { note: "what-clause, then Use when", files: files(frontDoor("fixture")) },
+      { note: "a hook, then Use when", files: files(frontDoor("fixture", "Fixture workshop that turns a rule into examples a reader can run. Use when testing a rule, or when writing an example.")) },
       { note: "Internal Skills are exempt", files: files() },
     ],
     fail: [
-      { note: "no Use when", files: files(frontDoor("fixture", "Routes fixture work.")) },
-      { note: "Use when too late", files: files(frontDoor("fixture", `Routes fixture work ${"with many words ".repeat(20)}. Use when testing.`)) },
-      { note: "starts with the trigger", files: files(frontDoor("fixture", "Use when testing. Routes fixture work.")) },
+      { note: "no Use when", files: files(frontDoor("fixture", "Fixture workshop that turns a rule into examples.")) },
+      { note: "Use when past 300", files: files(frontDoor("fixture", `Fixture workshop ${"with many words ".repeat(20)}. Use when testing.`)) },
+      { note: "opens with Use when", files: files(frontDoor("fixture", "Use when testing. Fixture workshop that turns a rule into examples.")) },
     ],
   },
   check(skill) {
@@ -174,7 +184,7 @@ export const FM_006 = defineRule({
     const d = f.description;
     const at = d.indexOf(USE_WHEN);
     if (at < 0) return [violation("description has no `Use when …` clause")];
-    if (at === 0) return [violation("description must open with a what-clause before `Use when …`")];
+    if (at === 0) return [violation("description must open with the Identity Hook and a definition of intent before `Use when …`")];
     if (at > 300) return [violation(`\`Use when …\` starts at character ${at}; it must start within the first 300`)];
     return [];
   },
@@ -184,14 +194,16 @@ export const FM_007 = defineRule({
   id: "FM-007",
   severity: "warning",
   profiles: ["claude-code"],
-  statement: "A description is written in the third person, verb first, with no `I` or `you`.",
-  rationale: "Descriptions are injected into the agent's context; first and second person confuse who acts (spec section 3.5).",
+  statement: "A description is written in the third person, with no `I` or `you`, no angle brackets and no markdown.",
+  rationale:
+    "Descriptions are injected into the agent's context; first and second person confuse who acts, and angle brackets and markdown render as noise in the listing (spec section 3.5).",
   fixtures: {
-    pass: [{ note: "third person, verb first", files: files() }],
+    pass: [{ note: "third person, plain text", files: files() }],
     fail: [
-      { note: "second person", files: files(withFm({ description: "You can draft a fixture with this. Use when testing." })) },
-      { note: "first person", files: files(withFm({ description: "I draft a fixture. Use when testing." })) },
-      { note: "not verb first", files: files(withFm({ description: "This skill drafts a fixture. Use when testing." })) },
+      { note: "second person", files: files(withFm({ description: `You can draft a fixture with this. ${delegatedBy("fixture")}` })) },
+      { note: "first person", files: files(withFm({ description: `I draft a fixture. ${delegatedBy("fixture")}` })) },
+      { note: "angle brackets", files: files(withFm({ description: `Drafts a <x> fixture. ${delegatedBy("fixture")}` })) },
+      { note: "markdown", files: files(withFm({ description: `Drafts a **x** fixture. ${delegatedBy("fixture")}` })) },
     ],
   },
   check(skill) {
@@ -199,11 +211,14 @@ export const FM_007 = defineRule({
     if (typeof d !== "string") return [];
     const out = [];
     if (/\b(I|you|your|my|we)\b/i.test(d.replace(/\bUse when\b/, ""))) out.push(violation("description uses the first or second person"));
-    const first = d.trim().split(/\s+/)[0] ?? "";
-    if (/^(this|the|a|an|it)$/i.test(first)) out.push(violation(`description starts with "${first}"; start with the verb`));
+    if (/[<>]/.test(d)) out.push(violation("description has angle brackets"));
+    if (MARKDOWN.test(d)) out.push(violation("description has markdown"));
     return out;
   },
 });
+
+/** Markdown that renders as noise in a one-line listing: emphasis, code, links, headings. */
+const MARKDOWN = /\*\*|__|`|\[[^\]]*\]\(|^#|(^|\s)[*_][^\s*_][^*_]*[*_](?=\s|[.,;:]|$)/;
 
 export const FM_008 = defineRule({
   id: "FM-008",
@@ -226,7 +241,7 @@ export const FM_009 = defineRule({
   id: "FM-009",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "An Internal Skill's description is a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
+  statement: "An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
   rationale:
     "`user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).",
   fixtures: {
@@ -239,6 +254,7 @@ export const FM_009 = defineRule({
       { note: "another Skill Domain", files: files(withFm({ description: `Drafts a fixture. ${delegatedBy("other")}` })) },
       { note: "a Use when clause", files: files(withFm({ description: `Drafts a fixture. Use when testing. ${delegatedBy("fixture")}` })) },
       { note: "no what-clause", files: files(withFm({ description: delegatedBy("fixture") })) },
+      { note: "not verb first", files: files(withFm({ description: `This skill drafts a fixture. ${delegatedBy("fixture")}` })) },
     ],
   },
   check(skill) {
@@ -248,8 +264,31 @@ export const FM_009 = defineRule({
     const out = [];
     if (!d.trim().endsWith(sentence)) out.push(violation(`description must end with "${sentence}"`));
     else if (d.trim() === sentence) out.push(violation("description must open with what the skill does"));
+    const first = d.trim().split(/\s+/)[0] ?? "";
+    if (/^(this|the|a|an|it)$/i.test(first)) out.push(violation(`description starts with "${first}"; start with the verb`));
     if (d.includes(USE_WHEN)) out.push(violation("an Internal Skill's description has no `Use when …` clause; its Front Door carries the triggers"));
     return out;
   },
 
+});
+
+export const FM_010 = defineRule({
+  id: "FM-010",
+  severity: "warning",
+  profiles: ["claude-code"],
+  statement: `A Front Door's description is at most ${FRONT_DOOR_DESCRIPTION_CHARS} characters.`,
+  rationale:
+    "About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec section 4); 300 is the warning line.",
+  fixtures: {
+    pass: [
+      { note: `exactly ${FRONT_DOOR_DESCRIPTION_CHARS} characters`, files: files(frontDoor("fixture", sized(FRONT_DOOR_DESCRIPTION_CHARS))) },
+      { note: "Internal Skills are exempt", files: files(withFm({ description: `Drafts ${"a fixture ".repeat(40)}. ${delegatedBy("fixture")}` })) },
+    ],
+    fail: [{ note: `${FRONT_DOOR_DESCRIPTION_CHARS + 1} characters`, files: files(frontDoor("fixture", sized(FRONT_DOOR_DESCRIPTION_CHARS + 1))) }],
+  },
+  check(skill) {
+    const d = fm(skill)?.description;
+    if (!isFrontDoor(skill) || typeof d !== "string" || d.length <= FRONT_DOOR_DESCRIPTION_CHARS) return [];
+    return [violation(`description is ${d.length} characters; a Front Door's warning line is ${FRONT_DOOR_DESCRIPTION_CHARS}`)];
+  },
 });
