@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
-import type { Judge } from "../src/store/audit";
+import { auditMissedTriggers, type Judge } from "../src/store/audit";
 import { closeStore, openStore } from "../src/store/db";
 import { mineWorkflows } from "../src/store/mining";
 import { nightlyDue, runNightly } from "../src/store/nightly";
@@ -118,6 +118,27 @@ describe("nightly pass", () => {
     const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW });
     expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
     expect(r.recalibration.status).toBe("skipped");
+    db.close();
+  });
+});
+
+describe("missed-trigger audit", () => {
+  test("an Internal Skill is never a candidate; its Front Door may be", async () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    reg.run(`${OWN}:planning-grill-plan`, "Grills a person on a plan. Internal to lucid:planning.", OWN);
+    reg.run(`${OWN}:planning`, "Turns goals into decisions. Use when a plan needs questioning, or a decision needs a record.", OWN);
+    const file = join(tmp, "s-internal.jsonl");
+    const ts = new Date(NOW - 3_600_000).toISOString();
+    writeFileSync(
+      file,
+      [
+        JSON.stringify({ type: "user", sessionId: "s-internal", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        JSON.stringify({ type: "assistant", sessionId: "s-internal", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
+      ].join("\n"),
+    );
+    await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
+    expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
     db.close();
   });
 });

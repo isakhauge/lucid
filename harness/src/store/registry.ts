@@ -8,6 +8,9 @@ export const OWN_PLUGIN = "lucid";
 
 export const isOwnSkill = (name: string) => name.startsWith(`${OWN_PLUGIN}:`);
 
+/** True when a description has the Internal Skill form (`Internal to lucid:<sd>.`): such a skill is Delegated to, never started from a prompt. */
+export const isInternalDescription = (description: string) => /\bInternal to [a-z0-9-]+:[a-z0-9-]+\./.test(description);
+
 export interface SkillSource {
   /** The plugin name, or "user" for ~/.claude/skills. */
   source: string;
