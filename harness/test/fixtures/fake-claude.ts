@@ -30,7 +30,7 @@ const cases = names.map((name) => {
   const runScore = failing.length && graders.length ? graders.filter((g) => g.passed).length / graders.length : score;
   return {
     name,
-    arms: { with: Array.from({ length: partial ? 1 : runs }, () => ({ score: runScore, passed: runScore >= 1, graders, ...(error ? { error } : {}) })) },
+    arms: { with: Array.from({ length: partial ? 1 : runs }, () => ({ score: runScore, passed: runScore >= 1, graders, transcript: [{ role: "user", text: name }, { role: "assistant", text: "x" }], ...(error ? { error } : {}) })) },
     aggregates: { score: runScore },
   };
 });

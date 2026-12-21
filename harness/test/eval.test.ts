@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
@@ -191,6 +191,30 @@ describe("runEvals", () => {
     expect(r.invocations.map((i) => `${i.kind}/${i.model}/${i.status}`)).toEqual(["trigger/m1/partial", "trigger/m2/skipped", "quality/m1/skipped"]);
     expect(r.partial).toBe(true);
     expect(r.spentUsd).toBe(0.5);
+  });
+});
+
+describe("transcripts", () => {
+  test("every case run keeps its transcript file in the report folder, after the temp dirs are gone", () => {
+    const outDir = join(tmp, "out-transcripts");
+    const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+    const files = (inv: string, name: string) => readdirSync(join(outDir, inv, name)).sort();
+    expect(files("trigger-m1", "a-skill--trigger--one")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
+    expect(files("trigger-m1", "a-skill--trigger--two")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
+    expect(files("quality-m1", "a-skill--quality--three")).toEqual(["run-1.json", "run-2.json", "run-3.json"]);
+    const run = JSON.parse(readFileSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-2.json"), "utf8"));
+    expect(run.transcript[0].text).toBe("a-skill--trigger--one");
+    expect(r.invocations.map((i) => i.transcripts)).toEqual([6, 3]);
+    expect(r.skills[0]!.cases.every((c) => c.runs === 3)).toBe(true);
+  });
+
+  test("the Control's transcripts sit beside the skill arm's, under their own folder", () => {
+    const outDir = join(tmp, "out-transcripts-control");
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/SKILL.md"), "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    runEvals({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local", kinds: ["quality"], control: true, outDir, claude: FAKE });
+    expect(existsSync(join(outDir, "quality-m1", "a-skill--quality--three", "run-1.json"))).toBe(true);
+    expect(existsSync(join(outDir, "quality-m1-control", "a-skill--quality--three", "run-1.json"))).toBe(true);
   });
 });
 

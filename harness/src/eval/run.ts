@@ -41,6 +41,8 @@ export interface Invocation {
   exitCode?: number;
   error?: string;
   resultFile?: string;
+  /** Transcript files kept for this invocation's case runs, under `<outDir>/<kind>-<model>[-control]/`. */
+  transcripts?: number;
 }
 
 export interface CaseResult {
@@ -101,6 +103,19 @@ interface RunJsonRun {
   passed?: boolean;
   error?: string;
   graders?: { name: string; passed: boolean; weight?: number; scored?: boolean }[];
+  /** The run's messages, as `claude plugin eval` reports them. */
+  transcript?: unknown;
+}
+
+/**
+ * Keeps each run of a case as `<dir>/<case>/run-<n>.json`: its score, graders and transcript.
+ * The files live in the report folder, so they outlast the staged temp dirs. Returns the number written.
+ */
+export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[]): number {
+  const caseDir = join(dir, name);
+  mkdirSync(caseDir, { recursive: true });
+  runs.forEach((run, i) => writeFileSync(join(caseDir, `run-${i + 1}.json`), `${JSON.stringify(run, null, 2)}\n`));
+  return runs.length;
 }
 
 /** A run's score from its Task Graders alone (untagged ones count as Task); the run's own score when it lists no graders. */
@@ -221,7 +236,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
         invocations.push({ model, kind, arm, status: "skipped", costUsd: 0 });
         continue;
       }
-      const resultFile = join(opts.outDir, `${kind}-${model}${arm === "control" ? "-control" : ""}.json`);
+      const invName = `${kind}-${model}${arm === "control" ? "-control" : ""}`;
+      const resultFile = join(opts.outDir, `${invName}.json`);
       const args = [
         "plugin", "eval", staged.root,
         "--eval-dir", STAGED_DIR,
@@ -233,6 +249,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
         "--threshold", "0",
         "--max-cost-usd", remaining.toFixed(4),
         "--no-publish",
+        // The tool's own files stay in the report folder too; its default results folder is inside the staged copy.
+        "--output-dir", join(opts.outDir, invName, "_tool"),
         "--trust-plugin",
         "--json", resultFile,
         ...(opts.concurrency ? ["--concurrency", String(opts.concurrency)] : []),
@@ -247,11 +265,13 @@ export function runEvals(opts: EvalOptions): EvalReport {
       const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
       const cost = json.costUsd ?? 0;
       spent += cost;
-      invocations.push({ model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile });
+      const invocation: Invocation = { model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0 };
+      invocations.push(invocation);
       for (const c of json.cases ?? []) {
         const parsed = parseCaseName(c.name);
         if (!parsed) continue;
         const withRuns = c.arms?.with ?? [];
+        invocation.transcripts! += keepTranscripts(join(opts.outDir, invName), c.name, withRuns);
         const tags = staged.cases.find((x) => x.name === c.name)?.graders ?? {};
         // Only the Task Graders make the score; a failed Format Grader gates the skill arm's pass.
         const formatFailedRuns = withRuns.filter((run) => formatFailed(run, tags)).length;

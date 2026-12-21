@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `harness eval` keeps every case run's transcript in the report folder, as `dist/evals/<timestamp>/<kind>-<model>[-control]/<case>/run-<n>.json`, and no longer loses it when the staged copy is deleted.
 - Every grader of a quality Eval carries `tag: Task` or `tag: Format`, and the Linter requires it (EVAL-004). The Eval Runner scores and gives Verdicts and Uplift from Task Graders only; a failed Format Grader gates the skill arm and is reported, and the Control leaves Format Graders out. `harness eval --estimate` lists the graders by tag.
 - New: `/lucid:expedition` pursues a goal leg by leg. It saves the evidence and the rival answers, and offers candidates for the next question, one of them recommended. It goes on over many legs: each starts from the saved log, a repeated question is dropped, a thread that finds nothing twice is left, and the closing report covers every thread. Its design is not proven: in a blind comparison with a field study, at an equal token budget, it won 1 of 3 topics.
 - New: `/lucid:dream` is for a user who has no goal yet. It asks what you care about, offers four goals from modest to wildly ambitious, each with what would have to be true, and saves the one you pick in a Mission, with the rejected ones. It ends with an offer to start an expedition from that goal.
