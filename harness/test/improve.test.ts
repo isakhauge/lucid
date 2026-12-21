@@ -74,6 +74,9 @@ function fakes(state: { verdict?: string; prState?: string; bodies?: string[]; g
 const opts = (root: string, runners: Runners) => ({ repoRoot: root, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1, runners });
 const status = (db: Database) => db.query("SELECT status FROM proposals ORDER BY id").all().map((r) => (r as { status: string }).status);
 
+/** Each test runs many git commands, which can pass 5 seconds on a Windows runner. */
+const SLOW = 15_000;
+
 describe("Improvement Loop", () => {
   test("a fixture Finding produces one gated draft PR, and a rejected one waits for new content", async () => {
     const { root, remote, skillsDir } = repo();
@@ -109,7 +112,7 @@ describe("Improvement Loop", () => {
     appendFileSync(join(skillsDir, "drafting-notes", "SKILL.md"), "3. New step. Done when done.\n");
     expect(queueFindings(db, [finding()], hash, 0.5)).toMatchObject({ queued: 1, suppressed: 0 });
     db.close();
-  });
+  }, SLOW);
 
   test("a failed gate opens no PR, goes to memory and to the needs-human list", async () => {
     const { root, remote, skillsDir } = repo();
@@ -125,7 +128,7 @@ describe("Improvement Loop", () => {
     expect(status(db)).toEqual(["failed"]);
     expect(queueFindings(db, [finding({ kind: "regression", query: "eval verdict" })], () => skillHash(skillsDir, "drafting-notes"), 0.5).suppressed).toBe(1);
     db.close();
-  });
+  }, SLOW);
 
   test("the cap stops the queue, and the rest waits", async () => {
     const { root, skillsDir } = repo();
@@ -136,7 +139,7 @@ describe("Improvement Loop", () => {
     expect(r.stoppedAtCap).toBe(true);
     expect(r.left).toBe(1);
     db.close();
-  });
+  }, SLOW);
 });
 
 describe("Findings", () => {
