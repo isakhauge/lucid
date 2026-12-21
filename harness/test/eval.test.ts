@@ -442,6 +442,14 @@ describe("Task and Format Graders", () => {
     }
   });
 
+  test("the Control's estimate counts the tags it recorded, not the staged copy's stripped files", () => {
+    const e = estimateEvals({ ...opts(taggedPlugin()), control: true });
+    const control = e.invocations.find((i) => i.arm === "control")!;
+    expect(control.graders).toEqual({ Task: 1, Format: 0, untagged: 0 });
+    expect(formatEstimate(e)).toContain("quality Control on m1: 1 case(s)");
+    expect(formatEstimate(e)).toContain("1 Task, 0 Format grader(s)");
+  });
+
   test("the estimate lists the tags", () => {
     const e = estimateEvals({ ...opts(taggedPlugin()) });
     expect(e.invocations[0]!.graders).toEqual({ Task: 1, Format: 1, untagged: 0 });

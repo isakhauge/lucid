@@ -177,6 +177,13 @@ const countGraders = (graders: GraderCounts, dir: string): GraderCounts => {
   return graders;
 };
 
+/** Counts the graders a staged case still has by the tags staging recorded; staging strips the `tag` key from the files, and drops the Control's Format Graders. */
+const countRecorded = (graders: GraderCounts, dir: string, tags: Record<string, GraderTag>): GraderCounts => {
+  const g = join(dir, "graders");
+  if (existsSync(g)) for (const f of readdirSync(g)) graders[tags[f.replace(/\.md$/, "")] ?? "untagged"]++;
+  return graders;
+};
+
 /** What a run would do, for free: the invocations, the cases and agent runs in each, and the cap that bounds the cost. */
 export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "repoRoot">): Estimate {
   const kinds = opts.kinds ?? KINDS;
@@ -198,7 +205,7 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
   const controlCases = () => {
     const s = stageControl(opts.pluginRoot, opts.skills, opts.cases);
     const graders: GraderCounts = { Task: 0, Format: 0, untagged: 0 };
-    for (const c of s.cases) countGraders(graders, join(s.root, STAGED_DIR, c.name));
+    for (const c of s.cases) countRecorded(graders, join(s.root, STAGED_DIR, c.name), c.graders);
     rmSync(s.root, { recursive: true, force: true });
     return { cases: s.cases.length, graders };
   };
