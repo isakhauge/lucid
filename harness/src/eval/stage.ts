@@ -14,6 +14,33 @@ export interface StagedCase {
   kind: Kind;
   /** The case's `allowed_tools` in prompt.md. */
   tools: string[];
+  /** Each grader's tag by name (the file name without `.md`); a grader with no tag is left out. */
+  graders: Record<string, GraderTag>;
+}
+
+/** The `tag` of a grader. A Task Grader measures the job; a Format Grader checks output shape and only gates the skill arm. */
+export const GRADER_TAGS = ["Task", "Format"] as const;
+export type GraderTag = (typeof GRADER_TAGS)[number];
+
+/** The `tag` in a grader's frontmatter, or undefined. */
+export function gradersOf(graderMd: string): GraderTag | undefined {
+  const tag = parseFrontmatter(graderMd)?.tag;
+  return GRADER_TAGS.find((t) => t === tag);
+}
+
+/** Records the tag of each grader in a staged case and removes the `tag` key, which `claude plugin eval` does not know. */
+function stripTags(dir: string): Record<string, GraderTag> {
+  const out: Record<string, GraderTag> = {};
+  const graders = join(dir, "graders");
+  if (!existsSync(graders)) return out;
+  for (const f of readdirSync(graders)) {
+    const path = join(graders, f);
+    const text = readFileSync(path, "utf8");
+    const tag = gradersOf(text);
+    if (tag) out[f.replace(/\.md$/, "")] = tag;
+    if (parseFrontmatter(text)?.tag !== undefined) writeFileSync(path, text.replace(/^tag:.*\r?\n/m, ""));
+  }
+  return out;
 }
 
 export interface Stage {
@@ -66,7 +93,7 @@ function caseYaml(name: string, scaffold: boolean): string {
 
 export const caseName = (skill: string, kind: Kind, name: string) => `${skill}--${kind}--${name}`;
 
-export function parseCaseName(name: string): Omit<StagedCase, "tools"> | undefined {
+export function parseCaseName(name: string): Omit<StagedCase, "tools" | "graders"> | undefined {
   const [skill, kind, ...rest] = name.split("--");
   if (!skill || !KINDS.includes(kind as Kind) || rest.length === 0) return undefined;
   return { name, skill, kind: kind as Kind };
@@ -124,7 +151,7 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
         // The report keys on the case name, so a staged case.yaml carries the staged name.
         if (repo || existsSync(join(dest, "case.yaml"))) writeFileSync(join(dest, "case.yaml"), mergeCaseYaml(join(dest, "case.yaml"), name, repo));
         const allowed = (parseFrontmatter(text)?.allowed_tools ?? []) as unknown[];
-        cases.push({ name, skill, kind, tools: Array.isArray(allowed) ? allowed.map(String) : [] });
+        cases.push({ name, skill, kind, tools: Array.isArray(allowed) ? allowed.map(String) : [], graders: stripTags(dest) });
       }
     }
   }
@@ -158,7 +185,8 @@ export function stageControl(pluginRoot: string, skills: string[], only?: readon
     const text = readFileSync(prompt, "utf8");
     const graders = join(dir, "graders");
     const files = existsSync(graders) ? readdirSync(graders) : [];
-    const kept = files.filter((g) => !needsSkill(readFileSync(join(graders, g), "utf8")));
+    // Format Graders gate the skill arm only, and a grader that checks for the Skill tool cannot pass with no skill.
+    const kept = files.filter((g) => !needsSkill(readFileSync(join(graders, g), "utf8")) && c.graders[g.replace(/\.md$/, "")] !== "Format");
     if (tagsOf(text).includes(REPO_TAG) || kept.length === 0) {
       rmSync(dir, { recursive: true, force: true });
       return false;

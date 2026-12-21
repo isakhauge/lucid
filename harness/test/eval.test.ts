@@ -1,11 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
-import { plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { EVAL_004 } from "../src/lint/rules/eval";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -135,12 +136,12 @@ describe("estimateEvals", () => {
   test("counts the invocations and agent runs, and spends nothing", () => {
     const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 1), budget: "local" });
     expect(e.invocations).toEqual([
-      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
-      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
-      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3 },
+      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 10, stepUpRuns: 4, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 10, stepUpRuns: 4, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 5, stepUpRuns: 2, graders: { Task: 0, Format: 0, untagged: 1 } },
     ]);
-    expect(e.agentRuns).toBe(15);
-    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(3);
+    expect(e.agentRuns).toBe(25);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(5);
     expect(formatEstimate(e)).toContain("The $1 local cap");
   });
 });
@@ -191,6 +192,155 @@ describe("runEvals", () => {
     expect(r.invocations.map((i) => `${i.kind}/${i.model}/${i.status}`)).toEqual(["trigger/m1/partial", "trigger/m2/skipped", "quality/m1/skipped"]);
     expect(r.partial).toBe(true);
     expect(r.spentUsd).toBe(0.5);
+  });
+});
+
+describe("transcripts", () => {
+  const traceOf = (outDir: string, inv: string, name: string, n: number) => join(outDir, inv, name, `run-${n}.trace.jsonl`);
+
+  test("every case run keeps a copy of its trace file in the report folder, after the temp dirs are gone", () => {
+    const outDir = join(tmp, "out-transcripts");
+    const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+    const files = (inv: string, name: string) => readdirSync(join(outDir, inv, name)).sort();
+    const both = (n: number) => [1, 2, 3].flatMap((i) => [`run-${i}.json`, `run-${i}.trace.jsonl`]).slice(0, n);
+    expect(files("trigger-m1", "a-skill--trigger--one")).toEqual(both(6));
+    expect(files("trigger-m1", "a-skill--trigger--two")).toEqual(both(6));
+    expect(files("quality-m1", "a-skill--quality--three")).toEqual(both(6));
+    // The copy has the content of the file `tracePath` named, and the run file keeps that key like the real tool's.
+    const run = JSON.parse(readFileSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-2.json"), "utf8"));
+    expect(run.transcript).toBeUndefined();
+    expect(JSON.parse(readFileSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 2), "utf8"))).toEqual({ type: "user", case: "a-skill--trigger--one", call: 1 });
+    expect(r.invocations.map((i) => [i.transcripts, i.tracesMissing])).toEqual([[6, 0], [3, 0]]);
+    expect(r.skills[0]!.cases.every((c) => c.runs === 3)).toBe(true);
+  });
+
+  test("a run with no trace file is not fatal: it is counted and the report names it", () => {
+    for (const mode of ["none", "gone"]) {
+      process.env.FAKE_TRACE = mode;
+      try {
+        const outDir = join(tmp, `out-transcripts-${mode}`);
+        const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE });
+        expect(existsSync(join(outDir, "trigger-m1", "a-skill--trigger--one", "run-1.json"))).toBe(true);
+        expect(existsSync(traceOf(outDir, "trigger-m1", "a-skill--trigger--one", 1))).toBe(false);
+        expect(r.invocations.map((i) => [i.transcripts, i.tracesMissing])).toEqual([[0, 6], [0, 3]]);
+        expect(formatEvalReport(r)).toContain("9 run(s) have no trace file to keep");
+      } finally {
+        delete process.env.FAKE_TRACE;
+      }
+    }
+  });
+
+  test("the Control's transcripts sit beside the skill arm's, under their own folder", () => {
+    const outDir = join(tmp, "out-transcripts-control");
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/SKILL.md"), "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    runEvals({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local", kinds: ["quality"], control: true, outDir, claude: FAKE });
+    expect(existsSync(join(outDir, "quality-m1", "a-skill--quality--three", "run-1.json"))).toBe(true);
+    expect(existsSync(join(outDir, "quality-m1-control", "a-skill--quality--three", "run-1.json"))).toBe(true);
+  });
+});
+
+describe("K=5 step-up", () => {
+  const scripted = (scores: Record<string, number[]>, fn: () => void) => {
+    process.env.FAKE_SCORES = JSON.stringify(scores);
+    try {
+      fn();
+    } finally {
+      delete process.env.FAKE_SCORES;
+    }
+  };
+  const run = (outDir: string, extra: object = {}) => runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir, claude: FAKE, ...extra });
+
+  test("a case with mixed results over 3 runs goes to 5, and one with equal results stays at 3", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1, 1, 0], "a-skill--trigger--two": [0, 0, 0], "a-skill--quality--three": [1, 1, 1] }, () => {
+      const outDir = join(tmp, "out-stepup");
+      const r = run(outDir);
+      const by = Object.fromEntries(r.skills[0]!.cases.map((c) => [c.name, c]));
+      expect(by["a-skill--trigger--one"]!.runs).toBe(5);
+      expect(by["a-skill--trigger--one"]!.steppedUp).toBe(true);
+      // The score is the mean over all 5 runs, and the case passes by majority of 5.
+      expect(by["a-skill--trigger--one"]!.score).toBeCloseTo(0.6, 5);
+      expect(by["a-skill--trigger--one"]!.passed).toBe(true);
+      expect(by["a-skill--trigger--two"]!.runs).toBe(3);
+      expect(by["a-skill--quality--three"]!.runs).toBe(3);
+      expect(by["a-skill--quality--three"]!.steppedUp).toBe(false);
+      // The extra runs keep their transcripts too, numbered after the first 3.
+      expect(readdirSync(join(outDir, "trigger-m1", "a-skill--trigger--one")).sort()).toEqual([1, 2, 3, 4, 5].flatMap((i) => [`run-${i}.json`, `run-${i}.trace.jsonl`]));
+      expect(r.invocations[0]).toMatchObject({ kind: "trigger", status: "ran", costUsd: 1, transcripts: 8 });
+      expect(r.spentUsd).toBe(1.5);
+    });
+  });
+
+  test("3 equal results stay at 3, also when they are partial scores", () => {
+    // Equal partial scores are equal results: no step-up.
+    scripted({ "a-skill--trigger--one": [0.5, 0.5, 0.5] }, () => {
+      expect(run(join(tmp, "out-stepup-equal")).skills[0]!.cases[0]!.runs).toBe(3);
+    });
+  });
+
+  test("the report names the cases that stepped up and those the cap left", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", outDir: join(tmp, "out-stepup-report"), claude: FAKE });
+      const text = formatEvalReport(r);
+      expect(text).toContain("1 case(s) stepped up from 3 to 5 runs (mixed results): a-skill--trigger--one");
+      expect(text).toContain("the cap left 1 mixed case(s) at 3 runs: a-skill--trigger--two");
+    });
+  });
+
+  test("no step-up for one run, or for 5 runs asked for", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1, 0, 1] }, () => {
+      expect(run(join(tmp, "out-stepup-k1"), { runs: 1 }).skills[0]!.cases[0]!.runs).toBe(1);
+      expect(run(join(tmp, "out-stepup-k5"), { runs: 5 }).skills[0]!.cases[0]!.runs).toBe(5);
+    });
+  });
+
+  test("the step-up spends from the same cap, and is skipped once the cap is spent", () => {
+    // Each call costs $0.5. The cap of $1 pays 2 calls: the trigger invocation and one step-up; the second step-up and the rest are skipped.
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", outDir: join(tmp, "out-stepup-cap"), claude: FAKE });
+      expect(r.spentUsd).toBe(1);
+      const runs = r.skills[0]!.cases.map((c) => [c.name, c.runs]);
+      expect(runs).toEqual([["a-skill--trigger--one", 5], ["a-skill--trigger--two", 3]]);
+      expect(r.partial).toBe(true);
+      expect(r.invocations.map((i) => `${i.kind}/${i.status}`)).toEqual(["trigger/partial", "quality/skipped"]);
+      expect(r.invocations[0]!.stepUpSkipped).toEqual(["a-skill--trigger--two"]);
+    });
+  });
+
+  test("a first invocation that is already partial leaves every mixed case at 3, and the report names them", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      process.env.FAKE_PARTIAL = "1";
+      try {
+        const r = run(join(tmp, "out-stepup-partial-first"));
+        expect(r.invocations[0]!.stepUpSkipped).toEqual(["a-skill--trigger--one", "a-skill--trigger--two"]);
+        expect(r.skills[0]!.cases.map((c) => c.runs)).toEqual([3, 3, 3]);
+        expect(formatEvalReport(r)).toContain("the cap left 2 mixed case(s) at 3 runs: a-skill--trigger--one, a-skill--trigger--two");
+      } finally {
+        delete process.env.FAKE_PARTIAL;
+      }
+    });
+  });
+
+  test("each step-up call has its own tool output folder, so the first call's aggregate is kept", () => {
+    scripted({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] }, () => {
+      const outDir = join(tmp, "out-stepup-dirs");
+      run(outDir);
+      const tool = join(outDir, "trigger-m1", "_tool");
+      const aggregate = (dir: string) => JSON.parse(readFileSync(join(dir, "aggregate-result.json"), "utf8"));
+      expect(aggregate(tool)).toEqual({ cases: ["a-skill--trigger--one", "a-skill--trigger--two"], runs: 3 });
+      expect(aggregate(join(tool, "stepup-a-skill--trigger--one"))).toEqual({ cases: ["a-skill--trigger--one"], runs: 2 });
+      expect(aggregate(join(tool, "stepup-a-skill--trigger--two"))).toEqual({ cases: ["a-skill--trigger--two"], runs: 2 });
+    });
+  });
+
+  test("the estimate counts the extra runs, worst case, in its cap", () => {
+    const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local" });
+    expect(e.invocations.map((i) => [i.agentRuns, i.stepUpRuns])).toEqual([[10, 4], [5, 2]]);
+    expect(e.agentRuns).toBe(15);
+    expect(e.stepUpRuns).toBe(6);
+    expect(formatEstimate(e)).toContain("2 case(s) x 3 run(s), up to 5 on a mixed case = 10 agent run(s) at most");
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", runs: 1 }).agentRuns).toBe(3);
+    expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", runs: 5 }).agentRuns).toBe(15);
   });
 });
 
@@ -255,6 +405,110 @@ describe("Control and Uplift", () => {
   });
 });
 
+describe("Task and Format Graders", () => {
+  /** An Internal Skill whose one quality case has a Task grader and a Format grader. */
+  function taggedPlugin(baseline?: object): string {
+    const root = plugin(baseline);
+    const write = (path: string, text: string) => {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    write("skills/a-skill/SKILL.md", "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    write("skills/a-skill/evals/quality/three/graders/g.md", "---\ntype: regex\npattern: x\ntag: Task\n---\n");
+    write("skills/a-skill/evals/quality/three/graders/shape.md", "---\ntype: regex\npattern: y\ntag: Format\n---\n");
+    return root;
+  }
+  const opts = (root: string) => ({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local" as const, kinds: ["quality" as const] });
+
+  test("gradersOf reads the tag of each grader, and none for an untagged one", () => {
+    expect(gradersOf("---\ntype: regex\ntag: Format\n---\n")).toBe("Format");
+    expect(gradersOf("---\ntype: regex\ntag: Task\n---\n")).toBe("Task");
+    expect(gradersOf("---\ntype: regex\n---\n")).toBeUndefined();
+  });
+
+  test("staging records the tags and strips the key `claude plugin eval` does not know", () => {
+    const s = stage(taggedPlugin(), ["a-skill"], ["quality"]);
+    expect(s.cases[0]!.graders).toEqual({ g: "Task", shape: "Format" });
+    expect(readFileSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "shape.md"), "utf8")).not.toContain("tag:");
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("the Control leaves out Format Graders", () => {
+    const s = stageControl(taggedPlugin(), ["a-skill"]);
+    expect(existsSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "g.md"))).toBe(true);
+    expect(existsSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "shape.md"))).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("a failing Format grader leaves the score and the Verdict to the Task grader, and fails the gate", () => {
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    process.env.FAKE_FAIL_GRADERS = "shape";
+    try {
+      const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-format"), claude: FAKE });
+      const c = r.skills[0]!.cases[0]!;
+      expect(c.score).toBe(1);
+      expect(r.skills[0]!.verdict).toBe("no regression");
+      expect(c.formatFailedRuns).toBe(3);
+      expect(c.passed).toBe(false);
+      expect(formatEvalReport(r)).toContain("Format gate failed in 1 case(s)");
+    } finally {
+      delete process.env.FAKE_FAIL_GRADERS;
+    }
+  });
+
+  test("a failing Task grader lowers the score even when the Format grader passes", () => {
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    process.env.FAKE_FAIL_GRADERS = "g";
+    try {
+      const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-task"), claude: FAKE });
+      expect(r.skills[0]!.cases[0]!.score).toBe(0);
+      expect(r.skills[0]!.cases[0]!.formatFailedRuns).toBe(0);
+      expect(r.skills[0]!.verdict).toBe("confirmed");
+    } finally {
+      delete process.env.FAKE_FAIL_GRADERS;
+    }
+  });
+
+  test("the Control's estimate counts the tags it recorded, not the staged copy's stripped files", () => {
+    const e = estimateEvals({ ...opts(taggedPlugin()), control: true });
+    const control = e.invocations.find((i) => i.arm === "control")!;
+    expect(control.graders).toEqual({ Task: 1, Format: 0, untagged: 0 });
+    expect(formatEstimate(e)).toContain("quality Control on m1: 1 case(s)");
+    expect(formatEstimate(e)).toContain("1 Task, 0 Format grader(s)");
+  });
+
+  test("the estimate lists the tags", () => {
+    const e = estimateEvals({ ...opts(taggedPlugin()) });
+    expect(e.invocations[0]!.graders).toEqual({ Task: 1, Format: 1, untagged: 0 });
+    expect(formatEstimate(e)).toContain("1 Task, 1 Format grader(s)");
+  });
+});
+
+describe("EVAL-004", () => {
+  const SKILL = "---\nname: fixture-skill\n---\nBody.\n";
+  const prompt = (kind: string) => `---\ntags: [${kind}]\n---\nGo.\n`;
+  const messages = (kind: string, grader: string) =>
+    EVAL_004.check(skillFromFiles("fixture-skill", { "SKILL.md": SKILL, [`evals/${kind}/one/prompt.md`]: prompt(kind), [`evals/${kind}/one/graders/g.md`]: grader })).map((v) => v.message);
+
+  test("it ships as a warning for one Release, with promotes-in (spec section 7, Rollout)", () => {
+    expect(EVAL_004.severity).toBe("warning");
+    expect(EVAL_004.promotesIn).toBe("0.8.0");
+    expect(EVAL_004.rationale).not.toContain("section 7.1");
+    expect(EVAL_004.rationale).toContain("section 8.4");
+  });
+
+  test("a bad tag on a trigger grader says the tag must be Task or Format, not that a quality grader needs one", () => {
+    expect(messages("trigger", "---\ntype: regex\npattern: x\ntag: Both\n---\n")).toEqual(["`tag` must be `Task` or `Format`"]);
+    expect(messages("quality", "---\ntype: regex\npattern: x\ntag: Both\n---\n")).toEqual(["`tag` must be `Task` or `Format`"]);
+    expect(messages("quality", "---\ntype: regex\npattern: x\n---\n")).toEqual(["a quality grader needs `tag: Task` or `tag: Format`"]);
+    expect(messages("trigger", "---\ntype: regex\npattern: x\n---\n")).toEqual([]);
+  });
+
+  test("the tag values come from one constant", () => {
+    expect([...GRADER_TAGS]).toEqual(["Task", "Format"]);
+  });
+});
+
 test("harness eval --static runs free and passes on the repo", () => {
   const r = Bun.spawnSync(["bun", join(import.meta.dir, "..", "src", "cli.ts"), "eval", "--static"]);
   expect(r.exitCode).toBe(0);
@@ -266,6 +520,8 @@ test("harness eval --case narrows the estimate, and refuses an unknown case", ()
   const one = cli("--runs", "1", "--case", "check-by-path");
   expect(one.exitCode).toBe(0);
   expect(one.stdout.toString()).toContain("1 case(s) x 1 run(s) = 1 agent run(s)");
+  const worst = cli("--case", "check-by-path");
+  expect(worst.stdout.toString()).toContain("1 case(s) x 3 run(s), up to 5 on a mixed case = 5 agent run(s) at most");
   const none = cli("--case", "no-such-case");
   expect(none.exitCode).not.toBe(0);
   expect(none.stdout.toString() + none.stderr.toString()).toContain("No such case in the chosen skills: no-such-case");
