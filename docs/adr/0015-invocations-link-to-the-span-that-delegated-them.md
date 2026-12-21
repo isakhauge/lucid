@@ -14,5 +14,5 @@ The Store counts an Invocation as a flat span that ends at the next anchor ([ADR
 - Work a caller does after its delegate returns is still credited to the delegate's span. A Front Door's compose step, and the rest of an Internal Skill after it Delegates to `lucid:workspace`, get counted as the delegate's work.
 - `skill_invocations` gains a column, which is a Store migration (`PRAGMA user_version`). Rows imported before the migration have no parent until they are re-imported, and once Claude Code deletes a transcript, its rows can never get one.
 - The importer has to join each main transcript to its subagent transcripts by agent id, and it needs a test fixture with a subagent.
-- `weak-skills` needs to know which skills are Front Doors. The Internal Skill description form ("Internal to lucid:<sd>.") or the skill registry can tell it.
+- `weak-skills` needs to know which skills are Front Doors. The Internal Skill description form ("Internal to lucid:<sd>.") or the Store's `skill_registry` table can tell it.
 - The Glossary entry for Invocation names its parent, and Routing Miss is a new Glossary term.
