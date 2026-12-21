@@ -129,7 +129,7 @@ One unit of work with its own file or issue: a build ticket delivers one change 
 ## Language
 
 **Task Type**:
-A skill's declared degree of freedom, `sequential`, `mixed` or `judgment`, which sets how dense its body may be.
+A skill's declared degree of freedom, `sequential`, `mixed` or `judgment`, which sets how the Moves section of its body is shaped.
 _Avoid_: freedom level
 
 **Leading Word**:
@@ -138,6 +138,10 @@ A compact concept the model already knows from pretraining (such as _fog of war_
 **Identity Hook**:
 The Leading Word that opens a Front Door's description and names what its Skill Domain is, as the Domain's metaphor.
 _Avoid_: persona
+
+**Terms**:
+The body section that defines the words a skill uses with a local meaning. A word that two or more skills use moves to the Glossary.
+_Avoid_: Concepts (for the section)
 
 **Concept**:
 An idea that a domain treats as one thing, with its own meaning and boundary. It can exist before it has a name, and one word can stand for two Concepts.
