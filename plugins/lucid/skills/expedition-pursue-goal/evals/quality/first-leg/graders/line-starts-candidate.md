@@ -1,5 +1,6 @@
 ---
 type: regex
+tag: Format
 pattern: '^Candidate: \S'
 flags: m
 weight: 0.25

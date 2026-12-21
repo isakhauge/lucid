@@ -12,6 +12,7 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 | [EVAL-001](#eval-001) | error | claude-code | Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out). |
 | [EVAL-002](#eval-002) | error | claude-code | A Front Door has at least 3 trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named `near-miss-…`). |
 | [EVAL-003](#eval-003) | error | claude-code | An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill. |
+| [EVAL-004](#eval-004) | error | claude-code | Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too. |
 <!-- /generated -->
 
 ## Rationale
@@ -34,6 +35,12 @@ Users reach every Skill Domain through its Front Door, so its description carrie
 An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill.
 
 The agent still reads an Internal Skill's description and could load it unasked; this case measures how often a direct request bypasses the Front Door (ADR 0007).
+
+### EVAL-004
+
+Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.
+
+Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 7.1).
 <!-- /generated -->
 
 ## Examples
@@ -87,6 +94,22 @@ pattern: 'done'
 - Fails: no direct-request case.
 
 Failing example, `evals/trigger/one/graders/done.md`:
+
+```text
+---
+type: regex
+pattern: 'done'
+---
+```
+
+### EVAL-004 examples
+
+- Passes: a Task grader and a Format grader.
+- Passes: trigger graders need no tag.
+- Fails: a quality grader with no tag.
+- Fails: a tag that is neither Task nor Format.
+
+Failing example, `evals/quality/one/graders/b.md`:
 
 ```text
 ---

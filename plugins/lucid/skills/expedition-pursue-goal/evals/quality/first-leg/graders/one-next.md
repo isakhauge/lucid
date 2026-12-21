@@ -1,5 +1,6 @@
 ---
 type: regex
+tag: Format
 pattern: '^next:[\s\S]*^next:'
 flags: m
 match: not_contains

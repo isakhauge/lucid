@@ -1,5 +1,6 @@
 ---
 type: regex
+tag: Format
 pattern: '^Evidence: \S'
 flags: m
 weight: 0.25

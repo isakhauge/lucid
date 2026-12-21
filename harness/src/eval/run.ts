@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
-import { KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
+import { type GraderTag, gradersOf, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
 export type Budget = "local" | "ci" | "nightly" | "release";
 
@@ -50,8 +50,10 @@ export interface CaseResult {
   score: number;
   runs: number;
   passedRuns: number;
-  /** A majority of the runs passed. */
+  /** A majority of the runs passed: every Task Grader, and every Format Grader of the skill arm. */
   passed: boolean;
+  /** Runs where a Format Grader failed: the skill arm's gate. Such a run still counts in `score` by its Task Graders. */
+  formatFailedRuns: number;
   /** Runs that ended in an error, such as a refused start; their score says nothing about the skill. */
   errors: number;
   /** The first run error, if any. */
@@ -91,37 +93,82 @@ export const grants = (cases: { tools: string[] }[]) => ["Write", "Edit", ...LIS
 interface RunJson {
   costUsd?: number;
   partial?: boolean;
-  cases?: { name: string; arms?: { with?: { score?: number; passed?: boolean; error?: string }[] }; aggregates?: { score?: number } }[];
+  cases?: { name: string; arms?: { with?: RunJsonRun[] }; aggregates?: { score?: number } }[];
 }
+
+interface RunJsonRun {
+  score?: number;
+  passed?: boolean;
+  error?: string;
+  graders?: { name: string; passed: boolean; weight?: number; scored?: boolean }[];
+}
+
+/** A run's score from its Task Graders alone (untagged ones count as Task); the run's own score when it lists no graders. */
+export function taskScore(run: RunJsonRun, tags: Record<string, GraderTag>): number {
+  const task = (run.graders ?? []).filter((g) => g.scored !== false && tags[g.name] !== "Format");
+  if (task.length === (run.graders ?? []).length) return run.score ?? 0;
+  const weight = task.reduce((n, g) => n + (g.weight ?? 1), 0);
+  return weight === 0 ? 0 : task.reduce((n, g) => n + (g.passed ? (g.weight ?? 1) : 0), 0) / weight;
+}
+
+/** True when a Format Grader of the run failed. */
+const formatFailed = (run: RunJsonRun, tags: Record<string, GraderTag>) => (run.graders ?? []).some((g) => g.scored !== false && tags[g.name] === "Format" && !g.passed);
 
 export interface Estimate {
   budget: Budget;
   capUsd: number;
   /** Runs per case. */
   runs: number;
-  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number }[];
+  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number; graders: GraderCounts }[];
   /** Agent runs in all; each llm grader adds a judge call per run. */
   agentRuns: number;
 }
+
+/** Graders by tag; `untagged` ones count as Task when a run is scored. */
+export interface GraderCounts {
+  Task: number;
+  Format: number;
+  untagged: number;
+}
+
+const countGraders = (graders: GraderCounts, dir: string): GraderCounts => {
+  const g = join(dir, "graders");
+  if (existsSync(g)) for (const f of readdirSync(g)) {
+    const tag = gradersOf(readFileSync(join(g, f), "utf8"));
+    graders[tag ?? "untagged"]++;
+  }
+  return graders;
+};
 
 /** What a run would do, for free: the invocations, the cases and agent runs in each, and the cap that bounds the cost. */
 export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "repoRoot">): Estimate {
   const kinds = opts.kinds ?? KINDS;
   const runs = opts.runs ?? 3;
-  const count = (kind: Kind) =>
-    opts.skills.reduce((n, skill) => {
+  const count = (kind: Kind) => {
+    const graders: GraderCounts = { Task: 0, Format: 0, untagged: 0 };
+    let cases = 0;
+    for (const skill of opts.skills) {
       const dir = join(opts.pluginRoot, "skills", skill, "evals", kind);
-      return n + (existsSync(dir) ? readdirSync(dir).filter((c) => statSync(join(dir, c)).isDirectory() && (!opts.cases || opts.cases.includes(c))).length : 0);
-    }, 0);
+      if (!existsSync(dir)) continue;
+      for (const c of readdirSync(dir)) {
+        if (!statSync(join(dir, c)).isDirectory() || (opts.cases && !opts.cases.includes(c))) continue;
+        cases++;
+        countGraders(graders, join(dir, c));
+      }
+    }
+    return { cases, graders };
+  };
   const controlCases = () => {
     const s = stageControl(opts.pluginRoot, opts.skills, opts.cases);
+    const graders: GraderCounts = { Task: 0, Format: 0, untagged: 0 };
+    for (const c of s.cases) countGraders(graders, join(s.root, STAGED_DIR, c.name));
     rmSync(s.root, { recursive: true, force: true });
-    return s.cases.length;
+    return { cases: s.cases.length, graders };
   };
   const invocations = plan(opts.config, kinds, opts.control)
     .map(({ model, kind, arm }) => {
-      const cases = arm === "control" ? controlCases() : count(kind);
-      return { model, kind, arm, cases, agentRuns: cases * runs };
+      const { cases, graders } = arm === "control" ? controlCases() : count(kind);
+      return { model, kind, arm, cases, agentRuns: cases * runs, graders };
     })
     .filter((i) => i.cases > 0);
   const agentRuns = invocations.reduce((n, i) => n + i.agentRuns, 0);
@@ -129,10 +176,12 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
 }
 
 export function formatEstimate(e: Estimate): string {
-  const lines = e.invocations.map((i) => `${label(i)} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s)`);
+  const lines = e.invocations.map((i) => `${label(i)} on ${i.model}: ${i.cases} case(s) x ${e.runs} run(s) = ${i.agentRuns} agent run(s); ${formatCounts(i.graders)}`);
   lines.push(`${e.agentRuns} agent run(s) in all. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
   return lines.join("\n");
 }
+
+const formatCounts = (g: GraderCounts) => `${g.Task} Task, ${g.Format} Format grader(s)${g.untagged ? `, ${g.untagged} untagged (scored as Task)` : ""}`;
 
 const label = (i: { kind: Kind; arm: Arm }) => (i.arm === "control" ? `${i.kind} Control` : i.kind);
 
@@ -203,13 +252,19 @@ export function runEvals(opts: EvalOptions): EvalReport {
         const parsed = parseCaseName(c.name);
         if (!parsed) continue;
         const withRuns = c.arms?.with ?? [];
-        const passedRuns = withRuns.filter((run) => run.passed).length;
+        const tags = staged.cases.find((x) => x.name === c.name)?.graders ?? {};
+        // Only the Task Graders make the score; a failed Format Grader gates the skill arm's pass.
+        const formatFailedRuns = withRuns.filter((run) => formatFailed(run, tags)).length;
+        const taskScores = withRuns.map((run) => taskScore(run, tags));
+        const hasFormat = Object.values(tags).includes("Format");
+        const passedRuns = withRuns.filter((run, i) => (hasFormat ? taskScores[i]! >= 1 : run.passed) && !formatFailed(run, tags)).length;
         (arm === "control" ? controls : cases).push({
           name: c.name,
           kind: parsed.kind,
           model,
-          score: c.aggregates?.score ?? 0,
+          score: hasFormat && withRuns.length > 0 ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (c.aggregates?.score ?? 0),
           runs: withRuns.length,
+          formatFailedRuns,
           passedRuns,
           passed: withRuns.length > 0 && passedRuns * 2 > withRuns.length,
           errors: withRuns.filter((run) => run.error).length,
@@ -258,6 +313,8 @@ export function formatEvalReport(r: EvalReport): string {
     const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)})` : "";
     return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });
+  const gated = r.skills.flatMap((s) => s.cases).filter((c) => c.formatFailedRuns > 0);
+  if (gated.length > 0) lines.push(`Format gate failed in ${gated.length} case(s): ${gated.map((c) => c.name).join(", ")}. Scores count Task Graders only.`);
   const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
   if (errored.length > 0) {
     const runs = errored.reduce((n, c) => n + c.errors, 0);

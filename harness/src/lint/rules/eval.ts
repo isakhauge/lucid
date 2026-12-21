@@ -8,7 +8,9 @@ const PROMPT_KEYS = [
   "schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome",
   "model", "max_turns", "timeout_seconds", "allowed_tools", "disallowed_tools", "append_system_prompt", "env",
 ];
-const COMMON_GRADER_KEYS = ["type", "weight", "arm"];
+const COMMON_GRADER_KEYS = ["type", "weight", "arm", "tag"];
+/** The `tag` of a grader: a Task Grader measures the job; a Format Grader measures output shape and only gates the skill arm (decision #102). */
+export const GRADER_TAGS = ["Task", "Format"];
 /** Grader types, with their options and the options they need. */
 const GRADERS: Record<string, { options: string[]; required: string[] }> = {
   regex: { options: ["pattern", "flags", "match", "target"], required: ["pattern"] },
@@ -177,5 +179,39 @@ export const EVAL_003 = defineRule({
   check(skill) {
     if (!skill.frontmatter || isFrontDoor(skill) || meta(skill)?.status === "scoped") return [];
     return triggerCases(skill).includes(DIRECT_REQUEST) ? [] : [violation(`an Internal Skill needs the trigger case \`evals/trigger/${DIRECT_REQUEST}/\``)];
+  },
+});
+
+const TAGGED = "---\ntype: regex\npattern: 'done'\ntag: Task\n---\n";
+const quality = (extra: Record<string, string>) =>
+  files(undefined, undefined, { "evals/quality/one/prompt.md": "---\ntags: [quality]\n---\nGo.\n", ...extra });
+
+export const EVAL_004 = defineRule({
+  id: "EVAL-004",
+  severity: "error",
+  profiles: ["claude-code"],
+  statement: "Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.",
+  rationale:
+    "Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 7.1).",
+  fixtures: {
+    pass: [
+      { note: "a Task grader and a Format grader", files: quality({ "evals/quality/one/graders/a.md": TAGGED, "evals/quality/one/graders/b.md": TAGGED.replace("Task", "Format") }) },
+      { note: "trigger graders need no tag", files: okCase() },
+    ],
+    fail: [
+      { note: "a quality grader with no tag", files: quality({ "evals/quality/one/graders/a.md": TAGGED, "evals/quality/one/graders/b.md": REGEX }) },
+      { note: "a tag that is neither Task nor Format", files: quality({ "evals/quality/one/graders/a.md": TAGGED.replace("Task", "Both") }) },
+    ],
+  },
+  check(skill) {
+    const out: Violation[] = [];
+    for (const [dir, f] of cases(skill)) {
+      for (const g of [...f.keys()].filter((p) => /^graders\/[^/]+\.md$/.test(p))) {
+        const tag = parseSkillMd(f.get(g)!).frontmatter?.tag;
+        if (tag === undefined ? dir.startsWith("evals/quality/") : !GRADER_TAGS.includes(String(tag)))
+          out.push(violation("a quality grader needs `tag: Task` or `tag: Format`", `${dir}/${g}`));
+      }
+    }
+    return out;
   },
 });

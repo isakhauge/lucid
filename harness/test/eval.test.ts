@@ -5,7 +5,7 @@ import { join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
-import { plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -135,9 +135,9 @@ describe("estimateEvals", () => {
   test("counts the invocations and agent runs, and spends nothing", () => {
     const e = estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1", "m2"], 1), budget: "local" });
     expect(e.invocations).toEqual([
-      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
-      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6 },
-      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3 },
+      { model: "m1", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m2", kind: "trigger", arm: "skill", cases: 2, agentRuns: 6, graders: { Task: 0, Format: 0, untagged: 2 } },
+      { model: "m1", kind: "quality", arm: "skill", cases: 1, agentRuns: 3, graders: { Task: 0, Format: 0, untagged: 1 } },
     ]);
     expect(e.agentRuns).toBe(15);
     expect(estimateEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 1), budget: "local", cases: ["two"] }).agentRuns).toBe(3);
@@ -252,6 +252,77 @@ describe("Control and Uplift", () => {
     expect(r.skills[0]!.uplift).toMatchObject({ mean: 0, n: 1, control: 1, call: "unmeasured" });
     expect(r.skills[1]!.uplift).toBeUndefined();
     expect(formatEvalReport(r)).toContain("Uplift +0.00 [+0.00, +0.00] over Control 1.00 on 1 case(s): unmeasured");
+  });
+});
+
+describe("Task and Format Graders", () => {
+  /** An Internal Skill whose one quality case has a Task grader and a Format grader. */
+  function taggedPlugin(baseline?: object): string {
+    const root = plugin(baseline);
+    const write = (path: string, text: string) => {
+      mkdirSync(join(root, path, ".."), { recursive: true });
+      writeFileSync(join(root, path), text);
+    };
+    write("skills/a-skill/SKILL.md", "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    write("skills/a-skill/evals/quality/three/graders/g.md", "---\ntype: regex\npattern: x\ntag: Task\n---\n");
+    write("skills/a-skill/evals/quality/three/graders/shape.md", "---\ntype: regex\npattern: y\ntag: Format\n---\n");
+    return root;
+  }
+  const opts = (root: string) => ({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local" as const, kinds: ["quality" as const] });
+
+  test("gradersOf reads the tag of each grader, and none for an untagged one", () => {
+    expect(gradersOf("---\ntype: regex\ntag: Format\n---\n")).toBe("Format");
+    expect(gradersOf("---\ntype: regex\ntag: Task\n---\n")).toBe("Task");
+    expect(gradersOf("---\ntype: regex\n---\n")).toBeUndefined();
+  });
+
+  test("staging records the tags and strips the key `claude plugin eval` does not know", () => {
+    const s = stage(taggedPlugin(), ["a-skill"], ["quality"]);
+    expect(s.cases[0]!.graders).toEqual({ g: "Task", shape: "Format" });
+    expect(readFileSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "shape.md"), "utf8")).not.toContain("tag:");
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("the Control leaves out Format Graders", () => {
+    const s = stageControl(taggedPlugin(), ["a-skill"]);
+    expect(existsSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "g.md"))).toBe(true);
+    expect(existsSync(join(s.root, "eval-staged", "a-skill--quality--three", "graders", "shape.md"))).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("a failing Format grader leaves the score and the Verdict to the Task grader, and fails the gate", () => {
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    process.env.FAKE_FAIL_GRADERS = "shape";
+    try {
+      const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-format"), claude: FAKE });
+      const c = r.skills[0]!.cases[0]!;
+      expect(c.score).toBe(1);
+      expect(r.skills[0]!.verdict).toBe("no regression");
+      expect(c.formatFailedRuns).toBe(3);
+      expect(c.passed).toBe(false);
+      expect(formatEvalReport(r)).toContain("Format gate failed in 1 case(s)");
+    } finally {
+      delete process.env.FAKE_FAIL_GRADERS;
+    }
+  });
+
+  test("a failing Task grader lowers the score even when the Format grader passes", () => {
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    process.env.FAKE_FAIL_GRADERS = "g";
+    try {
+      const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-task"), claude: FAKE });
+      expect(r.skills[0]!.cases[0]!.score).toBe(0);
+      expect(r.skills[0]!.cases[0]!.formatFailedRuns).toBe(0);
+      expect(r.skills[0]!.verdict).toBe("confirmed");
+    } finally {
+      delete process.env.FAKE_FAIL_GRADERS;
+    }
+  });
+
+  test("the estimate lists the tags", () => {
+    const e = estimateEvals({ ...opts(taggedPlugin()) });
+    expect(e.invocations[0]!.graders).toEqual({ Task: 1, Format: 1, untagged: 0 });
+    expect(formatEstimate(e)).toContain("1 Task, 1 Format grader(s)");
   });
 });
 
