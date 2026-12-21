@@ -1,0 +1,49 @@
+current-claude-haiku-5-5-quality.json: $1.18
+current-claude-haiku-5-5-trigger.json: $0.64
+current-claude-sonnet-5-5-quality.json: $2.29
+noid-claude-haiku-5-5-quality.json: $0.95
+noid-claude-sonnet-5-5-quality.json: $2.39
+pilot-claude-haiku-5-5-quality.json: $0.94
+pilot-claude-haiku-5-5-trigger.json: $0.67
+pilot-claude-sonnet-5-5-quality.json: $2.45
+total spent: $11.50
+
+### pilot minus current, trigger, claude-haiku-5-5 (21 cases)
+all: delta +0.021 [95% +0.000, +0.048]
+language-compress-prose: delta +0.000 [95% +0.000, +0.000], 1 cases, pilot 0.000 vs current 0.000
+thinking: delta +0.022 [95% +0.000, +0.050], 20 cases, pilot 0.875 vs current 0.853
+  critique-ai-support: 0.89 -> 1.00
+  decompose-onboarding: 0.89 -> 1.00
+  decompose-slow-checkout: 0.78 -> 1.00
+
+### pilot minus current, quality, claude-haiku-5-5 (8 cases)
+all: delta +0.042 [95% -0.042, +0.146]
+language-compress-prose: delta -0.056 [95% -0.167, +0.000], 3 cases, pilot 0.889 vs current 0.944
+  all-facts: 0.83 -> 0.67
+thinking: delta +0.167 [95% +0.000, +0.333], 2 cases, pilot 1.000 vs current 0.833
+  two-rows: 0.67 -> 1.00
+thinking-critique-idea: delta +0.056 [95% +0.000, +0.167], 3 cases, pilot 1.000 vs current 0.944
+  steelman: 0.83 -> 1.00
+
+### pilot minus noid, quality, claude-haiku-5-5 (8 cases)
+all: delta -0.021 [95% -0.063, +0.000]
+language-compress-prose: delta -0.056 [95% -0.167, +0.000], 3 cases, pilot 0.889 vs noid 0.944
+  all-facts: 0.83 -> 0.67
+thinking: delta +0.000 [95% +0.000, +0.000], 2 cases, pilot 1.000 vs noid 1.000
+thinking-critique-idea: delta +0.000 [95% +0.000, +0.000], 3 cases, pilot 1.000 vs noid 1.000
+
+### pilot minus current, quality, claude-sonnet-5-5 (8 cases)
+all: delta -0.083 [95% -0.208, +0.000]
+language-compress-prose: delta -0.222 [95% -0.333, +0.000], 3 cases, pilot 0.778 vs current 1.000
+  all-facts: 1.00 -> 0.67
+  claim-strength: 1.00 -> 0.67
+thinking: delta +0.000 [95% +0.000, +0.000], 2 cases, pilot 1.000 vs current 1.000
+thinking-critique-idea: delta +0.000 [95% +0.000, +0.000], 3 cases, pilot 1.000 vs current 1.000
+
+### pilot minus noid, quality, claude-sonnet-5-5 (8 cases)
+all: delta -0.063 [95% -0.146, +0.000]
+language-compress-prose: delta -0.167 [95% -0.333, +0.000], 3 cases, pilot 0.778 vs noid 0.944
+  all-facts: 0.83 -> 0.67
+  claim-strength: 1.00 -> 0.67
+thinking: delta +0.000 [95% +0.000, +0.000], 2 cases, pilot 1.000 vs noid 1.000
+thinking-critique-idea: delta +0.000 [95% +0.000, +0.000], 3 cases, pilot 1.000 vs noid 1.000

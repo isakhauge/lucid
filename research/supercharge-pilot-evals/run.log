@@ -1,0 +1,17 @@
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/current-claude-haiku-5-5-trigger exit 0 spent 0.6371474399999999
+running total 0.6371474399999999
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/pilot-claude-haiku-5-5-trigger exit 0 spent 0.6703418699999999
+running total 1.3074893099999998
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/current-claude-haiku-5-5-quality exit 0 spent 1.1763555899999996
+running total 2.4838448999999994
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/pilot-claude-haiku-5-5-quality exit 0 spent 0.9355093200000001
+running total 3.4193542199999993
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/noid-claude-haiku-5-5-quality exit 0 spent 0.9489389099999999
+running total 4.36829313
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/current-claude-sonnet-5-5-quality exit 0 spent 2.2896528000000003
+running total 6.65794593
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/pilot-claude-sonnet-5-5-quality exit 0 spent 2.4524196
+running total 9.11036553
+/private/tmp/claude-501/s/134027119315/scratchpad/evals/noid-claude-sonnet-5-5-quality exit 0 spent 2.3906055000000004
+running total 11.500971029999999
+DONE total 11.500971029999999

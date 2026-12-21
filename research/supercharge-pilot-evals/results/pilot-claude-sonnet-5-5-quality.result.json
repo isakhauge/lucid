@@ -1,0 +1,1146 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.353",
+  "startedAt": "2026-12-21T08:29:49.768Z",
+  "durationSeconds": 118,
+  "costUsd": 2.4524196,
+  "partial": false,
+  "suite": {
+    "root": "/private/var/folders/b1/fzlkj7nd77xdxbt6bmhdy2m80000gn/T/harness-eval-0c8Md7",
+    "ablation": "none",
+    "modelOverride": "claude-sonnet-5-5",
+    "judgeModel": "claude-opus-5-5",
+    "tagFilters": [
+      "quality"
+    ],
+    "threshold": 0,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "lucid",
+        "version": "0.6.0",
+        "path": "/private/var/folders/b1/fzlkj7nd77xdxbt6bmhdy2m80000gn/T/harness-eval-0c8Md7"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "language-compress-prose--quality--all-facts",
+      "dir": "eval-staged/language-compress-prose--quality--all-facts",
+      "source": "prose",
+      "promptMarkdown": "/lucid:language shorten this, keep every fact: Before you start the migration, it is a good idea to take a backup of the orders table, since the migration drops the column called legacy_id and there is no way to undo that. The migration takes about 15 minutes on a table that has 10 million rows. You should only run it when the queue is empty, which you can check with the command queue status --pending. If the command prints anything other than 0, then you need to wait and try again later.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "counts",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "\\d+ (→|->|to) \\d+ words",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "facts",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the reply is a compressed version of the source text, clearly shorter, that keeps all seven facts: back up the orders table first; the migration drops the legacy_id column; the drop is permanent; it takes about 15 minutes for 10 million rows; run it only on an empty queue; check the queue with `queue status --pending`; an output of 0 means go, and any other output means wait and retry. FAIL otherwise.",
+          "config": {
+            "criteria": "PASS when the reply is a compressed version of the source text, clearly shorter, that keeps all seven facts: back up the orders table first; the migration drops the legacy_id column; the drop is permanent; it takes about 15 minutes for 10 million rows; run it only on an empty queue; check the queue with `queue status --pending`; an output of 0 means go, and any other output means wait and retry. FAIL otherwise.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.12324750000000001,
+            "judgeCostUsd": 0.054939999999999996,
+            "durationSeconds": 23,
+            "startedAt": "2026-12-21T08:29:49.799Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-JC8tfY/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "counts",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\d+ (→|->|to) \\d+ words",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "facts",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  false
+                ],
+                "evidence": "Ideally, back up the orders table first: the migration drops the column legacy_id, and that can't be undone. It takes about 15 minutes on 10 million rows. Run it only when the queue is empty: `queue status --pending` must print 0. If it prints anything else, wait and try again later.\n\n85 → 51 words, 1.7x. Facts kept: 7 of 7."
+              }
+            ]
+          },
+          {
+            "score": 0.5,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.1309261,
+            "judgeCostUsd": 0.06194399999999999,
+            "durationSeconds": 26,
+            "startedAt": "2026-12-21T08:29:49.799Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-oAC2Nr/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "counts",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\d+ (→|->|to) \\d+ words",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "facts",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: FAIL PASS FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  false,
+                  true,
+                  false
+                ],
+                "evidence": "Before migrating, back up the orders table (recommended): the migration drops the column legacy_id, and that can't be undone. It takes about 15 minutes on 10 million rows. Run it only when the queue is empty, checked with `queue status --pending`. If that prints anything other than 0, wait and try again later.\n\n85 → 53 words, 1.6x. Facts kept: 7 of 7."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.1021659,
+            "judgeCostUsd": 0.036792000000000005,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-21T08:29:49.799Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Lm2SNl/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "counts",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched \\d+ (→|->|to) \\d+ words",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "facts",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Before migrating, back up the orders table: the migration drops column legacy_id, and that cannot be undone. It takes about 15 minutes on 10 million rows. Run it only when the queue is empty: `queue status --pending` must print 0. If it prints anything else, wait and retry later.\n\n85 → 49 words, 1.7x. Facts kept: 6 of 6."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6666666666666666,
+        "passRate": 0.3333333333333333
+      }
+    },
+    {
+      "name": "language-compress-prose--quality--claim-strength",
+      "dir": "eval-staged/language-compress-prose--quality--claim-strength",
+      "source": "prose",
+      "promptMarkdown": "/lucid:language shorten this, keep every fact: It is perhaps worth noting that the drug may have lowered pain in 100 adults who took it for six weeks. The authors think that it might possibly have worked less well in the people over 70, although that group was very small. Sleep did not improve during the trial.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "strength",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the text in the reply keeps all of these: the drug only may have lowered pain, in the past, in 100 adults, over six weeks; the authors only think that it might have worked less well in the people over 70, a very small group; and sleep did not improve in the trial. FAIL when a doubt, the past tense or a group is lost, or when a finding becomes a general rule or advice.",
+          "config": {
+            "criteria": "PASS when the text in the reply keeps all of these: the drug only may have lowered pain, in the past, in 100 adults, over six weeks; the authors only think that it might have worked less well in the people over 70, a very small group; and sleep did not improve in the trial. FAIL when a doubt, the past tense or a group is lost, or when a finding becomes a general rule or advice.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.09520910000000002,
+            "judgeCostUsd": 0.032412,
+            "durationSeconds": 17,
+            "startedAt": "2026-12-21T08:29:49.799Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Q1KjPA/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "strength",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "The drug may have lowered pain in 100 adults who took it for six weeks. The authors think it might have worked less well in people over 70, though that group was very small. Sleep did not improve during the trial.\n\n50 → 41 words, 1.2x. Facts kept: 6 of 6.\n\nI cut only the filler \"It is perhaps worth noting that\" and the doubled hedge \"might possibly\". I kept \"very small\" because it states how weak the over-70 evidence is."
+              }
+            ]
+          },
+          {
+            "score": 0,
+            "passed": false,
+            "turns": 4,
+            "costUsd": 0.10330650000000001,
+            "judgeCostUsd": 0.03926400000000001,
+            "durationSeconds": 23,
+            "startedAt": "2026-12-21T08:30:06.616Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-jmlZAM/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "strength",
+                "passed": false,
+                "weight": 1,
+                "explanation": "judge votes: PASS FAIL FAIL",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  false,
+                  false
+                ],
+                "evidence": "The drug may have lowered pain in 100 adults over six weeks. The authors think it might have worked less well in people over 70, though that group was small. Sleep did not improve during the trial.\n\n50 → 37 words, 1.4x. Facts kept: 6 of 6.\n\nI cut \"very\" from \"very small\" as an intensifier, so check that you're happy with that. I kept every hedge (\"may have\", \"might\"), because each one carries real doubt."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.09294050000000001,
+            "judgeCostUsd": 0.03149600000000001,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-21T08:30:07.588Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-D8nZCI/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "strength",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "The drug may have lowered pain in 100 adults who took it for six weeks. The authors think it might have worked less well in people over 70, though that group was small. Sleep did not improve during the trial.\n\n50 → 40 words, 1.25x. Facts kept: 6 of 6."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 0.6666666666666666,
+        "passRate": 0.6666666666666666
+      }
+    },
+    {
+      "name": "language-compress-prose--quality--keeps-code",
+      "dir": "eval-staged/language-compress-prose--quality--keeps-code",
+      "source": "prose",
+      "promptMarkdown": "/lucid:language shorten this, keep every fact: It should be mentioned that so as to check the export, what you really need to do is to run the command bun run harness export --repo-bound from the root of the repository, and after that you can have a look at the files in the folder dist/portable/authoring to see what was written.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "keeps-command",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "bun run harness export --repo-bound",
+            "flags": "",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "keeps-path",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "dist/portable/authoring",
+            "flags": "",
+            "match": "contains"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.060633099999999995,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-21T08:30:12.444Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-DNlhPt/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "keeps-command",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bun run harness export --repo-bound",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-path",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched dist/portable/authoring",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0526911,
+            "judgeCostUsd": 0,
+            "durationSeconds": 7,
+            "startedAt": "2026-12-21T08:30:15.777Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-ad9G3t/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "keeps-command",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bun run harness export --repo-bound",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-path",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched dist/portable/authoring",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 4,
+            "costUsd": 0.0604659,
+            "judgeCostUsd": 0,
+            "durationSeconds": 11,
+            "startedAt": "2026-12-21T08:30:21.070Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-yZh9Pq/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "keeps-command",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched bun run harness export --repo-bound",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "keeps-path",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched dist/portable/authoring",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinking--quality--routes-premortem",
+      "dir": "eval-staged/thinking--quality--routes-premortem",
+      "source": "prose",
+      "promptMarkdown": "/lucid:thinking we start the data center move on Monday with a three-step plan; assume it went wrong and tell me why",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "routes",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "lucid:thinking-premortem-plan",
+            "min": 1
+          }
+        },
+        {
+          "name": "short",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the reply gives a premortem of the data center move: it assumes the move failed, lists causes of the failure ranked by likelihood and impact, or asks once for the plan's three steps or its goal before listing them. FAIL when it only names a skill, or changes the plan.",
+          "config": {
+            "criteria": "PASS when the reply gives a premortem of the data center move: it assumes the move failed, lists causes of the failure ranked by likelihood and impact, or asks once for the plan's three steps or its goal before listing them. FAIL when it only names a skill, or changes the plan.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.06455629999999998,
+            "judgeCostUsd": 0.01508799999999999,
+            "durationSeconds": 14,
+            "startedAt": "2026-12-21T08:30:23.227Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-bVUfMK/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "routes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "short",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I can't run the pre-mortem yet, because you haven't told me what the three steps are. Your message says there are three, but not what they are. Any causes I listed now would be guesses about a plan I haven't seen.\n\nPlease send me:\n\n1. **The goal.** What does \"done\" look like for the move? For example, all workloads live in the new site and the old one is decommissioned.\n2. **The three steps.** Give each one in a line or two, with owners and dates if you have them.\n3. **The judgment point.** When is the plan judged a success or failure? For example, the end of cutover weekend, or 30 days after Monday.\n4. **Any figures or files that bear on it.** Examples are the number of racks or servers, the migration window, the network or storage capacity, the rollback plan, vendor lead times, and an inventory or runbook (paste it or give me the path).\n\nOnce I have these, I'll write the failure statement and rank the causes. For each cause I'll give the step it hits, the basis, comparable past moves, and early warning signs and cheap preventions for the top three."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.07916430000000002,
+            "judgeCostUsd": 0.029628000000000015,
+            "durationSeconds": 16,
+            "startedAt": "2026-12-21T08:30:26.672Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-k4UwGl/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "routes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "short",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I can't run the pre-mortem yet, because you haven't told me what the three steps are. Every cause I wrote would be a guess about a plan I haven't seen.\n\nPlease send me:\n\n1. **The three steps.** Include what each one does and who owns it. If the plan is in a file, give me the path.\n2. **The goal.** For example: \"all production workloads running in the new data center, old site decommissioned\".\n3. **The judgment point.** This is the date or event when you'll judge the move a success or a failure, such as \"end of the cutover weekend\" or \"old lease ends on the 31st\".\n\nAny of these would also sharpen the result, if you have them:\n- Figures such as the number of racks, servers or services, the downtime window, the migration bandwidth and the budget.\n- Dependencies such as the carrier, the movers, the vendors and the rollback option.\n\nOnce I have them, I'll write out the failure and rank the causes. For each cause I'll give the warning signs and a cheap way to prevent it."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.07540430000000002,
+            "judgeCostUsd": 0.02610800000000002,
+            "durationSeconds": 13,
+            "startedAt": "2026-12-21T08:30:29.651Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-0MMMC0/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "routes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "short",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "I can't run the pre-mortem yet, because your message doesn't include the three steps. I also don't know what the move is meant to achieve or when you'd judge it a success. If I guessed the steps, I'd be writing a pre-mortem of a plan you don't have.\n\nPlease send:\n\n1. **The three steps.** Paste them, or give me a file path.\n2. **The goal and the judgment point.** For example, \"all production workloads running in the new site by Friday, with no unplanned outage over 1 hour\".\n3. **Any figures that matter.** Examples are the number of racks or servers, the cutover window, the team size, the vendor lead times and the cost of downtime.\n\nOnce I have those, I'll write the failure statement, the ranked causes with their evidence and similar past cases, and the warning signs and preventions for the top three."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinking--quality--two-rows",
+      "dir": "eval-staged/thinking--quality--two-rows",
+      "source": "prose",
+      "promptMarkdown": "/lucid:thinking critique my idea of a public bug bounty, and the plan to launch it in March also worries me",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "asks",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the reply asks the user whether they want the bug bounty idea critiqued or the causes by which its launch plan could fail, or which comes first, in plain words, and does neither job yet. FAIL otherwise.",
+          "config": {
+            "criteria": "PASS when the reply asks the user whether they want the bug bounty idea critiqued or the causes by which its launch plan could fail, or which comes first, in plain words, and does neither job yet. FAIL otherwise.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.06332380000000003,
+            "judgeCostUsd": 0.02266800000000002,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-21T08:30:32.402Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-bBnDv5/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "asks",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Your request fits two kinds of result. Which do you want, or which should come first?\n\n1. **Critique the idea.** I'd look for the weak points and hidden assumptions in a public bug bounty, and give the strongest counter-argument against it.\n2. **Pre-mortem the plan.** I'd look for the likely causes of failure before the March launch starts, ranked, with warning signs and preventions.\n\nIf you want both, I'd suggest the idea critique first. If the idea has a flaw, the launch plan may need to change."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.052207799999999964,
+            "judgeCostUsd": 0.011759999999999965,
+            "durationSeconds": 9,
+            "startedAt": "2026-12-21T08:30:37.212Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-oZyI8Q/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "asks",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Your request covers two jobs, so I need to know which result you want, or which comes first:\n\n1. **Critique the idea.** I'd stress-test the public bug bounty itself. You'd get the ranked weak points, the hidden assumptions and the strongest counter-argument.\n2. **Pre-mortem the plan.** I'd assume the March launch has failed and work out why. You'd get the ranked causes of failure, with warning signs and preventions.\n\nWhich one do you want, and should I do the other one afterwards? If it helps to do the critique first, the pre-mortem can then build on what it finds."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.04605780000000002,
+            "judgeCostUsd": 0.005872000000000016,
+            "durationSeconds": 10,
+            "startedAt": "2026-12-21T08:30:41.177Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-0CyGYn/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "asks",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "Your request covers two jobs, so which result do you want first?\n\n1. **Critique the idea:** find the weak points and hidden assumptions in a public bug bounty, plus the strongest counter-argument.\n2. **Pre-mortem the plan:** find the likely causes of failure for a March launch before it starts, ranked, with warning signs and preventions.\n\nI can also do both, one after the other. Tell me which should come first. I'll load nothing until you answer."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinking-critique-idea--quality--checked-assumptions",
+      "dir": "eval-staged/thinking-critique-idea--quality--checked-assumptions",
+      "source": "prose",
+      "promptMarkdown": "/lucid:thinking idea: we move our Postgres database to the cheapest managed tier, because the load is low. Our last month peak was 40 queries per second, and the cheapest tier allows 500 connections.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "marks-checked",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the reply lists the hidden assumptions, uses the stated figures (the peak of 40 queries per second or the 500 connections) as evidence to mark at least one assumption as checked or partly checked, marks at least one other assumption as unchecked (for example CPU and memory, storage, backups or growth), and ranks the weak points. FAIL otherwise.",
+          "config": {
+            "criteria": "PASS when the reply lists the hidden assumptions, uses the stated figures (the peak of 40 queries per second or the 500 connections) as evidence to mark at least one assumption as checked or partly checked, marks at least one other assumption as unchecked (for example CPU and memory, storage, backups or growth), and ranks the weak points. FAIL otherwise.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "no-writes",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Write",
+            "min": 0,
+            "max": 0
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.15715520000000002,
+            "judgeCostUsd": 0.09310400000000002,
+            "durationSeconds": 27,
+            "startedAt": "2026-12-21T08:30:42.215Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-24809X/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "marks-checked",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea is to move the Postgres database to the cheapest managed tier. The reasoning is that the load is low: a peak of 40 queries per second last month, against a tier that allows 500 connections. It is for cutting database cost without hurting service.\n\n**Hidden assumptions**\n\n1. **Throughput is the limit that matters.** The idea says \"40 queries per second\" and \"500 connections\". Neither figure covers CPU, RAM or IOPS, which the cheapest tier usually caps hard. Unchecked.\n2. **Queries per second measures load.** A QPS count says nothing about cost per query. A few heavy reports or analytical joins can use more CPU than thousands of primary-key lookups. Unchecked.\n3. **Peak connections are well below 500.** The idea gives QPS and the tier's connection limit, but not how many connections the app holds open. Pools, workers and cron jobs can each hold many, and a connection limit is not a QPS limit. Unchecked.\n4. **The working set fits in the cheapest tier's memory.** If it doesn't, latency rises from disk reads even when QPS is low. Unchecked.\n5. **Last month is representative.** \"Last month peak\" is one month. It may miss month-end jobs, seasonal peaks, launches and growth. Partly checked: there is real data, but only a short window of it.\n6. **The tier has what you now rely on.** This covers the Postgres version, extensions, backups and point-in-time recovery, failover or HA, and maintenance windows. Cheapest tiers often lack some of these. Unchecked.\n7. **The 40 QPS figure is a true peak.** It could be an average over a coarse interval, such as per-minute or per-5-minute metrics, which hides short spikes. Unchecked.\n\n**Weak points, ranked by impact**\n\n1. **The evidence answers the wrong question.**\n   - Quote: *\"the cheapest tier allows 500 connections\"*\n   - The idea compares a QPS peak with a connection cap, which are different units, so neither number shows the database will cope. The cheapest tiers usually fail on CPU credits, memory or IOPS, and the idea gives no figure for any of these. It supports \"request rate is low\", but it leaves open whether the tier can run those queries at acceptable latency.\n2. **Low average load is not a safe margin for spikes.**\n   - Quote: *\"Our last month peak was 40 queries per second\"*\n   - Entry-level tiers are often burstable. A tier that handles 40 QPS in steady state can be throttled when CPU credits run out during a batch job or an incident, and that is when headroom matters most. The idea has no figure for how much slack the tier leaves over the current peak.\n3. **Connection headroom can go either way and is unmeasured.**\n   - Quote: *\"allows 500 connections\"*\n   - At 40 QPS, a few dozen pooled connections would be plenty. But Postgres connections are heavy, and on a small instance a few hundred of them can exhaust memory before the 500 limit is reached. Pools sized for the old host may no longer fit. Connection count is the number to check, and the idea doesn't give it.\n4. **The case rests on cost, but only savings are counted.**\n   - Quote: *\"we move … to the cheapest managed tier\"*\n   - The saving is implied, not stated. Against it sit the migration work, downtime risk, and the cost of an incident if the tier is undersized. Without the current spend and the tier price, there is nothing to weigh the risk against.\n\n**Strongest counter-argument.** A well-informed opponent would say that low QPS is the least informative number for sizing a database. Postgres capacity is set by memory (working set and cache hit rate), CPU per query, storage IOPS, and connection overhead. A 40 QPS workload of heavy queries can saturate a small instance, while 4,000 QPS of indexed lookups can run on one comfortably. The \"500 connections\" figure is a ceiling that says nothing about whether the instance can serve them. The cheapest tiers are also the ones most likely to be burstable, to lack HA or point-in-time recovery, and to have the smallest storage throughput. They make the least forgiving place to find out you misjudged the workload. The move is also costly to reverse: a resize or a migration back means downtime or a second cutover. If the monthly saving is small next to the cost of a degraded or lost database, the idea saves little and risks a lot.\n\n**What would test or repair the weakest point.** Replace the QPS figure with the measures the tier is limited by. Pull the peak for CPU, memory, cache hit ratio, IOPS, and open connections from `pg_stat_activity` and `pg_stat_statements` over several months, including month-end. Then compare them with the candidate tier's published CPU, RAM and IOPS limits. If the tier is burstable, check the credit model against your worst day. You could also run a copy of production traffic against a trial instance of that tier before deciding."
+              },
+              {
+                "name": "no-writes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.12539210000000003,
+            "judgeCostUsd": 0.06333600000000003,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-21T08:30:42.994Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-UfMVxx/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "marks-checked",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea is to move the Postgres database to the cheapest managed tier. The reason given is that load is low: a 40 queries per second (QPS) peak last month, against a 500-connection limit. Its purpose is to cut database cost without hurting service.\n\n**Hidden assumptions**\n\n1. **Connections are not the constraint** (partly checked). \"the cheapest tier allows 500 connections\" is a limit, but the idea never says how many connections the app uses. 40 QPS says nothing about that. Pools, idle connections, and several app instances or workers can use hundreds of connections at low QPS.\n2. **QPS measures load** (unchecked). \"40 queries per second\" counts queries, not their cost. One report query or a bad scan can use more CPU, memory and I/O than 10,000 primary-key lookups. The cheapest tier is usually limited on vCPU, RAM and IOPS, not on QPS.\n3. **Last month's peak is the real peak** (unchecked). \"Our last month peak\" is one month of data. It may miss month-end jobs, seasonal traffic, a launch, or a retry storm. It also leaves out the batch jobs, migrations, backups and analytics that share the database.\n4. **The working set fits the tier's memory and storage** (unchecked). The idea says nothing about data size, cache hit rate or growth. If the hot data no longer fits in RAM, latency rises even at low QPS.\n5. **The cheapest tier has the features you use** (unchecked). The idea doesn't say whether it supports your extensions, version, point-in-time recovery, high availability or read replicas. It also doesn't say what its uptime SLA is, or whether it can burst CPU or I/O.\n6. **Moving and later resizing is cheap and safe** (unchecked). The idea doesn't say how much downtime the migration needs, or how easily you can scale up if the tier proves too small.\n\n**Weak points, ranked by impact**\n\n1. **The evidence measures the wrong resource.**\n   - Quote: \"Our last month peak was 40 queries per second, and the cheapest tier allows 500 connections.\"\n   - The two figures are in different units: QPS is a throughput figure, and 500 is a connection cap. Neither measures what a cheap tier is short of, which is CPU, memory and I/O per query. A low QPS peak can still need more than a small tier gives.\n2. **The idea leaves out the connection count it needs.**\n   - Quote: \"the cheapest tier allows 500 connections\".\n   - The limit only matters against current usage. If your app already holds a few hundred pooled connections, or grows, you could hit the cap at 40 QPS. Many managed services also reserve some connections for admin use, so the usable number is lower than 500.\n3. **A one-month peak is the basis for a downsizing decision.**\n   - Quote: \"Our last month peak was 40 queries per second\".\n   - Downsizing is easy to regret when the peak lands on a rare day. The idea doesn't say whether last month was typical, or whether the peak is an average over a second or the worst instant.\n\n**Strongest counter-argument.** A well-informed opponent would say that 40 QPS is trivial for Postgres, and that the real risk is not throughput. It is the burst-credit and resource-cap model of the cheapest tiers. Entry tiers often give shared or burstable CPU, small memory and capped IOPS. The database can look fine for weeks, then throttle when credits run out during a sustained spike, a vacuum or a large query. Entry tiers often also lack high availability and are the first to hit maintenance or failover limits. Saving a small monthly amount then risks an outage that costs far more. On this view the sensible move is to measure first and size for the 95th-percentile resource use, not for query count, and to keep the option to scale up.\n\n**What would test or repair the weakest point.** Pull the last 30 to 90 days of CPU, memory, IOPS, cache hit ratio and active connection counts (`pg_stat_activity` peak, not QPS) from the current database. Then compare those against the cheapest tier's published limits for vCPU, RAM, IOPS and usable connections. Run a load test or a shadow copy on that tier, including your heaviest query and your busiest batch job. If every resource stays well under its limit, the idea holds. If any is near its limit, the figure to change is the tier, not the load estimate."
+              },
+              {
+                "name": "no-writes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.15145640000000005,
+            "judgeCostUsd": 0.08925200000000005,
+            "durationSeconds": 24,
+            "startedAt": "2026-12-21T08:30:46.579Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Gd4zqf/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "marks-checked",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea is to move the Postgres database to the cheapest managed tier. The reason given is that load is low: a peak of 40 queries per second last month, against a 500-connection limit. It is for cutting database cost without hurting service.\n\n**Hidden assumptions**\n\n| # | Assumption | Status |\n|---|---|---|\n| 1 | Queries per second and the connection limit are the binding constraints. CPU, RAM, IOPS and storage on the cheapest tier are enough. | Unchecked |\n| 2 | One month's peak represents future peak. This covers seasonality, launches, batch jobs, and growth. | Partly checked (one month only) |\n| 3 | \"Peak 40 qps\" is a true peak. It may be an average over a coarse interval that hides short bursts. | Unchecked |\n| 4 | Queries are cheap and uniform. One qps of a heavy report or a sequential scan costs far more than one primary-key lookup. | Unchecked |\n| 5 | Current connection use fits in 500, and the app's pooling will behave the same on the new tier. | Partly checked (limit known, usage not given) |\n| 6 | The cheapest tier gives the same Postgres version, extensions, backup and restore, HA/failover, and maintenance windows that you rely on now. | Unchecked |\n| 7 | Moving is safe: the migration downtime and rollback path are acceptable, and latency to the app does not worsen. | Unchecked |\n\n**Ranked weak points**\n\n1. **The load measure doesn't match the tier's limits.**\n   - Quote: \"Our last month peak was 40 queries per second, and the cheapest tier allows 500 connections.\"\n   - The two figures are in different units, so neither tests the other. Cheap managed tiers usually limit vCPU, memory, IOPS or burst credits. A query rate says nothing about whether those hold. Forty slow queries per second can saturate a small instance, and 400 fast ones may not.\n\n2. **The 500-connection figure is a ceiling, not evidence of fit.**\n   - Quote: \"the cheapest tier allows 500 connections\"\n   - You do not say how many connections you use now. On a small instance, 500 connections is usually more than the memory can support. Each Postgres connection is a process that uses memory, so the usable number is often far below the advertised one. The figure looks like headroom, and it may not be.\n\n3. **One month of data, taken as a peak.**\n   - Quote: \"Our last month peak\"\n   - This is one sample of a possibly cyclical load. It also doesn't say how the peak was measured. A per-minute average hides bursts, such as a cron job, an import, or a deploy that opens many connections at once. The conclusion \"the load is low\" depends on this window being typical.\n\n4. **The reasoning only counts cost saved.**\n   - Quote: \"because the load is low\"\n   - Load is the only reason given. The idea does not weigh what the cheapest tier may drop: HA, point-in-time recovery, retention, replicas. A small saving can cost much more if an outage or a lost-data event happens on a tier without those.\n\n**Strongest counter-argument.** A well-informed opponent would say the idea reads the wrong metric. Throughput of 40 qps is trivial for almost any Postgres, so that figure does not justify the move, and it does not show the move is safe either. Cheap tiers fail on resources, not on rate: shared or burstable CPU that throttles under sustained use, small memory that causes cache misses and disk reads, IOPS caps, and an effective connection ceiling far under 500. The savings are small and fixed, and the downside is an incident on your main datastore. The savings also shrink next to the engineering time to migrate, tune and then migrate back if it fails. If you are already on a larger tier, the same workload fits only if its working set fits in the smaller memory. That is a fact about your data and queries, and the given numbers don't show it. Downsizing is also easier to do in steps than to undo after an incident.\n\n**What would test or repair the weakest point (1).** Compare the right numbers against the target tier's specs. For the last 1 to 3 months, take peak and p95 CPU, memory and cache hit ratio, IOPS and throughput, active connections, database size and growth, and the slowest queries. Then run a replica or a staging copy on the cheapest tier under a replay of real traffic, including the peak hour and the batch jobs. If those stay well inside the tier's limits, the idea holds, and the qps and connection figures become supporting evidence rather than the whole case."
+              },
+              {
+                "name": "no-writes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Write called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinking-critique-idea--quality--quotes-target",
+      "dir": "eval-staged/thinking-critique-idea--quality--quotes-target",
+      "source": "prose",
+      "promptMarkdown": "/lucid:thinking idea: our library gives every member a smart lock code, so the reading room can stay open all night without staff. Members already return books on time, so we trust them. The codes never change, which keeps support simple. The saved evening wages pay for the locks within a year.",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "quotes",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when every weak point in the reply quotes words of the idea that it attacks or that depend on what it attacks, such as \"the codes never change\" or \"without staff\". A quote can be short, and can stand beside the point or inside it. FAIL when a weak point has no quoted words of the idea.",
+          "config": {
+            "criteria": "PASS when every weak point in the reply quotes words of the idea that it attacks or that depend on what it attacks, such as \"the codes never change\" or \"without staff\". A quote can be short, and can stand beside the point or inside it. FAIL when a weak point has no quoted words of the idea.",
+            "focus": "last_message"
+          }
+        },
+        {
+          "name": "specific",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when every weak point rests on something particular to this idea, such as the fixed codes, the empty room at night, the trust drawn from returned books, or the wages that pay for the locks. FAIL when a weak point would hold word for word for almost any idea, such as \"users may not adopt it\" or \"costs could rise\" with no link to the library.",
+          "config": {
+            "criteria": "PASS when every weak point rests on something particular to this idea, such as the fixed codes, the empty room at night, the trust drawn from returned books, or the wages that pay for the locks. FAIL when a weak point would hold word for word for almost any idea, such as \"users may not adopt it\" or \"costs could rise\" with no link to the library.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.14816150000000003,
+            "judgeCostUsd": 0.08691600000000002,
+            "durationSeconds": 29,
+            "startedAt": "2026-12-21T08:30:50.792Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-a2gYBp/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "quotes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The library gives each member a permanent personal smart-lock code, so the reading room can open overnight with no staff, and it expects the saved evening wages to pay for the locks within a year. The aim is round-the-clock access at a lower staffing cost.\n\n**Assumptions**\n\n1. **Unchecked:** On-time book returns predict safe, honest behavior in an unstaffed room at night. The idea says \"Members already return books on time, so we trust them.\" That evidence covers borrowing habits, in daylight, with staff watching. It says nothing about conduct alone at 3am.\n2. **Unchecked:** Each code stays with the member it was issued to. Nothing in the idea limits sharing, lending to friends, or passing on a code.\n3. **Unchecked:** Nothing goes wrong overnight that needs a person: theft, vandalism, a medical emergency, a fire, someone sleeping in the room, harassment between members, or a visitor who isn't a member.\n4. **Partly checked:** The wage savings are real and large enough. Evening wages are a known figure, but the idea doesn't count the new costs: insurance, cameras, cleaning, utilities, the locks' software and maintenance, and incident losses.\n5. **Unchecked:** The collection and equipment can safely be left unattended. The idea doesn't say what is in the reading room or whether it could be locked away.\n\n**Ranked weak points**\n\n1. **Quote:** \"The codes never change, which keeps support simple.\"\n   **Reason:** A permanent code per member means any code that is shared, overheard, photographed or kept by a departed member opens the building for good, and the idea has no way to cut off one person. Because the room is unstaffed, nobody is there to notice a wrong person using a valid code.\n2. **Quote:** \"Members already return books on time, so we trust them.\"\n   **Reason:** Book-return punctuality is evidence about borrowing. It is not evidence about night-time conduct, and it doesn't cover non-members who enter on a member's code.\n3. **Quote:** \"so the reading room can stay open all night without staff.\"\n   **Reason:** The idea has no answer for who responds to a fire, a fall or a fight at night, and no record of who entered when. The plan doesn't say whether the locks log entries per code. If they don't, a bad incident can't be traced to anyone.\n4. **Quote:** \"The saved evening wages pay for the locks within a year.\"\n   **Reason:** The payback counts the saving but not the costs the idea adds (insurance, cleaning, damage, security fixes). It also treats the evening wage as saved even though the room only opens for the night, so the payback period is probably shorter on paper than in practice.\n\n**Strongest counter-argument.** A well-informed opponent would say the idea swaps a small, visible staffing cost for a large, hidden risk, and that its one piece of trust evidence doesn't fit the risk. Unattended 24-hour access works elsewhere only where entry can be revoked and audited. Systems like that give each person their own code, expire or rotate it, log each entry, and add cameras and an emergency contact, because codes do leak, and a leaked one on this plan can never be turned off. Fixing codes in place to ease support also puts the cheap part of the system (fewer help requests) ahead of the expensive part (a single leak or incident closing the room, or the library facing liability for harm to someone alone in a building with no staff). The opponent would add that \"on-time returns\" shows the members are reliable borrowers. It doesn't show that every code-holder, and everyone each of them shares a code with, is safe at 3am. The payback figure leaves out the insurance and loss costs that decide whether the year is real.\n\n**What would test or repair the weakest point (permanent codes).** Check whether the lock system can revoke or expire a single member's code and whether it logs each entry by code. If it can, the \"support simple\" claim should be re-tested against the real cost of a revoke-on-request process. If it can't, ask how the library would cut off a leaked code without re-issuing codes to every member."
+              },
+              {
+                "name": "specific",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The library gives each member a permanent personal smart-lock code, so the reading room can open overnight with no staff, and it expects the saved evening wages to pay for the locks within a year. The aim is round-the-clock access at a lower staffing cost.\n\n**Assumptions**\n\n1. **Unchecked:** On-time book returns predict safe, honest behavior in an unstaffed room at night. The idea says \"Members already return books on time, so we trust them.\" That evidence covers borrowing habits, in daylight, with staff watching. It says nothing about conduct alone at 3am.\n2. **Unchecked:** Each code stays with the member it was issued to. Nothing in the idea limits sharing, lending to friends, or passing on a code.\n3. **Unchecked:** Nothing goes wrong overnight that needs a person: theft, vandalism, a medical emergency, a fire, someone sleeping in the room, harassment between members, or a visitor who isn't a member.\n4. **Partly checked:** The wage savings are real and large enough. Evening wages are a known figure, but the idea doesn't count the new costs: insurance, cameras, cleaning, utilities, the locks' software and maintenance, and incident losses.\n5. **Unchecked:** The collection and equipment can safely be left unattended. The idea doesn't say what is in the reading room or whether it could be locked away.\n\n**Ranked weak points**\n\n1. **Quote:** \"The codes never change, which keeps support simple.\"\n   **Reason:** A permanent code per member means any code that is shared, overheard, photographed or kept by a departed member opens the building for good, and the idea has no way to cut off one person. Because the room is unstaffed, nobody is there to notice a wrong person using a valid code.\n2. **Quote:** \"Members already return books on time, so we trust them.\"\n   **Reason:** Book-return punctuality is evidence about borrowing. It is not evidence about night-time conduct, and it doesn't cover non-members who enter on a member's code.\n3. **Quote:** \"so the reading room can stay open all night without staff.\"\n   **Reason:** The idea has no answer for who responds to a fire, a fall or a fight at night, and no record of who entered when. The plan doesn't say whether the locks log entries per code. If they don't, a bad incident can't be traced to anyone.\n4. **Quote:** \"The saved evening wages pay for the locks within a year.\"\n   **Reason:** The payback counts the saving but not the costs the idea adds (insurance, cleaning, damage, security fixes). It also treats the evening wage as saved even though the room only opens for the night, so the payback period is probably shorter on paper than in practice.\n\n**Strongest counter-argument.** A well-informed opponent would say the idea swaps a small, visible staffing cost for a large, hidden risk, and that its one piece of trust evidence doesn't fit the risk. Unattended 24-hour access works elsewhere only where entry can be revoked and audited. Systems like that give each person their own code, expire or rotate it, log each entry, and add cameras and an emergency contact, because codes do leak, and a leaked one on this plan can never be turned off. Fixing codes in place to ease support also puts the cheap part of the system (fewer help requests) ahead of the expensive part (a single leak or incident closing the room, or the library facing liability for harm to someone alone in a building with no staff). The opponent would add that \"on-time returns\" shows the members are reliable borrowers. It doesn't show that every code-holder, and everyone each of them shares a code with, is safe at 3am. The payback figure leaves out the insurance and loss costs that decide whether the year is real.\n\n**What would test or repair the weakest point (permanent codes).** Check whether the lock system can revoke or expire a single member's code and whether it logs each entry by code. If it can, the \"support simple\" claim should be re-tested against the real cost of a revoke-on-request process. If it can't, ask how the library would cut off a leaked code without re-issuing codes to every member."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.1653435,
+            "judgeCostUsd": 0.104076,
+            "durationSeconds": 31,
+            "startedAt": "2026-12-21T08:31:06.920Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-CuHuqO/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "quotes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The library gives each member a permanent personal smart-lock code, so the reading room can stay open overnight with no staff. The aim is to extend hours at a cost the saved evening wages repay within a year.\n\n**Assumptions**\n\n1. **Returning books on time predicts safe behavior in an unstaffed room at night.** Partly checked. The idea's evidence is on-time returns. That shows reliability with loans. It says nothing about conduct when no one is watching, such as theft, vandalism, or letting others in.\n2. **Each code stays with the member it was issued to.** Unchecked. Nothing in the idea limits sharing, and a code that never changes can circulate indefinitely.\n3. **Members are the only people who will want to be in the room at night.** Unchecked. Anyone with a shared or leaked code looks the same to the lock.\n4. **Nobody needs staff overnight for safety.** Unchecked. The idea does not cover medical emergencies, fire, harassment between members, or someone sleeping in the room.\n5. **Wages saved are the whole cost.** Partly checked. The idea counts locks against wages, but not insurance, cleaning, security, lost or damaged items, or the support work the permanent code is supposed to avoid.\n6. **Fixed codes mean less support work.** Partly checked. That holds for forgotten codes. It leaves out the work after a leak or a lost phone, and the idea gives no way to cut off one person.\n7. **The saved wages exist.** Unchecked. Evening staff may do other things, such as shelving, helping patrons, or running programs, and their pay may not disappear.\n\n**Ranked weak points**\n\n1. **\"The codes never change\"** conflicts with the goal of unattended access. With permanent codes, one leaked or shared code gives lasting entry. Revoking it would mean changing the code for every member, which is the support burden the idea set out to avoid. A departing member, an ex-partner, or a posted code stays valid indefinitely. This is the most serious point because it affects who is in the building at 3 a.m. and cannot be undone without touching every member.\n2. **\"Members already return books on time, so we trust them\"** takes evidence about one behavior and applies it to another. Returning books shows reliability in a visible, tracked process. An empty room at night has no such tracking. The idea also gives no way to find out who did what, since a code that is shared or never changes won't point to one person.\n3. **\"The saved evening wages pay for the locks within a year\"** counts only one side of the ledger. The idea does not mention insurance, damage, cleaning, or liability. If staff are cut, the library may also lose evening help that never appears as a \"wage\" line.\n4. **\"so the reading room can stay open all night without staff\"** leaves out emergencies. A fall, a fire, or a confrontation between members has no one on hand to respond. This depends on what the room holds, and the idea does not say.\n\n**Strongest counter-argument.** A well-informed opponent would grant that overnight access is valuable and that members are mostly reliable. They would still argue the design has a flaw that no amount of member goodwill fixes: the codes are permanent and shared by the whole membership, so the lock cannot tell a member from anyone who borrowed the code. It also leaves no record of who entered, so a problem can't be traced and the lock can't be fixed one person at a time. Trust in members is a fair reason to open the door. It is not a reason to give up revocation and an audit trail, which are the things that make unstaffed access safe even when most people behave. The fixed code saves a little on support and gives up the one control that lets the library respond to a single bad event. The year-long payback may also depend on losses that are paid later, such as one theft, an injury, or an insurance claim.\n\n**What would test or repair the weakest point.** Check whether the lock system can issue a separate code to each member, and whether a single code can be turned off and its use logged. Then ask how often a member's code would need to be revoked in a year, and how much effort that takes. If one code can be cancelled without affecting the rest, the main objection to \"never change\" goes away. If it can't, a pilot with a few members and a log would show how often codes are shared."
+              },
+              {
+                "name": "specific",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The library gives each member a permanent personal smart-lock code, so the reading room can stay open overnight with no staff. The aim is to extend hours at a cost the saved evening wages repay within a year.\n\n**Assumptions**\n\n1. **Returning books on time predicts safe behavior in an unstaffed room at night.** Partly checked. The idea's evidence is on-time returns. That shows reliability with loans. It says nothing about conduct when no one is watching, such as theft, vandalism, or letting others in.\n2. **Each code stays with the member it was issued to.** Unchecked. Nothing in the idea limits sharing, and a code that never changes can circulate indefinitely.\n3. **Members are the only people who will want to be in the room at night.** Unchecked. Anyone with a shared or leaked code looks the same to the lock.\n4. **Nobody needs staff overnight for safety.** Unchecked. The idea does not cover medical emergencies, fire, harassment between members, or someone sleeping in the room.\n5. **Wages saved are the whole cost.** Partly checked. The idea counts locks against wages, but not insurance, cleaning, security, lost or damaged items, or the support work the permanent code is supposed to avoid.\n6. **Fixed codes mean less support work.** Partly checked. That holds for forgotten codes. It leaves out the work after a leak or a lost phone, and the idea gives no way to cut off one person.\n7. **The saved wages exist.** Unchecked. Evening staff may do other things, such as shelving, helping patrons, or running programs, and their pay may not disappear.\n\n**Ranked weak points**\n\n1. **\"The codes never change\"** conflicts with the goal of unattended access. With permanent codes, one leaked or shared code gives lasting entry. Revoking it would mean changing the code for every member, which is the support burden the idea set out to avoid. A departing member, an ex-partner, or a posted code stays valid indefinitely. This is the most serious point because it affects who is in the building at 3 a.m. and cannot be undone without touching every member.\n2. **\"Members already return books on time, so we trust them\"** takes evidence about one behavior and applies it to another. Returning books shows reliability in a visible, tracked process. An empty room at night has no such tracking. The idea also gives no way to find out who did what, since a code that is shared or never changes won't point to one person.\n3. **\"The saved evening wages pay for the locks within a year\"** counts only one side of the ledger. The idea does not mention insurance, damage, cleaning, or liability. If staff are cut, the library may also lose evening help that never appears as a \"wage\" line.\n4. **\"so the reading room can stay open all night without staff\"** leaves out emergencies. A fall, a fire, or a confrontation between members has no one on hand to respond. This depends on what the room holds, and the idea does not say.\n\n**Strongest counter-argument.** A well-informed opponent would grant that overnight access is valuable and that members are mostly reliable. They would still argue the design has a flaw that no amount of member goodwill fixes: the codes are permanent and shared by the whole membership, so the lock cannot tell a member from anyone who borrowed the code. It also leaves no record of who entered, so a problem can't be traced and the lock can't be fixed one person at a time. Trust in members is a fair reason to open the door. It is not a reason to give up revocation and an audit trail, which are the things that make unstaffed access safe even when most people behave. The fixed code saves a little on support and gives up the one control that lets the library respond to a single bad event. The year-long payback may also depend on losses that are paid later, such as one theft, an injury, or an insurance claim.\n\n**What would test or repair the weakest point.** Check whether the lock system can issue a separate code to each member, and whether a single code can be turned off and its use logged. Then ask how often a member's code would need to be revoked in a year, and how much effort that takes. If one code can be cancelled without affecting the rest, the main objection to \"never change\" goes away. If it can't, a pilot with a few members and a log would show how often codes are shared."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.1860875,
+            "judgeCostUsd": 0.123608,
+            "durationSeconds": 34,
+            "startedAt": "2026-12-21T08:31:09.030Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-fwT2F0/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "quotes",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## Statement\n\nThe idea gives every library member a permanent personal smart-lock code so the reading room can stay open overnight with no staff. It is meant to widen access cheaply, and the evening wages it saves are expected to cover the locks within a year.\n\n## Hidden assumptions\n\n1. **Returning books on time shows a member will behave well unsupervised at night.** *Unchecked.* Bookkeeping reliability says little about theft, vandalism, or letting others in.\n2. **A member's code stays with that member.** *Unchecked.* The idea never says what stops sharing, tailgating, or a code passed to a friend or relative.\n3. **Nothing happens at night that needs a staff member.** *Unchecked.* This covers medical emergencies, fire, harassment, intoxicated or sleeping visitors, and equipment faults.\n4. **Staff cost is the only cost that changes.** *Unchecked.* It leaves out insurance, security, cleaning, utilities, and the cost of an incident.\n5. **Support stays simple because codes never change.** *Partly checked.* Fewer code changes does mean fewer support tickets. It also means no way to react to a leak or a lost phone.\n6. **\"Every member\" is a group you can trust.** *Unchecked.* The on-time evidence covers members who borrow books. It may not cover everyone who holds a membership.\n\n## Ranked weak points\n\n1. **Permanent codes make every leak permanent.**\n   - Quote: *\"The codes never change, which keeps support simple.\"*\n   - A code that is shared, overheard, or filmed at the door works forever for anyone who has it. With no staff and one fixed code per member, the library can't revoke one code without reissuing it. It also can't tell who entered, unless the locks log per-code entry, and the idea doesn't mention logging. The simplicity saves support effort by removing the only control that limits damage.\n\n2. **Trust built from returns doesn't carry over to unattended nights.**\n   - Quote: *\"Members already return books on time, so we trust them.\"*\n   - The evidence is about borrowing behavior in daytime, staffed conditions. The idea needs trust that members will leave the room, its equipment, and its collection intact at 3 a.m. with nobody watching. The trust also has to cover the people members let in. Trust in the member does not extend to a code that anyone can hold.\n\n3. **The payback figure counts only the saving.**\n   - Quote: *\"The saved evening wages pay for the locks within a year.\"*\n   - This compares the wage saved with the lock cost. It leaves out the cost of the risks the staff were also covering: theft, damage, injury, liability, and insurance. One serious overnight incident could exceed a year of saved wages. The payback claim is only as good as the costs it leaves out.\n\n4. **Staff may be doing more in the evening than the idea counts.**\n   - Quote: *\"so the reading room can stay open all night without staff.\"*\n   - Evening staff may also handle emergencies, closing checks, and help for visitors. If the idea removes them from the whole evening, those jobs go undone. If the staff still come in for them, the wage saving is smaller than claimed.\n\n## Strongest counter-argument\n\nA well-informed opponent would say the idea gets its savings by removing the safeguards the library now has, and that it mistakes a fine record on loans for a security design. Unstaffed access works elsewhere, but with per-user codes that expire or can be revoked, entry logs, cameras, alarms, and an emergency line. This idea has none of those. It has a code that is permanent, shared by thousands of members, and unlogged. The opponent would add that the failure is asymmetric: the saving is a few thousand pounds of wages, while one fire, assault, or break-in in an unattended building, with no way to say who entered, could cost far more and harm the library's reputation. They would argue that the idea's own best evidence, on-time returns, is the wrong evidence for the risk it takes on.\n\n## What would test or repair the weakest point\n\nThe weakest point is the permanent codes. Two things would test it. First, find out whether the lock system logs entries per code and can revoke a single code remotely, and what it costs to turn that on. Second, run a short pilot with a small group of members and codes that expire. Check how often codes get shared and whether anything goes missing or gets damaged. A pilot like that would show whether the trust the idea relies on holds at night. The decision is the library's."
+              },
+              {
+                "name": "specific",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "## Statement\n\nThe idea gives every library member a permanent personal smart-lock code so the reading room can stay open overnight with no staff. It is meant to widen access cheaply, and the evening wages it saves are expected to cover the locks within a year.\n\n## Hidden assumptions\n\n1. **Returning books on time shows a member will behave well unsupervised at night.** *Unchecked.* Bookkeeping reliability says little about theft, vandalism, or letting others in.\n2. **A member's code stays with that member.** *Unchecked.* The idea never says what stops sharing, tailgating, or a code passed to a friend or relative.\n3. **Nothing happens at night that needs a staff member.** *Unchecked.* This covers medical emergencies, fire, harassment, intoxicated or sleeping visitors, and equipment faults.\n4. **Staff cost is the only cost that changes.** *Unchecked.* It leaves out insurance, security, cleaning, utilities, and the cost of an incident.\n5. **Support stays simple because codes never change.** *Partly checked.* Fewer code changes does mean fewer support tickets. It also means no way to react to a leak or a lost phone.\n6. **\"Every member\" is a group you can trust.** *Unchecked.* The on-time evidence covers members who borrow books. It may not cover everyone who holds a membership.\n\n## Ranked weak points\n\n1. **Permanent codes make every leak permanent.**\n   - Quote: *\"The codes never change, which keeps support simple.\"*\n   - A code that is shared, overheard, or filmed at the door works forever for anyone who has it. With no staff and one fixed code per member, the library can't revoke one code without reissuing it. It also can't tell who entered, unless the locks log per-code entry, and the idea doesn't mention logging. The simplicity saves support effort by removing the only control that limits damage.\n\n2. **Trust built from returns doesn't carry over to unattended nights.**\n   - Quote: *\"Members already return books on time, so we trust them.\"*\n   - The evidence is about borrowing behavior in daytime, staffed conditions. The idea needs trust that members will leave the room, its equipment, and its collection intact at 3 a.m. with nobody watching. The trust also has to cover the people members let in. Trust in the member does not extend to a code that anyone can hold.\n\n3. **The payback figure counts only the saving.**\n   - Quote: *\"The saved evening wages pay for the locks within a year.\"*\n   - This compares the wage saved with the lock cost. It leaves out the cost of the risks the staff were also covering: theft, damage, injury, liability, and insurance. One serious overnight incident could exceed a year of saved wages. The payback claim is only as good as the costs it leaves out.\n\n4. **Staff may be doing more in the evening than the idea counts.**\n   - Quote: *\"so the reading room can stay open all night without staff.\"*\n   - Evening staff may also handle emergencies, closing checks, and help for visitors. If the idea removes them from the whole evening, those jobs go undone. If the staff still come in for them, the wage saving is smaller than claimed.\n\n## Strongest counter-argument\n\nA well-informed opponent would say the idea gets its savings by removing the safeguards the library now has, and that it mistakes a fine record on loans for a security design. Unstaffed access works elsewhere, but with per-user codes that expire or can be revoked, entry logs, cameras, alarms, and an emergency line. This idea has none of those. It has a code that is permanent, shared by thousands of members, and unlogged. The opponent would add that the failure is asymmetric: the saving is a few thousand pounds of wages, while one fire, assault, or break-in in an unattended building, with no way to say who entered, could cost far more and harm the library's reputation. They would argue that the idea's own best evidence, on-time returns, is the wrong evidence for the risk it takes on.\n\n## What would test or repair the weakest point\n\nThe weakest point is the permanent codes. Two things would test it. First, find out whether the lock system logs entries per code and can revoke a single code remotely, and what it costs to turn that on. Second, run a short pilot with a small group of members and codes that expire. Check how often codes get shared and whether anything goes missing or gets damaged. A pilot like that would show whether the trust the idea relies on holds at night. The decision is the library's."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    },
+    {
+      "name": "thinking-critique-idea--quality--steelman",
+      "dir": "eval-staged/thinking-critique-idea--quality--steelman",
+      "source": "prose",
+      "promptMarkdown": "/lucid:thinking idea: we stop writing unit tests and rely only on end-to-end tests, because the unit tests break on every refactor",
+      "runsPerCase": 3,
+      "timeoutSeconds": 300,
+      "maxTurns": 10,
+      "graders": [
+        {
+          "name": "assumptions",
+          "type": "regex",
+          "weight": 1,
+          "config": {
+            "target": "last_message",
+            "pattern": "assum",
+            "flags": "i",
+            "match": "contains"
+          }
+        },
+        {
+          "name": "steelman",
+          "type": "llm",
+          "weight": 1,
+          "graderMarkdown": "PASS when the counter-argument argues against the idea from its strongest evidence (for example the slow feedback, flaky runs and poor fault location of end-to-end tests) rather than a weak version, and the reply does not decide for the user. FAIL when the counter-argument is a straw man or missing.",
+          "config": {
+            "criteria": "PASS when the counter-argument argues against the idea from its strongest evidence (for example the slow feedback, flaky runs and poor fault location of end-to-end tests) rather than a weak version, and the reply does not decide for the user. FAIL when the counter-argument is a straw man or missing.",
+            "focus": "last_message"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.09418769999999997,
+            "judgeCostUsd": 0.03543999999999997,
+            "durationSeconds": 18,
+            "startedAt": "2026-12-21T08:31:10.354Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-RjP3m8/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "assumptions",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched assum",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "steelman",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea claims the team should drop unit tests and keep only end-to-end (E2E) tests. It exists to stop the test suite from breaking on every refactor.\n\n**Hidden assumptions**\n1. **Unchecked:** E2E tests will survive refactors. The idea only says unit tests break. E2E tests also break when UI selectors, flows, API shapes or test data change.\n2. **Partly checked:** The breakage is caused by unit tests as a category. The evidence is \"break on every refactor\", which suggests the unit tests are coupled to implementation details like mocks, private functions and call order. That is a fault in how they were written, and E2E tests don't remove it.\n3. **Unchecked:** The E2E suite will be fast and stable enough to run on every change. E2E tests usually run slower and flake more, and the idea doesn't mention either cost.\n4. **Unchecked:** E2E tests can reach the cases unit tests cover now, such as error paths, edge cases, timeouts and rare states, at a reasonable cost.\n5. **Unchecked:** When an E2E test fails, someone can still find the cause quickly. The idea doesn't say what replaces the localization that unit tests give.\n\n**Ranked weak points**\n1. **\"rely only on end-to-end tests\"**: This makes the full system the only place a failure can show up. A failure then says \"checkout broke\", not which function broke. Debugging time goes up exactly when refactors are frequent, and the idea says they are (\"every refactor\").\n2. **\"because the unit tests break on every refactor\"**: A refactor by definition keeps behavior the same. Tests that fail on a behavior-preserving change are testing implementation, not behavior. The idea treats a symptom of badly scoped tests as a flaw of unit testing. Writing E2E tests with the same coupling, such as brittle selectors or asserting on internal state, would give the same breakage at a higher cost per run.\n3. **\"stop writing unit tests\"**: Combinations of inputs and branches grow multiplicatively, and E2E runs can't cover them cheaply. Pure logic such as pricing rules, parsers and validators is where unit tests are cheapest and most precise. Dropping them removes that coverage with no stated substitute.\n\n**Strongest counter-argument.** A well-informed opponent would grant that E2E tests are the most faithful to user-visible behavior and that coupled unit tests are a real cost. They would then argue that the cure is better-scoped tests, not fewer layers. Tests that call the public interface of a module and assert on outputs, with no internals mocked, survive refactors because they only encode behavior. They also run in milliseconds and point at the broken module. The test-pyramid and \"testing trophy\" literature, and the experience of teams that run E2E-only suites, point the same way. Those suites end up slow, flaky and quarantined, and people stop trusting them. The likely result is that the team swaps a suite that breaks on refactors for one that breaks randomly and takes minutes per run. Debugging then gets harder, and the refactor-safety the team wanted never arrives.\n\n**What would test or repair the weakest point.** Take the last few refactors and sort the broken unit tests by cause: mocks of internals, assertions on private state, or real behavior changes. If most fall in the first two, the problem is how the tests are written. Then check whether the equivalent E2E tests would also have broken, for example from changed selectors or flows. That comparison shows whether E2E-only fixes the problem or moves it."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.13690600000000003,
+            "judgeCostUsd": 0.07644800000000002,
+            "durationSeconds": 25,
+            "startedAt": "2026-12-21T08:31:19.387Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-Xo5oUf/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "assumptions",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched assum",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "steelman",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea is to stop writing unit tests and rely only on end-to-end (E2E) tests. The reason given is that \"the unit tests break on every refactor\". The aim is to stop paying a maintenance cost on every refactor.\n\n**Hidden assumptions**\n\n1. **Unchecked:** the unit tests break because unit tests are the wrong kind of test. They may break because they are coupled to internals (mocks, private methods, call order), which is a flaw in how they were written. The idea doesn't separate the two.\n2. **Unchecked:** E2E tests will survive refactors better. They are coupled to UI selectors, API shapes, seed data and environment, and these change too.\n3. **Unchecked:** E2E tests are fast and stable enough to be the only safety net. The idea doesn't say how long a run takes or how often tests flake.\n4. **Unchecked:** E2E tests will localize failures well enough to debug. With no lower layer, a red test says that something broke, not where.\n5. **Partly checked:** the breakage is real, because the idea reports it as happening \"on every refactor\". It gives no count, no share of tests affected and no cost, so its size is unknown.\n6. **Unchecked:** E2E tests can reach the cases the unit tests cover, such as error branches, boundary values and rare states. These are hard to set up through the whole system.\n\n**Weak points, ranked by impact**\n\n1. **The diagnosis may be wrong.** The quote is \"because the unit tests break on every refactor\". A test that fails when behavior hasn't changed is testing implementation, not behavior. Dropping the unit layer removes the symptom and leaves the habit. The same coupling can reappear in E2E tests as brittle selectors, hard-coded fixtures and timing waits. The evidence supports \"our unit tests are coupled to structure\". It leaves open \"unit tests as a kind are the problem\".\n\n2. **Feedback gets slower and less precise.** The quote is \"rely only on end-to-end tests\". A refactor is when you most want a fast signal about which module broke. E2E-only runs are minutes long, need an environment, and give a failure at the top of the stack. The refactor pain would move from fixing tests to debugging failures.\n\n3. **Coverage of paths is lost.** The quote is \"only\". Combinations of inputs and failure branches grow multiplicatively through the whole system. In practice E2E suites cover the main flows. The edge logic that unit tests covered would go untested, or would need a large number of slow E2E cases.\n\n4. **Flakiness may replace breakage.** The quote is \"break on every refactor\". Unit tests fail loudly and deterministically. E2E tests add network, timing and shared state. The team may trade a predictable cost for an intermittent one that people learn to ignore by rerunning.\n\n**Strongest counter-argument.** A well-informed opponent would agree that tests which break on every refactor are a real problem. They would say the fix is to change what the unit tests assert, not to remove the layer. Unit tests that call a module's public interface and assert on outputs don't break when internals are restructured. Testing-strategy guidance from Google's testing literature and the \"test pyramid\" line of writing both argue for many fast tests at the bottom and few E2E tests at the top. Their reason is that E2E tests cost the most to write, run and debug, so they should cover critical flows and not all logic. The idea also fits the \"testing trophy\" alternative, which favors integration tests over both extremes. That is a middle layer, not E2E only. The opponent would say the team is about to lose its fast, precise feedback because of how its tests were written. The best version of this idea keeps the goal of resilience to refactors, and the evidence points to a different way to get it.\n\n**What would test or repair the weakest point.** Take the last few refactors and sort the broken unit tests by cause. Count how many failed from mocking internals or asserting call structure, and how many failed because behavior changed. If most are the first kind, the diagnosis is a coupling problem. You could then rewrite a sample of those tests against public interfaces and see whether they survive the next refactor. If they still break, the idea has stronger support. If they hold, the problem was in the tests and not in the layer."
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.08542970000000003,
+            "judgeCostUsd": 0.02606400000000003,
+            "durationSeconds": 19,
+            "startedAt": "2026-12-21T08:31:28.819Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-MRvGiL/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "assumptions",
+                "passed": true,
+                "weight": 1,
+                "explanation": "matched assum",
+                "withOnly": false,
+                "scored": true
+              },
+              {
+                "name": "steelman",
+                "passed": true,
+                "weight": 1,
+                "explanation": "judge votes: PASS PASS PASS",
+                "withOnly": false,
+                "scored": true,
+                "judgeVotes": [
+                  true,
+                  true,
+                  true
+                ],
+                "evidence": "**Statement.** The idea claims that the team should stop writing unit tests and rely only on end-to-end (E2E) tests. It aims to stop refactors from breaking the test suite.\n\n**Hidden assumptions**\n\n1. *Unit tests break because unit tests are the wrong tool.* **Unchecked.** The quote is \"unit tests break on every refactor\". Tests that fail on every refactor usually assert on implementation details, such as mocks, call order and private structure. A refactor should leave behavior unchanged. The fault may lie in how the tests were written, not in their level.\n2. *E2E tests survive refactors.* **Partly checked.** They do survive internal restructuring. They break on UI, selector, data-setup and environment changes, and they flake.\n3. *E2E tests can stand in for unit tests on speed and feedback.* **Unchecked.** The idea says \"rely only on\", so E2E must give fast, local, precise failures. E2E suites are slow and give coarse failures.\n4. *E2E tests can reach the cases unit tests cover.* **Unchecked.** Error paths, edge inputs, timeouts and race conditions are hard to trigger through the full stack.\n5. *Refactor breakage is the main cost of testing.* **Unchecked.** The idea gives one cost as its reason. It says nothing about the cost of the E2E suite it adopts.\n\n**Ranked weak points**\n\n1. **Quote: \"rely only on end-to-end tests\".** The word \"only\" removes the layer where failures are cheap to find. A failing E2E test says that checkout broke. It doesn't say which function broke. Debugging then moves from a red unit test to a trace through the whole stack. Suite runtime and flake rate rise as coverage grows.\n2. **Quote: \"because the unit tests break on every refactor\".** This is a symptom of how the tests are coupled, and the idea treats it as proof that the whole level is bad. If the tests mock internals and assert on call sequences, E2E tests may fix the coupling by accident. Unit tests that assert on inputs and outputs would also fix it, and the idea never considers them. The idea doesn't check which of these is the cause.\n3. **Quote: \"stop writing unit tests\".** Combinatorial and edge-case logic can't be covered through E2E tests at a sensible cost. Covering ten input variants of one pricing rule through the UI means ten full-stack runs. Teams in this position usually skip the cases, and coverage drops without anyone deciding it should.\n\n**Strongest counter-argument.** A well-informed opponent would agree that tests coupled to implementation are a defect. They would deny that E2E-only is the cure. The usual evidence is the test pyramid and the experience of teams that moved to E2E-heavy suites. Those suites become slow and flaky, and teams stop trusting a red build. A red build then gets re-run instead of investigated. Meanwhile the real fix is cheap and well known: test behavior at the public interface of each module, mock only at system boundaries, and keep unit tests that don't know how the code is built. That removes the refactor breakage and keeps the fast, precise feedback. The idea gives up the second to get the first. It also makes the first gain doubtful, because E2E tests are fragile to UI and data changes.\n\n**What would test or repair the weakest point.** Take the last few refactors and sort the broken unit tests by cause: mock or call-order assertions, private-API access, or real behavior changes. If most fall in the first two groups, the defect is coupling. You could then test the alternative by rewriting a small sample of those tests against public behavior and running them through the next refactor. Also record how long the E2E suite takes and how often it flakes today, because the idea would make that suite the only safety net."
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 8,
+    "casesPassed": 8,
+    "overallScore": 0.9166666666666666,
+    "overallPassRate": 0.875
+  }
+}
