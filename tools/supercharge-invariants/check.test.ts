@@ -39,3 +39,14 @@ test("reports a deleted backticked name and path", () => {
     "path: references/tests.md",
   ]);
 });
+
+test("reports a path dropped from a fenced code block", () => {
+  const old = "Run it:\n\n```bash\nbun scripts/build.ts\n```\n";
+  const neu = "Run it:\n\n```bash\nbun run build\n```\n";
+  expect(findMissing(old, neu)).toEqual(["path: scripts/build.ts"]);
+});
+
+test("strips frontmatter with CRLF line endings", () => {
+  const text = "---\r\nname: `fm-name`\r\n---\r\nBody with `body-name`.\r\n";
+  expect(extractInvariants(text).names).toEqual(["body-name"]);
+});

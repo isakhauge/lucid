@@ -10,11 +10,16 @@ import { existsSync, readFileSync } from "node:fs";
 export type Invariants = { links: string[]; paths: string[]; names: string[] };
 
 function stripFrontMatter(text: string): string {
-  return text.replace(/^---\n[\s\S]*?\n---\n?/, "");
+  return text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n)?/, "");
 }
 
 export function extractInvariants(text: string): Invariants {
-  let body = stripFrontMatter(text).replace(/```[\s\S]*?```/g, "");
+  // Fenced code keeps its links, URLs and paths, but its backticks are not names.
+  const fenced: string[] = [];
+  let body = stripFrontMatter(text).replace(/```[^\n]*\n([\s\S]*?)```/g, (_m, code: string) => {
+    fenced.push(code.replace(/`/g, " "));
+    return " ";
+  });
   const links = new Set<string>();
   body = body.replace(/\[[^\]]*\]\(([^)\s]+)[^)]*\)/g, (_m, target: string) => {
     links.add(target);
@@ -25,6 +30,7 @@ export function extractInvariants(text: string): Invariants {
     names.add(name.trim());
     return " ";
   });
+  body = [body, ...fenced].join("\n");
   body = body.replace(/https?:\/\/\S+/g, (url) => {
     links.add(url.replace(/[.,;:)]+$/, ""));
     return " ";
