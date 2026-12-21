@@ -121,7 +121,7 @@ Every description is one line, in the third person, verb first. Its form depends
   3. `Not for …, see <sibling>.`, only when the collision rule (section 8.9) flags a sibling.
 - **Internal Skill** (FM-009): a what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
-Limits: at most 1,024 characters for one description, and at most 5,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
+Limits: at most 1,024 characters for one description, and at most 6,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Evals judge the wording.
 
 ### 3.6 Folder layout (closed)
 
@@ -174,7 +174,7 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lu
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
-| Descriptions | 5,000 characters for all skills together, since every description sits in the agent's context (error) |
+| Descriptions | 6,000 characters for all skills together, since every description sits in the agent's context (error) |
 | Front Door body | under 1,000 tokens (error) |
 
 Tokens are counted with the calibrated local estimate (section 8.10).
