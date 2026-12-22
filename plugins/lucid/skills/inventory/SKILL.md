@@ -4,7 +4,7 @@ description: Read-only cataloguer of what Lucid holds and how its parts link. Us
 metadata:
   task-type: judgment
   deliverable: the result of the inventory skill that fits the request
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:inventory-map-skills
 ---

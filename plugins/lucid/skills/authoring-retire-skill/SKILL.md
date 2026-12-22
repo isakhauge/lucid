@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a deprecated skill with a redirect to its successor
-  version: 0.3.0
+  version: 0.4.0
   status: active
 ---
 ## North star
