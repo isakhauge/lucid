@@ -1,5 +1,5 @@
 ---
 type: file_exists
-tag: Format
+tag: Task
 path: '.lucid/handoffs/*.md'
 ---
