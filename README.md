@@ -74,7 +74,7 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
-| `/lucid:handoff` | passing a session's work on: write a handoff, then pick up the latest or an earlier one in a new session |
+| `/lucid:handoff` | passing a session's work on: write a handoff, then pick up the latest or an earlier one in a new session, and delete old ones |
 | `/lucid:workspace` | the saved state of work: resume it, save a result, clear the files |
 | `/lucid:inventory` | a local page that maps Lucid's own skills |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
@@ -113,7 +113,7 @@ To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "Th
 
 When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
 
-When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. A Mission stays on your computer, so `/lucid:workspace` can also pack a session into one handoff file for another tool, computer or person.
+When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. A Mission stays on your computer, so `/lucid:handoff` can pack a session into one file for another tool, computer or person.
 
 `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work.
 

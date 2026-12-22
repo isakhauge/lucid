@@ -115,7 +115,7 @@ The Skill Domain of keeping track of pieces of work: filing Tickets or issues, l
 The Skill Domain of the saved state of work: resuming a Mission, saving its results as Workflow Files, and clearing it. Other skills save and resume only through its Front Door. Its Identity Hook is _Mission archivist_.
 
 **handoff**:
-The Skill Domain of passing work from one session or agent to another: writing one file that a reader with no context can go on from, and picking a saved one up. Unlike **workspace**, which keeps the state of a goal while the work goes on, it carries one session's work across. Its Identity Hook is _relay runner_.
+The Skill Domain of passing work from one session or agent to another: writing one file that a reader with no context can go on from, picking a saved one up, and clearing old ones. Unlike **workspace**, which keeps the state of a goal while the work goes on, it carries one session's work across. Its Identity Hook is _relay runner_.
 
 **Mission**:
 One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.

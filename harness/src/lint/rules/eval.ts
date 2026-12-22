@@ -188,9 +188,7 @@ const quality = (extra: Record<string, string>) =>
 
 export const EVAL_004 = defineRule({
   id: "EVAL-004",
-  severity: "warning",
-  // A new error-severity rule ships as a warning for one Release (spec section 7, Rollout); 0.7.0 ships the warning.
-  promotesIn: "0.8.0",
+  severity: "error",
   profiles: ["claude-code"],
   statement: "Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.",
   rationale:

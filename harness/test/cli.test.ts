@@ -36,6 +36,13 @@ describe("cli", () => {
     expect(r.stdout.toString()).toContain("store install-hook");
   });
 
+  // Tried on `lint`, so that a broken guard runs nothing worse than the Linter.
+  test("--help after a command prints its summary and does not run it", () => {
+    const r = run("lint", "--help");
+    expect(r.exitCode).toBe(0);
+    expect(r.stdout.toString().trim()).toBe(resolveCommand(["lint"])!.command.summary);
+  });
+
   test("--version prints the package version", () => {
     const r = run("--version");
     expect(r.exitCode).toBe(0);

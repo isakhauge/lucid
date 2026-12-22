@@ -12,7 +12,7 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 | [EVAL-001](#eval-001) | error | claude-code | Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out). |
 | [EVAL-002](#eval-002) | error | claude-code | A Front Door has at least 3 trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named `near-miss-…`). |
 | [EVAL-003](#eval-003) | error | claude-code | An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill. |
-| [EVAL-004](#eval-004) | warning | claude-code | Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too. |
+| [EVAL-004](#eval-004) | error | claude-code | Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too. |
 <!-- /generated -->
 
 ## Rationale
@@ -41,8 +41,6 @@ The agent still reads an Internal Skill's description and could load it unasked;
 Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.
 
 Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 8.4).
-
-Ships as a warning; becomes an error in 0.8.0.
 <!-- /generated -->
 
 ## Examples

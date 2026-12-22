@@ -190,6 +190,9 @@ capabilities:
     - name: handoff-resume-session
       deliverable: "one saved handoff that the user picked, checked against the project as it stands, with the next step"
       status: active
+    - name: handoff-clear-files
+      deliverable: a home of handoffs without the ones the user chose to clear
+      status: active
 
 verbs:
   scope: { meaning: fix what a skill does and how it is tested, banned: [plan, spec] }

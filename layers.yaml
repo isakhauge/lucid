@@ -46,7 +46,7 @@
   status: active
 - id: handoff
   layer: 2
-  concern: Passing work from one session or agent to another, from writing a handoff to picking one up.
+  concern: Passing work from one session or agent to another, from writing a handoff to picking one up or deleting it.
   status: active
 - id: workspace
   layer: 1

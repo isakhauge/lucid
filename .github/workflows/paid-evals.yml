@@ -47,8 +47,28 @@ jobs:
       - name: Install Claude Code and the shell sandbox
         if: steps.key.outputs.ok == 'true'
         run: |
-          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat
-          npm install -g @anthropic-ai/claude-code
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat ripgrep
+          npm install -g @anthropic-ai/claude-code @anthropic-ai/sandbox-runtime
+          # Ubuntu's own profile for bwrap denies every capability inside the sandbox, so each shell
+          # command of an Eval fails with "apply-seccomp: write /proc/self/setgroups". Replace it with
+          # the profile of https://code.claude.com/docs/en/sandbox-troubleshooting.
+          if [ -f /etc/apparmor.d/bwrap-userns-restrict ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+          fi
+          sudo tee /etc/apparmor.d/bwrap > /dev/null <<'EOF'
+          abi <abi/4.0>,
+          include <tunables/global>
+
+          profile bwrap /usr/bin/bwrap flags=(unconfined) {
+            userns,
+            include if exists <local/bwrap>
+          }
+          EOF
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+      # Free, and before the paid step: without a working shell the Evals score the runner, not the skills.
+      - name: Check that the shell sandbox works
+        if: steps.key.outputs.ok == 'true'
+        run: test "$(srt echo sandbox-ok)" = sandbox-ok
       - name: Run Evals within the CI cap
         if: steps.key.outputs.ok == 'true'
         run: bun run harness eval --budget ci

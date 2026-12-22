@@ -13,6 +13,11 @@ export async function main(argv: string[]): Promise<number> {
     console.error(`Unknown command: ${argv.join(" ")}\n\n${helpText()}`);
     return 2;
   }
+  // Asking for help must never run the command: `release` commits, pushes and opens a pull request.
+  if (resolved.args.includes("--help") || resolved.args.includes("-h")) {
+    console.log(resolved.command.summary);
+    return 0;
+  }
   const result = await resolved.command.run(resolved.args);
   (result.ok ? console.log : console.error)(result.message);
   return result.ok ? 0 : 1;
