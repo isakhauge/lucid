@@ -12,7 +12,7 @@ The body is what the agent reads on every invocation. These rules keep it free o
 | [BODY-001](#body-001) | warning | claude-code | The body does not open with an H1 that restates the skill's name. |
 | [BODY-002](#body-002) | error | claude-code | Local links are relative forward-slash paths to a file in the skill, at most one folder deep. |
 | [BODY-003](#body-003) | warning | claude-code | A `scoped` skill is a Skill Brief: its body is not written yet. |
-| [BODY-004](#body-004) | warning | claude-code | The body's H2 headings are drawn from `North star`, `Terms`, `Principles`, `Moves`, `Invariants`, `Definition of done`, `Failure modes` and `Boundaries`, in that order, and include `North star`, `Moves`, `Invariants` and `Definition of done`. |
+| [BODY-004](#body-004) | error | claude-code | The body's H2 headings are drawn from `North star`, `Terms`, `Principles`, `Moves`, `Invariants`, `Definition of done`, `Failure modes` and `Boundaries`, in that order, and include `North star`, `Moves`, `Invariants` and `Definition of done`. |
 <!-- /generated -->
 
 ## Rationale
@@ -44,7 +44,7 @@ A Skill Brief may sit in the repo, but it must not ship; the warning keeps it vi
 
 The body's H2 headings are drawn from `North star`, `Terms`, `Principles`, `Moves`, `Invariants`, `Definition of done`, `Failure modes` and `Boundaries`, in that order, and include `North star`, `Moves`, `Invariants` and `Definition of done`.
 
-One template puts intent first and keeps hard constraints in one place, so every body is read the same way (spec section 3.7, ADR 0017). A `scoped` skill is exempt: its body is one line (BODY-003). It stays a warning while pre-template bodies exist.
+One template puts intent first and keeps hard constraints in one place, so every body is read the same way (spec section 3.7, ADR 0017). A `scoped` skill is exempt: its body is one line (BODY-003).
 <!-- /generated -->
 
 ## Examples

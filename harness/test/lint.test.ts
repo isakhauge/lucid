@@ -76,7 +76,7 @@ describe("harness lint", () => {
   test("a term from the local denylist fails with PRIV-001, and the finding does not print the term", () => {
     const denylist = join(tmp, "denylist.txt");
     writeFileSync(denylist, "# private names\nzanzibarco\n");
-    const dir = skillsDir({ [GOOD_NAME]: { ...GOOD, "SKILL.md": skillMd(GOOD_FM, "1. Ship it for ZanzibarCo.\n") } });
+    const dir = skillsDir({ [GOOD_NAME]: { ...GOOD, "SKILL.md": skillMd(GOOD_FM, GOOD_BODY.replace("Write the fixture.", "Ship it for ZanzibarCo.")) } });
     const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: denylist } });
     const out = r.stderr.toString();
     expect(r.exitCode).toBe(1);

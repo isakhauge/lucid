@@ -12,7 +12,7 @@ The body used to have no template, only a shape set by `metadata.task-type`, and
 ## Consequences
 
 - Spec section 3.7 is rewritten, and `standard/language.md` sets the register by section: Principles are declarative stances, each with its reason, and Moves, Invariants and Definition of done are dense imperative. No body uses "You are…".
-- BODY-004 stays a warning until every active skill passes it. Then it becomes an error.
+- BODY-004 stayed a warning until every active skill passed it. It is an error from 0.8.0.
 - Bodies grow. The guidance is about 1.5× the old body's tokens, checked in review, because the old bodies were thin. SIZE-001, SIZE-002 and SIZE-006 are unchanged.
 - A rewrite merges only when its Verdict against the current version is not a confirmed regression. A skill that regresses keeps its current body.
 - Boundaries describe a neighbor by its job and never name it, because a `lucid:` name breaks DL-002, DL-003 or REQ-003. The move is always to stop and hand back to the Front Door.

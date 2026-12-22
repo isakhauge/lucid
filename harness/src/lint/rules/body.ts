@@ -102,11 +102,11 @@ const templateBody = (sections: string[]) => sections.map((s) => `## ${s}\n\nTex
 
 export const BODY_004 = defineRule({
   id: "BODY-004",
-  severity: "warning",
+  severity: "error",
   profiles: ["claude-code"],
   statement: `The body's H2 headings are drawn from ${TEMPLATE_SECTIONS.map((s) => `\`${s}\``).join(", ").replace(/, (`[^`]+`)$/, " and $1")}, in that order, and include ${REQUIRED_SECTIONS.map((s) => `\`${s}\``).join(", ").replace(/, (`[^`]+`)$/, " and $1")}.`,
   rationale:
-    "One template puts intent first and keeps hard constraints in one place, so every body is read the same way (spec section 3.7, ADR 0017). A `scoped` skill is exempt: its body is one line (BODY-003). It stays a warning while pre-template bodies exist.",
+    "One template puts intent first and keeps hard constraints in one place, so every body is read the same way (spec section 3.7, ADR 0017). A `scoped` skill is exempt: its body is one line (BODY-003).",
   fixtures: {
     pass: [
       { note: "the four required sections", files: files(undefined, templateBody(REQUIRED_SECTIONS)) },
