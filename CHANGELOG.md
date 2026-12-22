@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.1 - 2026-12-22
+
+### Skills
+- ask-suggest-skills: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- authoring: 0.4.0 → 0.4.1 (patch: wording)
+- authoring-refine-skill: 0.5.0 → 0.5.1 (patch: wording)
+- language-compress-prose: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+
+### Standard
+- 0.4.0 (unchanged)
+
 ## 0.8.0 - 2026-12-22
 
 ### Skills
