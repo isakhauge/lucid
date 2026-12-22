@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one integration branch with every ticket built, checked and reviewed
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:building-implement-change lucid:building-inspect-changes lucid:git lucid:tracking lucid:workspace
 ---

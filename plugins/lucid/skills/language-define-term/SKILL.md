@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
-  version: 0.4.0
+  version: 0.4.1
   status: active
 ---
 ## North star

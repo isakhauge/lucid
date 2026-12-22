@@ -1,7 +1,73 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-22
 
+### Skills
+- ask: 0.3.0 → 0.3.1 (patch: patch by Conventional Commit)
+- ask-suggest-skills: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- authoring-draft-skill: 0.4.0 → 0.4.1 (patch: wording)
+- authoring-refine-skill: 0.4.0 → 0.5.0 (minor: wording; minor by Conventional Commit)
+- authoring-scope-skill: 0.5.0 → 0.6.0 (minor: wording; minor by Conventional Commit)
+- building: 0.2.0 → 0.2.1 (patch: patch by Conventional Commit)
+- building-cover-code: 0.1.0 → 0.1.1 (patch: wording)
+- building-deliver-tickets: 0.2.0 → 0.2.1 (patch: wording)
+- building-inspect-changes: 0.2.0 → 0.2.1 (patch: patch by Conventional Commit)
+- building-prototype-design: 0.2.0 → 0.2.1 (patch: wording)
+- building-survey-architecture: 0.2.0 → 0.2.1 (patch: wording)
+- dream: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- dream-elicit-goal: 0.1.0 → 0.1.1 (patch: wording)
+- expedition: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- expedition-pursue-goal: 0.1.0 → 0.1.1 (patch: wording)
+- git: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- git-arrange-checkouts: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- git-commit-changes: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- git-locate-root: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- git-merge-branches: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- git-open-pull-request: 0.1.0 → 0.1.1 (patch: wording)
+- git-trace-history: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- handoff: new at 0.1.0
+- handoff-clear-files: new at 0.1.0
+- handoff-pack-session: new at 0.2.0
+- handoff-resume-session: new at 0.1.0
+- inquiry: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- inquiry-diagnose-bug: 0.4.0 → 0.4.1 (patch: wording)
+- inquiry-elicit-answers: 0.2.0 → 0.2.1 (patch: wording)
+- inquiry-elicit-concepts: 0.2.0 → 0.2.1 (patch: wording)
+- inquiry-explore-codebase: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- inquiry-extract-concepts: 0.2.0 → 0.2.1 (patch: patch by Conventional Commit)
+- inquiry-research-field: 0.2.0 → 0.2.1 (patch: patch by Conventional Commit)
+- inquiry-research-question: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- inventory: 0.3.0 → 0.3.1 (patch: patch by Conventional Commit)
+- inventory-map-skills: 0.3.0 → 0.3.1 (patch: patch by Conventional Commit)
+- language: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- language-define-term: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- language-explain-concept: 0.4.0 → 0.4.1 (patch: wording)
+- language-name-concept: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- language-simplify-prose: 0.5.0 → 0.5.1 (patch: patch by Conventional Commit)
+- planning: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- planning-chart-map: 0.4.0 → 0.4.1 (patch: wording)
+- planning-grill-plan: 0.5.0 → 0.5.1 (patch: wording)
+- planning-record-decision: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- planning-resolve-ticket: 0.2.0 → 0.2.1 (patch: wording)
+- planning-slice-plan: 0.4.0 → 0.4.1 (patch: wording)
+- planning-weigh-options: 0.4.0 → 0.4.1 (patch: wording)
+- thinking: 0.4.0 → 0.4.1 (patch: wording)
+- thinking-critique-idea: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- thinking-decompose-problem: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- thinking-premortem-plan: 0.4.0 → 0.4.1 (patch: patch by Conventional Commit)
+- tracking: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- tracking-file-tickets: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- tracking-list-tickets: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- tracking-move-ticket: 0.1.0 → 0.1.1 (patch: wording)
+- workspace: 0.2.0 → 0.3.0 (major: a required input (argument-hint) changed)
+- workspace-clear-files: 0.2.0 → 0.2.1 (patch: patch by Conventional Commit)
+- workspace-resume-work: 0.1.0 → 0.1.1 (patch: patch by Conventional Commit)
+- workspace-save-result: 0.1.0 → 0.1.1 (patch: wording)
+
+### Standard
+- 0.3.0 → 0.4.0
+
+### Notes
 - Standard: BODY-004 (the body template) and EVAL-004 (grader tags) are errors now, after one Release as warnings.
 - Harness: `<command> --help` prints the command's summary and runs nothing, and `release` refuses an argument it does not know.
 - `/lucid:handoff` can delete saved handoffs: the new `handoff-clear-files` lists them and asks before it deletes any.

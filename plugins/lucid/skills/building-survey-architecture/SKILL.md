@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: ranked candidates to restructure, each with its evidence, and no code changed
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:planning lucid:git lucid:workspace
 ---

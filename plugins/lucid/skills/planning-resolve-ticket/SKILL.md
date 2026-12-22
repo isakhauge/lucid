@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: one decision ticket closed with its answer, and the map updated
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:planning-grill-plan lucid:planning-weigh-options lucid:planning-record-decision lucid:inquiry lucid:workspace lucid:tracking
 ---

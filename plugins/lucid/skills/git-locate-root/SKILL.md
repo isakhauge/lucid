@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: the full path of the one folder that all worktrees of a repo share, or of the working folder when there is no repo
-  version: 0.1.0
+  version: 0.1.1
   status: active
 ---
 ## North star
