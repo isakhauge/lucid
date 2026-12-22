@@ -122,6 +122,14 @@ describe("Baseline and Verdict", () => {
     expect(verdict(undefined, 0.5)).toBe("no baseline");
   });
 
+  test("a drop against an MDE of 0 is inconclusive, however large", () => {
+    const base = judgedEntry([1, 1, 1, 1, 1], ["m"]);
+    expect(base.mde).toBe(0);
+    expect(verdict(base, 0.96)).toBe("inconclusive");
+    expect(verdict(base, 0)).toBe("inconclusive");
+    expect(verdict(base, 1)).toBe("no regression");
+  });
+
   test("the static entry is gated by the content hash", () => {
     const skill = skillFromFiles("a", { "SKILL.md": "x" });
     const entry = { static: { hash: contentHash(skill), errors: 0, warnings: 1 } };
@@ -498,9 +506,9 @@ describe("EVAL-004", () => {
   const messages = (kind: string, grader: string) =>
     EVAL_004.check(skillFromFiles("fixture-skill", { "SKILL.md": SKILL, [`evals/${kind}/one/prompt.md`]: prompt(kind), [`evals/${kind}/one/graders/g.md`]: grader })).map((v) => v.message);
 
-  test("it ships as a warning for one Release, with promotes-in (spec section 7, Rollout)", () => {
-    expect(EVAL_004.severity).toBe("warning");
-    expect(EVAL_004.promotesIn).toBe("0.8.0");
+  test("it is an error since 0.8.0, after one Release as a warning (spec section 7, Rollout)", () => {
+    expect(EVAL_004.severity).toBe("error");
+    expect(EVAL_004.promotesIn).toBeUndefined();
     expect(EVAL_004.rationale).not.toContain("section 7.1");
     expect(EVAL_004.rationale).toContain("section 8.4");
   });

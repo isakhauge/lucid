@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Standard: BODY-004 (the body template) and EVAL-004 (grader tags) are errors now, after one Release as warnings.
+- Harness: `<command> --help` prints the command's summary and runs nothing, and `release` refuses an argument it does not know.
+- CI: the paid Evals check that the shell sandbox works before they spend anything.
+
 ## 0.7.0 - 2026-12-22
 
 ### Skills
