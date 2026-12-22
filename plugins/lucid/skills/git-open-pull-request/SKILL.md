@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a pull request whose text says what changed, why, and how it was checked
-  version: 0.1.0
+  version: 0.1.1
   status: active
 ---
 ## North star

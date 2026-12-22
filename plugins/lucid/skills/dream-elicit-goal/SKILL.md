@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: one goal that the user picked, saved in a Mission with the rejected goals and the conditions for each
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:workspace lucid:expedition
 ---

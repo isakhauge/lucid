@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: an explanation in the order a newcomer needs it, with each term defined before use
-  version: 0.4.0
+  version: 0.4.1
   status: active
 ---
 ## North star

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: Tickets that can each be worked on alone, in files or in an issue tracker, with no duplicate of an open one
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:workspace
 ---

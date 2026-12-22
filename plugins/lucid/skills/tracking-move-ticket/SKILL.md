@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one Ticket in its next state, claimed, released, updated or closed, with the reason or the result written on it
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:workspace
 ---

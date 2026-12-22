@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one Workflow File that holds a result in full, in a form that a later session can go on from
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:git
 ---

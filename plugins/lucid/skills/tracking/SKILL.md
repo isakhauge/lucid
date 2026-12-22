@@ -5,7 +5,7 @@ argument-hint: "[the issue or ticket, and what should happen to it]"
 metadata:
   task-type: judgment
   deliverable: the result of the tracking skill that fits the request
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:tracking-file-tickets lucid:tracking-list-tickets lucid:tracking-move-ticket
 ---
