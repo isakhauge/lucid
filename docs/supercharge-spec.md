@@ -73,7 +73,8 @@ The hook appears only in the Front Door's description. No body names it, and no 
 | thinking | 3 | reasoning multitool | First principles, critique and pre-mortem; its output is insight no one has to act on. |
 | inquiry | 2 | evidence-first detective | Diagnoses bugs, interviews witnesses (concepts, questionnaires) and traces sources. |
 | tracking | 2 | ticket dispatcher | Files Tickets, lists the ready ones, claims and closes them. |
-| workspace | 1 | Mission archivist | Saves, resumes, packs and clears a Mission's state. |
+| workspace | 1 | Mission archivist | Saves, resumes and clears a Mission's state. |
+| handoff | 2 | relay runner | Carries one session's work to the next, and picks it up there. |
 | language | 0 | lexicographer-editor | Meaning (Glossary, names) and wording (compress, simplify, explain). |
 | git | 0 | version-control steward | The only holder of git commands, and the guard of the history. |
 
@@ -86,7 +87,7 @@ The hooks are Glossary terms through each Domain entry's `Its Identity Hook is _
 | `grill` | `planning-grill-plan` |
 | `grill-with-docs` | no new skill: `planning-grill-plan`, then `planning-record-decision` |
 | `research` | `inquiry-research-field` and `inquiry-research-question` |
-| `handoff` | `workspace-pack-session` |
+| `handoff` | `handoff-pack-session` and `handoff-resume-session` ([ADR 0018](adr/0018-handoffs-have-their-own-skill-domain.md)) |
 | `stupefy` | `language-explain-concept` |
 | `thinking`, `dream`, `expedition`, `ask` | the Front Doors of the same name |
 | `learn` | none: out of scope, a possible future Domain |
@@ -100,7 +101,7 @@ Each pair below goes into the Boundaries section of both skills, and into the No
 | dream / expedition | Dream ends when the user has picked where to go (one goal). Expedition starts from a goal already picked and travels legs toward it. |
 | planning / thinking | Planning's output is decisions someone acts on (maps, Tickets, ADRs). Thinking's output is insight no one has to act on. Critiquing or pre-morteming a plan is thinking; settling the plan is planning. |
 | inquiry / `planning-grill-plan` | Inquiry asks a person for facts and concepts they already hold. Grill-plan stress-tests a plan until its decisions are settled. "Interview me" goes to inquiry; "grill my plan" goes to planning. |
-| workspace / git | Workspace owns Mission state (Workflow Files, `.lucid`, handoff packs). Anything that needs a git command, including committing those files and creating Mission worktrees, is Delegated to git. |
+| workspace / git | Workspace owns Mission state (Workflow Files, `.lucid`). Anything that needs a git command, including committing those files and creating Mission worktrees, is Delegated to git. |
 | expedition / inquiry | Inquiry answers the question it is given; expedition goes on to the next one. |
 | planning / tracking | Planning decides what the Tickets are; tracking files, claims and closes them. |
 | `language-define-term` / `inquiry-elicit-concepts`, `inquiry-extract-concepts` | Inquiry finds the concepts; language writes the Glossary entry. |
