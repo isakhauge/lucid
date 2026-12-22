@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+/** Claude Code's model aliases: each means the latest version of its family, so a new release needs no edit here. */
+export const MODEL_ALIASES = ["fable", "opus", "sonnet", "haiku"] as const;
+
 export interface HarnessConfig {
+  /** Models are named by alias (`MODEL_ALIASES`), never by version. */
   targetModels: string[];
   judgeModel: string;
   /** The cheap judge for the nightly missed-trigger audit. */
@@ -37,6 +41,11 @@ export function validateConfig(raw: unknown): string[] {
     errors.push("judgeModel: string required");
   if (typeof c.storeJudgeModel !== "string" || c.storeJudgeModel === "")
     errors.push("storeJudgeModel: string required");
+  const aliases: readonly unknown[] = MODEL_ALIASES;
+  const models = { targetModels: isStrArray(c.targetModels) ? c.targetModels : [], judgeModel: [c.judgeModel], storeJudgeModel: [c.storeJudgeModel] };
+  for (const [key, names] of Object.entries(models))
+    for (const m of names)
+      if (typeof m === "string" && m !== "" && !aliases.includes(m)) errors.push(`${key}: "${m}" is not an alias for the latest version (${MODEL_ALIASES.join(", ")})`);
   const imp = c.improvement as Record<string, unknown> | undefined;
   for (const k of ["weakRateMultiple", "weakMinInvocations", "weakWindowDays", "unusedDays", "mergeCoInvocationShare", "mergeMinSpans", "missedTriggerMin", "missedTriggerWindowDays"])
     if (imp && !isNum(imp[k])) errors.push(`improvement.${k}: number required`);

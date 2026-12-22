@@ -12,7 +12,7 @@ import { applyRelease } from "../release/apply";
 import { BASELINE_FILE, checkStatic, contentHash, parseBaseline } from "../eval/baseline";
 import { type Budget, type EvalReport, estimateEvals, formatEstimate, formatEvalReport, runEvals } from "../eval/run";
 import { type Kind, KINDS } from "../eval/stage";
-import { loadConfig } from "./config";
+import { loadConfig, MODEL_ALIASES } from "./config";
 import { pairs } from "../lint/collision";
 import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "./paths";
@@ -129,7 +129,7 @@ export const COMMANDS: Command[] = [
   {
     path: ["eval"],
     summary:
-      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
+      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
     tool: "eval",
     // An agent that gets the arguments wrong must not start a paid run by accident.
     refuseTool(args) {
@@ -147,6 +147,7 @@ export const COMMANDS: Command[] = [
       let cap: number | undefined;
       const kinds: Kind[] = [];
       const cases: string[] = [];
+      const models: string[] = [];
       const names: string[] = [];
       for (let i = 0; i < args.length; i++) {
         const a = args[i]!;
@@ -158,6 +159,11 @@ export const COMMANDS: Command[] = [
           const c = args[++i];
           if (!c) return { ok: false, message: "--case needs a case folder name" };
           cases.push(c);
+        }
+        else if (a === "--model") {
+          const m = args[++i];
+          if (!m || !(MODEL_ALIASES as readonly string[]).includes(m)) return { ok: false, message: `--model needs one of ${MODEL_ALIASES.join(", ")}` };
+          models.push(m);
         }
         else if (a === "--concurrency") {
           concurrency = Number(args[++i]);
@@ -206,15 +212,18 @@ export const COMMANDS: Command[] = [
         return { ok: bad.length === 0, message, data: results };
       }
 
+      const config = loadConfig();
+      // --model replaces the target models for this run only.
+      if (models.length > 0) config.targetModels = models;
+
       if (estimate) {
-        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config: loadConfig(), budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined });
+        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config, budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined });
         return { ok: true, message: json ? JSON.stringify(e) : formatEstimate(e), data: e };
       }
 
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       // The process id keeps apart two runs that start in the same millisecond.
       const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
-      const config = loadConfig();
       // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
       if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
       const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude });

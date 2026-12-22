@@ -5,8 +5,8 @@ describe("config", () => {
   test("the committed config is valid and matches the spec's caps", () => {
     const c = loadConfig();
     expect(c.budgetUsd).toEqual({ local: 1, ci: 5, nightly: 10, release: 15, storeJudge: 1 });
-    expect(c.judgeModel).toBe("claude-opus-5-5");
-    expect(c.targetModels).toContain("claude-sonnet-5-5");
+    expect(c.judgeModel).toBe("opus");
+    expect(c.targetModels).toContain("sonnet");
   });
 
   test("validation lists every problem", () => {
@@ -15,6 +15,14 @@ describe("config", () => {
     expect(errors).toContain("judgeModel: string required");
     expect(errors).toContain("tokens.charsPerToken: positive number required");
     expect(errors).toContain("externalSkillSets: string array required");
+  });
+
+  test("a pinned model version is rejected, so that every run uses the latest", () => {
+    const errors = validateConfig({ ...loadConfig(), targetModels: ["sonnet", "claude-sonnet-5-5"], judgeModel: "claude-opus-5-6" });
+    expect(errors).toEqual([
+      'targetModels: "claude-sonnet-5-5" is not an alias for the latest version (fable, opus, sonnet, haiku)',
+      'judgeModel: "claude-opus-5-6" is not an alias for the latest version (fable, opus, sonnet, haiku)',
+    ]);
   });
 
   test("a non-object is rejected", () => {

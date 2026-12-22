@@ -2,7 +2,7 @@ import type { Database } from "bun:sqlite";
 import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import type { HarnessConfig } from "../core/config";
+import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
 import { type AuditReport, auditMissedTriggers, claudeJudge, type Judge } from "./audit";
 import { getMeta, setMeta } from "./db";
 import { transcriptsRoot } from "./import";
@@ -34,13 +34,30 @@ export interface NightlyReport {
 
 export type CountTokens = (text: string) => Promise<number>;
 
-/** count_tokens for one user message, with ANTHROPIC_API_KEY. */
+/** The id of the newest model of an alias's family in a Models API listing; any other name is an id already. */
+export function newestModel(name: string, models: { id: string; created_at: string }[]): string {
+  if (!(MODEL_ALIASES as readonly string[]).includes(name)) return name;
+  const family = models.filter((m) => m.id.startsWith(`claude-${name}-`)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (!family[0]) throw new Error(`models: no ${name} model listed`);
+  return family[0].id;
+}
+
+/** The aliases belong to Claude Code; the API takes only ids, so the newest one is looked up. */
+async function resolveModel(name: string, key: string): Promise<string> {
+  const r = await fetch("https://api.anthropic.com/v1/models?limit=1000", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
+  if (!r.ok) throw new Error(`models: HTTP ${r.status}`);
+  return newestModel(name, ((await r.json()) as { data: { id: string; created_at: string }[] }).data);
+}
+
+/** count_tokens for one user message, with ANTHROPIC_API_KEY. The model is looked up once. */
 export function apiCountTokens(model: string, key: string): CountTokens {
+  let id: Promise<string> | undefined;
   return async (text) => {
+    id ??= resolveModel(model, key);
     const r = await fetch("https://api.anthropic.com/v1/messages/count_tokens", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model, messages: [{ role: "user", content: text }] }),
+      body: JSON.stringify({ model: await id, messages: [{ role: "user", content: text }] }),
     });
     if (!r.ok) throw new Error(`count_tokens: HTTP ${r.status}`);
     return ((await r.json()) as { input_tokens: number }).input_tokens;

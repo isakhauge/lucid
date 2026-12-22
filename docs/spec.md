@@ -546,7 +546,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
   - Each case run is kept as `dist/evals/<timestamp>/<kind>-<model>[-control]/<case>/run-<n>.json` (score and graders), with a copy of the run's trace as `run-<n>.trace.jsonl` beside it. `claude plugin eval` reports the trace as `tracePath`, `out/trace.jsonl` in a per-run temp folder `e-*`, and its result has no transcript key. The tool deletes that folder before it exits, so the Runner passes `--keep-temp`, copies the file when it exists, and then removes the folder; the report counts a run with no trace. The staged copy and the temp folders are deleted after the run; the copies are not. The tool's own output goes to `…/<kind>-<model>[-control]/_tool/` (`--output-dir`).
 - `harness eval --control` also runs the Control: the quality cases of Internal Skills as plain requests, against a plugin copy with no skills. The built-in `--ablation with-without` does not fit, because it sends the same `/lucid:…` command to a run that has no such command. The Control leaves out Front Doors, which only route, and `repo` cases, whose copy of the repo holds the skills as files. It drops graders that check for the Skill tool.
 - Uplift is the mean of the paired differences, skill score minus Control score, with a 95% interval from a bootstrap that resamples cases. The call is uplift (the interval is above 0), harm (below 0), no uplift (it holds 0) or unmeasured (fewer than 5 paired cases). Many graders check the skill's own output shape, so read Uplift as an upper bound.
-- `harness eval --case <folder name>` runs only the named cases, and can be repeated.
+- `harness eval --case <folder name>` runs only the named cases, and can be repeated. `--model <alias>` replaces `target-models` for one run, and can be repeated too.
 - `harness eval --static` runs only the free static Baseline check.
 - `harness eval --estimate` is free too. It shows each run's cases and agent runs, counting the step-up at its worst case (every case mixed), and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
 - A case tagged `repo` runs in a copy of this repo. The Runner gives the staged case a `case.yaml` whose `scaffold_script` clones the repo at its working state (`git stash create`, or HEAD when the tree is clean; untracked files are left out, so stage new files first), and passes `--scaffold`. `prompt.md` frontmatter has no scaffold key, so the scaffold must sit in `case.yaml`.
@@ -555,8 +555,11 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 
 Models come from config:
 
-- Trigger Evals run on each model in `target-models` (default: Claude Sonnet 5.5).
-- The Eval judge is Claude Opus 5.5. The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: Claude Haiku 5.5).
+- Trigger Evals run on each model in `target-models` (default: `sonnet`).
+- The Eval judge is `judgeModel` (default: `opus`). The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: `haiku`).
+- Config names each model by its Claude Code alias (`fable`, `opus`, `sonnet`, `haiku`), and rejects a version such as `claude-sonnet-5-5`. An alias means the latest version that Claude Code knows, so a new model needs an updated Claude Code and no edit here. An `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` environment variable still overrides an alias.
+- The report and the Baseline record the concrete version, read from the traces. When a Baseline was recorded on another version, the report says so, because the difference then mixes the model with the skill.
+- The token recalibration calls the API, which takes no aliases. It asks the Models API for the newest model of the family.
 
 ### 8.6 Budget caps
 

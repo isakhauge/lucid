@@ -37,7 +37,10 @@ export interface EvalOptions {
 }
 
 export interface Invocation {
+  /** The model asked for, usually an alias such as `sonnet`. */
   model: string;
+  /** The concrete models the alias meant, read from the traces, such as `claude-sonnet-5-6`. Absent when no trace names one. */
+  resolvedModels?: string[];
   kind: Kind;
   arm: Arm;
   /** "ran", "partial" (the cap stopped it inside) or "skipped" (the cap was spent before it started). */
@@ -122,23 +125,45 @@ interface RunJsonRun {
  * Keeps each run of a case as `<dir>/<case>/run-<n>.json` (its score and graders), with a copy of its trace file
  * (the file at `tracePath`) as `run-<n>.trace.jsonl` beside it. The files live in the report folder, so they outlast the temp dirs.
  * Then it removes the run's temp folder, which `--keep-temp` kept for the copy. `first` is the number of the first run.
- * Returns the traces copied and the runs with no trace file to copy.
+ * Returns the traces copied, the runs with no trace file to copy, and the concrete models the traces name.
  */
-export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): { kept: number; missing: number } {
+export function keepTranscripts(dir: string, name: string, runs: RunJsonRun[], first = 1): { kept: number; missing: number; models: string[] } {
   const caseDir = join(dir, name);
   mkdirSync(caseDir, { recursive: true });
   let kept = 0;
+  const models = new Set<string>();
   runs.forEach((run, i) => {
     const n = first + i;
     writeFileSync(join(caseDir, `run-${n}.json`), `${JSON.stringify(run, null, 2)}\n`);
     if (run.tracePath && existsSync(run.tracePath)) {
-      copyFileSync(run.tracePath, join(caseDir, `run-${n}.trace.jsonl`));
+      const copy = join(caseDir, `run-${n}.trace.jsonl`);
+      copyFileSync(run.tracePath, copy);
       kept++;
+      const model = tracedModel(readFileSync(copy, "utf8"));
+      if (model) models.add(model);
     }
     if (run.tracePath) removeRunTemp(run.tracePath);
   });
-  return { kept, missing: runs.length - kept };
+  return { kept, missing: runs.length - kept, models: [...models] };
 }
+
+/** The concrete model in a trace's `init` line: an alias in the config does not say which version ran. */
+export function tracedModel(trace: string): string | undefined {
+  for (const line of trace.split("\n")) {
+    if (!line.includes('"init"')) continue;
+    try {
+      const e = JSON.parse(line) as { type?: string; subtype?: string; model?: string };
+      if (e.type === "system" && e.subtype === "init" && e.model) return e.model;
+    } catch {
+      // A line cut off by a killed run names no model.
+    }
+  }
+  return undefined;
+}
+
+const addResolved = (i: Invocation, models: string[]) => {
+  if (models.length > 0) i.resolvedModels = [...new Set([...(i.resolvedModels ?? []), ...models])].sort();
+};
 
 /**
  * Removes the temp folder `e-*` that holds a run's `out/trace.jsonl`, and nothing else: any other path is left alone.
@@ -337,6 +362,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         found.set(c.name, c.arms?.with ?? []);
         aggregate.set(c.name, c.aggregates?.score);
         const k = keepTranscripts(join(opts.outDir, invName), c.name, found.get(c.name)!);
+        addResolved(invocation, k.models);
         invocation.transcripts! += k.kept;
         invocation.tracesMissing! += k.missing;
       }
@@ -373,6 +399,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
           if (more.partial) invocation.status = "partial";
           const extraRuns = more.cases?.find((c) => c.name === name)?.arms?.with ?? [];
           const k = keepTranscripts(join(opts.outDir, invName), name, extraRuns, rs.length + 1);
+          addResolved(invocation, k.models);
           invocation.transcripts! += k.kept;
           invocation.tracesMissing! += k.missing;
           rs.push(...extraRuns);
@@ -408,7 +435,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
     for (const s of Object.values(stages)) rmSync(s.root, { recursive: true, force: true });
   }
 
-  const models = [...new Set(invocations.filter((i) => i.status !== "skipped").map((i) => i.model))];
+  const models = [...new Set(invocations.filter((i) => i.status !== "skipped").flatMap((i) => i.resolvedModels ?? [i.model]))];
   const skills: SkillResult[] = opts.skills.map((skill) => {
     const own = cases.filter((c) => parseCaseName(c.name)?.skill === skill);
     const judged = judgedEntry(own.map((c) => c.score), models, startedAt);
@@ -438,11 +465,14 @@ const signed = (x: number) => `${x < 0 ? "-" : "+"}${Math.abs(x).toFixed(2)}`;
 const formatUplift = (u: Uplift) =>
   `Uplift ${signed(u.mean)} [${signed(u.ci95[0])}, ${signed(u.ci95[1])}] over Control ${u.control.toFixed(2)} on ${u.n} case(s): ${u.call}`;
 
+/** A Baseline from another model version mixes the change of model with the change of the skill. */
+const sameModels = (a: JudgedEntry, b: JudgedEntry) => [...a.models].sort().join() === [...b.models].sort().join();
+
 /** One line per skill, then the spend. */
 export function formatEvalReport(r: EvalReport): string {
   const lines = r.skills.map((s) => {
     const passed = s.cases.filter((c) => c.passed).length;
-    const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)})` : "";
+    const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)}${sameModels(s.baseline, s.judged) ? "" : `, recorded on ${s.baseline.models.join(", ")}`})` : "";
     return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });
   const gated = r.skills.flatMap((s) => s.cases).filter((c) => c.formatFailedRuns > 0);
@@ -458,6 +488,8 @@ export function formatEvalReport(r: EvalReport): string {
     const runs = errored.reduce((n, c) => n + c.errors, 0);
     lines.push(`${runs} run(s) in ${errored.length} case(s) ended in an error, so their scores do not measure the skill: ${errored[0]!.error!.split("\n")[0]!.slice(0, 200)}`);
   }
+  const resolved = [...new Set(r.invocations.flatMap((i) => i.resolvedModels ?? []))];
+  if (resolved.length > 0) lines.push(`Models: ${resolved.join(", ")}.`);
   for (const i of r.invocations.filter((x) => x.status !== "ran"))
     lines.push(`${label(i)} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
   lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.partial ? ", stopped at the cap: results are partial" : ""}. Report: ${r.reportFile}`);
