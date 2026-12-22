@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a list of the concepts that existing material holds, each with its evidence
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:workspace
 ---

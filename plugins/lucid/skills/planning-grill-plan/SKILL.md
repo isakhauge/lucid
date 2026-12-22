@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a plan summary the user confirmed
-  version: 0.5.0
+  version: 0.5.1
   status: active
   requires: lucid:language lucid:planning-record-decision lucid:workspace
 ---

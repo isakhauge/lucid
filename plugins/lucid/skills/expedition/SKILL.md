@@ -5,7 +5,7 @@ argument-hint: "[the goal to pursue]"
 metadata:
   task-type: judgment
   deliverable: the result of the expedition skill that fits the request
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:expedition-pursue-goal
 ---
