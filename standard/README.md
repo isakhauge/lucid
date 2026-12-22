@@ -1,6 +1,6 @@
 # The Skill Standard
 
-Version: 0.3.0
+Version: 0.4.0
 
 The Skill Standard is the set of rules every [Skill](../GLOSSARY.md#plugin) in this [Plugin](../GLOSSARY.md#plugin) meets. The [Linter](../GLOSSARY.md#harness) checks each rule without a model. [Evals](../GLOSSARY.md#harness) and review check the rest.
 

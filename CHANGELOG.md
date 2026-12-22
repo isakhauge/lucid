@@ -65,7 +65,7 @@
 - workspace-save-result: 0.1.0 → 0.1.1 (patch: wording)
 
 ### Standard
-- 0.3.0 (unchanged)
+- 0.3.0 → 0.4.0
 
 ### Notes
 - Standard: BODY-004 (the body template) and EVAL-004 (grader tags) are errors now, after one Release as warnings.
