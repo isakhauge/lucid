@@ -558,6 +558,9 @@ test("harness eval --case narrows the estimate, and refuses an unknown case", ()
   expect(one.stdout.toString()).toContain("1 case(s) x 1 run(s) = 1 agent run(s)");
   const worst = cli("--case", "check-by-path");
   expect(worst.stdout.toString()).toContain("1 case(s) x 3 run(s), up to 5 on a mixed case = 5 agent run(s) at most");
+  const haiku = cli("--case", "check-by-path", "--model", "haiku");
+  expect(haiku.stdout.toString()).toContain("trigger on haiku: 1 case(s)");
+  expect(cli("--model", "claude-haiku-5-5").exitCode).not.toBe(0);
   const none = cli("--case", "no-such-case");
   expect(none.exitCode).not.toBe(0);
   expect(none.stdout.toString() + none.stderr.toString()).toContain("No such case in the chosen skills: no-such-case");
