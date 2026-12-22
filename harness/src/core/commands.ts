@@ -564,7 +564,7 @@ export const COMMANDS: Command[] = [
           const [skill, level] = (args[++i] ?? "").split("=");
           if (!skill || !["patch", "minor", "major"].includes(level ?? "")) return { ok: false, message: "--raise needs <skill>=patch|minor|major" };
           raise[skill] = level as Level;
-        }
+        } else if (!["--dry-run", "--json", "--no-pr"].includes(args[i]!)) return { ok: false, message: `Unknown argument: ${args[i]}` };
       }
       const pluginDir = relative(REPO_ROOT, PLUGIN_ROOT).split(sep).join("/");
       const plan = planRelease({ repoRoot: REPO_ROOT, pluginDir, report, raise });
