@@ -123,7 +123,7 @@ Every description is one line, in the third person. Its form depends on the kind
   About 240 characters on average, and a warning above 300.
 - **Internal Skill** (FM-009): a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
-Limits: at most 1,024 characters for one description, and at most 6,000 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
+Limits: at most 1,024 characters for one description, and at most 6,300 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
 
 ### 3.6 Folder layout (closed)
 
@@ -175,7 +175,7 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lu
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
-| Descriptions | 6,000 characters for all skills together, since every description sits in the agent's context (error) |
+| Descriptions | 6,300 characters for all skills together, since every description sits in the agent's context (error) |
 | Front Door body | under 1,000 tokens (error) |
 
 Tokens are counted with the calibrated local estimate (section 8.10).
@@ -270,7 +270,8 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 | `expedition` | active | `expedition-pursue-goal` |
 | `dream` | active | `dream-elicit-goal` |
 | `tracking` | active | `tracking-file-tickets`, `tracking-list-tickets`, `tracking-move-ticket` |
-| `workspace` | active | `workspace-resume-work`, `workspace-save-result`, `workspace-clear-files`, `workspace-pack-session` |
+| `workspace` | active | `workspace-resume-work`, `workspace-save-result`, `workspace-clear-files` |
+| `handoff` | active | `handoff-pack-session`, `handoff-resume-session` |
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
@@ -278,7 +279,8 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 - **`expedition`**: its Front Door Delegates to `expedition-pursue-goal`, which works one leg: it names rival answers before it looks, has `lucid:inquiry` research the question, and logs what it found and what nothing explains. It then offers candidates for the next question from a gap, a conflict, a surprise, an old thread and one taken by lot, recommends one, and the user picks. The log is append-only and names why each rejected candidate lost. Each leg starts from the log, a candidate too near an explored question is dropped, a thread with two legs without a new finding is not recommended again as it stands, and the closing report covers every thread.
 - **`dream`**: its Front Door Delegates to `dream-elicit-goal`, for a user who has no goal yet. It asks what the user cares about, then writes four goals, from modest to wildly ambitious, each with the conditions that would have to be true. The user picks one, and it recommends none. It checks nothing in sources: it saves the picked goal, the rejected goals and the conditions in a Mission through `lucid:workspace`, and ends with an offer to start an expedition from that goal. It starts none itself.
 - **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map has one band per Layer, the highest on top, with arrows between Skill Domains, and marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
-- **`workspace`**: owns the saved state of all work ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). Every skill that resumes or saves a Workflow File Delegates to `lucid:workspace`, which asks `lucid:git` for the repo and branch that a Mission records. When a Mission opens or a repo joins it, `workspace-save-result` saves first, and then asks once whether the work gets a worktree. `lucid:git` makes it inside the Mission, and `mission.md` names it. `workspace-clear-files` lists the saved Missions, asks the user to confirm, and deletes only the ones they chose. It refuses the whole request while a checkout in a chosen Mission holds uncommitted or unmerged work, and has `lucid:git` remove the worktrees before it deletes the folder. `workspace-pack-session` writes one handoff file outside the project. It copies in what the reader cannot open, such as the Mission. It takes the changed files and the last check from git, files and command output, not from memory.
+- **`workspace`**: owns the saved state of all work ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). Every skill that resumes or saves a Workflow File Delegates to `lucid:workspace`, which asks `lucid:git` for the repo and branch that a Mission records. When a Mission opens or a repo joins it, `workspace-save-result` saves first, and then asks once whether the work gets a worktree. `lucid:git` makes it inside the Mission, and `mission.md` names it. `workspace-clear-files` lists the saved Missions, asks the user to confirm, and deletes only the ones they chose. It refuses the whole request while a checkout in a chosen Mission holds uncommitted or unmerged work, and has `lucid:git` remove the worktrees before it deletes the folder.
+- **`handoff`**: carries one session's work to another ([ADR 0018](adr/0018-handoffs-have-their-own-skill-domain.md)). Without further words, its Front Door writes a handoff in a session that has done work, and offers the saved ones in a session that has not. `handoff-pack-session` writes one file in `~/.lucid/handoffs/`. It copies in what a reader elsewhere cannot open, such as the Mission, and takes the changed files and the last check from git, files and command output, not from memory. `handoff-resume-session` lists the saved handoffs, those of the current repo first and the newest first, and the user picks. It checks the picked one against the project as it stands, marks it `taken`, and starts nothing before the user says so.
 - **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` has `lucid:git` create branches, commits and worktrees, these in the tickets' Mission, after the user agrees, and never has it push unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-inspect-changes` and `building-survey-architecture` change no code. `building-cover-code` adds tests and fixes no bug it finds. `building-survey-architecture` also asks `lucid:git` which files in different module folders change together. A pair with no import between them is a place to look, and no proof of bad design.
 - **`tracking`**: owns every Ticket, in a file or in an issue tracker ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). `planning` decides what the Tickets are, and `building` builds them; both have `lucid:tracking` file, list, claim and close them. `tracking-file-tickets` asks before it creates an issue.
 - **`git`**: does all git work of the Plugin ([ADR 0010](adr/0010-git-does-all-git-work.md)). Every other skill Delegates to `lucid:git` and gives no git command itself (DL-004). `git-commit-changes`, `git-arrange-checkouts` and `git-merge-branches` push nothing, `git-open-pull-request` pushes one branch and never forces it unasked, and `git-trace-history` and `git-locate-root` change nothing.
@@ -310,7 +312,8 @@ Deliverables of the capabilities:
 | survey-architecture | ranked candidates to restructure, each with its evidence, and no code changed |
 | resolve-ticket | one decision ticket closed with its answer, and the map updated |
 | elicit-answers | a questionnaire for a person outside the session, ready to send |
-| pack-session | one handoff file that lets a new session or person go on with the work |
+| pack-session | one saved handoff file that lets a new session or person go on with the work |
+| resume-session | one saved handoff that the user picked, checked against the project as it stands, with the next step |
 | resume-work | the saved files of one Mission, read and checked, with where the work goes on, or the name of a new one |
 | save-result | one Workflow File that holds a result in full, in a form that a later session can go on from |
 | clear-files | a home of Missions without the ones the user chose to clear |

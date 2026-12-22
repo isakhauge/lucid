@@ -58,7 +58,7 @@ Ask a question, or bring a half-formed idea:
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-## The thirteen Front Doors
+## The fourteen Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
 
@@ -74,7 +74,8 @@ Each Skill Domain has one Front Door, the only skill you start. It Delegates to 
 | `/lucid:planning` | decisions, maps, tickets and ADRs |
 | `/lucid:inquiry` | finding knowledge by asking or searching |
 | `/lucid:language` | words, their meaning and their wording |
-| `/lucid:workspace` | the saved state of work: resume it, save a result, clear the files, hand a session over |
+| `/lucid:handoff` | passing a session's work on: write a handoff, then pick up the latest or an earlier one in a new session |
+| `/lucid:workspace` | the saved state of work: resume it, save a result, clear the files |
 | `/lucid:inventory` | a local page that maps Lucid's own skills |
 | `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
 
