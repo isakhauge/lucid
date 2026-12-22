@@ -24,8 +24,8 @@ Input: a domain the user knows from experience, and optionally material or a con
 
 Set the frame first and Report last. Repeat Listen, Ask the next round and Update the list until a round adds no new Concept and changes no boundary, or the user stops.
 
-- **Set the frame**: Delegate to `lucid:workspace` to resume the domain's Mission if one is saved. Then set the frame: the domain, what the concepts are for, and whose view counts. Read any material the user gave, so that you ask only what it leaves open.
-- **Open with a real case**: If the user already told one, go to Listen. Otherwise ask the user to walk through the last time they did the work, step by step, in their own words.
+- **Set the frame**: Delegate to `lucid:workspace` to resume the domain's Mission if one is saved. Then set the frame: the domain, what the concepts are for, and whose view counts. Read any material the user gave, so that you ask only what it leaves open. State the frame in one or two sentences, with your assumptions marked.
+- **Open with a real case**: If the user already told one, go to Listen. Otherwise ask the user to walk through the last time they did the work, step by step, in their own words. Send the question with the frame above it.
 - **Listen**: Listen for candidates in what the user said: the nouns they lean on, the distinctions they draw, and the rules they apply without explaining.
 - **Ask the next round**: Each question is one sentence about one candidate or gap. Keep a second probe on the same word for the next round, because a person answers a stacked question only in part. Use a question dialog only for a choice between things the user already said. Pick the probe that fits the gap:
   - A distinction is missing: "Of these three, which two are alike, and how does the third differ?"

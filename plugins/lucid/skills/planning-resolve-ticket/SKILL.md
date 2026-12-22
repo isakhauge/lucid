@@ -49,7 +49,8 @@ Take the moves in this order. Claim before any work, because another session may
 - Where the type needs the user, the answer comes from the user: never answer in their place.
 - Settle one ticket per request, except research tickets, which may go together.
 - Write no code: this Skill Domain writes none.
-- Do nothing outside the project without the user's agreement.
+- In a `task` ticket, do nothing outside the project without the user's agreement.
+- The map and the closed ticket agree.
 - Every part that the ticket says to decide has an answer before it closes.
 
 ## Definition of done

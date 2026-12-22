@@ -45,4 +45,4 @@ Input: a set of tickets with what blocks what, as Workflow Files or in an issue 
 
 ## Definition of done
 
-One integration branch with every ticket built, checked and reviewed, and a report of the branch, each ticket with its state, the checks, the open findings and any worktree that is left. Stop when the report is given.
+One integration branch with every ticket built, checked and reviewed, or left open with what went wrong, and a report of the branch, each ticket with its state, the checks, the open findings and any worktree that is left. Stop when the report is given.

@@ -34,10 +34,10 @@ Input: the name of a skill in `plugins/lucid/skills/`, and a check report, an Im
 - This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.
 - Keep `evals/baseline.json` as it is: only `harness release` records a Baseline.
 - Keep `metadata.version` as it is: `harness release` sets it.
-- Keep the deliverable, the name, the invocation mode, each required input and the Output Register: changing one is a MAJOR change.
+- Keep the deliverable, the name, the invocation mode, each required input and the Output Register: changing one is a MAJOR change. The one exception is the invocation mode of a `migrating` skill, in step 4.
 - `no regression` means only that no drop was seen. It is not a gain, also when the mean rose: word it as "no drop was seen", and call an edit a gain only when a fresh run confirmed it.
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
 
 ## Definition of done
 
-A revised skill, in the body template, with lint reporting no errors and a Verdict of `no regression` or `inconclusive`, or the user's no to the paid Evals; or the skill left as it is, with the reason. Then a report in full sentences: the fixes with their classes, the one-offs with their reasons, the lint result, the Verdict, the log of attempts and any fix left. Stop when the user has the report.
+A revised skill, in the body template, with lint reporting no errors and a Verdict of `no regression` or `inconclusive`, or the user's no to the paid Evals; or a skill that is `migrating` again, with its errors listed; or the skill left as it is, with the reason. Then a report in full sentences: the fixes with their classes, the one-offs with their reasons, the lint result, the Verdict, the log of attempts and any fix left. Stop when the user has the report.

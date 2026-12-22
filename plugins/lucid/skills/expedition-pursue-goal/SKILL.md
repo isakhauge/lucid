@@ -27,7 +27,7 @@ Each leg changes what the user believes about the goal, or shows that it does no
 
 Input: a goal, or a saved expedition and the user's pick. Check it first. If it is one question with no goal behind it, or there is no goal yet, say so and stop: the Front Door routes the request.
 
-A leg runs from Set the rivals to Reply, in this order. Close only when the user stops.
+Open the log first, and without one choose the first question. A leg then runs from Set the rivals to Reply, in this order. Close only when the user stops.
 
 - **Open the log**: Delegate to `lucid:workspace` to resume the goal's Mission, and open one if there is none. The log is `expedition-<topic>.md`. If the request picks one of its candidates, record the pick before any other work: add `Picked: <candidate>`, and under it, for each of the other candidates, a line of its own: `Rejected: <candidate>, because <reason>`. The reason is the user's, or else what its answer would change less than the pick's does. Without a pick, there is no new leg: check the candidates that the log left open as List candidates and Recommend say, and go to Reply with what stands in the log. If the user wants to stop, go to Close.
 

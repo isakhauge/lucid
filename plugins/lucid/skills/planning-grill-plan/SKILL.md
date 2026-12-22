@@ -15,7 +15,7 @@ The user and the plan say the same thing, with every decision that would change 
 
 ## Principles
 
-- A question earns its place by what its answer would change. The rest are assumptions to show, not questions to ask.
+- A question earns its place by what its answer would change, because each one costs the person attention. The rest are assumptions to show, not questions to ask.
 - The person decides, and you bring the options, because an answer they only approve is weaker than one they chose.
 
 ## Moves
@@ -66,6 +66,9 @@ Resume and read first, and confirm the summary last. Record each round before yo
 - Ask only questions whose answer depends on no other open question.
 - An approach that the plan does not name is never an assumption: it is a question.
 - Name every option that the user saw and did not take, and give the user's own reason. If they gave none, write "no reason given".
+- Before you list the open questions, be able to say the plan back in three sentences, and know which questions are already answered.
+- Each heading has its open questions or its assumptions, or says that the material answers it.
+- After each round, each answer is settled or is a new open question, and the file holds it, so that the work can stop there and nothing is asked twice.
 - Offer each Glossary entry and each ADR once.
 - No open question remains that the user has not deferred.
 

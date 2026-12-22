@@ -39,7 +39,7 @@ Worked example, `thinking` (prototype branch [`prototype/supercharge-pilots`](ht
 | | Description | Chars |
 |---|---|---|
 | old | Reasons things through. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem decomposed into first principles. | 153 |
-| new | Reasoning multitool that fits the right mental model to the problem, adversarial critique, pre-mortem or first-principles decomposition, and yields insight no one has to act on. Use when an idea needs stress-testing, a plan needs a pre-mortem, or a problem needs breaking down to first principles. | 297, `Use when` at 186 |
+| new | Reasoning multitool that yields insight no one has to act on, by adversarial critique, pre-mortem or first-principles decomposition. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem broken down to first principles. | 261, `Use when` at 133 |
 
 ### 1.2 Internal Skills (50 skills)
 

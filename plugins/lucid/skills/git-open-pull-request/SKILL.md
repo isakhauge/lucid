@@ -42,4 +42,4 @@ Input: a branch with commits to share, a pull request whose text or commits are 
 
 ## Definition of done
 
-A pull request whose text says what changed, why, and how it was checked, with every claim matching the diff or the output of a command; or the title and the text, when that is all the user wants or the host cannot be reached. Then a report with the link, the base, the host's checks and what is still open. Stop when the report is given.
+A pull request whose text says what changed, why, and how it was checked, with every claim matching the diff or the output of a command; and a report with the link, the base, the host's checks and what is still open. When the user wants only the text, or the host cannot be reached, the title and the text instead. When the user asked only for the push, the pushed branch and a report instead. Stop when the report or the text is given.

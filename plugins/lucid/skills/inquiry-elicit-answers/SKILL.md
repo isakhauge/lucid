@@ -38,6 +38,7 @@ Resume first. For a filled-in questionnaire, go straight to Read the answers. Ot
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Each of the four facts about the reader is known or noted as missing, and each need is one line.
 - Each need has a question, each question has a need, and one answer settles each question.
 - Leave out everything you can find yourself.
 - Do not hint at the answer you expect, and state no guess as a fact.

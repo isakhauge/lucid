@@ -25,7 +25,7 @@ Input: a destination: a goal that needs several decisions before anyone can buil
 Fix the destination first, and save and report last. The moves between them feed each other: a new ticket can clear fog or change the order.
 
 - **Fix the destination**: Delegate to `lucid:workspace` to resume the destination's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then write the destination in one paragraph: what exists when the map ends, in the terms of the project's Glossary. Ask the user to confirm it, and list what is out of scope.
-- **Collect the notes**: The constraints, conventions and sources that every ticket must respect.
+- **Collect the notes**: Collect the constraints, conventions and sources that every ticket must respect, one line for each.
 - **List the decisions**: List the decisions that stand between here and the destination. Write each one as a ticket with one question and the parts its answer must settle. Give each ticket its type from [the map form](references/map-form.md): `grilling`, `weighing`, `research`, `prototype` or `task`. Where a decision needs knowledge that nobody has, add a research ticket before it.
 - **Order the tickets**: Mark each ticket that waits for another as blocked by it, and put the ones that can start now first.
 - **Leave the fog open**: Put each area whose question cannot be asked until earlier tickets close under "Not yet specified".

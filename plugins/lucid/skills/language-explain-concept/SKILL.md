@@ -16,7 +16,7 @@ A newcomer reads the explanation once, from top to bottom, and never meets a wor
 
 - Order carries the explanation. A reader who meets an unknown term stops following, however good its definition is further down.
 - The problem comes before the solution, because a concept makes sense only once the reader sees what it is for.
-- An example the reader can picture does more than a more exact definition.
+- An example the reader can picture does more than a more exact definition, because the reader can check their understanding against it.
 
 ## Moves
 
