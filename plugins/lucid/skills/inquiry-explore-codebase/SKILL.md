@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a map of how an area of code works (symbols, call paths, data flow)
-  version: 0.3.0
+  version: 0.4.0
   status: active
   requires: lucid:workspace
 ---

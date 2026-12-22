@@ -1,7 +1,76 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-22
 
+### Skills
+- ask: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- ask-suggest-skills: 0.2.0 → 0.3.0 (minor: new references/questions.md)
+- authoring: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- authoring-check-skill: 0.3.0 → 0.4.0 (minor: new references/body-template.md, references/questions.md)
+- authoring-draft-skill: 0.3.0 → 0.4.0 (minor: new references/body-template.md)
+- authoring-refine-skill: 0.3.0 → 0.4.0 (minor: new references/body-template.md, references/questions.md)
+- authoring-reshape-skills: 0.3.0 → 0.4.0 (minor: new references/body-template.md, references/questions.md)
+- authoring-retire-skill: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- authoring-scope-skill: 0.4.0 → 0.5.0 (minor: new references/questions.md)
+- building: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- building-cover-code: new at 0.1.0
+- building-deliver-tickets: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- building-implement-change: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- building-inspect-changes: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- building-prototype-design: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- building-survey-architecture: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- dream: new at 0.1.0
+- dream-elicit-goal: new at 0.1.0
+- expedition: new at 0.1.0
+- expedition-pursue-goal: new at 0.1.0
+- git: new at 0.1.0
+- git-arrange-checkouts: new at 0.1.0
+- git-commit-changes: new at 0.1.0
+- git-locate-root: new at 0.1.0
+- git-merge-branches: new at 0.1.0
+- git-open-pull-request: new at 0.1.0
+- git-trace-history: new at 0.1.0
+- inquiry: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- inquiry-diagnose-bug: 0.3.0 → 0.4.0 (minor: new references/questions.md, references/secrets.md)
+- inquiry-elicit-answers: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- inquiry-elicit-concepts: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- inquiry-explore-codebase: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- inquiry-extract-concepts: 0.1.0 → 0.2.0 (minor: wording; minor by Conventional Commit)
+- inquiry-research-field: 0.1.0 → 0.2.0 (minor: new references/questions.md, references/research-files.md)
+- inquiry-research-question: 0.3.0 → 0.4.0 (minor: new references/research-files.md)
+- inventory: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- inventory-map-skills: 0.2.0 → 0.3.0 (minor: wording; minor by Conventional Commit)
+- language: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- language-compress-prose: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- language-define-term: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- language-explain-concept: new at 0.4.0
+- language-name-concept: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- language-simplify-prose: 0.4.0 → 0.5.0 (minor: wording; minor by Conventional Commit)
+- planning: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- planning-chart-map: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- planning-grill-plan: 0.4.0 → 0.5.0 (minor: new references/questions.md)
+- planning-record-decision: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- planning-resolve-ticket: 0.1.0 → 0.2.0 (minor: new references/questions.md)
+- planning-slice-plan: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- planning-weigh-options: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- thinking: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- thinking-critique-idea: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- thinking-decompose-problem: 0.3.0 → 0.4.0 (minor: wording; minor by Conventional Commit)
+- thinking-premortem-plan: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- tracking: new at 0.1.0
+- tracking-file-tickets: new at 0.1.0
+- tracking-list-tickets: new at 0.1.0
+- tracking-move-ticket: new at 0.1.0
+- workspace: 0.1.0 → 0.2.0 (major: a required input (argument-hint) changed)
+- workspace-clear-files: 0.1.0 → 0.2.0 (major: the deliverable changed)
+- workspace-pack-session: 0.1.0 → 0.2.0 (minor: new references/questions.md, references/secrets.md)
+- workspace-resume-work: new at 0.1.0
+- workspace-save-result: new at 0.1.0
+
+### Standard
+- 0.3.0 (unchanged)
+
+### Notes
 - `harness eval` extends a case from 3 to 5 runs when its first 3 are mixed, from the same budget cap; a case's score is the mean over all its runs. `--estimate` counts the extra runs at their worst case, and the report names the cases that stepped up.
 - Fix: `harness eval` kept no trace at all against the real `claude plugin eval`, which deletes each run's temp folder before it exits. It now passes `--keep-temp`, copies each trace, and then removes the run's temp folder.
 - `harness eval` keeps a copy of every case run's trace file in the report folder, as `dist/evals/<timestamp>/<kind>-<model>[-control]/<case>/run-<n>.trace.jsonl` beside `run-<n>.json`, and no longer loses it when the OS clears its temp folder. The report counts a run with no trace file. Each step-up call has its own tool folder, and the report names a mixed case that a partial first call left at 3 runs.

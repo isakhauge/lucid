@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the weakest points, hidden assumptions and the strongest counter-argument
-  version: 0.3.0
+  version: 0.4.0
   status: active
 ---
 ## North star

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
-  version: 0.3.0
+  version: 0.4.0
   status: active
   requires: lucid:git
 ---

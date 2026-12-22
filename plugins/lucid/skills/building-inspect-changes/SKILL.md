@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: two separate lists of findings on a diff, one against the standards and one against the spec
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:git lucid:workspace
 ---

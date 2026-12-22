@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a list of the concepts a person uses in their domain, which they confirmed
-  version: 0.1.0
+  version: 0.2.0
   status: active
   requires: lucid:workspace
 ---
