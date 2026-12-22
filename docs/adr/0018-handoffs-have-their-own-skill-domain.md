@@ -14,6 +14,6 @@
 ## Consequences
 
 - `workspace-pack-session` is now `handoff-pack-session`, and `/lucid:workspace` declines a request for a handoff.
-- Handoffs stay until the user deletes them. No skill clears them yet.
+- Handoffs stay until the user deletes them. `handoff-clear-files` deletes the ones that the user confirms.
 - `SIZE-005` rises from 6,000 to 6,300 characters, because the new descriptions do not fit in the 44 that were left. Every session pays about 75 more tokens.
 - A handoff is notes and not instructions: the session that picks it up runs nothing only because the file says so.
