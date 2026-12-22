@@ -1,6 +1,6 @@
 ---
 tags: [trigger, repo]
-max_turns: 10
+max_turns: 30
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-step 5 of authoring-draft-skill is wordy; tighten it without changing what the skill does
+authoring-draft-skill does not need a split, only a tighter body; make it shorter without changing what it does
