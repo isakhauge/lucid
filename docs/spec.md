@@ -555,8 +555,11 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 
 Models come from config:
 
-- Trigger Evals run on each model in `target-models` (default: Claude Sonnet 5.5).
-- The Eval judge is Claude Opus 5.5. The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: Claude Haiku 5.5).
+- Trigger Evals run on each model in `target-models` (default: `sonnet`).
+- The Eval judge is `judgeModel` (default: `opus`). The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: `haiku`).
+- Config names each model by its Claude Code alias (`fable`, `opus`, `sonnet`, `haiku`), and rejects a version such as `claude-sonnet-5-5`. An alias means the latest version that Claude Code knows, so a new model needs an updated Claude Code and no edit here. An `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` environment variable still overrides an alias.
+- The report and the Baseline record the concrete version, read from the traces. When a Baseline was recorded on another version, the report says so, because the difference then mixes the model with the skill.
+- The token recalibration calls the API, which takes no aliases. It asks the Models API for the newest model of the family.
 
 ### 8.6 Budget caps
 

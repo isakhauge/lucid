@@ -6,7 +6,7 @@ import { parseTranscript } from "./transcript";
 export type JudgeVerdict = "plausible_miss" | "not_a_miss";
 
 /** Asks a model whether the skill's description plausibly matched the prompt. Text goes to the model, never to the Store. */
-export type Judge = (prompt: string, skill: string, description: string) => Promise<{ verdict: JudgeVerdict; costUsd: number }>;
+export type Judge = (prompt: string, skill: string, description: string) => Promise<{ verdict: JudgeVerdict; costUsd: number; /** The concrete model behind an alias. */ model?: string }>;
 
 export interface AuditOptions {
   /** Transcript files to read in memory. */
@@ -92,7 +92,7 @@ export async function auditMissedTriggers(db: Database, opts: AuditOptions): Pro
     try {
       const r = await opts.judge(c.text, c.skill, registry.get(c.skill) ?? "");
       report.spentUsd += r.costUsd;
-      setVerdict.run(r.verdict, opts.judgeModel, now, c.id);
+      setVerdict.run(r.verdict, r.model ?? opts.judgeModel, now, c.id);
       report.judged++;
     } catch {
       report.unjudged++;
@@ -114,7 +114,8 @@ export function claudeJudge(model: string, claude: string[] = ["claude"]): Judge
     );
     const out = await new Response(proc.stdout).text();
     await proc.exited;
-    const json = JSON.parse(out) as { result?: string; total_cost_usd?: number };
-    return { verdict: /^\s*MISS/i.test(json.result ?? "") ? "plausible_miss" : "not_a_miss", costUsd: json.total_cost_usd ?? 0 };
+    const json = JSON.parse(out) as { result?: string; total_cost_usd?: number; modelUsage?: Record<string, unknown> };
+    const used = Object.keys(json.modelUsage ?? {}).find((m) => m.includes(model));
+    return { ...(used ? { model: used } : {}), verdict: /^\s*MISS/i.test(json.result ?? "") ? "plausible_miss" : "not_a_miss", costUsd: json.total_cost_usd ?? 0 };
   };
 }

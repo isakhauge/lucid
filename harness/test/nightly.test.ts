@@ -4,10 +4,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
-import { auditMissedTriggers, type Judge } from "../src/store/audit";
+import { auditMissedTriggers, claudeJudge, type Judge } from "../src/store/audit";
 import { closeStore, openStore } from "../src/store/db";
 import { mineWorkflows } from "../src/store/mining";
-import { nightlyDue, runNightly } from "../src/store/nightly";
+import { newestModel, nightlyDue, runNightly } from "../src/store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, runQuery, toPublic } from "../src/store/queries";
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-nightly-test-"));
@@ -119,6 +119,28 @@ describe("nightly pass", () => {
     expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
     expect(r.recalibration.status).toBe("skipped");
     db.close();
+  });
+});
+
+describe("newestModel", () => {
+  const listed = [
+    { id: "claude-sonnet-5-5", created_at: "2026-09-01T00:00:00Z" },
+    { id: "claude-opus-5-6", created_at: "2026-12-05T00:00:00Z" },
+    { id: "claude-sonnet-5-6", created_at: "2026-12-01T00:00:00Z" },
+  ];
+
+  test("an alias means the newest model of its family, whatever the list order", () => {
+    expect(newestModel("sonnet", listed)).toBe("claude-sonnet-5-6");
+    expect(newestModel("claude-sonnet-5-5", listed)).toBe("claude-sonnet-5-5");
+    expect(() => newestModel("haiku", listed)).toThrow("no haiku model listed");
+  });
+});
+
+describe("the default judge", () => {
+  test("names the concrete model behind the alias", async () => {
+    const fake = join(tmp, "judge.ts");
+    writeFileSync(fake, 'console.log(JSON.stringify({ result: "MISS", total_cost_usd: 0.01, modelUsage: { "claude-haiku-5-5": {} } }));');
+    expect(await claudeJudge("haiku", ["bun", fake])("p", "s", "d")).toEqual({ model: "claude-haiku-5-5", verdict: "plausible_miss", costUsd: 0.01 });
   });
 });
 

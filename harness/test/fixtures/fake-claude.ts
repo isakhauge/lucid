@@ -2,6 +2,7 @@
 // FAKE_TRACE=none leaves `tracePath` out of every run; FAKE_TRACE=gone points it at a file that does not exist.
 // FAKE_PARTIAL=1 marks the result partial (as a cap hit after whole cases) and still gives every run.
 // Like the tool, it writes `aggregate-result.json` into `--output-dir`, and deletes each run's temp folder before it exits unless `--keep-temp` is given.
+// FAKE_MODEL: the concrete model that each trace names in its `init` line, as the real tool does.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,7 +42,8 @@ const tracePath = (name: string, i: number) => {
   const path = join(temp, "out", "trace.jsonl");
   if (process.env.FAKE_TRACE !== "gone") {
     mkdirSync(join(temp, "out"));
-    writeFileSync(path, `${JSON.stringify({ type: "user", case: name, call: i })}\n`);
+    const init = process.env.FAKE_MODEL ? `${JSON.stringify({ type: "system", subtype: "init", model: process.env.FAKE_MODEL })}\n` : "";
+    writeFileSync(path, `${init}${JSON.stringify({ type: "user", case: name, call: i })}\n`);
     mkdirSync(join(temp, "sealed"));
     chmodSync(join(temp, "sealed"), 0o000);
     chmodSync(temp, 0o500);

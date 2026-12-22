@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
-import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals } from "../src/eval/run";
+import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals, tracedModel } from "../src/eval/run";
 import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
 import { EVAL_004 } from "../src/lint/rules/eval";
 import { skillFromFiles } from "../src/lint/skill";
@@ -31,6 +31,26 @@ function plugin(baseline?: object): string {
 }
 
 const config = (models: string[], local: number) => ({ ...loadConfig(), targetModels: models, budgetUsd: { ...loadConfig().budgetUsd, local } });
+
+describe("model aliases", () => {
+  test("the report and the judged entry name the version that ran, and a Baseline from another version is flagged", () => {
+    const base = judgedEntry([1, 1, 1], ["claude-sonnet-5-5"]);
+    process.env.FAKE_MODEL = "claude-sonnet-5-6";
+    try {
+      const r = runEvals({ pluginRoot: plugin({ judged: base }), skills: ["a-skill"], config: config(["sonnet"], 10), budget: "local", outDir: join(tmp, "out-alias"), claude: FAKE });
+      expect(r.invocations.map((i) => [i.model, i.resolvedModels])).toEqual([["sonnet", ["claude-sonnet-5-6"]], ["sonnet", ["claude-sonnet-5-6"]]]);
+      expect(r.skills[0]!.judged.models).toEqual(["claude-sonnet-5-6"]);
+      expect(formatEvalReport(r)).toContain("recorded on claude-sonnet-5-5");
+      expect(formatEvalReport(r)).toContain("Models: claude-sonnet-5-6.");
+    } finally {
+      delete process.env.FAKE_MODEL;
+    }
+  });
+
+  test("a trace with no init line or a broken one names no model", () => {
+    expect(tracedModel('{"type":"user"}\n{"subtype":"init", "mod')).toBeUndefined();
+  });
+});
 
 describe("tool grants", () => {
   test("Write and Edit always, and Bash and the web tools only when a case lists them", () => {
