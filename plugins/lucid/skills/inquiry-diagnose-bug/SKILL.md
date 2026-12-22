@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a root cause with evidence, and no fix
-  version: 0.3.0
+  version: 0.4.0
   status: active
   requires: lucid:git lucid:workspace
 ---

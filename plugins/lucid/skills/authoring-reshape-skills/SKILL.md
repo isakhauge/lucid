@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a new skill set from a split or merge
-  version: 0.3.0
+  version: 0.4.0
   status: active
 ---
 ## North star
