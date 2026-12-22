@@ -1,6 +1,6 @@
 ---
 name: authoring
-description: Skill foundry that takes skills from idea to retirement, held to the Standard. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, to write a skill's body from its Skill Brief, to fix check findings, or when skills overlap or go unused.
+description: Skill foundry that takes skills from idea to retirement. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, also by path, to write its body from a Skill Brief, to fix lint warnings or check findings, or when skills overlap or go unused.
 argument-hint: "[what you want to do with a skill]"
 metadata:
   task-type: judgment
