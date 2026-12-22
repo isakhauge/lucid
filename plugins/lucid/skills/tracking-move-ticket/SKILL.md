@@ -32,7 +32,7 @@ Input: one Ticket that exists, and what should happen to it: claim, release, upd
 
 ## Invariants
 
-- Claim a Ticket before any work on it, with `mkdir` and without `-p`, so that only one session can win.
+- Claim a Ticket before any work on it. Claim a file with `mkdir` and without `-p`, so that only one session can win.
 - Take no issue from somebody else.
 - Do only what was asked, since each change in a tracker notifies people.
 - Follow [the secrets rule](references/secrets.md) in what you write.

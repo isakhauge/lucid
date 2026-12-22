@@ -36,7 +36,7 @@ Input: code that already works and has no tests, or too few.
 - Take each expected value from what the code is meant to do. Do not copy it from a run of the code.
 - Leave a bug that you find as it is, and do not write a test that calls the wrong result right.
 - Keep a copy of each file before you break it, and compare afterwards, so that nothing of the break stays.
-- Change the code only when the user agrees.
+- Change the code to make it testable only when the user agrees. A line that you broke to prove a test goes back at once.
 - Ask before you add a dependency.
 
 ## Definition of done

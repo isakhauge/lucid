@@ -44,7 +44,7 @@ Input: an approved plan, spec or design, as text or as a file.
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
 - Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again.
-- Each ticket delivers one change in behavior end to end, and fits in one pull request.
+- Each ticket fits in one pull request, and delivers one change in behavior end to end. Only the two cases of step 3 take another shape: a ticket that reshapes the code first, and the tickets of expand and contract.
 - The checkout is a decision only: create no worktree or branch.
 - File tickets in an issue tracker only when the user asks.
 - Each ticket has the line "Checkout: current", or "Checkout: worktree, branch `<branch>`".

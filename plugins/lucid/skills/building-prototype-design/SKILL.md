@@ -30,7 +30,7 @@ Take the moves in this order.
 
   If both fit, take the one that the code around it suggests, and say so.
 - **Build it**: Make it start with one command or a double click.
-- **Let the user try it**: Give it to the user: how to start it, the question, and what to try first. Change it as they ask, within the same question.
+- **Let the user try it**: Give it to the user: how to start it, the question, and what to try first. Change it as they ask, within the same question. If they will come back with a verdict, go on with the next moves, and record the verdict as open.
 - **Keep the answer**: Keep the answer, not the prototype. Save the question, the verdict and the reason to the Workflow File `prototype-<question>.md` through `lucid:workspace`. If a decision ticket asked the question, have `lucid:tracking` write the verdict under its "Result".
 - **Clear up**: Ask whether to delete the prototype, or to keep it on a branch of its own outside the main line, which you Delegate to `lucid:git`.
 - **Report**: Report the verdict, where the prototype is, and which part of it, such as the pure functions, is worth moving to the real code.
@@ -46,4 +46,4 @@ Take the moves in this order.
 
 ## Definition of done
 
-A throwaway prototype that answers one design question, with the verdict and its reason saved, and no prototype code on the main line unless the user chose to leave it there. Stop when the report is given, or when the user says they will come back with a verdict.
+A throwaway prototype that answers one design question, with the verdict and its reason saved, or the verdict recorded as open, and no prototype code on the main line unless the user chose to leave it there. Stop when the report is given.

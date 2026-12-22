@@ -35,7 +35,8 @@ Take the moves in this order, because no theory is worth testing before a check 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- Change no code.
+- Before you list a hypothesis, run the failing check and have its failing output. If none can be built, say what you tried, and have the logs, inputs and versions that stand in for it.
+- Change no code, except for temporary logging that the user agreed to.
 - Write no file to the project but the Workflow File.
 - Add temporary logging only with the user's agreement, start each line with one unique tag, such as `[DEBUG-a4f2]`, and afterwards search for the tag and remove every line.
 - Change one thing at a time.

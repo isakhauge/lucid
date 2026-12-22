@@ -15,7 +15,7 @@ The user has picked one goal worth their effort, after seeing goals larger than 
 
 ## Principles
 
-- A dream stretches and then commits. It widens what the user holds to be possible, and it ends when they pick one goal.
+- A dream stretches and then commits, because a goal picked from a narrow view is smaller than it could be, and a wide view with no pick leads nowhere.
 - Which goal is worth their effort is the user's to say, because only they carry it out.
 
 ## Moves
@@ -25,7 +25,7 @@ Input: a topic, or nothing, from a user who wants a goal worth pursuing. Check i
 Take the moves in this order. The four goals stand in a message before anything is saved.
 
 - **Resume**: With a topic, Delegate to `lucid:workspace` to resume a dream on it: load that skill with the Skill tool. It knows the home of Missions, so the search for saved files is its work and not yours. If a Mission holds a `dream-<topic>.md` without a pick, start from that file: show its goals and go to Offer the goals.
-- **Find what they care about**: Find the first answer: what the user cares about. If the request does not say it, ask, as an open question in plain text. With no topic, ask what they would change if they could. Then push past that answer. A first answer is often a value, such as "being useful", or a field, and no goal follows from either. Ask what it looks like in practice: when it last mattered, who was in it, and what stood in the way.
+- **Find what they care about**: Find the first answer: what the user cares about. If the request does not say it, ask, as an open question in plain text. With no topic, ask what they would change if they could. Then push past that answer. A first answer is often a value, such as "being useful", or a field, and no goal follows from either. Ask what it looks like in practice: when it last mattered, who was in it, and what stood in the way. Ask one question at a time, three at most in this move, until the answers name one real situation, with who is in it and what goes wrong or is missing.
 - **Write four goals**: Write four goals, one on each rung:
   - _modest_: within reach with what the user has and knows today;
   - _ambitious_: needs one thing that is missing today, such as a skill, a partner or a result;
@@ -72,9 +72,8 @@ Take the moves in this order. The four goals stand in a message before anything 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- When the request already holds the answer to a question, still write the question in a message before you go on, and then take that answer: the user sees which question their words answered. When nobody is there to answer, take the reading that you would recommend, record it as an assumption, and go on to the save.
+- Each question stands in a message of yours. When the request already holds the answer to a question, still write the question in a message before you go on, and then take that answer: the user sees which question their words answered. When nobody is there to answer, take the reading that you would recommend, record it as an assumption, and go on to the save.
 - Check nothing in sources: whether a goal can be reached is found out later, from the saved goal.
-- Ask one question at a time, three at most, until the answers name one real situation, with who is in it and what goes wrong or is missing.
 - The four goals differ in reach and not only in wording.
 - The picked goal has one line on when it counts as reached.
 - Recommend none of the four goals.
