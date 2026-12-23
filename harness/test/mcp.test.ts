@@ -17,6 +17,15 @@ describe("mcp protocol", () => {
     });
   });
 
+  test("initialize says what the server is, and that a paid Eval needs the user's yes", async () => {
+    const r = await handleMessage({ jsonrpc: "2.0", id: 11, method: "initialize" });
+    const { serverInfo, instructions } = r?.result as { serverInfo: { title: string }; instructions: string };
+    expect(serverInfo.title).toBe("Lucid Harness");
+    expect(instructions).toContain("only in a checkout of the Lucid repo");
+    expect(instructions).toContain("`--paid` costs money: ask the user first");
+    expect(instructions.length).toBeLessThan(4096); // Claude Code cuts the rest.
+  });
+
   test("notifications get no response", async () => {
     expect(await handleMessage({ jsonrpc: "2.0", method: "notifications/initialized" })).toBeNull();
   });
