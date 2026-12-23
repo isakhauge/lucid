@@ -47,12 +47,15 @@ export interface Stage {
   /** A copy of the plugin, the target for `claude plugin eval`. */
   root: string;
   cases: StagedCase[];
-  /** True when a case runs in a copy of the repo, so the run needs `--scaffold`. */
+  /** True when a case has a scaffold, a copy of the repo or its own `scaffold.sh`, so the run needs `--scaffold`. */
   scaffold: boolean;
 }
 
 /** A case tagged `repo` runs in a copy of this repo, made by a generated scaffold script. */
 export const REPO_TAG = "repo";
+
+/** A case's own scaffold: it builds a fixture in the empty workspace before the run, outside the run's sandbox. */
+export const SCAFFOLD_FILE = "scaffold.sh";
 
 /** The repo at its working state: a commit that includes uncommitted changes, or HEAD when there are none. */
 export function workingCommit(repoRoot: string): string {
@@ -86,7 +89,7 @@ export const OVERLAY_DIR = "skills";
 /** Where staging moves overlays, outside the cases, so the eval loader never sees them. */
 export const STAGED_OVERLAYS = "eval-overlays";
 
-/** case.yaml for a staged case: its staged name and, for a repo case, the scaffold. */
+/** case.yaml for a staged case: its staged name and its scaffold, if it has one. */
 function caseYaml(name: string, scaffold: boolean): string {
   return [`schema_version: "1.1"`, `name: ${JSON.stringify(name)}`, ...(scaffold ? ["context:", "  scaffold_script: scaffold.sh"] : []), ""].join("\n");
 }
@@ -138,6 +141,9 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
         const text = existsSync(prompt) ? readFileSync(prompt, "utf8") : "";
         if (existsSync(prompt)) writeFileSync(prompt, withTags(text, [`skill:${skill}`, kind]));
         const repo = repoRoot !== undefined && tagsOf(text).includes(REPO_TAG);
+        const own = existsSync(join(dest, SCAFFOLD_FILE));
+        if (repo && own) throw new Error(`${name}: a case tagged ${REPO_TAG} gets its scaffold from the Runner, so it cannot have its own ${SCAFFOLD_FILE}`);
+        if (own) scaffold = true;
         const overlay = join(dest, OVERLAY_DIR);
         let overlayAt: string | undefined;
         if (existsSync(overlay)) {
@@ -152,7 +158,7 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
           scaffold = true;
         }
         // The report keys on the case name, so a staged case.yaml carries the staged name.
-        if (repo || existsSync(join(dest, "case.yaml"))) writeFileSync(join(dest, "case.yaml"), mergeCaseYaml(join(dest, "case.yaml"), name, repo));
+        if (repo || own || existsSync(join(dest, "case.yaml"))) writeFileSync(join(dest, "case.yaml"), mergeCaseYaml(join(dest, "case.yaml"), name, repo || own));
         const allowed = (parseFrontmatter(text)?.allowed_tools ?? []) as unknown[];
         cases.push({ name, skill, kind, tools: Array.isArray(allowed) ? allowed.map(String) : [], graders: stripTags(dest) });
       }
@@ -219,7 +225,7 @@ export function tagsOf(promptMd: string): string[] {
   return Array.isArray(tags) ? tags.map(String) : [];
 }
 
-/** The case's own case.yaml with the staged name and, for a repo case, the scaffold; or a new one. */
+/** The case's own case.yaml with the staged name and its scaffold, if it has one; or a new one. */
 function mergeCaseYaml(path: string, name: string, scaffold: boolean): string {
   if (!existsSync(path)) return caseYaml(name, scaffold);
   const own = (Bun.YAML.parse(readFileSync(path, "utf8")) ?? {}) as Record<string, unknown>;
