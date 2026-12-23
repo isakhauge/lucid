@@ -1,12 +1,9 @@
 /// <reference lib="dom" />
 // The graph page in the browser: draws the map from /api/suite, and runs the links, the details panel, search, the
 // guide, pan and zoom, and the panel's resize. browse.ts serves it as JavaScript through Bun.Transpiler.
-export {}
+import { search as matches } from './search.ts'
+import type { Domain, Edge, Kind, Node } from './suite.ts'
 
-type Kind = 'door' | 'typed' | 'internal' | 'script' | 'server'
-type Node = { id: string, kind: Kind, domain: string, label: string, hint: string, path?: string, files?: string[], takes?: string, intent?: string, warnings: string[], about?: string, fields?: [string, string[]][] }
-type Edge = { a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports', breaks?: string }
-type Domain = { id: string, title: string, text: string, row: number, warnings: string[], layer?: number | null, concern?: string, note?: string }
 type Box = { d: Domain, x: number, y: number, w: number, h: number }
 /** A row of the map with Layers, full width; the one for scripts and MCP servers has no label. */
 type Band = { label: string, x: number, y: number, w: number, h: number }
@@ -31,34 +28,57 @@ const REL: Record<Edge['k'], [string, string]> = { routes: ['routes to', 'routed
 const loading = (text: string) => `<div class="k-loading sm" role="status"><picture><source srcset="/gem-still.webp" media="(prefers-reduced-motion: reduce)"><img class="k-gem" src="/gem.webp" alt=""></picture>${esc(text)}</div>`
 const glyph = (d: string) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
 const ico = (kind: Kind) => glyph(ICON[kind])
-const COPY = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2', DONE = 'M20 6 9 17l-5-5'
+const COPY = 'M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2zM4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2', DONE = 'M20 6 9 17l-5-5', CLOSE = 'M18 6 6 18M6 6l12 12'
 
 let nodes: Node[] = [], edges: Edge[] = [], N: Record<string, Node> = {}, D: Record<string, Domain> = {}, domains: Domain[] = []
 let arcs: Arc[] = [], warnings: string[] = []
 let sel: string | null = null, tab = 0
+/** What a user types to start a skill, or the bare name of one that a user cannot start. */
+const called = (n: Node) => n.kind === 'door' || n.kind === 'typed' ? `/${n.full ?? n.label}` : n.label
 
 // ---------- selection ----------
 const hashId = () => decodeURIComponent(/#\/skill\/(.+)/.exec(location.hash)?.[1] ?? '') || null
 const linksOf = (id: string | null) => ({ out: edges.filter(e => e.a === id), inn: edges.filter(e => e.b === id) })
-function pick(id: string) {
+/** Shows a skill, script or server, and adds it to the browser's history, so Back returns to the one before. */
+function pick(id: string, stay = false) {
   if (!N[id]) return
-  sel = id; tab = 0
-  history.replaceState(null, '', `${location.pathname}${location.search}#/skill/${encodeURIComponent(id)}`)
-  render()
+  if (id !== sel) history.pushState(null, '', `${location.pathname}#/skill/${encodeURIComponent(id)}`)
+  show(id, stay)
 }
-/** No selection: every card shows, no links, no panel. */
 function clearSel() {
   if (!sel) return
-  sel = null; tab = 0
-  history.replaceState(null, '', location.pathname + location.search)
-  render()
+  history.pushState(null, '', location.pathname)
+  show(null)
+}
+/** Whether the overview showed when the panel opened: closing the panel then returns to it. */
+let cameFar = false
+/** Selects a node, or none. The map moves to its card, or with `stay` only as far as the panel or the frame needs. */
+function show(id: string | null, stay = false) {
+  const from = id ? cardAt(id) : null
+  if (id && !sel) cameFar = far
+  if (id !== sel) { sel = id; tab = 0; drawPanel() }
+  if (!id) { if (cameFar && !far) overview(); else mark(); return }
+  if (far) {
+    far = false
+    draw()
+    // A card that the overview shows grows from where it was there.
+    if (from) place(id, from.x, from.y, NEAR_K)
+    jump(id, !from)
+  } else { mark(); stay ? reveal(id) : jump(id) }
 }
 
 // ---------- the map ----------
 const W = 280, H = 60, G = 36, PAD = 20, GAP = 80, OUTER = 30
-const view = { x: 0, y: 0, k: 0.7, fitted: false }
+const view = { x: 0, y: 0, k: 0.7 }
 let P: Record<string, { x: number, y: number }> = {}, world = { w: 0, h: 0 }
-let bands: Band[] = []
+let bands: Band[] = [], boxes: Box[] = []
+// With Layers the map has two levels. The overview (`far`) shows each Layer with a card per Front Door, sized to the
+// window, so it is read without zooming. Zooming in, or picking a skill, shows the whole map, with every skill in it;
+// zooming out under FAR_K, where its names get too small to read, returns to the overview.
+const FAR_K = 0.6, NEAR_K = 0.8
+let far = false, farK = 1
+/** Where domain arrows run on the level that shows: how far apart their lanes are, the space between two bands, and the part of a box they start and end on. */
+let paths = { lane: 14, outer: 30, gap: 56, pad: 20, w: 280 }
 
 const header = (d: Domain) => `<div class="gh"><h2>${esc(d.title)}</h2><p>${esc(d.concern ?? d.text)}</p>${d.note ? `<span class="chip">${esc(d.note)}</span>` : ''}${d.warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>`
 /** The group header's real height at the group's width, measured, so wrapped text never runs into the cards. */
@@ -81,9 +101,9 @@ const membersOf = (d: Domain) => nodes.filter(n => n.domain === d.id).sort((a, b
 const LABEL = 110, INSET = 16, LANE = 14, ACROSS = 7
 const banded = () => domains.some(d => d.layer !== undefined)
 const lanes = () => [...new Set(arcs.map(arc => arc.a))]
-const between = () => Math.max(56, lanes().length * 8 + 32)
 function layoutBands(): Box[] {
   P = {}; bands = []
+  paths = { lane: LANE, outer: OUTER, gap: Math.max(56, lanes().length * 8 + 32), pad: PAD, w: W }
   const boxes: Box[] = [], left = OUTER + (arcs.length ? lanes().length * LANE + 20 : 0)
   let y = OUTER, right = 0
   for (const row of [...new Set(domains.map(d => d.row))].sort((a, b) => a - b)) {
@@ -103,10 +123,41 @@ function layoutBands(): Box[] {
     right = Math.max(right, x - G)
     const layer = inRow[0]!.layer
     bands.push({ label: layer === undefined ? '' : layer === null ? 'No Layer' : `Layer ${layer}`, x: left, y, w: 0, h: h + INSET * 2 })
-    y += h + INSET * 2 + between()
+    y += h + INSET * 2 + paths.gap
   }
   for (const band of bands) band.w = right + INSET - left
-  world = { w: right + INSET + OUTER, h: y - between() + OUTER }
+  world = { w: right + INSET + OUTER, h: y - paths.gap + OUTER }
+  return boxes
+}
+/** The overview: a band per Layer with one card per Skill Domain, as wide as the window allows. In a window too narrow
+ *  for the fullest Layer on one line, its cards wrap, and the arrows, which would cross them, are left out. */
+const DOOR_H = 56, DOOR_W = 168, FAR_GAP = 16
+let wraps = false
+function layoutFar(vw: number, vh: number): Box[] {
+  P = {}; bands = []
+  const boxes: Box[] = [], shown = domains.filter(d => d.layer !== undefined), rows = [...new Set(shown.map(d => d.row))].sort((a, b) => a - b)
+  const most = Math.max(...rows.map(row => shown.filter(d => d.row === row).length)), outer = 16, inset = 6, lane = 8
+  const lanesW = arcs.length ? lanes().length * lane + 12 : 0, across = vw - outer * 2 - lanesW - 80 - inset
+  wraps = (across - (most - 1) * FAR_GAP) / most < DOOR_W
+  const room = wraps ? vw - outer * 2 - inset * 2 : across, cols = wraps ? Math.max(1, Math.floor((room + FAR_GAP) / (DOOR_W + FAR_GAP))) : most
+  const w = Math.min(300, (room - (cols - 1) * FAR_GAP) / cols), head = wraps ? 24 : 0
+  const left = outer + (wraps ? 0 : lanesW), first = left + (wraps ? inset : 80), width = first - left + cols * (w + FAR_GAP) - FAR_GAP + inset
+  const tall = (row: number) => head + inset * 2 + Math.ceil(shown.filter(d => d.row === row).length / cols) * (DOOR_H + 12) - 12
+  const free = (vh - outer * 2 - rows.reduce((sum, row) => sum + tall(row), 0)) / Math.max(1, rows.length - 1)
+  paths = { lane, outer, gap: wraps ? 12 : Math.max(22, Math.min(60, free)), pad: 16, w: w - 32 }
+  let y = outer
+  for (const row of rows) {
+    const inRow = shown.filter(d => d.row === row), layer = inRow[0]!.layer
+    inRow.forEach((d, i) => {
+      const box = { d, x: first + (i % cols) * (w + FAR_GAP), y: y + head + inset + Math.floor(i / cols) * (DOOR_H + 12), w, h: DOOR_H }
+      boxes.push(box)
+      const door = nodes.find(n => n.domain === d.id && n.kind === 'door')
+      if (door) P[door.id] = { x: box.x, y: box.y }
+    })
+    bands[row] = { label: layer === null ? 'No Layer' : `Layer ${layer}`, x: left, y, w: width, h: tall(row) }
+    y += tall(row) + paths.gap
+  }
+  world = { w: left + width + outer, h: y - paths.gap + outer }
   return boxes
 }
 /** A domain arrow: out of one box, along the space between bands, by its lane past the bands it skips, into the other. */
@@ -115,8 +166,8 @@ function route(arc: Arc, boxes: Box[]) {
   const all = lanes(), i = all.indexOf(arc.a), part = (i + 1) / (all.length + 1)
   const up = t.d.row < s.d.row, down = t.d.row > s.d.row
   const first = up ? s.d.row - 1 : s.d.row, last = down ? t.d.row - 1 : t.d.row
-  const space = (row: number) => bands[row]!.y + bands[row]!.h + part * between()
-  const sx = s.x + PAD + part * W, tx = t.x + PAD + part * W, lane = OUTER + i * LANE
+  const space = (row: number) => bands[row]!.y + bands[row]!.h + part * paths.gap
+  const sx = s.x + paths.pad + part * paths.w, tx = t.x + paths.pad + part * paths.w, lane = paths.outer + i * paths.lane
   return rounded([
     [sx, up ? s.y : s.y + s.h], [sx, space(first)],
     ...first === last ? [] : [[lane, space(first)], [lane, space(last)]] as [number, number][],
@@ -132,17 +183,42 @@ function rounded(points: [number, number][]) {
   }
   return at.map((p, i) => !i ? `M${p}` : i === at.length - 1 ? `L${p}` : `L${toward(p, at[i - 1]!)} Q${p} ${toward(p, at[i + 1]!)}`).join(' ')
 }
-/** The arrows between Skill Domains: all of them with nothing selected, else only those that break the Layer rule. */
-const arcPaths = (boxes: Box[]) => arcs.map((arc, i) => {
-  if (sel && !arc.bad) return ''
+/** The arrows between Skill Domains. On the whole map with a skill selected, only those that break the Layer rule. */
+const arcPaths = () => far && wraps ? '' : arcs.map((arc, i) => {
+  if (sel && !far && !arc.bad) return ''
   const d = route(arc, boxes), k = arc.bad ? 'bad' : 'dom'
-  return `<path class="e-dm ${k}" d="${d}" marker-end="url(#ar-${k})"/><path class="e-hit" data-arc="${i}" d="${d}"/>`
+  return `<path class="e-dm ${k}" data-line="${i}" d="${d}" marker-end="url(#ar-${k})"/><path class="e-hit" data-arc="${i}" d="${d}"/>`
 }).join('')
+/** Arrows are faint until something points at them: then the arrow under the pointer, or those of the Skill Domain under
+ *  it, stand out, the ones that go out of it in blue, and the others almost go. */
+let lit = ''
+function light(over: Arc[], domain?: string) {
+  const on = new Set(domain ? arcs.filter(arc => arc.a === domain || arc.b === domain) : over)
+  const key = `${domain ?? ''}|${[...on].map(arc => arcs.indexOf(arc))}`
+  if (key === lit) return
+  lit = key
+  $('#edges').classList.toggle('lit', on.size > 0)
+  document.querySelectorAll<SVGElement>('[data-line]').forEach(line => {
+    const arc = arcs[Number(line.dataset.line)]!, way = !on.has(arc) ? '' : domain === arc.b ? 'in' : 'out'
+    const k = arc.bad ? 'bad' : way || 'dom'
+    line.setAttribute('class', `e-dm ${k}${way ? ' on' : ''}`)
+    line.setAttribute('marker-end', `url(#ar-${k})`)
+    // Arrows of one source share a lane, so the ones that stand out are drawn last.
+    if (way) line.parentNode!.append(line)
+  })
+}
+/** With nothing under the pointer, the overview keeps the arrows of the selected skill's domain. */
+const rest = () => light([], far && sel ? N[sel]!.domain : undefined)
 /** The skill links behind the arrows under the pointer, as arrows of one source share a lane; none hides the list. */
 function tip(e: PointerEvent | null) {
   const box = document.getElementById('tip')
   if (!box) return
-  const over = e ? document.elementsFromPoint(e.clientX, e.clientY).flatMap(one => (one as SVGElement).dataset?.arc ?? []).map(i => arcs[Number(i)]!) : []
+  const under = e?.target as Element | undefined
+  const over = e && under?.closest('[data-arc]') ? document.elementsFromPoint(e.clientX, e.clientY).flatMap(one => (one as SVGElement).dataset?.arc ?? []).map(i => arcs[Number(i)]!) : []
+  const domain = under?.closest<HTMLElement>('[data-domain]')?.dataset.domain
+  if (over.length) light(over)
+  else if (domain && (far || !sel)) light([], domain)
+  else rest()
   box.hidden = !over.length
   if (!e || !over.length) return
   box.innerHTML = over.map(arc => `<b>${esc(arc.a)} → ${esc(arc.b)}</b>${arc.links.map(l => `<p${l.breaks ? ' class="bad"' : ''}>${esc(l.a)} → ${esc(l.b)}${l.breaks ? `<small>${esc(l.breaks)}</small>` : ''}</p>`).join('')}`).join('')
@@ -152,6 +228,7 @@ function tip(e: PointerEvent | null) {
 }
 
 function layout(): Box[] {
+  if (far) { const r = $('#vp').getBoundingClientRect(); return layoutFar(r.width, r.height) }
   if (banded()) return layoutBands()
   P = {}; bands = []
   const boxes: Box[] = []
@@ -192,41 +269,69 @@ function curve(a: string, b: string) {
 const markers = (prefix: string) => `<defs>${['out', 'in', 'dom', 'bad'].map(k => `<marker id="${prefix}-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="mk-${k}" d="M0,1L9,5L0,9z"/></marker>`).join('')}</defs>`
 const sample = (k: string, line = 'e-ln') => `<svg class="ln" viewBox="0 0 36 10">${markers('lg')}<path class="${line} ${k}" d="M1,5H30" marker-end="url(#lg-${k})"/></svg>`
 
-function card(n: Node, lit: Set<string>) {
-  const p = P[n.id]!
-  const classes = ['node', FAMILY[n.kind], lit.has(n.id) || n.kind === 'door' ? '' : 'dim', n.id === sel ? 'sel' : ''].filter(Boolean).join(' ')
-  const warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
-  return `<button type="button" class="${classes}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" title="${esc(n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(n.label)}</span><small>${KIND[n.kind]}</small></span>${warn}</button>`
+function card(n: Node) {
+  const p = P[n.id]
+  if (!p) return ''
+  const d = D[n.domain], small = far ? d?.concern ?? n.hint : KIND[n.kind], warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
+  return `<button type="button" class="node ${FAMILY[n.kind]}${called(n) === n.label ? '' : ' cmd'}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" data-domain="${esc(n.domain)}" title="${esc(far ? small : n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${esc(small)}</small></span>${warn}</button>`
 }
 
 /** A link of the selected card, red when it breaks the Layer rule. */
 const link = (e: Edge, way: 'out' | 'in') => `<path class="e-ln ${way}${e.breaks ? ' bad' : ''}" d="${curve(e.a, e.b)}" marker-end="url(#ar-${e.breaks ? 'bad' : way})"/>`
 
-function render() {
-  const boxes = layout(), { out, inn } = linksOf(sel)
-  const lit = new Set(sel ? [sel, ...out.map(e => e.b), ...inn.map(e => e.a)] : nodes.map(n => n.id))
-  const app = $('#app')
-  app.className = sel ? 'app' : 'app none'
-  app.innerHTML = `<div class="vp" id="vp"><div class="world" id="world">${
+/** The frame of the page, once: the map, the details panel and the handle between them. */
+function frame() {
+  $('#app').innerHTML = `<div class="vp" id="vp"><div class="world" id="world"></div><div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><details class="legend k-card cap${banded() ? ' right' : ''}" id="legend"><summary>Legend</summary><div>${
+    (Object.keys(KIND) as Kind[]).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
+  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div></details>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div><aside class="panel" id="panel" hidden></aside><div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" title="Drag to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>`
+  const width = Number(localStorage.getItem('sb-pw'))
+  if (width) $('#app').style.setProperty('--pw', `${width}px`)
+  panAndZoom()
+  resizer()
+  // The legend is open where it leaves room for the map. The overview is laid out for its window, so it follows it.
+  let roomy: boolean | null = null, size = ''
+  new ResizeObserver(() => {
+    const r = $('#vp').getBoundingClientRect(), now = r.width >= 1360 && r.height >= 600
+    if (now !== roomy) { roomy = now; $<HTMLDetailsElement>('#legend').open = now }
+    if (far && size !== `${r.width} ${r.height}`) overview()
+    size = `${r.width} ${r.height}`
+  }).observe($('#vp'))
+}
+/** Lays the map out and draws its bands, groups and cards; what depends on the selection is in mark(). */
+function draw() {
+  boxes = layout()
+  const box = (b: Box) => `style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" data-domain="${esc(b.d.id)}"`
+  const at = $('#world')
+  at.className = `world${far ? ' far' : ''}${far && wraps ? ' wraps' : ''}${far && boxes[0]!.w < 230 ? ' slim' : ''}`
+  at.style.setProperty('--nw', far ? `${boxes[0]?.w ?? W}px` : `${W}px`)
+  at.innerHTML = `${
     bands.filter(b => b.label).map(b => `<div class="band${b.label === 'No Layer' ? ' none' : ''}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><span>${b.label}</span></div>`).join('')
   }${
-    boxes.map(b => `<div class="k-glass" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px">${header(b.d)}</div>`).join('')
-  }<svg id="edges">${markers('ar')}${arcPaths(boxes)}${
-    out.map(e => link(e, 'out')).join('')
-  }${inn.map(e => link(e, 'in')).join('')}</svg>${
-    nodes.map(n => card(n, lit)).join('')
-  }</div>${sel ? '<div class="clear"><button type="button" class="k-sec mono" data-clear aria-label="Clear the selection" title="Clear the selection, Esc">Esc</button></div>' : ''}<div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><div class="legend k-card cap${bands.length ? ' right' : ''}">${
-    (Object.keys(KIND) as Kind[]).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
-  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div>${sel ? panel(N[sel]!) : ''}`
-  if (sel) {
-    app.style.setProperty('--pw', `${Number(localStorage.getItem('sb-pw')) || 840}px`)
-    app.insertAdjacentHTML('beforeend', '<div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" title="Drag to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>')
-    resizer()
-    pin()
-  }
-  if (!view.fitted) { view.fitted = true; fit() } else apply()
-  panAndZoom()
-  if (sel) renderDoc()
+    // In the overview a Skill Domain is its Front Door's card; one without a Front Door has only its name.
+    far ? boxes.filter(b => !nodes.some(n => n.domain === b.d.id && n.kind === 'door')).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
+      : boxes.map(b => `<div class="k-glass" ${box(b)}>${header(b.d)}</div>`).join('')
+  }<svg id="edges"></svg>${nodes.map(card).join('')}`
+  mark()
+}
+/** Shows the selection on the map: its card, the links of the selected skill, and the other cards faded. */
+function mark() {
+  const { out, inn } = linksOf(sel), near = new Set([sel, ...out.map(e => e.b), ...inn.map(e => e.a)])
+  document.querySelectorAll<HTMLElement>('.world>[data-id]').forEach(one => {
+    const id = one.dataset.id!
+    one.classList.toggle('sel', id === sel)
+    one.classList.toggle('dim', !!sel && !far && !near.has(id) && N[id]!.kind !== 'door')
+  })
+  $('#edges').innerHTML = `${markers('ar')}${arcPaths()}${far ? '' : out.map(e => link(e, 'out')).join('') + inn.map(e => link(e, 'in')).join('')}`
+  lit = ''
+  rest()
+}
+function drawPanel() {
+  const n = sel ? N[sel] : undefined, box = $('#panel')
+  $('#app').className = n ? 'app' : 'app none'
+  box.hidden = !n
+  box.innerHTML = n ? panel(n) : ''
+  box.scrollTop = 0
+  if (n) { pin(); renderDoc() }
 }
 
 // ---------- pan and zoom ----------
@@ -238,19 +343,51 @@ function apply() {
   vp.style.backgroundImage = `radial-gradient(var(--k-dot) ${view.k}px,transparent ${1.5 * view.k}px)`
   vp.style.backgroundPosition = `${view.x}px ${view.y}px`
 }
+/** The whole map in the frame, at its real size at most. The overview keeps its cards readable: what does not fit is below. */
 function fit() {
   halt()
-  const r = $('#vp').getBoundingClientRect()
-  view.k = Math.max(0.2, Math.min(2, Math.min(r.width / world.w, r.height / world.h) * 0.96))
+  const r = $('#vp').getBoundingClientRect(), whole = Math.min(r.width / world.w, r.height / world.h)
+  view.k = far ? Math.min(1, Math.max(wraps ? 1 : 0.85, whole), r.width / world.w) : Math.max(0.2, Math.min(2, whole * 0.96))
   view.x = (r.width - world.w * view.k) / 2
-  view.y = (r.height - world.h * view.k) / 2
+  view.y = Math.max(far ? 0 : -Infinity, (r.height - world.h * view.k) / 2)
+  farK = view.k
+  apply()
+}
+/** Shows the overview; a map without Layers has none, and shows whole. */
+function overview() {
+  if (banded()) { far = true; draw() }
+  fit()
+}
+/** Where a card's corner is in the frame, null when this level does not show the card. */
+const cardAt = (id: string) => { const p = P[id]; return p ? { x: view.x + p.x * view.k, y: view.y + p.y * view.k } : null }
+/** Puts a card's corner at a point of the frame, at a zoom. */
+function place(id: string, x: number, y: number, k: number) {
+  const p = P[id]
+  if (p) { Object.assign(view, { k, x: x - p.x * k, y: y - p.y * k }); apply() }
+}
+/** From the overview to the whole map, at the Skill Domain nearest to a point of the frame. */
+function enter(cx: number, cy: number) {
+  const x = (cx - view.x) / view.k, y = (cy - view.y) / view.k
+  const away = (b: Box) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h))
+  const id = [...boxes].sort((a, b) => away(a) - away(b))[0]?.d.id
+  far = false
+  draw()
+  const box = boxes.find(b => b.d.id === id)
+  if (!box) { fit(); return }
+  // Its text and first cards at the point, however long the group is.
+  view.k = NEAR_K
+  view.x = cx - (box.x + Math.min(box.w, W * 2.5) / 2) * view.k
+  view.y = cy - (box.y + box.h / 2) * view.k
   apply()
 }
 /** Zooms by `f` around a point of the map's frame, its centre when none is given. */
 function zoom(f: number, cx?: number, cy?: number) {
   halt()
   const r = $('#vp').getBoundingClientRect()
-  const x = cx ?? r.width / 2, y = cy ?? r.height / 2, k = Math.max(0.2, Math.min(2, view.k * f))
+  const x = cx ?? r.width / 2, y = cy ?? r.height / 2
+  if (far && view.k * f > farK * 1.15) { enter(x, y); return }
+  if (!far && banded() && view.k * f < FAR_K) { overview(); return }
+  const k = Math.max(far ? farK : 0.2, Math.min(2, view.k * f))
   view.x = x - (x - view.x) * k / view.k
   view.y = y - (y - view.y) * k / view.k
   view.k = k
@@ -298,9 +435,9 @@ function reveal(id: string) {
 function panAndZoom() {
   const vp = $('#vp')
   let from: { x: number, y: number } | null = null, moved = 0
-  vp.onpointerdown = e => { if ((e.target as Element).closest('.zoom,.clear,.legend')) return; halt(); from = { x: e.clientX, y: e.clientY }; moved = 0 }
+  vp.onpointerdown = e => { if ((e.target as Element).closest('.zoom,.legend')) return; halt(); from = { x: e.clientX, y: e.clientY }; moved = 0 }
   vp.onpointermove = e => {
-    tip(from || (e.target as Element).closest('.zoom,.clear,.legend') ? null : e)
+    tip(from || (e.target as Element).closest('.zoom,.legend') ? null : e)
     if (!from) return
     moved += Math.abs(e.clientX - from.x) + Math.abs(e.clientY - from.y)
     view.x += e.clientX - from.x; view.y += e.clientY - from.y
@@ -314,10 +451,9 @@ function panAndZoom() {
     const target = e.target as Element
     const z = target.closest<HTMLElement>('[data-zoom]')
     if (z) { const how = z.dataset.zoom; how === 'fit' ? fit() : zoom(how === 'in' ? 1.2 : 1 / 1.2); return }
-    if (target.closest('[data-clear]')) { clearSel(); return }
     if (moved > 4) return
     const hit = target.closest<HTMLElement>('[data-id]')
-    if (hit) { pick(hit.dataset.id!); reveal(hit.dataset.id!) }
+    if (hit) pick(hit.dataset.id!, true)
     else if (!target.closest('.legend')) clearSel()
   }
   vp.onwheel = e => {
@@ -344,14 +480,15 @@ function panel(n: Node) {
   const lead = n.about ?? (n.kind === 'script' ? n.hint : '')
   const warnings = n.warnings.length ? `<ul class="warns">${n.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''
   const over = `<div class="p-band p-over">${ico(n.kind)}<span>${esc(KIND[n.kind])}</span>${d ? `<i aria-hidden="true"></i><span>${esc(d.title)}</span>` : ''}</div>`
-  return `<aside class="panel">${over}<div class="p-band p-name" id="p-name"><h2>${esc(n.label)}</h2><button type="button" class="k-ib" data-copy="${esc(n.label)}" aria-label="Copy the name" title="Copy the name">${glyph(COPY)}</button></div><div class="p-band p-meta">${n.intent ? `<p class="intent">${esc(n.intent)}</p>` : ''}${lead ? `<p class="lead">${esc(lead)}</p>` : ''}${list ? `<dl class="kv">${list}</dl>` : ''}${warnings}</div><div class="p-band p-bar" id="p-bar"><div id="tabs" class="tabs"></div></div><div id="doc" class="doc"></div>${linkList(n.id)}</aside>`
+  const copy = called(n) === n.label ? 'Copy the name' : 'Copy the command'
+  return `${over}<div class="p-band p-name" id="p-name"><h2>${esc(called(n))}</h2><button type="button" class="k-ib" data-copy="${esc(called(n))}" aria-label="${copy}" title="${copy}">${glyph(COPY)}</button><button type="button" class="k-ib close" data-close aria-label="Close the details" title="Close, Esc">${glyph(CLOSE)}</button></div><div class="p-band p-meta">${n.intent ? `<p class="intent">${esc(n.intent)}</p>` : ''}${lead ? `<p class="lead">${esc(lead)}</p>` : ''}${list ? `<dl class="kv">${list}</dl>` : ''}${warnings}</div><div class="p-band p-bar" id="p-bar"><div id="tabs" class="tabs"></div></div><div id="doc" class="doc"></div>${linkList(n.id)}`
 }
-/** Puts the name on the clipboard and shows a tick on the button for a moment; where the browser refuses, the name
+/** Puts the command or the name on the clipboard and shows a tick on the button for a moment; where the browser refuses, the name
  *  is selected instead, ready for Ctrl+C. */
 async function copyName(button: HTMLElement) {
   try { await navigator.clipboard.writeText(button.dataset.copy!) } catch { getSelection()?.selectAllChildren($('#p-name h2')); return }
   button.innerHTML = glyph(DONE); button.classList.add('ok'); button.setAttribute('aria-label', 'Copied')
-  setTimeout(() => { button.innerHTML = glyph(COPY); button.classList.remove('ok'); button.setAttribute('aria-label', 'Copy the name') }, 1500)
+  setTimeout(() => { button.innerHTML = glyph(COPY); button.classList.remove('ok'); button.setAttribute('aria-label', button.title) }, 1500)
 }
 /** Tells the tabs how tall the name above them is, so they stop under it, also when the panel's width wraps the name.
  *  The tabs scroll sideways when they do not fit, by the wheel too. */
@@ -394,7 +531,7 @@ function linkList(id: string) {
   const group = (title: string, list: Edge[], outgoing: boolean) => {
     const rows = (Object.keys(REL) as Edge['k'][]).map(k => {
       const ids = list.filter(e => e.k === k).map(e => outgoing ? e.b : e.a).filter(other => N[other])
-      return ids.length ? `<dt>${REL[k][outgoing ? 0 : 1]}<span>${ids.length}</span></dt><dd>${ids.map(other => `<span class="chip" data-id="${esc(other)}">${ico(N[other]!.kind)}${esc(N[other]!.label)}</span>`).join('')}</dd>` : ''
+      return ids.length ? `<dt>${REL[k][outgoing ? 0 : 1]}<span>${ids.length}</span></dt><dd>${ids.map(other => `<span class="chip" data-id="${esc(other)}">${ico(N[other]!.kind)}${esc(called(N[other]!))}</span>`).join('')}</dd>` : ''
     }).join('')
     return rows ? `<section><h3>${title}</h3><dl class="kv">${rows}</dl></section>` : ''
   }
@@ -428,19 +565,20 @@ function resizer() {
   rz.onpointermove = e => {
     if (!rz.classList.contains('on')) return
     const r = app.getBoundingClientRect()
-    app.style.setProperty('--pw', `${Math.round(Math.max(360, Math.min(r.width - 320, r.right - e.clientX)))}px`)
+    app.style.setProperty('--pw', `${Math.round(Math.max(360, Math.min(r.width * 0.55, r.right - e.clientX)))}px`)
   }
   rz.onpointerup = () => { rz.classList.remove('on'); document.body.style.cursor = ''; localStorage.setItem('sb-pw', String(parseInt(app.style.getPropertyValue('--pw')))) }
-  rz.ondblclick = () => { app.style.setProperty('--pw', '840px'); localStorage.removeItem('sb-pw') }
+  rz.ondblclick = () => { app.style.removeProperty('--pw'); localStorage.removeItem('sb-pw') }
 }
 document.addEventListener('click', e => {
   const target = e.target as Element
   const t = target.closest<HTMLElement>('[data-tab]')
   if (t) { tab = Number(t.dataset.tab); renderDoc(); return }
+  if (target.closest('[data-close]')) { clearSel(); return }
   const copy = target.closest<HTMLElement>('[data-copy]')
   if (copy) { copyName(copy); return }
   const chip = target.closest<HTMLElement>('.panel [data-id]')
-  if (chip) { pick(chip.dataset.id!); jump(chip.dataset.id!); return }
+  if (chip) { pick(chip.dataset.id!); return }
   // A relative link in a document opens its tab, or the part it names, instead of leaving the page.
   const a = target.closest<HTMLAnchorElement>('.doc a[href]'), n = sel ? N[sel] : undefined
   const href = a?.getAttribute('href')
@@ -451,23 +589,18 @@ document.addEventListener('click', e => {
   const index = tabs.indexOf(path)
   if (index >= 0) { tab = index; renderDoc(); return }
   const other = nodes.find(one => one.path === path) ?? N[/([\w.-]+)\/SKILL\.md$/.exec(path)?.[1] ?? '']
-  if (other) { pick(other.id); jump(other.id) }
+  if (other) pick(other.id)
 })
 
 // ---------- search: up to 8 matches under the field; arrows move, Enter opens, Esc closes ----------
 let found: Node[] = [], at = 0
 const field = $<HTMLInputElement>('#q'), list = $('#qr')
 function search() {
-  const q = field.value.trim().toLowerCase()
-  if (!q || !nodes.length) { list.hidden = true; found = []; return }
-  const score = (n: Node) => {
-    const l = n.label.toLowerCase(), h = n.hint.toLowerCase()
-    return l === q ? 0 : l.startsWith(q) || l.split('-').some(part => part.startsWith(q)) ? 1 : l.includes(q) ? 2 : h.includes(q) ? 3 : 9
-  }
-  found = nodes.map(n => [score(n), n] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].label.localeCompare(b[1].label)).slice(0, 8).map(([, n]) => n)
+  if (!field.value.trim() || !nodes.length) { list.hidden = true; found = []; return }
+  found = matches(nodes, domains, field.value).slice(0, 8)
   at = 0
   list.innerHTML = found.length
-    ? found.map((n, i) => `<button type="button" class="qr-i${i === at ? ' on' : ''}" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(n.label)}</span><small>${KIND[n.kind]} · ${esc(D[n.domain]?.title)}</small></span></button>`).join('')
+    ? found.map((n, i) => `<button type="button" class="qr-i${i === at ? ' on' : ''}" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? D[n.domain]?.concern ?? n.hint : D[n.domain]?.title)}</small></span></button>`).join('')
     : '<p class="qr-none">Nothing matches.</p>'
   list.hidden = false
 }
@@ -478,7 +611,7 @@ function move(by: number) {
 }
 function choose(id: string) {
   list.hidden = true; field.value = ''; field.blur()
-  pick(id); jump(id)
+  pick(id)
 }
 field.oninput = search
 field.onfocus = search
@@ -515,7 +648,8 @@ document.addEventListener('keydown', e => {
   else if (e.key === '-') zoom(1 / 1.2)
   else if (e.key === '0') fit()
 })
-window.addEventListener('hashchange', () => { const id = hashId(); if (id && id !== sel && N[id]) { sel = id; tab = 0; render(); jump(id) } })
+// Back, Forward and an edited address all arrive here.
+window.addEventListener('popstate', () => { if (!nodes.length) return; const id = hashId(), to = id && N[id] ? id : null; if (to !== sel) show(to) })
 
 async function load() {
   // The boxes are measured from their text, so the fonts come first; after 3 seconds at most, or not at all if one fails.
@@ -542,8 +676,9 @@ async function load() {
   await fonts
   const id = hashId()
   sel = id && N[id] ? id : null
-  render()
-  if (sel) jump(sel, true)
+  $('#app').className = sel ? 'app' : 'app none'
+  frame()
+  if (sel) { cameFar = banded(); drawPanel(); draw(); jump(sel, true) } else overview()
   const q = new URLSearchParams(location.search).get('q')
   if (q) { field.value = q; field.focus() }
   else if (localStorage.getItem('sb-guide') !== 'off') guide(true)
