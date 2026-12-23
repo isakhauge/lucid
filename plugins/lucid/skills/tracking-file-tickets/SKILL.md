@@ -1,6 +1,6 @@
 ---
 name: tracking-file-tickets
-description: Files Tickets or issues. Internal to lucid:tracking.
+description: Files Tickets. Internal to lucid:tracking.
 user-invocable: false
 metadata:
   task-type: mixed

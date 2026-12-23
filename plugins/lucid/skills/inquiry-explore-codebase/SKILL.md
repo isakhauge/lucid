@@ -1,6 +1,6 @@
 ---
 name: inquiry-explore-codebase
-description: Explores how code works. Internal to lucid:inquiry.
+description: Explores code. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: mixed

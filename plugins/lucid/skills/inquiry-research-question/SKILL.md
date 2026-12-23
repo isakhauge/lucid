@@ -1,6 +1,6 @@
 ---
 name: inquiry-research-question
-description: Researches one question. Internal to lucid:inquiry.
+description: Researches a question. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: mixed

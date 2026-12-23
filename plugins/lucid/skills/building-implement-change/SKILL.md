@@ -1,6 +1,6 @@
 ---
 name: building-implement-change
-description: Implements one change test-first. Internal to lucid:building.
+description: Implements a change. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed

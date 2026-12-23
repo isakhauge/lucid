@@ -1,6 +1,6 @@
 ---
 name: planning-slice-plan
-description: Slices a plan into verifiable tickets. Internal to lucid:planning.
+description: Slices a plan into tickets. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: mixed

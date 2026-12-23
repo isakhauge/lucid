@@ -1,6 +1,6 @@
 ---
 name: git-commit-changes
-description: Commits changes by purpose. Internal to lucid:git.
+description: Commits changes. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: mixed

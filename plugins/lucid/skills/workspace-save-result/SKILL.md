@@ -1,6 +1,6 @@
 ---
 name: workspace-save-result
-description: Saves a result as a Workflow File. Internal to lucid:workspace.
+description: Saves a result. Internal to lucid:workspace.
 user-invocable: false
 metadata:
   task-type: mixed

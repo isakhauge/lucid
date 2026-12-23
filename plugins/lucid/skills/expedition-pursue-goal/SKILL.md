@@ -1,6 +1,6 @@
 ---
 name: expedition-pursue-goal
-description: Pursues a goal leg by leg. Internal to lucid:expedition.
+description: Pursues a goal. Internal to lucid:expedition.
 user-invocable: false
 metadata:
   task-type: judgment

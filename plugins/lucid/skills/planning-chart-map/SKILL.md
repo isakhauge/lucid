@@ -1,6 +1,6 @@
 ---
 name: planning-chart-map
-description: Charts the decisions toward a goal. Internal to lucid:planning.
+description: Charts decisions. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: judgment

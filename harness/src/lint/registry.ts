@@ -64,6 +64,8 @@ export interface SkillRuleSpec extends RuleBase {
 
 /** A rule that checks the Plugin as a whole: every repo file, or what skills share. */
 export interface CorpusRuleSpec extends RuleBase {
+  /** True when the rule limits what all skills share, so that a lint of a few named skills reports it too. */
+  wholePlugin?: boolean;
   checkCorpus(corpus: Corpus): CorpusViolation[];
 }
 

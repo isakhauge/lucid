@@ -2,7 +2,7 @@
 
 ## Intent
 
-Context is the scarcest resource a skill spends. These rules cap the body, the reference files, the Front Door and the shared budget for all descriptions, using the calibrated local token estimate in `harness/config.json`.
+Context is the scarcest resource a skill spends. These rules cap the body, the reference files, the Front Door and the skill listing that all skills share, using the calibrated local token estimate in `harness/config.json`.
 
 ## Rules
 
@@ -13,7 +13,7 @@ Context is the scarcest resource a skill spends. These rules cap the body, the r
 | [SIZE-002](#size-002) | error | claude-code | The SKILL.md body is at most 5,000 tokens. |
 | [SIZE-003](#size-003) | error | claude-code | A reference file over 100 lines opens with a table of contents. |
 | [SIZE-004](#size-004) | warning | claude-code | A reference file is at most 10,000 tokens. |
-| [SIZE-005](#size-005) | error | claude-code | The descriptions of all skills together are at most 6,300 characters. |
+| [SIZE-005](#size-005) | error | claude-code | All skills together take at most 8,000 characters in the skill listing, each as `- lucid:<name>: <description>` and a line break. |
 | [SIZE-006](#size-006) | error | claude-code | A Front Door's body is under 1,000 tokens. |
 <!-- /generated -->
 
@@ -50,9 +50,9 @@ A reference that large costs as much as several bodies when read; split it by co
 
 ### SIZE-005
 
-The descriptions of all skills together are at most 6,300 characters.
+All skills together take at most 8,000 characters in the skill listing, each as `- lucid:<name>: <description>` and a line break.
 
-Every description sits in the agent's context in every session, Internal Skills' included, and the skill listing drops descriptions past its budget; the Plugin shares one budget (spec section 4, ADR 0007, ADR 0009).
+Claude Code lists every skill in every session, Internal Skills included, and gives the listing 1% of the context window. Lucid supports windows from 200,000 tokens, which gives 8,000 characters; past that, descriptions are dropped. The user's other skills share this room, so leave as much of it as you can: shorten a description, or merge or retire a skill, and do not raise the limit (spec section 4, ADR 0007).
 
 ### SIZE-006
 
@@ -138,8 +138,8 @@ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 ### SIZE-005 examples
 
-- Passes: exactly 6300 characters.
-- Fails: 6301 characters.
+- Passes: exactly 8000 characters.
+- Fails: 8001 characters.
 
 Failing example, `skills/b-skill/SKILL.md`:
 

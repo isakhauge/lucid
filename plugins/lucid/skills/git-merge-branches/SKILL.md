@@ -1,6 +1,6 @@
 ---
 name: git-merge-branches
-description: Merges the work of branches. Internal to lucid:git.
+description: Merges branches. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: mixed
