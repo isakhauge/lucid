@@ -234,6 +234,7 @@ describe("Store", () => {
     const { db, dir, main } = setup();
     importFiles(db, [dir]);
     // Back to schema 4: no subagent links, no parent column, and the checkpoints of the first import.
+    db.run("ALTER TABLE skill_registry DROP COLUMN requires");
     db.run("DROP TABLE subagent_links");
     db.run("DROP INDEX idx_invocations_agent");
     db.run("ALTER TABLE skill_invocations DROP COLUMN agent_id");
