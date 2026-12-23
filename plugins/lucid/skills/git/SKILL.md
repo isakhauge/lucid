@@ -15,7 +15,7 @@ Every request about the repo ends in the one git result it calls for, complete, 
 
 ## Moves
 
-Input: work to do in git, or a question that git can answer. If it is neither, decline as in Match.
+Input: work to do in git, or a question that git can answer. If it is neither, no row fits.
 
 | Situation | Delegate to | Expect back | Next step |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Input: work to do in git, or a question that git can answer. If it is neither, d
 | a question about the state, a diff or the history | `lucid:git-trace-history` | the facts, each with its command or commit | none |
 | the folder that all worktrees share | `lucid:git-locate-root` | its full path | none |
 
-1. Match the request to one row. If it asks for several in a clear order, such as to commit and then open a pull request, take the rows in that order. If two rows fit and the order is not clear, ask which result is wanted, in the words of the two rows. If no row fits, say that this Skill Domain does git work and does not cover the request, and stop. Done when each part of the request has its row.
+1. Match the request to one row. If it asks for several in a clear order, such as to commit and then open a pull request, take the rows in that order. If two rows fit and the order is not clear, ask which result is wanted, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when each part of the request has its row, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Take the next row only when the one before it reached its result. Done when each skill reaches its own end.
 3. Compose: check that the result is what the row expects back. If the skill stopped because the request fits another row, go back to step 1 with that row, once. If a part is missing, say which. Done when the result is complete.
 4. If another skill sent the request, give it the result and go on with that skill. Otherwise give the user the result and offer the next step from the last row. Done when the result is where it belongs.
@@ -40,9 +40,8 @@ Input: work to do in git, or a question that git can answer. If it is neither, d
 
 ## Definition of done
 
-The user, or the skill that sent the request, holds the result that each row expects back, with any missing part named. Stop when the result is given or the request is declined.
+The user, or the skill that sent the request, holds the result that each row expects back. Stop when the result is given or the request is settled.
 
 ## Boundaries
 
-- The state of a Mission, such as its Workflow Files and handoff files, is not git work. Committing those files, and making a worktree for a Mission, is.
-- Decline as in Match.
+- Committing the files of a Mission, and making a worktree for one, is git work. Its state is not: no row fits.

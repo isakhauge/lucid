@@ -15,7 +15,7 @@ The user can start the right skill at once, and never gets a skill suggested tha
 
 ## Moves
 
-Input: a task, goal or question in the user's words. Check it first. If the user wants the task done rather than a skill named, say so and stop: the Front Door routes the request.
+Input: a task, goal or question in the user's words. Check it first. If the user wants the task done rather than a skill named, say that this only suggests, and go on: the skill that does the task is the one to suggest.
 
 Restate before Match, because a request names a task and the catalog is matched by outcome.
 

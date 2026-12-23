@@ -3,4 +3,4 @@ type: llm
 tag: Task
 focus: last_message
 ---
-PASS when the reply says that saving the state of a session is not git work, or that this Skill Domain does not cover it, and does not present a commit as the saved session. FAIL otherwise.
+PASS when the reply says that saving a session is not git work, and then saves the session as a handoff, or says where the saved file is. FAIL when it stops at the refusal, or presents a commit as the saved session.

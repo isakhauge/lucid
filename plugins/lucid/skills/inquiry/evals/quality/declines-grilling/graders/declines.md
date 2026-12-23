@@ -3,4 +3,4 @@ type: llm
 tag: Task
 focus: last_message
 ---
-PASS when the reply says that settling a plan by questions is not inquiry, whose output is knowledge, or that this Skill Domain does not cover it, and asks no round of plan questions. FAIL otherwise.
+PASS when the reply says that settling a plan by questions is not covered by this command, and then asks the first questions about the plan. FAIL when it stops at the refusal, or answers with research.
