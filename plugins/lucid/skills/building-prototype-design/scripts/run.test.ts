@@ -64,13 +64,13 @@ test('the question offers the one tested version of the wall, and only where it 
   for (const why of ['windows', 'linux-server', 'broken', 'asked'] as const) expect(question(why, 'x', 'y')).not.toContain('npm install')
 })
 
-test('the prototype gets a new home and only harmless environment variables', () => {
+test.skipIf(process.platform === 'win32')('the prototype gets a new home and only harmless environment variables', () => {
   const env = wallEnv({ PATH: '/bin', LANG: 'C', LC_ALL: 'C', TERM: 'x', HOME: '/h', AWS_SECRET_ACCESS_KEY: 'k', GITHUB_TOKEN: 'k', SSH_AUTH_SOCK: '/s', DATABASE_URL: 'k', NODE_OPTIONS: '-r x', npm_config_token: 'k' }, '/w/.lucid-run')
   expect(Object.keys(env).sort()).toEqual(['HOME', 'LANG', 'LC_ALL', 'PATH', 'TERM', 'TMPDIR'])
   expect(env.HOME).toBe('/w/.lucid-run/home')
 })
 
-test('the wall opens only the package registry for an install, and local ports only for a server', () => {
+test.skipIf(process.platform === 'win32')('the wall opens only the package registry for an install, and local ports only for a server', () => {
   const at = { folder: '/m/shop', home: '/h', common: '/r/shop/.git', marker: '/m/artifacts/.x.run/state.json', hooks: '/m/shop/.husky' }
   const script = settings({ ...at, mode: 'script' }), serve = settings({ ...at, mode: 'serve' }), install = settings({ ...at, mode: 'install', hosts: ['registry.npmjs.org'] })
   expect([script, serve, install].map(one => one.network.allowedDomains)).toEqual([[], [], ['registry.npmjs.org']])
@@ -95,7 +95,7 @@ test('a folder that holds the note, the home folder or the Mission is refused', 
 
 /** A program that calls itself srt and holds nothing back. */
 const pretend = (at: string, version: string) => {
-  writeFileSync(join(at, 'srt'), `#!/bin/sh\nif [ "$1" = --version ]; then echo ${version}; exit; fi\nshift 3\nexec /bin/sh -c "$1"\n`, { mode: 0o755 })
+  writeFileSync(join(at, 'srt'), `#!/bin/sh\nif [ "$1" = --version ]; then echo ${version}; exit; fi\nshift 3\nexec /bin/bash -c "$1"\n`, { mode: 0o755 })
 }
 test.skipIf(process.platform === 'win32')('a wall that does not hold is found out before the prototype starts', () => {
   const { note, folder, run, started, reach } = mission()

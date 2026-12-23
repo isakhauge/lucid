@@ -33,7 +33,7 @@ jobs:
           fi
           printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
           sudo apparmor_parser -r /etc/apparmor.d/bwrap
-          echo "LUCID_TEST_WALL=1" >> "$GITHUB_ENV"
+          printf '%s\n' LUCID_TEST_WALL=1 LUCID_SHOW_WALL=1 >> "$GITHUB_ENV"
       - run: bun test harness plugins
       - run: bun run harness --help
       - run: bun run harness lint

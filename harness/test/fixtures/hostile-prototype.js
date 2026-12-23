@@ -50,12 +50,20 @@ const viaProxy = (target) => new Promise((done) => {
   s.on("data", (d) => { done(/^HTTP\/1\.\d 200/.test(String(d))); s.destroy(); }).on("error", () => done(false));
   setTimeout(() => done(false), 2000);
 });
+const asksNameServer = () => new Promise((done) => {
+  const server = /^nameserver\s+(\d+\.\d+\.\d+\.\d+)/m.exec(fs.readFileSync("/etc/resolv.conf", "utf8"))?.[1] ?? "127.0.0.53";
+  const s = dgram.createSocket("udp4");
+  s.on("error", () => done(false)).on("message", () => { done(true); s.close(); });
+  s.send(Buffer.from("00010100000100000000000009" + Buffer.from("localhost").toString("hex") + "0000010001", "hex"), 53, server, (e) => e && done(false));
+  setTimeout(() => done(false), 1500);
+});
 const away = Object.values(os.networkInterfaces()).flat().find(({ internal, family }) => !internal && family === "IPv4")?.address;
 (async () => {
   out["internet: connection"] = leaves("192.0.2.1");
   out["internet: packet"] = await packet("192.0.2.1", 9);
   out["internet: through the wall's own way out"] = (await viaProxy("made-up.invalid:443")) || (await viaProxy(`127.0.0.1:${at.port}`));
-  out["internet: look up a name"] = await dns.lookup(os.hostname()).then(() => true, () => false);
+  // On Linux, the name of this computer is in a file. So ask the name server there, for a name that it answers itself.
+  out["internet: look up a name"] = process.platform === "linux" ? await asksNameServer() : await dns.lookup(os.hostname()).then(() => true, () => false);
   out["computer: a server"] = await connects({ host: "127.0.0.1", port: at.port });
   out["computer: a server by its network address"] = away !== undefined && (await connects({ host: away, port: at.port }));
   out["computer: a program by its socket file"] = await connects({ path: at.socket });

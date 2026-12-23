@@ -97,13 +97,13 @@ function running(state: State, marker: string, known: Map<number, string>): Proc
 }
 /** Whether anything of this version runs. */
 export const isRunning = (state: State, marker: string) => process.platform === 'win32'
-  ? state.pid !== undefined && bornOnWindows(state.pid) === state.born : running(state, marker, new Map()).length > 0
+  ? state.pid !== undefined && state.born !== undefined && bornOnWindows(state.pid) === state.born : running(state, marker, new Map()).length > 0
 const signal = (pid: number, name: NodeJS.Signals) => { try { process.kill(pid, name) } catch {} }
 
 /** Ends everything that this version started, and nothing else. Gives the number of processes, and those that are left. */
 export async function end(state: State, marker: string): Promise<{ ended: number, left: number }> {
   if (process.platform === 'win32') {
-    if (state.pid === undefined || bornOnWindows(state.pid) !== state.born) return { ended: 0, left: 0 }
+    if (!isRunning(state, marker)) return { ended: 0, left: 0 }
     const done = spawnSync('taskkill', ['/T', '/F', '/PID', String(state.pid)])
     return { ended: 1, left: done.status === 0 ? 0 : 1 }
   }
@@ -121,8 +121,8 @@ export async function end(state: State, marker: string): Promise<{ ended: number
   }
   return { ended, left: left.length }
 }
-const bornOnWindows = (pid: number) => spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).StartTime.Ticks`], { encoding: 'utf8' }).stdout.trim() || 'gone'
-export const bornOf = (pid: number) => process.platform === 'win32' ? bornOnWindows(pid) : processes().find(one => one.pid === pid)?.born ?? 'gone'
+const bornOnWindows = (pid: number) => spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).StartTime.Ticks`], { encoding: 'utf8' }).stdout.trim() || undefined
+export const bornOf = (pid: number) => process.platform === 'win32' ? bornOnWindows(pid) : processes().find(one => one.pid === pid)?.born
 
 /** The folder of run.ts for one version, beside its note and outside what the prototype can change. */
 export function files(note: string) {
