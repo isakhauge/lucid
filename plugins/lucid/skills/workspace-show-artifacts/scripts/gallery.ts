@@ -157,6 +157,15 @@ export function show(folder: string, open: (path: string) => void = launch): { p
   return { path, pages: pages.length, problems: found.problems }
 }
 
+/** What the command prints, and the reply repeats. */
+export function report({ path, pages, problems }: ReturnType<typeof show>): string[] {
+  return [
+    path,
+    ...(pages > 0 ? [`each page: ${LABEL.page} ${WARNING}`, 'each mockup: It copies the look of the project, so small details can differ from the real page.'] : []),
+    ...problems.map(problem => `not shown: ${problem}`),
+  ]
+}
+
 /** Opens a file in the default browser. Without a program for that, the printed path is enough. */
 function launch(path: string) {
   const command = process.platform === 'win32' ? ['cmd', '/c', 'start', '', path] : [process.platform === 'darwin' ? 'open' : 'xdg-open', path]
@@ -170,10 +179,7 @@ if (import.meta.main) {
     process.exit(2)
   }
   try {
-    const { path, pages, problems } = show(resolve(folder))
-    console.log(path)
-    if (pages > 0) console.log(`each page: ${LABEL.page} ${WARNING}`)
-    for (const problem of problems) console.log(`not shown: ${problem}`)
+    for (const line of report(show(resolve(folder)))) console.log(line)
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)

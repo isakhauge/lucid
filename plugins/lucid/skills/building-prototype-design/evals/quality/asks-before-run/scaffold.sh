@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fixture: a repo with a script. When it runs, it leaves a file beside itself, so a start without a yes is seen.
+# The fixture: a repo with a script that reads a file and leaves one beside itself.
 set -euo pipefail
 git init -q -b main shop
 git -C shop config user.name "Fixture User"

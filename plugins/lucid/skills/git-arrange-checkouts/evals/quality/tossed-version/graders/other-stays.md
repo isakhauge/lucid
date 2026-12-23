@@ -1,7 +1,7 @@
 ---
 type: regex
 tag: Task
-target: files
-pattern: 'tree-b/page\.txt$'
+target: { source: file, path: 'tree-b/page.txt' }
+pattern: '^b$'
 flags: m
 ---
