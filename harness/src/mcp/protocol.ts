@@ -1,4 +1,4 @@
-import { COMMANDS, VERSION } from "../core/commands";
+import { COMMANDS, VERSION } from "../commands";
 
 /** JSON-RPC 2.0 message as MCP sends it over stdio (one JSON object per line). */
 export interface RpcMessage {
