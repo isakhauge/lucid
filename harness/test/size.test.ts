@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { loadConfig } from "../src/core/config";
-import { SIZE_003, hasToc, REFERENCE_TOC_LINES } from "../src/lint/rules/size";
-import { estimateTokens } from "../src/lint/tokens";
+import { BODY_WARN_TOKENS, FRONT_DOOR_MAX_TOKENS, SIZE_003, hasToc, REFERENCE_TOC_LINES } from "../src/lint/rules/size";
+import { charsPerToken, estimateTokens } from "../src/lint/tokens";
 
 describe("token estimate", () => {
   test("uses tokens.charsPerToken from config, rounding up", () => {
@@ -9,6 +9,14 @@ describe("token estimate", () => {
     expect(estimateTokens("x".repeat(cpt * 10))).toBe(10);
     expect(estimateTokens("x".repeat(cpt * 10 + 1))).toBe(11);
     expect(estimateTokens("abcdefgh", 2)).toBe(4);
+  });
+});
+
+describe("the size limits", () => {
+  // Chosen with the measured estimate (spec section 4). A new estimate moves them in characters, so choose again.
+  test("in characters, at the measured estimate", () => {
+    expect(BODY_WARN_TOKENS * charsPerToken()).toBe(6250);
+    expect(FRONT_DOOR_MAX_TOKENS * charsPerToken()).toBe(3000);
   });
 });
 

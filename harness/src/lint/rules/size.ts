@@ -5,7 +5,7 @@ import { charsPerToken, estimateTokens } from "../tokens";
 import { files, skillMd, VALID, VALID_METADATA, withFm } from "./fixture";
 import { violation } from "./util";
 
-export const BODY_WARN_TOKENS = 2000;
+export const BODY_WARN_TOKENS = 2500;
 export const BODY_MAX_TOKENS = 5000;
 export const REFERENCE_TOC_LINES = 100;
 export const REFERENCE_WARN_TOKENS = 10000;
@@ -13,7 +13,7 @@ export const REFERENCE_WARN_TOKENS = 10000;
 export const SUPPORTED_CONTEXT_TOKENS = 200_000;
 /** Claude Code gives the skill listing 1% of the context window, at 4 characters per token: 8,000 characters for 200,000 tokens. */
 export const SKILL_LISTING_CHARS = SUPPORTED_CONTEXT_TOKENS * 0.01 * 4;
-export const FRONT_DOOR_MAX_TOKENS = 1000;
+export const FRONT_DOOR_MAX_TOKENS = 1200;
 
 /** A text of exactly this many estimated tokens; fixtures sit on both sides of each limit. */
 const ofTokens = (tokens: number) => "x".repeat(tokens * charsPerToken());

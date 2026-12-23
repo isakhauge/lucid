@@ -173,14 +173,14 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lu
 
 | Rule | Limit |
 |---|---|
-| Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
+| Body | over 2,500 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
 | Skill listing | 8,000 characters for all skills together, each counted as `- lucid:<name>: <description>` and a line break (error) |
-| Front Door body | under 1,000 tokens (error) |
+| Front Door body | under 1,200 tokens (error) |
 
 The skill listing sits in the agent's context in every session. Claude Code gives it 1% of the context window at 4 characters per token, and drops the descriptions of the least used skills when it runs over ([Research: Claude Code skill-listing budget for longer Front Door descriptions](https://github.com/isakhauge/lucid/issues/127)). Lucid supports context windows from 200,000 tokens, so the limit is 8,000 characters. The user's other skills share that room, so on a window of that size some descriptions can still be dropped. When the limit is reached, a description is shortened or a skill is merged or retired: the limit is not raised.
 
-Tokens are counted with the calibrated local estimate (section 8.10).
+Tokens are counted with the local estimate (section 8.10). The limits for the body and the Front Door were set with it: at 2.5 characters per token, they allow 6,250 and just under 3,000 characters. A body near its limit is trimmed of repeated text first.
 
 - **Atomicity**: one main verb in the what-clause and one checkable deliverable. Branches are cases of that one job. The Linter checks the verb; Evals and review check the rest.
 - **Shared Files**: a Shared File lives once in `shared/references/`, `shared/scripts/` or `shared/assets/`. `harness vendor <shared/part/file> <skill...>` copies it to the same path in each consumer as a committed copy. The copy's first line is a generated-from header in the file's comment syntax, so a Shared File must be a type that can hold a comment. `harness vendor` with no arguments refreshes every copy. Drift between the copy and the source is a Linter error.
@@ -201,7 +201,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
   - routes each request to the Internal Skills of its own Skill Domain, or Delegates to Front Doors of lower Layers, through the Skill tool by Qualified Name;
   - states, for each route, what it expects back, and composes the result for the user;
   - declines a request its Skill Domain does not cover, so the agent can pick another Front Door from its description;
-  - does no domain work itself, and its body stays under 1,000 tokens.
+  - does no domain work itself, and its body stays under 1,200 tokens.
 - An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
 - **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. All git work goes in `git`, and work on Tickets and issues in `tracking`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Missions themselves, and on a session's state, goes in `workspace`.
 
@@ -621,7 +621,7 @@ A judged change gets a Verdict: no regression (no drop), inconclusive (a drop be
 
 ### 8.10 Tokens
 
-The Harness uses a calibrated local characters-per-token estimate, kept in config. The nightly pass recalibrates it against `count_tokens`.
+The Harness uses a local characters-per-token estimate, kept in config: 2.5. It was measured in December 2026 from saved Eval traces, as the growth of the context after each skill load without the model's own output: one token for each 2.6 to 2.7 characters on Sonnet (770 loads), and for each 2.4 on Haiku (688 loads). The nightly pass measures it again with `count_tokens` when `ANTHROPIC_API_KEY` is set, and a human copies the value into config (section 9).
 
 ### 8.11 Spec drift
 
