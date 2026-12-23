@@ -2,9 +2,14 @@
 // The page runs no script, and every value from a note goes through html``, which shows it as text.
 import { RULE, type Gallery, type Version } from './gallery.ts'
 
-/** What a version can reach. Each has to be true in harness/test/gallery-browser.test.ts. */
+const FOLDER = 'Can change only its own folder. No internet. Can read most of your files.'
+/** What a version can reach. The one of a page has to be true in harness/test/gallery-browser.test.ts, the others in
+ *  prototype-wall.test.ts there. run.ts of building-prototype-design writes them to the note, and has the same texts. */
 export const LABEL = {
   page: 'Only in this Mission. Internet requests blocked.',
+  folder: FOLDER,
+  ports: `${FOLDER} Can reach databases and servers on this computer. Other computers in your network may be able to reach it.`,
+  open: 'No wall. Can do anything you can do on this computer.',
   none: 'Not checked.',
 }
 /** On every gallery, because the label alone would claim more than holds. */
@@ -163,7 +168,7 @@ const Card = (version: Version) => html`
       <div class="name"><i aria-hidden="true">${letter(version)}</i><h2 id="v-${version.name}" tabindex="-1"><span class="vh">${called(version)}: </span>${title(version)}</h2><p>${version.text}</p></div>
       ${Verdict(version)}${Frame(version)}
       <div class="foot">${version.frame === undefined
-        ? html`<p class="reach q">${Icon(ICON.question)}<span>${LABEL.none}</span></p>`
+        ? html`<p class="reach q">${Icon(ICON.question)}<span>${LABEL[version.reach]}</span></p>`
         : html`<p class="reach">${Icon(ICON.folder)}<span>${LABEL.page}</span></p><a href="#full-${version.name}">Fill the window<span class="vh"> with ${called(version)}</span></a>`}</div>
     </article>`
 

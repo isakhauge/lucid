@@ -153,7 +153,8 @@ test('a version without a page says that it is not checked, also when its note c
 
 test('no label says safe or isolated, or promises that nothing gets out, and the page always has the warning', () => {
   expect(page({ mission: 'x', questions: [], aside: [], problems: [] })).toContain(WARNING)
-  for (const label of Object.values(LABEL)) expect(label).not.toMatch(/\bsafe|isolated|\bno internet|cannot get out|sealed/i)
+  for (const label of Object.values(LABEL)) expect(label).not.toMatch(/\bsafe|isolated|cannot get out|sealed/i)
+  expect(LABEL.page).not.toMatch(/\bno internet/i) // A page has known ways out. The wall of a version in code has none.
 })
 
 test('a note is shown as text: no tag of it becomes markup, in any field', () => {
@@ -220,6 +221,13 @@ test('it opens the page it wrote', () => {
   let opened = ''
   expect(show(folder, path => { opened = path }).path).toBe(join(folder, 'index.html'))
   expect(opened).toBe(join(folder, 'index.html'))
+})
+
+test('a version in code shows what was found when it ran, and "Not checked." without a known answer', () => {
+  const shown = (reach: string) => gallery(mission({ 'x-a.md': note('X', { reach }) }))
+  for (const reach of ['folder', 'ports', 'open'] as const) expect(shown(reach)).toContain(`<span>${LABEL[reach]}</span>`)
+  for (const reach of ['page', 'unknown', 'none', 'safe', '']) expect(shown(reach)).toContain(`<span>${LABEL.none}</span>`)
+  expect(gallery(mission({ 'x-a.md': note('X', { reach: 'folder' }), 'x-a.html': 'x' }))).not.toContain(LABEL.folder)
 })
 
 test('the report has the path, what a page can reach, that a mockup is a copy, and each problem', () => {

@@ -208,10 +208,11 @@ Each command is an entry point. You say what you want, and it picks the right he
 | `/lucid:inventory` | a page in your browser that shows every skill of Lucid and how they connect |
 | `/lucid:authoring` | a skill of Lucid scoped, written, checked, improved or retired, one step per request |
 
-Three commands need more than the plugin:
+Some requests need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
 - `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
+- A prototype that runs your project's code needs Bun, and [`srt`](https://github.com/anthropics/sandbox-runtime) 0.0.84 to run behind a wall. `srt` is an optional beta for macOS and Linux. Without it, Lucid asks before it starts one, because the prototype can then do anything that you can do.
 - `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved.
 
 ## Try a design before you build it
@@ -236,6 +237,14 @@ The page opens in the gallery, a local page with every version you asked for. Th
 Only the last one touches your project's code. Lucid builds the page new, with your own components, data and tests, in a worktree. It shows what changed, and asks before it merges.
 
 In the gallery, your browser blocks the internet requests of a mockup. A page made to get around that could still reach the internet.
+
+When only your project's own code can answer the question, ask for that:
+
+```
+/lucid:building try this with real code: does the orders page still work when its rows come from orders.json?
+```
+
+You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer, and other computers in your network may be able to reach it. Without that wall, nothing starts until you say yes.
 
 ## Find a goal, then pursue it
 
