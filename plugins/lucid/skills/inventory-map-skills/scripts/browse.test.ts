@@ -258,6 +258,11 @@ test('serve answers health, the script and both pages with the plugin name, and 
   const graphPage = await (await at('/graph')).text()
   expect(graphPage).toContain('<title>fixture-kit: graph</title>')
   expect(graphPage).toContain('class="k-loading"')
+  // What a screen reader goes by: a main region with a heading, a native dialog, and a combobox that names its list.
+  expect(graphPage).toMatch(/<main><h1 class="vh">fixture-kit: skill graph<\/h1>/)
+  expect(graphPage).toMatch(/<dialog id="guide"[^>]* aria-label="/)
+  expect(graphPage).toMatch(/<input id="q"[^>]* role="combobox"[^>]* aria-controls="ql"/)
+  expect(graphPage).toContain('<div id="ql" role="listbox"')
   expect((await at('/logo.svg')).headers.get('content-type')).toBe('image/svg+xml')
   for (const gem of ['/gem.webp', '/gem-still.webp']) {
     const image = await at(gem)

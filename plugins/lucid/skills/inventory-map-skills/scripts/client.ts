@@ -54,10 +54,10 @@ function clearSel() {
 let cameFar = false
 /** Selects a node, or none. The map moves to its card, or with `stay` only as far as the panel or the frame needs. */
 function show(id: string | null, stay = false) {
-  const from = id ? cardAt(id) : null
+  const from = id ? cardAt(id) : null, was = sel
   if (id && !sel) cameFar = far
   if (id !== sel) { sel = id; tab = 0; drawPanel() }
-  if (!id) { if (cameFar && !far) overview(); else mark(); return }
+  if (!id) { if (cameFar && !far) overview(); else mark(); focusCard(was); return }
   if (far) {
     far = false
     draw()
@@ -65,7 +65,17 @@ function show(id: string | null, stay = false) {
     if (from) place(id, from.x, from.y, NEAR_K)
     jump(id, !from)
   } else { mark(); stay ? reveal(id) : jump(id) }
+  // A keyboard goes on in the panel, which says what it is; closing it goes back to the card.
+  $('#p-title').focus({ preventScroll: true })
 }
+/** Puts the focus on a card, or on its Front Door where the overview does not show the card. */
+function focusCard(id: string | null) {
+  const of = (one: string | undefined) => document.querySelector<HTMLElement>(`.world>[data-id="${CSS.escape(one ?? '')}"]`)
+  if (id) (of(id) ?? of(N[id]?.domain))?.focus({ preventScroll: true })
+}
+/** Under the panel as a sheet the map cannot be seen, so it cannot be reached either. */
+const narrow = matchMedia('(max-width:899px)')
+const cover = () => { $('#vp').inert = !!sel && narrow.matches }
 
 // ---------- the map ----------
 const W = 280, H = 60, G = 36, PAD = 20, GAP = 80, OUTER = 30
@@ -207,8 +217,8 @@ function light(over: Arc[], domain?: string) {
     if (way) line.parentNode!.append(line)
   })
 }
-/** With nothing under the pointer, the overview keeps the arrows of the selected skill's domain. */
-const rest = () => light([], far && sel ? N[sel]!.domain : undefined)
+/** With nothing under the pointer, the card with the keyboard's focus counts as pointed at, and the overview keeps the arrows of the selected skill's domain. */
+const rest = () => light([], document.querySelector<HTMLElement>('.world>[data-id]:focus-visible')?.dataset.domain ?? (far && sel ? N[sel]!.domain : undefined))
 /** The skill links behind the arrows under the pointer, as arrows of one source share a lane; none hides the list. */
 function tip(e: PointerEvent | null) {
   const box = document.getElementById('tip')
@@ -283,11 +293,12 @@ const link = (e: Edge, way: 'out' | 'in') => `<path class="e-ln ${way}${e.breaks
 function frame() {
   $('#app').innerHTML = `<div class="vp" id="vp"><div class="world" id="world"></div><div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><details class="legend k-card cap${banded() ? ' right' : ''}" id="legend"><summary>Legend</summary><div>${
     (Object.keys(KIND) as Kind[]).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
-  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div></details>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div><aside class="panel" id="panel" hidden></aside><div class="rz" id="rz" role="separator" aria-orientation="vertical" aria-label="Resize the details panel" title="Drag to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>`
+  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div></details>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div><section class="panel" id="panel" aria-labelledby="p-title" hidden></section><div class="rz" id="rz" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel" aria-label="Resize the details panel" title="Drag or use the arrow keys to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>`
   const width = Number(localStorage.getItem('sb-pw'))
   if (width) $('#app').style.setProperty('--pw', `${width}px`)
   panAndZoom()
   resizer()
+  narrow.onchange = cover
   // The legend is open where it leaves room for the map. The overview is laid out for its window, so it follows it.
   let roomy: boolean | null = null, size = ''
   new ResizeObserver(() => {
@@ -299,6 +310,7 @@ function frame() {
 }
 /** Lays the map out and draws its bands, groups and cards; what depends on the selection is in mark(). */
 function draw() {
+  const held = document.activeElement?.closest<HTMLElement>('.world>[data-id]')?.dataset.id ?? null
   boxes = layout()
   const box = (b: Box) => `style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px" data-domain="${esc(b.d.id)}"`
   const at = $('#world')
@@ -310,7 +322,11 @@ function draw() {
     // In the overview a Skill Domain is its Front Door's card; one without a Front Door has only its name.
     far ? boxes.filter(b => !nodes.some(n => n.domain === b.d.id && n.kind === 'door')).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
       : boxes.map(b => `<div class="k-glass" ${box(b)}>${header(b.d)}</div>`).join('')
-  }<svg id="edges"></svg>${nodes.map(card).join('')}`
+  }<svg id="edges" aria-hidden="true"></svg>${
+    // In the order they are laid out, so Tab goes through them as they are read.
+    Object.keys(P).map(id => card(N[id]!)).join('')
+  }`
+  focusCard(held)
   mark()
 }
 /** Shows the selection on the map: its card, the links of the selected skill, and the other cards faded. */
@@ -319,6 +335,7 @@ function mark() {
   document.querySelectorAll<HTMLElement>('.world>[data-id]').forEach(one => {
     const id = one.dataset.id!
     one.classList.toggle('sel', id === sel)
+    if (id === sel) one.setAttribute('aria-current', 'true'); else one.removeAttribute('aria-current')
     one.classList.toggle('dim', !!sel && !far && !near.has(id) && N[id]!.kind !== 'door')
   })
   $('#edges').innerHTML = `${markers('ar')}${arcPaths()}${far ? '' : out.map(e => link(e, 'out')).join('') + inn.map(e => link(e, 'in')).join('')}`
@@ -331,7 +348,8 @@ function drawPanel() {
   box.hidden = !n
   box.innerHTML = n ? panel(n) : ''
   box.scrollTop = 0
-  if (n) { pin(); renderDoc() }
+  cover()
+  if (n) { pin(); $('#rz').dispatchEvent(new Event('width')); renderDoc() }
 }
 
 // ---------- pan and zoom ----------
@@ -456,6 +474,13 @@ function panAndZoom() {
     if (hit) pick(hit.dataset.id!, true)
     else if (!target.closest('.legend')) clearSel()
   }
+  // Tab brings the next card into the frame by moving the map, not by the browser scrolling the frame under it.
+  vp.onscroll = () => { vp.scrollTop = vp.scrollLeft = 0 }
+  vp.addEventListener('focusin', e => {
+    const one = e.target as HTMLElement
+    if (one.dataset.id && one.matches(':focus-visible')) { rest(); reveal(one.dataset.id) }
+  })
+  vp.addEventListener('focusout', rest)
   vp.onwheel = e => {
     e.preventDefault()
     halt()
@@ -480,8 +505,10 @@ function panel(n: Node) {
   const lead = n.about ?? (n.kind === 'script' ? n.hint : '')
   const warnings = n.warnings.length ? `<ul class="warns">${n.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''
   const over = `<div class="p-band p-over">${ico(n.kind)}<span>${esc(KIND[n.kind])}</span>${d ? `<i aria-hidden="true"></i><span>${esc(d.title)}</span>` : ''}</div>`
+  const base = n.path?.replace(/[^/]*$/, '') ?? ''
+  const tabs = tabsOf(n).map((path, i) => `<button type="button" data-tab="${i}">${esc(base && path.startsWith(base) ? path.slice(base.length) : path)}</button>`).join('')
   const copy = called(n) === n.label ? 'Copy the name' : 'Copy the command'
-  return `${over}<div class="p-band p-name" id="p-name"><h2>${esc(called(n))}</h2><button type="button" class="k-ib" data-copy="${esc(called(n))}" aria-label="${copy}" title="${copy}">${glyph(COPY)}</button><button type="button" class="k-ib close" data-close aria-label="Close the details" title="Close, Esc">${glyph(CLOSE)}</button></div><div class="p-band p-meta">${n.intent ? `<p class="intent">${esc(n.intent)}</p>` : ''}${lead ? `<p class="lead">${esc(lead)}</p>` : ''}${list ? `<dl class="kv">${list}</dl>` : ''}${warnings}</div><div class="p-band p-bar" id="p-bar"><div id="tabs" class="tabs"></div></div><div id="doc" class="doc"></div>${linkList(n.id)}`
+  return `${over}<div class="p-band p-name" id="p-name"><h2 id="p-title" tabindex="-1">${esc(called(n))}</h2><button type="button" class="k-ib" data-copy="${esc(called(n))}" aria-label="${copy}" title="${copy}">${glyph(COPY)}</button><button type="button" class="k-ib close" data-close aria-label="Close the details" title="Close, Esc">${glyph(CLOSE)}</button></div><div class="p-band p-meta">${n.intent ? `<p class="intent">${esc(n.intent)}</p>` : ''}${lead ? `<p class="lead">${esc(lead)}</p>` : ''}${list ? `<dl class="kv">${list}</dl>` : ''}${warnings}</div><div class="p-band p-bar" id="p-bar"><div id="tabs" class="tabs">${tabs}</div></div><div id="doc" class="doc"></div>${linkList(n.id)}`
 }
 /** Puts the command or the name on the clipboard and shows a tick on the button for a moment; where the browser refuses, the name
  *  is selected instead, ready for Ctrl+C. */
@@ -494,7 +521,7 @@ async function copyName(button: HTMLElement) {
  *  The tabs scroll sideways when they do not fit, by the wheel too. */
 function pin() {
   const name = $('#p-name'), aside = $('.panel'), tabs = $('#tabs')
-  const watch = new ResizeObserver(() => { aside.style.setProperty('--th', `${name.offsetHeight}px`); tabEdges() })
+  const watch = new ResizeObserver(() => { aside.style.setProperty('--th', `${name.offsetHeight}px`); tabEdges(); scrollers() })
   watch.observe(name); watch.observe(tabs)
   tabs.onscroll = tabEdges
   tabs.onwheel = e => {
@@ -531,7 +558,7 @@ function linkList(id: string) {
   const group = (title: string, list: Edge[], outgoing: boolean) => {
     const rows = (Object.keys(REL) as Edge['k'][]).map(k => {
       const ids = list.filter(e => e.k === k).map(e => outgoing ? e.b : e.a).filter(other => N[other])
-      return ids.length ? `<dt>${REL[k][outgoing ? 0 : 1]}<span>${ids.length}</span></dt><dd>${ids.map(other => `<span class="chip" data-id="${esc(other)}">${ico(N[other]!.kind)}${esc(called(N[other]!))}</span>`).join('')}</dd>` : ''
+      return ids.length ? `<dt>${REL[k][outgoing ? 0 : 1]}<span>${ids.length}</span></dt><dd>${ids.map(other => `<button type="button" class="chip" data-id="${esc(other)}">${ico(N[other]!.kind)}${esc(called(N[other]!))}</button>`).join('')}</dd>` : ''
     }).join('')
     return rows ? `<section><h3>${title}</h3><dl class="kv">${rows}</dl></section>` : ''
   }
@@ -544,8 +571,10 @@ async function renderDoc() {
   if (!n || !box) return
   const tabs = tabsOf(n)
   docTop()
-  const base = n.path?.replace(/[^/]*$/, '') ?? ''
-  $('#tabs').innerHTML = tabs.map((path, i) => `<button type="button" data-tab="${i}" class="${i === tab ? 'on' : ''}">${esc(base && path.startsWith(base) ? path.slice(base.length) : path)}</button>`).join('')
+  $('#tabs').querySelectorAll('button').forEach((one, i) => {
+    one.classList.toggle('on', i === tab)
+    if (i === tab) one.setAttribute('aria-current', 'true'); else one.removeAttribute('aria-current')
+  })
   showTab()
   if (n.kind === 'server') {
     box.innerHTML = `<p>Starts with <code>${esc(n.hint)}</code>. The page lists the server as the plugin declares it, and does not start it.</p>`
@@ -556,19 +585,39 @@ async function renderDoc() {
   box.innerHTML = loading('Reading skills from disk')
   const shown = () => sel === n.id && tabsOf(n)[tab] === path
   const body = await fetch(`/api/doc?path=${encodeURIComponent(path)}`).then(answer => answer.ok ? answer.text() : null, () => null)
-  if (shown()) box.innerHTML = body ?? '<p class="note">This file could not be read.</p>'
+  if (!shown()) return
+  box.innerHTML = body ?? '<p class="note">This file could not be read.</p>'
+  box.querySelectorAll('table').forEach(one => { const wrap = document.createElement('div'); wrap.className = 'scroll'; one.replaceWith(wrap); wrap.append(one) })
+  scrollers()
 }
-/** The panel's resize handle: drag its left edge; the width is kept between visits, and a double-click resets it. */
+/** Code and tables wider than the panel scroll sideways, so a keyboard has to be able to reach them. */
+function scrollers() {
+  document.querySelectorAll<HTMLElement>('.doc pre,.doc .scroll').forEach(one => {
+    const wide = one.scrollWidth > one.clientWidth
+    if (wide) { one.tabIndex = 0; one.setAttribute('role', 'group'); one.setAttribute('aria-label', one.tagName === 'PRE' ? 'Code' : 'Table') }
+    else for (const name of ['tabindex', 'role', 'aria-label']) one.removeAttribute(name)
+  })
+}
+/** The panel's resize handle: drag it, or use the arrow keys, Home and End; the width is kept between visits, and a
+ *  double-click resets it. */
 function resizer() {
   const rz = $('#rz'), app = $('#app')
+  const now = () => $('#panel').getBoundingClientRect().width, most = () => app.getBoundingClientRect().width * 0.55
+  const say = () => { const share = (px: number) => String(Math.round(px / app.getBoundingClientRect().width * 100)); rz.setAttribute('aria-valuenow', share(now())); rz.setAttribute('aria-valuemin', share(360)); rz.setAttribute('aria-valuemax', '55') }
+  const to = (width: number) => { app.style.setProperty('--pw', `${Math.round(Math.max(360, Math.min(most(), width)))}px`); say() }
+  const keep = () => localStorage.setItem('sb-pw', String(parseInt(app.style.getPropertyValue('--pw'))))
+  rz.addEventListener('width', say)
   rz.onpointerdown = e => { rz.setPointerCapture(e.pointerId); rz.classList.add('on'); document.body.style.cursor = 'col-resize' }
-  rz.onpointermove = e => {
-    if (!rz.classList.contains('on')) return
-    const r = app.getBoundingClientRect()
-    app.style.setProperty('--pw', `${Math.round(Math.max(360, Math.min(r.width * 0.55, r.right - e.clientX)))}px`)
+  rz.onpointermove = e => { if (rz.classList.contains('on')) to(app.getBoundingClientRect().right - e.clientX) }
+  rz.onpointerup = () => { rz.classList.remove('on'); document.body.style.cursor = ''; if (app.style.getPropertyValue('--pw')) keep() }
+  rz.ondblclick = () => { app.style.removeProperty('--pw'); localStorage.removeItem('sb-pw'); say() }
+  rz.onkeydown = e => {
+    const width = { ArrowLeft: now() + 32, ArrowRight: now() - 32, Home: 360, End: most() }[e.key]
+    if (width === undefined) return
+    e.preventDefault()
+    to(width)
+    keep()
   }
-  rz.onpointerup = () => { rz.classList.remove('on'); document.body.style.cursor = ''; localStorage.setItem('sb-pw', String(parseInt(app.style.getPropertyValue('--pw')))) }
-  rz.ondblclick = () => { app.style.removeProperty('--pw'); localStorage.removeItem('sb-pw') }
 }
 document.addEventListener('click', e => {
   const target = e.target as Element
@@ -594,54 +643,67 @@ document.addEventListener('click', e => {
 
 // ---------- search: up to 8 matches under the field; arrows move, Enter opens, Esc closes ----------
 let found: Node[] = [], at = 0
-const field = $<HTMLInputElement>('#q'), list = $('#qr')
+const field = $<HTMLInputElement>('#q'), popup = $('#qr'), list = $('#ql')
+/** Opens or closes the results. The focus stays in the field; which result Enter opens is told by its id. */
+function results(show: boolean) {
+  popup.hidden = !show
+  field.setAttribute('aria-expanded', String(show && found.length > 0))
+  move(0)
+}
 function search() {
-  if (!field.value.trim() || !nodes.length) { list.hidden = true; found = []; return }
-  found = matches(nodes, domains, field.value).slice(0, 8)
+  const asked = !!field.value.trim() && nodes.length > 0
+  found = asked ? matches(nodes, domains, field.value).slice(0, 8) : []
   at = 0
-  list.innerHTML = found.length
-    ? found.map((n, i) => `<button type="button" class="qr-i${i === at ? ' on' : ''}" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? D[n.domain]?.concern ?? n.hint : D[n.domain]?.title)}</small></span></button>`).join('')
-    : '<p class="qr-none">Nothing matches.</p>'
-  list.hidden = false
+  list.innerHTML = found.map((n, i) => `<div class="qr-i" role="option" id="q-${i}" aria-selected="false" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? D[n.domain]?.concern ?? n.hint : D[n.domain]?.title)}</small></span></div>`).join('')
+  list.hidden = !found.length
+  $('#qn').hidden = found.length > 0
+  $('#qs').textContent = !asked ? '' : found.length ? `${found.length} result${found.length === 1 ? '' : 's'}` : 'Nothing matches.'
+  results(asked)
 }
 function move(by: number) {
-  if (!found.length) return
-  at = (at + by + found.length) % found.length
-  list.querySelectorAll('.qr-i').forEach((b, i) => b.classList.toggle('on', i === at))
+  if (found.length) at = (at + by + found.length) % found.length
+  list.querySelectorAll('.qr-i').forEach((one, i) => { one.classList.toggle('on', i === at); one.setAttribute('aria-selected', String(i === at)) })
+  if (found.length && !popup.hidden) field.setAttribute('aria-activedescendant', `q-${at}`); else field.removeAttribute('aria-activedescendant')
 }
 function choose(id: string) {
-  list.hidden = true; field.value = ''; field.blur()
+  field.value = ''
+  search()
   pick(id)
 }
 field.oninput = search
 field.onfocus = search
+field.onblur = () => results(false)
 field.onkeydown = e => {
-  if (e.key === 'ArrowDown') { e.preventDefault(); move(1) }
-  else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1) }
-  else if (e.key === 'Enter' && found[at]) { e.preventDefault(); choose(found[at]!.id) }
-  else if (e.key === 'Escape') list.hidden = true
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (popup.hidden) search(); else move(e.key === 'ArrowDown' ? 1 : -1) }
+  else if (e.key === 'Enter' && !popup.hidden && found[at]) { e.preventDefault(); choose(found[at]!.id) }
+  // Esc closes the results, then empties the field.
+  else if (e.key === 'Escape') { if (popup.hidden) field.value = ''; else results(false) }
 }
 document.addEventListener('pointerdown', e => {
   const hit = (e.target as Element).closest<HTMLElement>('[data-q]')
   if (hit) { e.preventDefault(); choose(hit.dataset.q!); return }
-  if (!(e.target as Element).closest('.k-field')) list.hidden = true
+  if (!(e.target as Element).closest('.k-field')) results(false)
 })
 
 // ---------- the guide: opens with the page until "Don't show again"; ? or the help button opens it again ----------
-const guideBox = $('#guide')
+const guideBox = $<HTMLDialogElement>('#guide')
 function guide(show: boolean) {
-  guideBox.hidden = !show
-  if (show) $('.g-go').focus()
-  else if ($<HTMLInputElement>('#gno').checked) localStorage.setItem('sb-guide', 'off')
+  if (!show) { guideBox.close(); return }
+  if (!guideBox.open) guideBox.showModal()
+  $('.g-go').focus()
 }
 Object.assign(window, { guide })
+guideBox.onclose = () => { if ($<HTMLInputElement>('#gno').checked) localStorage.setItem('sb-guide', 'off') }
 guideBox.onclick = e => { if (e.target === guideBox || (e.target as Element).closest('.g-go')) guide(false) }
 
 document.addEventListener('keydown', e => {
+  // The dialog closes itself on Esc; Enter closes it too, from anywhere in it.
+  if (guideBox.open) { if (e.key === 'Enter') { e.preventDefault(); guide(false) } return }
   const typing = (e.target as Element).closest('input,textarea')
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); field.focus(); field.select(); return }
-  if (!guideBox.hidden && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); guide(false); return }
-  if (e.key === 'Escape') { if (typing) (e.target as HTMLElement).blur(); else clearSel(); return }
+  // With one of these, a key is the browser's, such as its own zoom.
+  if (e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === 'Escape') { if (!typing) clearSel(); return }
   if (typing) return
   if (e.key === '?') guide(true)
   else if (e.key === '+' || e.key === '=') zoom(1.2)
