@@ -596,7 +596,7 @@ A judged change gets a Verdict: no regression (no drop), inconclusive (a drop be
 
 - A confirmed regression opens an Improvement Proposal. It never blocks a merge.
 - A confirmed regression blocks the Release PR (section 13).
-- Only `harness release` re-records Baselines (section 13).
+- Only `harness release` records Baselines, the first one included (section 13).
 
 ### 8.9 Collision rule
 
@@ -894,14 +894,14 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 ### 13.2 Releases
 
 1. `harness release` opens a Release PR. It computes the bumps, then writes `metadata.version` in every changed `SKILL.md`, the version in `plugin.json` and `marketplace.json`, and a new `CHANGELOG.md` section.
-2. The same PR re-records the judged Baseline of each skill in the Release whose Verdict is "no regression".
+2. The same PR re-records the judged Baseline of each skill in the Release whose Verdict is "no regression". It also records the first judged Baseline of a skill whose Verdict is "no baseline" when every case of its report passed, even if the skill has not changed since the last Release. A skill with a failed case gets none.
 3. A confirmed regression blocks the Release PR. It stays blocked until the skill is refined, or until a human writes an override reason into `CHANGELOG.md`.
 4. A skill with status `scoped` or `migrating` does not ship in a Release.
 5. Merging the PR tags the plugin and publishes one GitHub Release, which copies the changelog section and attaches the Portable Export zips.
 
 **Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR.
 
-- `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused.
+- `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused, and so is a report in which a run of the skill arm failed to start.
 - `--raise <skill>=<level>` raises one skill's bump.
 - The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's Notes.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.

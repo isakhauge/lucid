@@ -2,6 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { COMMANDS } from "../src/core/commands";
 import type { EvalReport } from "../src/eval/run";
 import { applyRelease, dropFromFrontDoor, retireCapability, setSkillVersion, writeChangelog } from "../src/release/apply";
 import { bump, changelogSection, commitLevel, diffLevel, git, planRelease, unreleasedLines } from "../src/release/plan";
@@ -74,6 +75,12 @@ function fixtureRepo(): string {
 const SLOW = 60_000;
 
 const NOW = new Date("2026-12-13T12:00:00Z");
+
+const JUDGED = { mean: 0.9, ci95: [0.8, 1], mde: 0.2, n: 4, models: ["m"], recordedAt: "2026-12-13T00:00:00Z" };
+
+/** A report on one skill, which by default passes every case and has no judged Baseline yet. */
+const evalReport = (skill: string, over: Record<string, unknown> = {}) =>
+  ({ skills: [{ skill, cases: [{ passed: true }], verdict: "no baseline", judged: JUDGED, ...over }] }) as unknown as EvalReport;
 
 describe("bump levels", () => {
   test("Conventional Commits", () => {
@@ -153,10 +160,60 @@ describe("a dry run on a fixture repo", () => {
     expect(planRelease({ repoRoot: root, pluginDir: P, raise: { nope: "major" } }).blocked[0]).toContain("nope");
   });
 
-  test("a passing Eval report takes a 0.x skill to 1.0.0 and records a judged Baseline", () => {
-    const report = { skills: [{ skill: "gamma-skill", cases: [{ passed: true }], verdict: "no baseline" }] } as unknown as EvalReport;
-    const g = planRelease({ repoRoot: root, pluginDir: P, report }).skills.find((s) => s.skill === "gamma-skill")!;
-    expect(g).toMatchObject({ next: "1.0.0", level: "major" });
+  test("a passing Eval report takes a 0.x skill to 1.0.0", () => {
+    const g = planRelease({ repoRoot: root, pluginDir: P, report: evalReport("gamma-skill") }).skills.find((s) => s.skill === "gamma-skill")!;
+    expect(g).toMatchObject({ next: "1.0.0", level: "major", baseline: "judged" });
+  });
+});
+
+describe("the first judged Baseline", () => {
+  const release = (root: string, report: EvalReport) => {
+    const plan = planRelease({ repoRoot: root, pluginDir: P, report, now: NOW });
+    applyRelease(plan, { repoRoot: root, pluginDir: P, report, staticEntry: (s) => ({ hash: `h-${s}`, errors: 0, warnings: 0 }) });
+    return plan;
+  };
+  const baselineOf = (root: string, skill: string) => JSON.parse(readFileSync(join(root, S, skill, "evals", "baseline.json"), "utf8"));
+
+  // alpha is changed at 1.0.0, gamma is changed below 1.0.0, new-skill is new, and still-skill has no change at all.
+  for (const skill of ["alpha-skill", "gamma-skill", "new-skill", "still-skill"])
+    test(`a first passing report leaves one behind for ${skill}`, () => {
+      const root = fixtureRepo();
+      release(root, evalReport(skill));
+      expect(baselineOf(root, skill)).toEqual({ static: { hash: `h-${skill}`, errors: 0, warnings: 0 }, judged: JUDGED });
+    }, SLOW);
+
+  test("an unchanged skill keeps its version when it gets one", () => {
+    const root = fixtureRepo();
+    const plan = release(root, evalReport("still-skill"));
+    expect(plan.skills.find((x) => x.skill === "still-skill")).toMatchObject({ old: "1.0.0", next: "1.0.0", level: "none" });
+    expect(changelogSection(plan)).toContain("- still-skill: 1.0.0 (unchanged; first Baseline)");
+  }, SLOW);
+
+  test("a failed case, or no case at all, leaves none", () => {
+    for (const cases of [[{ passed: true }, { passed: false }], []]) {
+      const root = fixtureRepo();
+      release(root, evalReport("alpha-skill", { cases }));
+      expect(baselineOf(root, "alpha-skill").judged).toBeUndefined();
+    }
+  }, SLOW);
+
+  test("a drop against an existing one does not replace it", () => {
+    const root = fixtureRepo();
+    const old = { ...JUDGED, mean: 1 };
+    mkdirSync(join(root, S, "alpha-skill", "evals"), { recursive: true });
+    writeFileSync(join(root, S, "alpha-skill", "evals", "baseline.json"), JSON.stringify({ judged: old }));
+    release(root, evalReport("alpha-skill", { verdict: "inconclusive" }));
+    expect(baselineOf(root, "alpha-skill").judged).toEqual(old);
+  }, SLOW);
+
+  test("release refuses a report in which an Eval run failed", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "release-report-"));
+    tmp.push(dir);
+    const file = join(dir, "report.json");
+    writeFileSync(file, JSON.stringify({ partial: false, skills: [], invocations: [{ kind: "quality", model: "sonnet", arm: "skill", status: "failed" }] }));
+    const r = await COMMANDS.find((c) => c.path.join(" ") === "release")!.run(["--dry-run", "--report", file]);
+    expect(r).toMatchObject({ ok: false });
+    expect(r.message).toContain("quality on sonnet");
   });
 });
 
