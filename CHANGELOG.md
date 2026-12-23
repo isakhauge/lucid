@@ -10,8 +10,8 @@
 - The plugin's description now opens with "Ambitious Gear For Any Intellectual Expedition." The start page of `/lucid:inventory` shows it on its own line, with what Lucid does below it.
 - Scoping, splitting or merging skills now also runs the test suite of the Lucid repo, which finds counts and lists of skills that lint does not check.
 - When you work on Lucid's own skills, `/lucid:authoring` can now open an extra command in a group of skills whose first one is full, after you agree. It no longer proposes a new group for that.
-- Building a ticket that you give by its path no longer loads the skills that search for its Mission.
-- Small jobs load less text. Skills that only ask ordinary questions no longer load the full question rule, which took about 4,800 tokens off building one saved ticket and committing it (#260). The rules for working in a worktree then added about 3,200 to the same skills (#264), so the job loads about 1,600 fewer tokens than before both. Skills that delete, pay, publish or send still load the full rule.
+- When you have a ticket built and give its path, Lucid no longer searches for its Mission.
+- Building one saved ticket and committing it loads somewhat more skill text than in 0.8.1: about 20,600 tokens instead of 18,900, if every linked file is read. New rules, mostly for saved tickets and for working in a worktree, add about 6,500. Skills that only ask ordinary questions no longer load the full question rule, which takes off about 4,800. Skills that delete, pay, publish or send still load it. If you give the ticket by its path and its worktree exists already, the job loads about 15,100. Making a new worktree adds at least 6,000 to either figure.
 
 ## 0.8.1 - 2026-12-22
 

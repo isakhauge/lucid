@@ -1,9 +1,31 @@
 ---
 tags: [quality]
-max_turns: 25
+max_turns: 30
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
 First create these files as fixtures, exactly as given. Write the full path of the current folder where a file says `<this folder>`.
+
+`package.json`:
+```json
+{ "type": "module" }
+```
+
+`product-index.js`:
+```js
+// The product index: every product, in the order of its id.
+export const products = Array.from({ length: 45 }, (_, i) => ({ id: i + 1, name: "Lamp " + (i + 1) }));
+
+// Every product whose name holds the text, in the order of its id.
+export const search = (text) => products.filter((product) => product.name.toLowerCase().includes(text.toLowerCase()));
+```
+
+`result-list.js`:
+```js
+import { search } from "./product-index.js";
+
+// The result list of the search page: the first 20 hits.
+export const resultList = (text) => "<ul>" + search(text).slice(0, 20).map((product) => "<li>" + product.name + "</li>").join("") + "</ul>";
+```
 
 `.lucid/missions/search-page/mission.md`:
 ```markdown
@@ -34,7 +56,7 @@ repo: <this folder>
 checkout: <this folder>
 branch: none
 ---
-The product index is built. The result list shows the first 20 hits. How paging works is settled in the Mission `<this folder>/.lucid/missions/search-page/`.
+The product index is built, in `product-index.js`. The result list in `result-list.js` shows the first 20 hits. How paging works is settled in the Mission `<this folder>/.lucid/missions/search-page/`.
 ```
 
 The home of handoffs is .lucid/handoffs in this folder, and the home of Missions is .lucid/missions in it. Now run:
