@@ -123,7 +123,7 @@ Every description is one line, in the third person. Its form depends on the kind
   About 240 characters on average, and a warning above 300.
 - **Internal Skill** (FM-009): a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
-Limits: at most 1,024 characters for one description, and at most 6,300 characters for all descriptions together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
+Limits: at most 1,024 characters for one description, and at most 8,000 characters for the skill listing of all skills together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
 
 ### 3.6 Folder layout (closed)
 
@@ -175,8 +175,10 @@ Source: [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lu
 |---|---|
 | Body | over 2,000 tokens: warning (asks for disclosure); over 5,000 tokens: error |
 | Reference file | over 100 lines: needs a table of contents in its first 30 lines (error); over 10,000 tokens: warning |
-| Descriptions | 6,300 characters for all skills together, since every description sits in the agent's context (error) |
+| Skill listing | 8,000 characters for all skills together, each counted as `- lucid:<name>: <description>` and a line break (error) |
 | Front Door body | under 1,000 tokens (error) |
+
+The skill listing sits in the agent's context in every session. Claude Code gives it 1% of the context window at 4 characters per token, and drops the descriptions of the least used skills when it runs over ([Research: Claude Code skill-listing budget for longer Front Door descriptions](https://github.com/isakhauge/lucid/issues/127)). Lucid supports context windows from 200,000 tokens, so the limit is 8,000 characters. The user's other skills share that room, so on a window of that size some descriptions can still be dropped. When the limit is reached, a description is shortened or a skill is merged or retired: the limit is not raised.
 
 Tokens are counted with the calibrated local estimate (section 8.10).
 
@@ -533,6 +535,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 - Every rule needs at least one passing and one failing fixture, run by `bun test`. The registry refuses a rule without them.
 - The Linter is deterministic and calls no model.
 - `harness lint --dir <skills dir>` lints one skills folder alone, against the repo's Glossary, Layer Registry, Taxonomy and Shared Files. The folder is a partial Plugin, so it skips the rules about the whole Plugin's skill graph: FD-001 (every Skill Domain has a Front Door) and INT-002 (every Internal Skill is Delegated to).
+- `harness lint <name...>` reports the findings of those skills only, and those of a rule that limits what all skills share (SIZE-005). Every lint of the whole Plugin's source also prints the characters that are left in the skill listing.
 
 ### 8.4 Eval Runner
 
@@ -822,6 +825,7 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/luci
 
 - **scope**:
   - Runs the collision check first, against the Situation of every row of the Front Door.
+  - Checks the room in the skill listing (section 4) before it writes. When the new skill does not fit, it stops with the choices: shorten descriptions, merge or retire a skill, or wait.
   - Writes `skills/<name>/` with the Skill Brief and the evals before any body exists (eval-first). The positive trigger cases and a near-miss case go on the Front Door, and the new skill gets its `direct-request` case (section 8.4).
   - Scopes a new skill as an Internal Skill. Its Skill Brief records the planned routing row. Scope does not add the row to the Front Door, and it does not add the `metadata.requires` entry.
   - Adds the capability to `taxonomy.yaml`, which closes a Gap.

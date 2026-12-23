@@ -9,7 +9,10 @@ export const BODY_WARN_TOKENS = 2000;
 export const BODY_MAX_TOKENS = 5000;
 export const REFERENCE_TOC_LINES = 100;
 export const REFERENCE_WARN_TOKENS = 10000;
-export const DESCRIPTION_BUDGET_CHARS = 6300;
+/** The smallest context window Lucid supports. A larger one gives the skill listing more room. */
+export const SUPPORTED_CONTEXT_TOKENS = 200_000;
+/** Claude Code gives the skill listing 1% of the context window, at 4 characters per token: 8,000 characters for 200,000 tokens. */
+export const SKILL_LISTING_CHARS = SUPPORTED_CONTEXT_TOKENS * 0.01 * 4;
 export const FRONT_DOOR_MAX_TOKENS = 1000;
 
 /** A text of exactly this many estimated tokens; fixtures sit on both sides of each limit. */
@@ -109,10 +112,19 @@ export const SIZE_004 = defineRule({
   },
 });
 
-/** A fixture skill at skills/<name>/ whose description has the given length. */
-function described(name: string, chars: number) {
+/** One skill's entry in Claude Code's skill listing, with its line break. */
+const listingEntry = (name: string, description: string) => `- lucid:${name}: ${description}\n`;
+
+const describedSkills = (skills: Skill[]) => skills.filter((s) => typeof s.frontmatter?.description === "string");
+
+/** The characters that these skills take in the skill listing: names and formatting included. */
+export const listingChars = (skills: Skill[]) =>
+  describedSkills(skills).reduce((n, s) => n + listingEntry(s.name, s.frontmatter!.description as string).length, 0);
+
+/** A fixture skill at skills/<name>/ whose entry in the skill listing has the given length. */
+function listed(name: string, chars: number) {
   const head = "Drafts a fixture. Use when testing a rule, or when writing an example. ";
-  const description = (head + "x".repeat(Math.max(chars - head.length, 0))).slice(0, chars);
+  const description = head.padEnd(chars - listingEntry(name, "").length, "x");
   return { [`skills/${name}/SKILL.md`]: skillMd({ ...VALID, name, description, metadata: VALID_METADATA }) };
 }
 
@@ -120,28 +132,22 @@ export const SIZE_005 = defineRule({
   id: "SIZE-005",
   severity: "error",
   profiles: ["claude-code"],
-  statement: `The descriptions of all skills together are at most ${DESCRIPTION_BUDGET_CHARS.toLocaleString("en-US")} characters.`,
-  rationale:
-    "Every description sits in the agent's context in every session, Internal Skills' included, and the skill listing drops descriptions past its budget; the Plugin shares one budget (spec section 4, ADR 0007, ADR 0009).",
+  statement: `All skills together take at most ${SKILL_LISTING_CHARS.toLocaleString("en-US")} characters in the skill listing, each as \`- lucid:<name>: <description>\` and a line break.`,
+  rationale: `Claude Code lists every skill in every session, Internal Skills included, and gives the listing 1% of the context window. Lucid supports windows from ${SUPPORTED_CONTEXT_TOKENS.toLocaleString("en-US")} tokens, which gives ${SKILL_LISTING_CHARS.toLocaleString("en-US")} characters; past that, descriptions are dropped. The user's other skills share this room, so leave as much of it as you can: shorten a description, or merge or retire a skill, and do not raise the limit (spec section 4, ADR 0007).`,
+  wholePlugin: true,
   fixtures: {
-    pass: [
-      { note: `exactly ${DESCRIPTION_BUDGET_CHARS} characters`, files: { ...described("a-skill", DESCRIPTION_BUDGET_CHARS / 2), ...described("b-skill", DESCRIPTION_BUDGET_CHARS / 2) } },
-    ],
-    fail: [
-      { note: `${DESCRIPTION_BUDGET_CHARS + 1} characters`, files: { ...described("a-skill", DESCRIPTION_BUDGET_CHARS / 2), ...described("b-skill", DESCRIPTION_BUDGET_CHARS / 2 + 1) } },
-    ],
+    pass: [{ note: `exactly ${SKILL_LISTING_CHARS} characters`, files: { ...listed("a-skill", SKILL_LISTING_CHARS / 2), ...listed("b-skill", SKILL_LISTING_CHARS / 2) } }],
+    fail: [{ note: `${SKILL_LISTING_CHARS + 1} characters`, files: { ...listed("a-skill", SKILL_LISTING_CHARS / 2), ...listed("b-skill", SKILL_LISTING_CHARS / 2 + 1) } }],
   },
   checkCorpus(c) {
-    const sized = c.skills
-      .filter((s) => s.frontmatter && typeof s.frontmatter.description === "string")
+    const total = listingChars(c.skills);
+    if (total <= SKILL_LISTING_CHARS) return [];
+    // Report on the largest description, the first place to cut.
+    const sized = describedSkills(c.skills)
       .map((s) => ({ skill: s.name, chars: (s.frontmatter!.description as string).length }))
       .sort((a, b) => b.chars - a.chars);
-    const total = sized.reduce((n, x) => n + x.chars, 0);
-    if (total <= DESCRIPTION_BUDGET_CHARS) return [];
-    // Report on the largest description, the first place to cut.
-    const top = sized[0]!;
     const largest = sized.slice(0, 3).map((x) => `${x.skill} ${x.chars}`).join(", ");
-    return [{ ...locate(c, `${c.skillPrefix}${top.skill}/SKILL.md`), message: `descriptions total ${total} characters, over the Plugin budget of ${DESCRIPTION_BUDGET_CHARS} (largest: ${largest})` }];
+    return [{ ...locate(c, `${c.skillPrefix}${sized[0]!.skill}/SKILL.md`), message: `the skill listing takes ${total} characters, over the limit of ${SKILL_LISTING_CHARS}; shorten a description, or merge or retire a skill (longest descriptions: ${largest})` }];
   },
 });
 

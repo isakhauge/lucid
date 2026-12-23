@@ -281,7 +281,7 @@ export const FM_010 = defineRule({
   profiles: ["claude-code"],
   statement: `A Front Door's description is at most ${FRONT_DOOR_DESCRIPTION_CHARS} characters.`,
   rationale:
-    "About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec sections 3.5 and 4); 300 is the warning line.",
+    "About 240 characters per Front Door keeps the skill listing under SIZE-005 (spec sections 3.5 and 4); 300 is the warning line.",
   fixtures: {
     pass: [
       { note: `exactly ${FRONT_DOOR_DESCRIPTION_CHARS} characters`, files: files(frontDoor("fixture", sized(FRONT_DOOR_DESCRIPTION_CHARS))) },
