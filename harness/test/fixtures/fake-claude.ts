@@ -4,6 +4,7 @@
 // Like the tool, it writes `aggregate-result.json` into `--output-dir`, and deletes each run's temp folder before it exits unless `--keep-temp` is given.
 // FAKE_MODEL: the concrete model that each trace names in its `init` line, as the real tool does.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
+// FAKE_DROP: comma-separated case names that the tool cannot load: it names them on stderr, leaves them out of the result and exits with 1.
 // FAKE_GIT_LOG: a file that gets, for each invocation, the staged plugin and the path of the `git` it finds.
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -34,6 +35,12 @@ const names = readdirSync(dir).sort().filter((n) => {
   const p = join(dir, n, "prompt.md");
   return existsSync(p) && readFileSync(p, "utf8").includes(`"${tag}"`) && (!only || only.match(n));
 });
+const dropped = names.filter((n) => (process.env.FAKE_DROP ?? "").split(",").includes(n));
+if (dropped.length > 0) {
+  console.error("Note: made-up note");
+  for (const n of dropped) console.error(`✗ ${join(dir, n, "case.yaml")}: invalid case.yaml:   graders.0.flags: Expected string, received null`);
+  console.error(`Couldn't load ${dropped.length} case files\nReport: /made/up/report.html`);
+}
 // The ceiling is checked before each run starts, so a run already started may pass it.
 const partial = cost > cap;
 const flagged = partial || process.env.FAKE_PARTIAL === "1";
@@ -55,7 +62,7 @@ const tracePath = (name: string, i: number) => {
   } else rmSync(temp, { recursive: true });
   return { tracePath: path };
 };
-const cases = names.map((name) => {
+const cases = names.filter((n) => !dropped.includes(n)).map((name) => {
   const gdir = join(dir, name, "graders");
   const stems = existsSync(gdir) ? readdirSync(gdir).map((f) => f.replace(/\.md$/, "")) : [];
   const graders = stems.map((g) => ({ name: g, passed: failing.length ? !failing.includes(g) : score >= 1, weight: 1, scored: true, withOnly: false }));
@@ -84,4 +91,4 @@ if (!args.includes("--keep-temp")) {
     rmSync(temp, { recursive: true });
   }
 }
-process.exit(flagged ? 2 : 0);
+process.exit(flagged ? 2 : dropped.length > 0 ? 1 : 0);
