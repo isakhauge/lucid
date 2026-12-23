@@ -2,7 +2,7 @@ import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync,
 import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, comparable, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
-import { macGit } from "./mac-git";
+import { gitEnv } from "./mac-git";
 import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
 /** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
@@ -353,8 +353,6 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const smokeResults: CaseResult[] = [];
   const planned = new Map<string, number>();
   let spent = 0;
-  const git = macGit();
-  const env = git?.env ?? { ...process.env };
   try {
     stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
     if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
@@ -373,6 +371,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         invocations.push({ ...step, status: "skipped", costUsd: 0 });
         continue;
       }
+      const env = gitEnv(staged.root);
       const invName = step.smoke ? `smoke-${model}` : `${kind}-${model}${arm === "control" ? "-control" : ""}`;
       const resultFile = join(opts.outDir, `${invName}.json`);
       const args = [
@@ -486,7 +485,6 @@ export function runEvals(opts: EvalOptions): EvalReport {
       }
     }
   } finally {
-    git?.remove();
     for (const s of Object.values(stages)) rmSync(s.root, { recursive: true, force: true });
   }
 
