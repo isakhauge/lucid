@@ -172,6 +172,8 @@ export type Node = {
   about?: string, fields?: [string, string[]][],
   /** A skill's name with the plugin's prefix, `lucid:git`; a user starts a Front Door by it, after a slash. */
   full?: string,
+  /** From the Layer Registry: why an extra Front Door exists. Its Skill Domain has the concern of the main one. */
+  concern?: string,
   /** The situations a Front Door takes, the first column of its Match table. */
   asks?: string[],
 }
@@ -186,9 +188,12 @@ export type Domain = {
   layer?: number | null,
   /** From the Layer Registry: why the group exists, and what to say of an entry that has no skills. */
   concern?: string, note?: string,
+  /** The commands of its extra Front Doors, with the slash and the prefix; absent when it has none. */
+  also?: string[],
 }
 
-export type Registry = Map<string, { layer: number, concern: string, status: string }>
+/** By id. `doors` holds the concern of each extra Front Door, by name. */
+export type Registry = Map<string, { layer: number, concern: string, status: string, doors: Map<string, string> }>
 
 /** The Layer Registry in `root`, its `layers.yaml`. Null when there is none, and a warning too when it is not a list of
  *  ids with a Layer. */
@@ -203,23 +208,25 @@ export function registryOf(root: string, warnings: string[] = []): Registry | nu
     warnings.push(`${label} is not a list of Skill Domains with an id and a whole-number layer, so no Layers are shown.`)
     return null
   }
-  return new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '' }]))
+  const doorsOf = (value: unknown) => new Map((Array.isArray(value) ? value as (Record<string, unknown> | null)[] : [])
+    .flatMap(door => typeof door?.name === 'string' ? [[door.name, text(door.concern) ?? ''] as const] : []))
+  return new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '', doors: doorsOf(one!.doors) }]))
 }
 
 /** The groups per row of the map without Layers; scripts and MCP servers share the last row. */
 const PER_ROW = 4
 
-/** The group of each skill: its `metadata.domain`; else the registered Skill Domain (`ids`) or the Front Door whose name is its first name part (a Skill Domain,
+/** The group of each skill: its `metadata.domain`; else the registered Skill Domain that its first name part leads to (`homes`), or the Front Door of that name (a Skill Domain,
  *  as in Lucid: `git` and `git-write-commit`); else its parent folder, when that folder groups skills rather than
  *  only holding them (not a container); else a name prefix that two or more skills share; else its container's name. */
-export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map(), ids: Set<string> = new Set()): Map<string, string> {
+export function groupsOf(skills: Skill[], containers: Map<string, string> = new Map(), homes: Map<string, string> = new Map()): Map<string, string> {
   const out = new Map<string, string>()
   // A Front Door only when it has at least one skill under its name; a lone skill named like a prefix groups nothing.
   const doors = new Set(skills.map(skill => skill.name).filter(name => skills.some(other => other.name.startsWith(`${name}-`))))
   const rest = skills.filter(skill => {
     const door = skill.name.split('-')[0]!
     if (skill.meta.domain) out.set(skill.name, skill.meta.domain)
-    else if (ids.has(door) || doors.has(door)) out.set(skill.name, door)
+    else if (homes.has(door) || doors.has(door)) out.set(skill.name, homes.get(door) ?? door)
     else if (!containers.has(dirname(skill.dir))) out.set(skill.name, basename(dirname(skill.dir)))
     return !out.has(skill.name)
   })
@@ -295,7 +302,8 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const skills = skillsIn(root, [])
   const names = new Set(skills.map(skill => skill.name))
   const registry = registryOf(root, warnings)
-  const group = groupsOf(skills, place.containers, new Set(registry?.keys()))
+  const extra = new Map([...registry ?? []].flatMap(([id, { doors }]) => [...doors].map(([name, concern]) => [name, { id, concern }] as const)))
+  const group = groupsOf(skills, place.containers, new Map([...[...extra].map(([name, { id }]) => [name, id] as const), ...[...registry?.keys() ?? []].map(id => [id, id] as const)]))
   // The prefix of a skill's name is the name of the plugin it is in; a folder that is no plugin gives none.
   const prefixes = place.plugins.flatMap(dir => { const name = text(manifest(dir, [])?.name); return name ? [{ dir, name }] : [] })
   const fullName = (skill: Skill) => { const at = prefixes.find(one => !relative(one.dir, skill.dir).startsWith('..')); return at ? `${at.name}:${skill.name}` : skill.name }
@@ -328,16 +336,17 @@ export function suite(root: string): { plugin: { name: string, description: stri
     } catch {}
     const domain = group.get(skill.name)!
     const description = unquote(skill.front.description)
+    const isDoor = skill.name === domain || extra.get(skill.name)?.id === domain
     nodes.push({
-      id: skill.name, kind: skill.name === domain ? 'door' : skill.front['user-invocable'] === 'false' ? 'internal' : 'typed', domain,
+      id: skill.name, kind: isDoor ? 'door' : skill.front['user-invocable'] === 'false' ? 'internal' : 'typed', domain,
       label: skill.name, hint: intentOf(skill.body) ?? firstSentence(description), path: repoPath(root, join(skill.dir, 'SKILL.md')),
       files, takes: /^Takes:\s*(.*)$/m.exec(skill.body)?.[1]?.trim(), intent: intentOf(skill.body), warnings: own,
       about: description || undefined, fields: fields(skill.text), full: fullName(skill),
-      asks: skill.name === domain ? situations(skill.body) : undefined,
+      asks: isDoor ? situations(skill.body) : undefined, concern: isDoor && skill.name !== domain ? extra.get(skill.name)!.concern || undefined : undefined,
     })
 
-    // A group's head routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.
-    const routes = skill.name === domain ? named(skill.body, names) : named(section(skill.body, 'Routes') ?? '', names)
+    // A Front Door routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.
+    const routes = isDoor ? named(skill.body, names) : named(section(skill.body, 'Routes') ?? '', names)
     routes.forEach(name => link(skill.name, name, 'routes'))
     named(nextStep(skill.body) ?? '', names).forEach(name => link(skill.name, name, 'next'))
     ;[...named(skill.body, names), ...requires.filter(name => names.has(name))].forEach(name => link(skill.name, name, 'uses'))
@@ -396,8 +405,9 @@ export function suite(root: string): { plugin: { name: string, description: stri
     const domain: Domain = { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
     if (!registry) return domain
     const entry = registry.get(id)
+    const also = nodes.filter(node => node.domain === id && node.kind === 'door' && node.id !== id).map(node => `/${node.full}`)
     return {
-      ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined,
+      ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined, also: also.length ? also : undefined,
       note: count ? undefined : `No skills in this folder${entry?.status ? `, status ${entry.status}` : ''}.`,
       warnings: entry ? [] : ['Not listed in layers.yaml.'],
     }

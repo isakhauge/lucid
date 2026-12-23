@@ -2,14 +2,14 @@
 
 ## Intent
 
-When skills Reference and Delegate to each other, a change in one can silently break another. Domain Layering applies the dependency rule: a skill names only its own Skill Domain and the [Front Doors](front-doors.md) of lower [Layers](../GLOSSARY.md#plugin), always by Qualified Name, and Delegates only through the Skill tool. These rules check every `lucid:<name>` reference against the [Layer Registry](layers.md). See [ADR 0008](../docs/adr/0008-domain-layering.md).
+When skills Reference and Delegate to each other, a change in one can silently break another. Domain Layering applies the dependency rule: a skill names only skills of its own Skill Domain and the [Front Doors](front-doors.md) of lower [Layers](../GLOSSARY.md#plugin), always by Qualified Name, and Delegates only through the Skill tool. These rules check every `lucid:<name>` reference against the [Layer Registry](layers.md). See [ADR 0008](../docs/adr/0008-domain-layering.md).
 
 ## Rules
 
 <!-- generated:rules DL -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [DL-001](#dl-001) | error | claude-code | A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through that Skill Domain's Front Door. |
+| [DL-001](#dl-001) | error | claude-code | A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through a Front Door of that Skill Domain. |
 | [DL-002](#dl-002) | error | claude-code | A skill References or Delegates to another Skill Domain only when that Skill Domain's Layer is lower than its own. |
 | [DL-003](#dl-003) | error | claude-code | A skill names another skill of the Plugin by its Qualified Name, `lucid:<name>`, never by the bare name. A shell command such as `git diff` is not a name. |
 | [DL-004](#dl-004) | error | claude-code | Only skills of the `git` Skill Domain give a git command, or one of a git host's tool, in inline code or in a fenced code block; every other skill Delegates to `lucid:git`. |
@@ -20,9 +20,9 @@ When skills Reference and Delegate to each other, a change in one can silently b
 <!-- generated:rationale DL -->
 ### DL-001
 
-A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through that Skill Domain's Front Door.
+A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through a Front Door of that Skill Domain.
 
-A Skill Domain's Front Door is its public interface, so its Internal Skills can be split, merged or renamed without touching other Skill Domains (ADR 0008).
+A Skill Domain's Front Doors are its public interface, so its Internal Skills can be split, merged or renamed without touching other Skill Domains (ADR 0008).
 
 ### DL-002
 
@@ -49,6 +49,7 @@ Git work that is written down in one place follows one set of safety rules: no l
 ### DL-001 examples
 
 - Passes: the other Skill Domain's Front Door.
+- Passes: an extra Front Door, and an Internal Skill behind the other door of the same Skill Domain.
 - Fails: another Skill Domain's Internal Skill.
 
 Failing example, `skills/top/SKILL.md`:
@@ -66,6 +67,7 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 
 - Passes: a lower Layer.
 - Fails: the same Layer.
+- Fails: an extra Front Door on a higher Layer.
 - Fails: a higher Layer.
 
 Failing example, `skills/top/SKILL.md`:

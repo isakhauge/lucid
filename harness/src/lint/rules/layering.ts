@@ -2,10 +2,10 @@ import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../ca
 import { defineRule, type CorpusViolation } from "../registry";
 import { lf } from "../shared";
 import type { Skill } from "../skill";
-import { LAYERS_PATH, TAXONOMY_PATH, type Taxonomy } from "../taxonomy";
+import { type Domain, LAYERS_PATH, TAXONOMY_PATH, type Taxonomy } from "../taxonomy";
 import { delegatedBy, files, frontDoor, skillMd, VALID, VALID_METADATA, withFm, type Frontmatter } from "./fixture";
-import { PLUGIN, referenced } from "./req";
-import { domainOf, fm, isFrontDoor, status, violation } from "./util";
+import { declared, PLUGIN, referenced } from "./req";
+import { domainOf, fm, homeDoorOf, isFrontDoor, status, violation } from "./util";
 
 /** A fixture Layer Registry: `base` at Layer 0, `mid` and `side` at Layer 1, `top` at Layer 2, and a planned `idea`. */
 const LAYERS = `- id: base
@@ -32,8 +32,8 @@ const LAYERS = `- id: base
 
 /** A fixture skill at skills/<name>/: a Front Door when the name has no hyphen, else an Internal Skill. */
 function skillAt(name: string, body = "1. Do the job.\n", extra: Frontmatter = {}) {
-  const sd = name.split("-")[0]!;
-  const base = name.includes("-") ? { ...VALID, name, description: `Drafts a part. ${delegatedBy(sd)}` } : frontDoor(sd);
+  const door = name.split("-")[0]!;
+  const base = name.includes("-") ? { ...VALID, name, description: `Drafts a part. ${delegatedBy(door)}` } : frontDoor(door);
   const refs = [...body.matchAll(new RegExp(`${PLUGIN}:([a-z0-9-]+)`, "g"))].map((m) => `${PLUGIN}:${m[1]}`);
   const metadata = refs.length > 0 ? { ...VALID_METADATA, requires: [...new Set(refs)].join(" ") } : VALID_METADATA;
   return { [`skills/${name}/SKILL.md`]: skillMd({ ...base, metadata, ...extra }, body) };
@@ -58,6 +58,26 @@ const GIT_FILES = {
   ...skillAt("git-check-part", "1. Run `git diff`.\n"),
 };
 
+/** Delegates to each of these skills, in one step. */
+const steps = (...names: string[]) => `1. Delegate to ${names.map((n) => `\`${PLUGIN}:${n}\``).join(" or ")}.\n`;
+
+/** The fixture Plugin where `mid` has an extra Front Door, `annex`, and each of the two holds two Internal Skills. */
+const DOORS_FILES = {
+  ...PLUGIN_FILES,
+  [LAYERS_PATH]: LAYERS.replace("  concern: The middle.\n", "  concern: The middle.\n  doors:\n    - name: annex\n      concern: Beside the main door.\n"),
+  ...skillAt("mid", steps("mid-check-part", "mid-check-bolt", "annex")),
+  ...skillAt("mid-check-bolt"),
+  ...skillAt("annex", steps("annex-check-part", "annex-check-bolt")),
+  ...skillAt("annex-check-part", steps("mid-check-part")),
+  ...skillAt("annex-check-bolt"),
+};
+
+/** Repo files without one skill. */
+const without = (files: Record<string, string>, skill: string) => Object.fromEntries(Object.entries(files).filter(([p]) => p !== `skills/${skill}/SKILL.md`));
+
+/** The Front Doors of a Skill Domain that exist as skills, the main one first. */
+const doorSkills = (d: Domain, skills: Skill[]) => [d.id, ...d.doors.map((x) => x.name)].flatMap((name) => skills.find((s) => s.name === name) ?? []);
+
 const layerOf = (t: Taxonomy, sd: string) => t.domains.find((d) => d.id === sd)?.layer;
 
 /** Runs a check over every skill's `lucid:<name>` references to skills that exist. */
@@ -81,19 +101,29 @@ export const FD_001 = defineRule({
   id: "FD-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "Every Skill Domain in `layers.yaml` that is not planned or retired has exactly one Front Door: a skill named with its id.",
+  statement: "Every Skill Domain in `layers.yaml` that is not planned or retired has its main Front Door, a skill named with its id, and one Front Door for each name in its `doors`.",
   rationale:
-    "Users see only Front Doors; one per Skill Domain keeps the menu short and gives each Skill Domain one public interface that its Internal Skills can change behind (spec section 5.1, ADR 0007).",
+    "Users see only Front Doors, and skills of higher Layers enter a Skill Domain only through them, so its Internal Skills can change behind them (spec section 5.1, ADR 0007). The main one has the id as its name, so each Skill Domain can be started by its id.",
   fixtures: {
-    pass: [{ note: "each active Skill Domain has its Front Door", files: PLUGIN_FILES }],
-    fail: [{ note: "an active Skill Domain without one", files: Object.fromEntries(Object.entries(PLUGIN_FILES).filter(([p]) => p !== "skills/top/SKILL.md")) }],
+    pass: [
+      { note: "each active Skill Domain has its Front Door", files: PLUGIN_FILES },
+      { note: "a Skill Domain with an extra Front Door", files: DOORS_FILES },
+    ],
+    fail: [
+      { note: "an active Skill Domain without one", files: without(PLUGIN_FILES, "top") },
+      { note: "a listed door without its skill", files: without(DOORS_FILES, "annex") },
+    ],
   },
   checkCorpus(c) {
     if (c.partial) return [];
     const names = new Set(c.skills.map((s) => s.name));
     return (c.taxonomy?.domains ?? [])
-      .filter((d) => d.status === "active" && !names.has(d.id))
-      .map((d) => ({ skill: "", file: LAYERS_PATH, message: `Skill Domain \`${d.id}\` has no Front Door; add the skill \`${d.id}\`` }));
+      .filter((d) => d.status === "active")
+      .flatMap((d) => [
+        ...(names.has(d.id) ? [] : [`Skill Domain \`${d.id}\` has no Front Door; add the skill \`${d.id}\``]),
+        ...d.doors.filter((x) => !names.has(x.name)).map((x) => `Skill Domain \`${d.id}\` lists the door \`${x.name}\`, which does not exist; add the skill \`${x.name}\`, or take it out of \`doors\``),
+      ])
+      .map((message) => ({ skill: "", file: LAYERS_PATH, message }));
   },
 });
 
@@ -120,6 +150,76 @@ export const FD_002 = defineRule({
     if (f["user-invocable"] === false) out.push(violation("a Front Door does not set `user-invocable: false`: users start it"));
     if (f.context === "fork") out.push(violation("a Front Door does not set `context: fork`: a forked subagent cannot ask the user to clarify"));
     return out;
+  },
+});
+
+export const FD_004 = defineRule({
+  id: "FD-004",
+  severity: "warning",
+  promotesIn: "0.10.0",
+  profiles: ["claude-code"],
+  statement: "In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors.",
+  rationale:
+    "A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002).",
+  fixtures: {
+    pass: [
+      { note: "the main Front Door Delegates to the extra one", files: DOORS_FILES },
+      { note: "an extra Front Door that is not active yet", files: { ...DOORS_FILES, ...skillAt("mid", steps("mid-check-part", "mid-check-bolt")), ...skillAt("annex", steps("annex-check-part", "annex-check-bolt"), { metadata: { ...VALID_METADATA, status: "scoped", requires: `${PLUGIN}:annex-check-part ${PLUGIN}:annex-check-bolt` } }) } },
+    ],
+    fail: [
+      { note: "the main Front Door leaves the extra one out", files: { ...without(DOORS_FILES, "mid"), ...skillAt("mid", steps("mid-check-part", "mid-check-bolt")) } },
+      { note: "the extra Front Door names the main one", files: { ...DOORS_FILES, ...skillAt("annex", steps("annex-check-part", "annex-check-bolt", "mid")) } },
+      { note: "an Internal Skill names a Front Door of its Skill Domain", files: { ...DOORS_FILES, ...skillAt("annex-check-bolt", steps("mid")) } },
+    ],
+  },
+  checkCorpus(c) {
+    if (c.partial) return [];
+    const out: CorpusViolation[] = [];
+    for (const d of (c.taxonomy?.domains ?? []).filter((x) => x.doors.length > 0)) {
+      const doors = doorSkills(d, c.skills);
+      for (const s of c.skills.filter((x) => domainOf(x, c.taxonomy) === d.id)) {
+        const names = new Map([...declared(s).map((n) => [n, "SKILL.md"] as const), ...referenced(s)]);
+        for (const door of doors.filter((x) => x !== s)) {
+          if (s.name !== d.id && names.has(door.name))
+            out.push({ skill: s.name, file: names.get(door.name)!, message: `names \`${PLUGIN}:${door.name}\`, a Front Door of its own Skill Domain; name the Internal Skill it needs` });
+          if (s.name === d.id && status(door) === "active" && !declared(s).includes(door.name))
+            out.push({ skill: s.name, file: "SKILL.md", message: `does not Delegate to \`${PLUGIN}:${door.name}\`, an extra Front Door of its Skill Domain; add a row for it, and name it in \`metadata.requires\`` });
+        }
+      }
+    }
+    return out;
+  },
+});
+
+const MIN_DOOR_SKILLS = 2;
+
+export const FD_005 = defineRule({
+  id: "FD-005",
+  severity: "warning",
+  promotesIn: "0.10.0",
+  profiles: ["claude-code"],
+  statement: `In a Skill Domain with an active extra Front Door, each active Front Door has at least ${MIN_DOOR_SKILLS} active Internal Skills whose names start with it.`,
+  rationale: "A Front Door costs room in the skill listing and one more command to choose from; one with a single skill behind it does not earn that, and its skill fits behind another Front Door.",
+  fixtures: {
+    pass: [
+      { note: "two Internal Skills behind each", files: DOORS_FILES },
+      { note: "a Skill Domain with one Front Door may have one Internal Skill", files: PLUGIN_FILES },
+    ],
+    fail: [
+      { note: "one Internal Skill behind the extra Front Door", files: { ...without(without(DOORS_FILES, "annex-check-bolt"), "annex"), ...skillAt("annex", steps("annex-check-part")) } },
+      { note: "one Internal Skill behind the main Front Door", files: { ...without(DOORS_FILES, "mid-check-bolt"), ...skillAt("mid", steps("mid-check-part", "annex")) } },
+    ],
+  },
+  checkCorpus(c) {
+    if (c.partial) return [];
+    return (c.taxonomy?.domains ?? []).flatMap((d) => {
+      const doors = doorSkills(d, c.skills).filter((s) => status(s) === "active");
+      if (!doors.some((s) => s.name !== d.id)) return [];
+      return doors.flatMap((door) => {
+        const n = c.skills.filter((s) => !isFrontDoor(s) && homeDoorOf(s) === door.name && status(s) === "active").length;
+        return n >= MIN_DOOR_SKILLS ? [] : [{ skill: door.name, file: "SKILL.md", message: `has ${n} active Internal Skill(s); a Front Door of a Skill Domain with several has at least ${MIN_DOOR_SKILLS}` }];
+      });
+    });
   },
 });
 
@@ -163,10 +263,45 @@ export const INT_002 = defineRule({
   checkCorpus(c) {
     if (c.partial) return [];
     const named = new Map<string, Set<string>>(); // target -> Skill Domains that name it
-    for (const s of c.skills) for (const name of referenced(s).keys()) named.set(name, new Set([...(named.get(name) ?? []), domainOf(s)]));
+    for (const s of c.skills) for (const name of referenced(s).keys()) named.set(name, new Set([...(named.get(name) ?? []), domainOf(s, c.taxonomy)]));
     return c.skills
-      .filter((s) => s.frontmatter && !isFrontDoor(s) && status(s) === "active" && !named.get(s.name)?.has(domainOf(s)))
-      .map((s) => ({ skill: s.name, file: "SKILL.md", message: `no skill of \`${domainOf(s)}\` Delegates to it; name it as \`${PLUGIN}:${s.name}\` in its Front Door, or retire it` }));
+      .filter((s) => s.frontmatter && !isFrontDoor(s) && status(s) === "active" && !named.get(s.name)?.has(domainOf(s, c.taxonomy)))
+      .map((s) => ({ skill: s.name, file: "SKILL.md", message: `no skill of \`${domainOf(s, c.taxonomy)}\` Delegates to it; name it as \`${PLUGIN}:${s.name}\` in its Front Door, or retire it` }));
+  },
+});
+
+export const INT_003 = defineRule({
+  id: "INT-003",
+  severity: "warning",
+  promotesIn: "0.10.0",
+  profiles: ["claude-code"],
+  statement: "An active Internal Skill is in the `metadata.requires` of exactly one Front Door of its Skill Domain, the one its name starts with.",
+  rationale: "One home for each Internal Skill lets its name and description tell where users reach it, and keeps two Front Doors from claiming one job.",
+  fixtures: {
+    pass: [
+      { note: "its own Front Door has it", files: PLUGIN_FILES },
+      { note: "each of two Front Doors has its own", files: DOORS_FILES },
+    ],
+    fail: [
+      { note: "its Front Door does not have it", files: { ...PLUGIN_FILES, ...skillAt("base-check-part", steps("base-check-bolt")), ...skillAt("base-check-bolt") } },
+      { note: "another Front Door of its Skill Domain has it too", files: { ...DOORS_FILES, ...skillAt("annex", steps("annex-check-part", "annex-check-bolt", "mid-check-part")) } },
+    ],
+  },
+  checkCorpus(c) {
+    if (c.partial) return [];
+    const out: CorpusViolation[] = [];
+    for (const d of c.taxonomy?.domains ?? []) {
+      const doors = doorSkills(d, c.skills);
+      for (const s of c.skills.filter((x) => x.frontmatter && !isFrontDoor(x) && status(x) === "active" && domainOf(x, c.taxonomy) === d.id)) {
+        const home = homeDoorOf(s);
+        for (const door of doors) {
+          const has = declared(door).includes(s.name);
+          if (door.name === home && !has) out.push({ skill: s.name, file: "SKILL.md", message: `its Front Door \`${PLUGIN}:${home}\` does not have it in \`metadata.requires\`` });
+          if (door.name !== home && has) out.push({ skill: s.name, file: "SKILL.md", message: `\`${PLUGIN}:${door.name}\` has it in \`metadata.requires\` too; only its own Front Door, \`${PLUGIN}:${home}\`, Delegates to it` });
+        }
+      }
+    }
+    return out;
   },
 });
 
@@ -174,15 +309,18 @@ export const DL_001 = defineRule({
   id: "DL-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through that Skill Domain's Front Door.",
-  rationale: "A Skill Domain's Front Door is its public interface, so its Internal Skills can be split, merged or renamed without touching other Skill Domains (ADR 0008).",
+  statement: "A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through a Front Door of that Skill Domain.",
+  rationale: "A Skill Domain's Front Doors are its public interface, so its Internal Skills can be split, merged or renamed without touching other Skill Domains (ADR 0008).",
   fixtures: {
-    pass: [{ note: "the other Skill Domain's Front Door", files: { ...PLUGIN_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:mid\`.\n`) } }],
+    pass: [
+      { note: "the other Skill Domain's Front Door", files: { ...PLUGIN_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:mid\`.\n`) } },
+      { note: "an extra Front Door, and an Internal Skill behind the other door of the same Skill Domain", files: { ...DOORS_FILES, ...skillAt("top", steps("annex")) } },
+    ],
     fail: [{ note: "another Skill Domain's Internal Skill", files: { ...PLUGIN_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:mid-check-part\`.\n`) } }],
   },
-  checkCorpus: eachReference((from, to) =>
-    domainOf(from) !== domainOf(to) && !isFrontDoor(to)
-      ? `references \`${PLUGIN}:${to.name}\`, an Internal Skill of \`${domainOf(to)}\`; go through \`${PLUGIN}:${domainOf(to)}\``
+  checkCorpus: eachReference((from, to, t) =>
+    domainOf(from, t) !== domainOf(to, t) && !isFrontDoor(to)
+      ? `references \`${PLUGIN}:${to.name}\`, an Internal Skill of \`${domainOf(to, t)}\`; go through \`${PLUGIN}:${homeDoorOf(to)}\``
       : undefined,
   ),
 });
@@ -198,11 +336,12 @@ export const DL_002 = defineRule({
     pass: [{ note: "a lower Layer", files: { ...PLUGIN_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:mid\`.\n`) } }],
     fail: [
       { note: "the same Layer", files: { ...PLUGIN_FILES, ...skillAt("side", `1. Delegate to \`${PLUGIN}:mid\`.\n`) } },
+      { note: "an extra Front Door on a higher Layer", files: { ...DOORS_FILES, ...skillAt("base", steps("base-check-part", "annex")) } },
       { note: "a higher Layer", files: { ...PLUGIN_FILES, ...skillAt("base", `1. Delegate to \`${PLUGIN}:base-check-part\`, then \`${PLUGIN}:top\`.\n`) } },
     ],
   },
   checkCorpus: eachReference((from, to, t) => {
-    const [a, b] = [domainOf(from), domainOf(to)];
+    const [a, b] = [domainOf(from, t), domainOf(to, t)];
     const [la, lb] = [layerOf(t, a), layerOf(t, b)];
     if (a === b || la === undefined || lb === undefined || lb < la) return undefined;
     return `references \`${PLUGIN}:${to.name}\` at Layer ${lb}, not below its own Layer ${la}; move one of the two Skill Domains to another Layer`;
@@ -298,7 +437,7 @@ export const DL_004 = defineRule({
   checkCorpus(c) {
     const out: CorpusViolation[] = [];
     for (const s of c.skills) {
-      if (domainOf(s) === GIT_DOMAIN) continue;
+      if (domainOf(s, c.taxonomy) === GIT_DOMAIN) continue;
       const texts: [string, string][] = [["SKILL.md", s.body], ...[...s.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md") && !p.startsWith("evals/"))];
       for (const [file, text] of texts)
         for (const command of [...[...text.matchAll(CODE_SPAN)].map((m) => m[1]!), ...fencedCommands(text)]) {

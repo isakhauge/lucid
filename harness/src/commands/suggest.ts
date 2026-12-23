@@ -8,23 +8,24 @@ import { simhash } from "../store/fingerprint";
 import { accept as acceptSuggestion, defer as deferSuggestion, reject as rejectSuggestion } from "../suggest/accept";
 import { allCandidates, ingest, rankCandidates, rankGaps, storeCandidates, type OwnSkill } from "../suggest/candidates";
 import { externalCandidates, ghReader, scanExternal } from "../suggest/external";
+import { doorNames } from "../lint/taxonomy";
 import type { Command } from "./command";
 
 /** The Store, the Plugin and the own skills, for the Skill Suggestion commands. */
 function suggestContext() {
   const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
   const own: OwnSkill[] = corpus.skills.map((s) => ({ name: s.name, description: String(s.frontmatter?.description ?? "") }));
-  const domainIds = corpus.taxonomy?.domains.map((d) => d.id) ?? [];
-  return { db: openStore(), corpus, own, domainIds };
+  const doors = doorNames(corpus.taxonomy);
+  return { db: openStore(), corpus, own, doors };
 }
 
 export const suggestCommand: Command = {
   path: ["suggest"],
   summary: "Review Skill Suggestions and open Gaps, ranked; private and local: suggest [--json]. Act with suggest accept|reject|defer.",
   async run(args) {
-    const { db, corpus, own, domainIds } = suggestContext();
+    const { db, corpus, own, doors } = suggestContext();
     try {
-      ingest(db, storeCandidates(db), own, domainIds);
+      ingest(db, storeCandidates(db), own, doors);
       const config = loadConfig();
       const ranked = rankCandidates(db, corpus.taxonomy, config.suggestion.recencyHalfLifeDays ?? 30);
       const gaps = rankGaps(db, corpus.taxonomy);
@@ -55,9 +56,9 @@ export const suggestAddCommand: Command = {
   async run(args) {
     const text = args.filter((a) => a !== "--json").join(" ").trim();
     if (!text) return { ok: false, message: "suggest add needs the idea as text" };
-    const { db, own, domainIds } = suggestContext();
+    const { db, own, doors } = suggestContext();
     try {
-      const r = ingest(db, [{ origin: "manual", key: `manual:${simhash(text)}`, title: text.slice(0, 80), text, support: 0 }], own, domainIds);
+      const r = ingest(db, [{ origin: "manual", key: `manual:${simhash(text)}`, title: text.slice(0, 80), text, support: 0 }], own, doors);
       const message = r.toImprovement
         ? "The idea collides with an own skill: it goes to the Improvement Loop, not to a new skill."
         : r.stillRejected
@@ -134,14 +135,14 @@ export const suggestScanCommand: Command = {
   summary: "Scan the configured external skill sets for skills no own skill or capability matches: suggest scan [--out <file>]. Without --out, it writes to the Store.",
   async run(args) {
     const i = args.indexOf("--out");
-    const { db, corpus, own, domainIds } = suggestContext();
+    const { db, corpus, own, doors } = suggestContext();
     try {
       const skills = await scanExternal(loadConfig().externalSkillSets, ghReader(), own, corpus.taxonomy);
       if (i >= 0) {
         writeFileSync(args[i + 1]!, `${JSON.stringify(skills, null, 2)}\n`);
         return { ok: true, message: `${skills.length} external skill(s) with no match written to ${args[i + 1]}` };
       }
-      const r = ingest(db, externalCandidates(skills), own, domainIds);
+      const r = ingest(db, externalCandidates(skills), own, doors);
       return { ok: true, message: `${skills.length} external skill(s) with no match: ${r.added} added, ${r.merged} merged.`, data: r };
     } finally {
       closeStore(db);

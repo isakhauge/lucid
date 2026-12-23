@@ -1,6 +1,6 @@
 import { defineRule } from "../registry";
 import { delegatedBy, files, frontDoor, VALID, withFm } from "./fixture";
-import { domainOf, fm, isFrontDoor, violation } from "./util";
+import { fm, homeDoorOf, isFrontDoor, violation } from "./util";
 
 /** FM-001: SKILL.md exists and its frontmatter parses. Every other rule depends on it. */
 export const FM_001 = defineRule({
@@ -244,7 +244,7 @@ export const FM_009 = defineRule({
   id: "FM-009",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.",
+  statement: "An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<door>.`, where `<door>` is the Front Door its name starts with; it has no `Use when …` clause.",
   rationale:
     "`user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).",
   fixtures: {
@@ -254,7 +254,7 @@ export const FM_009 = defineRule({
     ],
     fail: [
       { note: "no Delegation sentence", files: files(withFm({ description: "Drafts a fixture." })) },
-      { note: "another Skill Domain", files: files(withFm({ description: `Drafts a fixture. ${delegatedBy("other")}` })) },
+      { note: "another Front Door", files: files(withFm({ description: `Drafts a fixture. ${delegatedBy("other")}` })) },
       { note: "a Use when clause", files: files(withFm({ description: `Drafts a fixture. Use when testing. ${delegatedBy("fixture")}` })) },
       { note: "no what-clause", files: files(withFm({ description: delegatedBy("fixture") })) },
       { note: "not verb first", files: files(withFm({ description: `This skill drafts a fixture. ${delegatedBy("fixture")}` })) },
@@ -263,7 +263,7 @@ export const FM_009 = defineRule({
   check(skill) {
     const d = fm(skill)?.description;
     if (isFrontDoor(skill) || typeof d !== "string") return [];
-    const sentence = delegatedBy(domainOf(skill));
+    const sentence = delegatedBy(homeDoorOf(skill));
     const out = [];
     if (!d.trim().endsWith(sentence)) out.push(violation(`description must end with "${sentence}"`));
     else if (d.trim() === sentence) out.push(violation("description must open with what the skill does"));

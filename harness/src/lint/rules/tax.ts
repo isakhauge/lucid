@@ -2,7 +2,7 @@ import { GLOSSARY_PATH } from "../corpus";
 import { isTerm } from "../glossary";
 import { defineRule, type CorpusViolation } from "../registry";
 import type { Skill } from "../skill";
-import { LAYERS_PATH, splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
+import { domainOfName, LAYERS_PATH, splitName, TAXONOMY_PATH, verbForBanned, type Taxonomy } from "../taxonomy";
 import { skillMd, VALID, VALID_METADATA } from "./fixture";
 import { fm, isFrontDoor } from "./util";
 
@@ -16,6 +16,8 @@ const LAYERS = `- id: widget
   concern: Old parts.
   status: retired
 `;
+/** The fixture Layer Registry with an extra Front Door of `widget`. */
+const withDoor = (name: string) => LAYERS.replace("job.\n", `job.\n  doors:\n    - name: ${name}\n      concern: Tools for parts.\n`);
 /** A fixture Taxonomy: one planned capability, two verbs. */
 const TAXONOMY = `capabilities:
   widget:
@@ -51,11 +53,15 @@ export const REG_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status` and an optional `export`; every id is a Glossary term.",
+    "`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name` and a one-sentence `concern`. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`.",
   rationale:
     "The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008).",
   fixtures: {
-    pass: [{ note: "a valid Layer Registry", files: BASE }],
+    pass: [
+      { note: "a valid Layer Registry", files: BASE },
+      { note: "an extra Front Door", files: { ...BASE, [LAYERS_PATH]: withDoor("tool") } },
+      { note: "a door named with a banned synonym", files: { ...BASE, [LAYERS_PATH]: withDoor("test") } },
+    ],
     fail: [
       { note: "missing", files: { [TAXONOMY_PATH]: TAXONOMY, [GLOSSARY_PATH]: GLOSSARY } },
       { note: "does not parse", files: { ...BASE, [LAYERS_PATH]: "- id: [\n" } },
@@ -63,6 +69,10 @@ export const REG_001 = defineRule({
       { note: "no concern", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("  concern: Parts that each do one job.\n", "") } },
       { note: "id of two words", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("id: gadget", "id: gadget-box") } },
       { note: "Skill Domain id not a Glossary term", files: { ...BASE, [GLOSSARY_PATH]: "**widget**:\nThe Skill Domain of parts.\n" } },
+      { note: "a door of two words", files: { ...BASE, [LAYERS_PATH]: withDoor("tool-box") } },
+      { note: "a door without a concern", files: { ...BASE, [LAYERS_PATH]: withDoor("tool").replace("      concern: Tools for parts.\n", "") } },
+      { note: "a door with the id of a Skill Domain", files: { ...BASE, [LAYERS_PATH]: withDoor("gadget") } },
+      { note: "a door named with a verb", files: { ...BASE, [LAYERS_PATH]: withDoor("check") } },
     ],
   },
   checkCorpus(c) {
@@ -93,10 +103,13 @@ export const REG_003 = defineRule({
   id: "REG-003",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "The Skill Domain a name starts with has an entry in `layers.yaml`, and that entry is not retired.",
-  rationale: "Every skill belongs to exactly one Skill Domain, the one its name starts with, and the Layer Registry lists them all (spec section 5.1).",
+  statement: "The first word of a name is a Skill Domain in `layers.yaml`, or a door that one lists, and that Skill Domain is not retired.",
+  rationale: "Every skill belongs to exactly one Skill Domain, which the first word of its name leads to, and the Layer Registry lists them all (spec section 5.1).",
   fixtures: {
-    pass: [{ note: "a known Skill Domain", files: { ...BASE, ...skillAt("widget-check-part") } }],
+    pass: [
+      { note: "a known Skill Domain", files: { ...BASE, ...skillAt("widget-check-part") } },
+      { note: "a listed door", files: { ...BASE, [LAYERS_PATH]: withDoor("tool"), ...skillAt("tool-check-part") } },
+    ],
     fail: [
       { note: "an unknown Skill Domain", files: { ...BASE, ...skillAt("sprocket-check-part") } },
       { note: "a retired Skill Domain", files: { ...BASE, ...skillAt("gadget-check-part") } },
@@ -104,9 +117,9 @@ export const REG_003 = defineRule({
   },
   checkCorpus: eachSkill((s, t) => {
     if (!s.frontmatter) return []; // FM-001 reports it
-    const { domain } = splitName(nameOf(s));
+    const domain = domainOfName(nameOf(s), t);
     const d = t.domains.find((x) => x.id === domain);
-    if (!d) return [`Skill Domain \`${domain}\` is not in ${LAYERS_PATH}`];
+    if (!d) return [`\`${domain}\` is no Skill Domain in ${LAYERS_PATH}, and no door that one lists`];
     return d.status === "retired" ? [`Skill Domain \`${domain}\` is retired`] : [];
   }),
 });
@@ -116,10 +129,14 @@ export const TAX_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "`taxonomy.yaml` validates: `capabilities` maps Skill Domains of `layers.yaml` to capabilities named `<sd>-<verb>-<object>`, each with a one-line deliverable and a status; `verbs` is a closed verb list with a meaning and banned synonyms.",
+    "`taxonomy.yaml` validates: `capabilities` maps Skill Domains of `layers.yaml` to capabilities named `<door>-<verb>-<object>`, where `<door>` is that Skill Domain's id or a door it lists, each with a one-line deliverable and a status; `verbs` is a closed verb list with a meaning and banned synonyms.",
   rationale: "The Taxonomy is the single source of capabilities and verbs; every naming rule reads it, so it must be well formed (spec section 5.3).",
   fixtures: {
-    pass: [{ note: "a valid Taxonomy", files: BASE }],
+    pass: [
+      { note: "a valid Taxonomy", files: BASE },
+      { note: "a capability of an extra Front Door", files: { ...BASE, [LAYERS_PATH]: withDoor("tool"), [TAXONOMY_PATH]: TAXONOMY.replace("widget-check-part", "tool-check-part") } },
+      { note: "a retired capability of a door that is gone", files: { ...BASE, [TAXONOMY_PATH]: TAXONOMY.replace("widget-check-part", "tool-check-part").replace("status: planned", "status: retired\n      successor: none") } },
+    ],
     fail: [
       { note: "missing", files: { [LAYERS_PATH]: LAYERS, [GLOSSARY_PATH]: GLOSSARY } },
       { note: "does not parse", files: { ...BASE, [TAXONOMY_PATH]: "capabilities: [\n" } },
@@ -139,9 +156,9 @@ export const NAME_001 = defineRule({
   id: "NAME-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "A Front Door's name is its Skill Domain's id; every other name is `<sd>-<verb>-<object>`.",
+  statement: "A Front Door's name is one word, its Skill Domain's id or a door it lists; every other name is `<door>-<verb>-<object>`.",
   rationale:
-    "One grammar makes a skill's Skill Domain, and so its Layer, readable from its name alone, which is what makes Domain Layering checkable; it also keeps the flat skills/ folder sorted by Skill Domain (spec section 5.2).",
+    "One grammar makes a skill's Front Door readable from its name alone, and the Layer Registry leads from there to its Skill Domain and Layer, which is what makes Domain Layering checkable; it also keeps the flat skills/ folder sorted by Front Door (spec section 5.2).",
   fixtures: {
     pass: [
       { note: "sd-verb-object", files: { ...BASE, ...skillAt("widget-check-part") } },
@@ -153,7 +170,7 @@ export const NAME_001 = defineRule({
   checkCorpus: eachSkill((s) => {
     const name = nameOf(s);
     const { verb, object } = splitName(name);
-    return verb !== undefined && object === undefined ? [`name "${name}" must be <sd>-<verb>-<object>, or the bare Skill Domain id for a Front Door`] : [];
+    return verb !== undefined && object === undefined ? [`name "${name}" must be <door>-<verb>-<object>, or one word for a Front Door`] : [];
   }),
 });
 

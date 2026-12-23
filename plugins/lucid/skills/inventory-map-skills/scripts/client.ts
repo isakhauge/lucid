@@ -102,8 +102,12 @@ function headerHeight(d: Domain, w: number) {
   probe.remove()
   return h
 }
-/** The cards of a group, its front door first. */
-const membersOf = (d: Domain) => nodes.filter(n => n.domain === d.id).sort((a, b) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label))
+/** The main front door of a group, the one named as the group is. */
+const mainDoor = (d: Domain) => N[d.id]?.kind === 'door' ? N[d.id] : undefined
+/** Why a front door exists: its own concern, or that of its Skill Domain for the main one. */
+const concernOf = (n: Node) => n.concern ?? D[n.domain]?.concern ?? n.hint
+/** The cards of a group, its front doors first, and the main one before the others. */
+const membersOf = (d: Domain) => nodes.filter(n => n.domain === d.id).sort((a, b) => Number(b.id === d.id) - Number(a.id === d.id) || Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label))
 
 // With Layers: one band per Layer, each group's text at the left of its cards, so a band stays low. Domain arrows run
 // only in the space between bands and in lanes left of them, so they never cross a card. Each source has its own lane
@@ -161,7 +165,7 @@ function layoutFar(vw: number, vh: number): Box[] {
     inRow.forEach((d, i) => {
       const box = { d, x: first + (i % cols) * (w + FAR_GAP), y: y + head + inset + Math.floor(i / cols) * (DOOR_H + 12), w, h: DOOR_H }
       boxes.push(box)
-      const door = nodes.find(n => n.domain === d.id && n.kind === 'door')
+      const door = mainDoor(d)
       if (door) P[door.id] = { x: box.x, y: box.y }
     })
     bands[row] = { label: layer === null ? 'No Layer' : `Layer ${layer}`, x: left, y, w: width, h: tall(row) }
@@ -282,7 +286,7 @@ const sample = (k: string, line = 'e-ln') => `<svg class="ln" viewBox="0 0 36 10
 function card(n: Node) {
   const p = P[n.id]
   if (!p) return ''
-  const d = D[n.domain], small = far ? d?.concern ?? n.hint : KIND[n.kind], warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
+  const also = D[n.domain]?.also, small = far ? `${also ? `also ${also.join(', ')} · ` : ''}${concernOf(n)}` : KIND[n.kind], warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
   return `<button type="button" class="node ${FAMILY[n.kind]}${called(n) === n.label ? '' : ' cmd'}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" data-domain="${esc(n.domain)}" title="${esc(far ? small : n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${esc(small)}</small></span>${warn}</button>`
 }
 
@@ -327,8 +331,8 @@ function draw() {
   at.innerHTML = `${
     bands.filter(b => b.label).map(b => `<div class="band${b.label === 'No Layer' ? ' none' : ''}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><span>${b.label}</span></div>`).join('')
   }${
-    // In the overview a Skill Domain is its Front Door's card; one without a Front Door has only its name.
-    far ? boxes.filter(b => !nodes.some(n => n.domain === b.d.id && n.kind === 'door')).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
+    // In the overview a Skill Domain is its main Front Door's card; one without it has only its name.
+    far ? boxes.filter(b => !mainDoor(b.d)).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
       : boxes.map(b => `<div class="k-glass" ${box(b)}>${header(b.d)}</div>`).join('')
   }<svg id="edges" aria-hidden="true"></svg>${
     // In the order they are laid out, so Tab goes through them as they are read.
@@ -663,7 +667,7 @@ function search() {
   const asked = !!field.value.trim() && nodes.length > 0
   found = asked ? matches(nodes, domains, field.value).slice(0, 8) : []
   at = 0
-  list.innerHTML = found.map((n, i) => `<div class="qr-i" role="option" id="q-${i}" aria-selected="false" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? D[n.domain]?.concern ?? n.hint : D[n.domain]?.title)}</small></span></div>`).join('')
+  list.innerHTML = found.map((n, i) => `<div class="qr-i" role="option" id="q-${i}" aria-selected="false" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? concernOf(n) : D[n.domain]?.title)}</small></span></div>`).join('')
   list.hidden = !found.length
   $('#qn').hidden = found.length > 0
   $('#qs').textContent = !asked ? '' : found.length ? `${found.length} result${found.length === 1 ? '' : 's'}` : 'Nothing matches.'

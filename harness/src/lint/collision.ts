@@ -20,11 +20,11 @@ export function triggerText(description: string): string {
   return text.split(/\bNot for\b/i)[0]!;
 }
 
-/** Content words of a skill's trigger text, with Domain ids removed. */
-export function triggerTerms(description: string, domainIds: string[]): Set<string> {
+/** Content words of a skill's trigger text, with the names of Front Doors removed. */
+export function triggerTerms(description: string, doors: string[]): Set<string> {
   const words = triggerText(description).toLowerCase().match(/[a-z][a-z-]+/g) ?? [];
   return new Set(
-    words.map(singular).filter((w) => w.length >= 3 && !STOP.has(w) && !domainIds.includes(w)),
+    words.map(singular).filter((w) => w.length >= 3 && !STOP.has(w) && !doors.includes(w)),
   );
 }
 
@@ -65,8 +65,8 @@ export const DEFAULT_LIMITS: CollisionLimits = { minSharedTerms: 2, maxNameEdits
 const description = (s: Skill) => (typeof s.frontmatter?.description === "string" ? (s.frontmatter.description as string) : "");
 
 /** Every pair of skills, with why it is flagged or vetoed. */
-export function pairs(skills: Skill[], domainIds: string[], limits: CollisionLimits = DEFAULT_LIMITS): PairResult[] {
-  const terms = new Map(skills.map((s) => [s.name, triggerTerms(description(s), domainIds)]));
+export function pairs(skills: Skill[], doors: string[], limits: CollisionLimits = DEFAULT_LIMITS): PairResult[] {
+  const terms = new Map(skills.map((s) => [s.name, triggerTerms(description(s), doors)]));
   const out: PairResult[] = [];
   for (let i = 0; i < skills.length; i++) {
     for (let j = i + 1; j < skills.length; j++) {
@@ -76,7 +76,7 @@ export function pairs(skills: Skill[], domainIds: string[], limits: CollisionLim
       const nameDistance = editDistance(a, b);
       const va = splitName(a).verb;
       const vb = splitName(b).verb;
-      // A Front Door is the bare Domain id; it routes to the skills named `<id>-…`.
+      // A Front Door is one word; it routes to the skills named `<door>-…`.
       const frontDoor = (!a.includes("-") && b.startsWith(`${a}-`)) || (!b.includes("-") && a.startsWith(`${b}-`));
       const vetoReason = va !== undefined && vb !== undefined && va !== vb ? "different verbs" : frontDoor ? "Front Door" : undefined;
       const vetoed = vetoReason !== undefined;

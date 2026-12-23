@@ -4,6 +4,7 @@ import { pairs } from "../lint/collision";
 import { corpusFromSkillsDir, loadCorpus } from "../lint/corpus";
 import { formatReport, lint } from "../lint/lint";
 import type { Profile } from "../lint/registry";
+import { doorNames } from "../lint/taxonomy";
 import { RULES } from "../lint/rules";
 import { cosine, embed, withoutDomainTerms } from "../lint/similarity";
 import type { Command } from "./command";
@@ -44,12 +45,12 @@ export const collisionsCommand: Command = {
   async run(args) {
     const json = args.includes("--json");
     const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-    const domainIds = corpus.taxonomy?.domains.map((d) => d.id) ?? [];
-    const all = pairs(corpus.skills, domainIds);
+    const doors = doorNames(corpus.taxonomy);
+    const all = pairs(corpus.skills, doors);
     let note = "";
     const scores = new Map<string, number>();
     if (args.includes("--similarity")) {
-      const descs = corpus.skills.map((s) => withoutDomainTerms(String(s.frontmatter?.description ?? ""), domainIds));
+      const descs = corpus.skills.map((s) => withoutDomainTerms(String(s.frontmatter?.description ?? ""), doors));
       const r = await embed(descs, loadConfig().collision.embedding, args.includes("--download"));
       if (r.vectors) {
         const idx = new Map(corpus.skills.map((s, i) => [s.name, i]));
