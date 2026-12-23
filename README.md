@@ -48,7 +48,7 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
   </picture>
   <picture>
     <source srcset="docs/assets/card-inquiry-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-inquiry-light.svg" width="49%" alt="Inquiry. Follow the evidence. Ask a question. Get the answer and its sources.">
+    <img src="docs/assets/card-inquiry-light.svg" width="49%" alt="Inquiry. Get the facts. Ask a question. Get the answer and its sources.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-building-dark.svg" media="(prefers-color-scheme: dark)">
