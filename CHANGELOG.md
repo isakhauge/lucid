@@ -7,6 +7,7 @@
 - Saving a result in a Mission no longer asks whether the work gets a worktree.
 - Releases no longer attach a zip per Skill Domain for use outside Claude Code. Most of them named skills they did not include, so some of their steps could not be carried out. `bun run harness export` still writes them from a checkout of the repo.
 - The plugin's description now opens with "Ambitious Gear For Any Intellectual Expedition." The start page of `/lucid:inventory` shows it on its own line, with what Lucid does below it.
+- Splitting or merging skills now also runs the test suite of the Lucid repo, which finds counts and lists of skills that lint does not check.
 - Building a ticket that you give by its path no longer loads the skills that search for its Mission.
 - Small jobs load less text. Building one saved ticket and committing it takes about 4,800 fewer tokens, because skills that only ask ordinary questions no longer load the full question rule. Skills that delete, pay, publish or send still do.
 
