@@ -108,7 +108,7 @@ test('keeps the next of mission.md without open Tickets, and says when all are c
 })
 
 test('reads a Ticket in the form of the ticket file rule', () => {
-  const form = skill('shared/references/ticket-files.md').match(/```markdown\n([\s\S]*?)```/)?.[1] ?? ''
+  const form = skill('shared/references/ticket-files.md').match(/```markdown\r?\n([\s\S]*?)```/)?.[1] ?? ''
   const text = form.replace(/^blocked-by: .*$/m, 'blocked-by: none').replace(/<NN>: <title>/, '01: Invite a member')
   expect(next({ name: 'tickets/01-invite.md', text })).toEqual(['Ready: 01: Invite a member'])
 })
