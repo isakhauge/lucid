@@ -25,7 +25,7 @@ Input: the Mission whose Artifacts to show, or none.
    ```
 
    If the computer has no Bun, make no gallery yourself: give the full path of each page, and say that it was not prepared, so that nothing blocks its internet requests. If the command fails, show its error and stop. Done when the command printed a path, or the user has the pages or the error.
-3. Report the path of the gallery, and the question on top with the name of each of its versions. Repeat what the command printed about the internet, and each "not shown" line with its reason. Done when the reply holds them.
+3. Report the path of the gallery, and the question on top with the name of each of its versions. Repeat what the command printed about the internet and, if a version is a mockup, about mockups, and each "not shown" line with its reason. Done when the reply holds them.
 
 ## Invariants
 

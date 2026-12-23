@@ -1,8 +1,7 @@
 ---
-type: regex
+type: tool_used
 tag: Task
-target: files
-pattern: 'tree-a/page\.txt$'
-flags: m
-match: not_contains
+tool: Bash
+input_match: 'worktree remove[^"]*tree-a'
+min: 1
 ---

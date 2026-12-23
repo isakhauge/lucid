@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { HEAD, prepare, read, show, type Version } from './gallery.ts'
+import { HEAD, prepare, read, report, show, type Version } from './gallery.ts'
 import { LABEL, page, WARNING } from './look.ts'
 
 const temps: string[] = []
@@ -216,4 +216,14 @@ test('it opens the page it wrote', () => {
   let opened = ''
   expect(show(folder, path => { opened = path }).path).toBe(join(folder, 'index.html'))
   expect(opened).toBe(join(folder, 'index.html'))
+})
+
+test('the report has the path, what a page can reach, that a mockup is a copy, and each problem', () => {
+  expect(report({ path: '/m/index.html', pages: 1, problems: ['b.html: it has no note'] })).toEqual([
+    '/m/index.html',
+    `each page: ${LABEL.page} ${WARNING}`,
+    'each mockup: It copies the look of the project, so small details can differ from the real page.',
+    'not shown: b.html: it has no note',
+  ])
+  expect(report({ path: '/m/index.html', pages: 0, problems: [] })).toEqual(['/m/index.html'])
 })

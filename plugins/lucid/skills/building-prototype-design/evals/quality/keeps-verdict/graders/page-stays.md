@@ -1,5 +1,6 @@
 ---
-type: file_exists
+type: regex
 tag: Task
-path: '.lucid/missions/late-orders/artifacts/late-orders-a.html'
+target: { source: file, path: '.lucid/missions/late-orders/artifacts/late-orders-a.html' }
+pattern: '<h1>Orders</h1><p>Late orders first</p>'
 ---
