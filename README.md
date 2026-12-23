@@ -271,14 +271,14 @@ In Claude Code 2.1.287 or later, an interactive session shows a pane beside the 
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/map-light.webp" alt="The skill map: a card for each Front Door, with its command, in rows by Layer, and the links between them">
+  <img src="docs/assets/map-light.webp" alt="The skill map: a card for each Skill Domain, with its commands, in rows by Layer, and the links between them">
 </picture>
 
 ## Contribute
 
 [CONTRIBUTING.md](CONTRIBUTING.md) follows one small change from setup to pull request.
 
-Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md) give the reasons, and [`layers.yaml`](layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
+Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. A Skill Domain can have more than one: `/lucid:workspace` and `/lucid:handoff` share one. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](docs/adr/0008-domain-layering.md) and [ADR 0020](docs/adr/0020-a-skill-domain-can-have-several-front-doors.md) give the reasons, and [`layers.yaml`](layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
 
 ## License
 

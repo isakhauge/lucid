@@ -12,10 +12,11 @@ describe("the repo's layers.yaml and taxonomy.yaml", () => {
     expect([...layerErrors, ...taxonomyErrors]).toEqual([]);
   });
 
-  test("hold the fourteen Skill Domains by Layer, apex first, 55 capabilities (three retired) and the closed list of 47 verbs", () => {
+  test("hold the thirteen Skill Domains by Layer, apex first, 55 capabilities (three retired) and the closed list of 47 verbs", () => {
     expect(taxonomy!.domains.map((d) => [d.id, d.layer])).toEqual([
-      ["ask", 7], ["dream", 6], ["expedition", 5], ["inventory", 5], ["authoring", 5], ["building", 5], ["planning", 4], ["thinking", 3], ["inquiry", 2], ["tracking", 2], ["handoff", 2], ["language", 2], ["workspace", 1], ["git", 0],
+      ["ask", 7], ["dream", 6], ["expedition", 5], ["inventory", 5], ["authoring", 5], ["building", 5], ["planning", 4], ["thinking", 3], ["inquiry", 2], ["tracking", 2], ["language", 2], ["workspace", 1], ["git", 0],
     ]);
+    expect(taxonomy!.domains.filter((d) => d.doors.length > 0).map((d) => [d.id, d.doors.map((x) => x.name)])).toEqual([["workspace", ["handoff"]]]);
     expect(taxonomy!.domains.flatMap((d) => d.capabilities)).toHaveLength(55);
     expect(taxonomy!.verbs.size).toBe(47);
   });

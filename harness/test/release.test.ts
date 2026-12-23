@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { COMMANDS } from "../src/commands";
 import { REPO_ROOT } from "../src/core/paths";
 import type { EvalReport } from "../src/eval/run";
-import { parseCapabilities } from "../src/lint/taxonomy";
+import { parseCapabilities, parseLayers } from "../src/lint/taxonomy";
 import { applyRelease, dropFromFrontDoor, retireCapability, setSkillVersion, writeChangelog } from "../src/release/apply";
 import { bump, changelogSection, commitLevel, commitReason, diffLevel, git, planRelease, type SkillPlan, unreleasedLines } from "../src/release/plan";
 
@@ -333,7 +333,7 @@ describe("applyRelease", () => {
 
   test("retires each active capability of the real taxonomy.yaml, and it stays valid", () => {
     const text = readFileSync(join(REPO_ROOT, "taxonomy.yaml"), "utf8").replace(/\r\n/g, "\n");
-    const domains = Object.keys((Bun.YAML.parse(text) as { capabilities: object }).capabilities).map((id) => ({ id, doors: [] }));
+    const domains = parseLayers(readFileSync(join(REPO_ROOT, "layers.yaml"), "utf8")).entries!;
     const all = (t: string) => {
       const { capabilities, errors } = parseCapabilities(t, domains);
       expect(errors).toEqual([]);

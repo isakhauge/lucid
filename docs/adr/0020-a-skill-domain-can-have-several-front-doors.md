@@ -8,7 +8,9 @@ An extra Front Door is named with one free word that a user would say for the jo
 
 A full routing table is trimmed first, and then gets an Internal Skill as before. An extra Front Door opens only when that is not enough: the main one is full after trimming, and a new skill waits for the room. Spec section 5.1 has the conditions.
 
-This supersedes the rule of one Front Door per Skill Domain in [ADR 0007](0007-front-doors-delegate-to-internal-skills.md), and the rule of one Identity Hook per Skill Domain in [ADR 0016](0016-front-door-descriptions-open-with-an-identity-hook.md): each Front Door now has its own. The rest of both stands. So do [ADR 0002](0002-domain-is-the-export-unit.md), as a Skill Domain is still one Portable Export, and [ADR 0008](0008-domain-layering.md).
+The first use is a merge. `handoff` becomes an extra Front Door of `workspace`, at Layer 1. Both do one job: work is saved, and picked up later. Packing a session was a skill of `workspace` until 2026-12-22, and [ADR 0018](0018-handoffs-have-their-own-skill-domain.md) moved it out because the owner wants one command named `handoff` for both sides. An extra Front Door gives that command without a Skill Domain of its own. Both commands stay and no skill is renamed. `/lucid:workspace` now takes a request for a handoff, which it used to decline, and a handoff that names a Mission is resumed through `workspace-resume-work` directly, with one Front Door less to load.
+
+This supersedes the rule of one Front Door per Skill Domain in [ADR 0007](0007-front-doors-delegate-to-internal-skills.md), and the rule of one Identity Hook per Skill Domain in [ADR 0016](0016-front-door-descriptions-open-with-an-identity-hook.md): each Front Door now has its own. It also supersedes the place of `handoff` in ADR 0018, but not its command, its files or its behavior. The rest of all three stands. So do [ADR 0002](0002-domain-is-the-export-unit.md), as a Skill Domain is still one Portable Export, and [ADR 0008](0008-domain-layering.md).
 
 ## Considered Options
 
@@ -17,6 +19,8 @@ This supersedes the rule of one Front Door per Skill Domain in [ADR 0007](0007-f
 - **A free word only for a Front Door that comes from a merge**: rejected. Authors would have two naming rules to learn.
 - **Open an extra Front Door when requests miss their skill**: rejected. A missed trigger means that no skill started. It does not show that a Front Door is too wide.
 - **Raise the size limit of a Front Door's body**: rejected. Every request pays for the whole table, and the limit keeps procedure out of it.
+- **Leave `handoff` a Skill Domain of its own**: rejected. Users would notice no difference in which command they pick, but two Skill Domains would go on doing one job, and `/lucid:workspace` would go on declining requests for handoffs.
+- **One command for both**: rejected. The owner wants `/lucid:handoff`, and no test shows that the agent confuses the two.
 
 ## Consequences
 

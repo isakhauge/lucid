@@ -7,7 +7,7 @@ metadata:
   deliverable: one saved handoff file that lets a new session or person go on with the work
   version: 0.2.0
   status: active
-  requires: lucid:git lucid:workspace
+  requires: lucid:git lucid:workspace-resume-work
 ---
 ## North star
 
@@ -19,7 +19,7 @@ Input: the session so far, and optionally who goes on with it and what they will
 
 1. Check the input. If the user wants to pick up a saved handoff, or wants files deleted, say so and stop: the Front Door routes the request. If this session holds no work yet, say that there is nothing to hand off, and stop. Done when there is work to pass on: to a later session or another agent, tool, folder, computer or person.
 2. Find out what comes next: the goal of the next session, and whether its reader can open this repo and this computer's files. Take it from the request. If it does not say, take a later session on this computer that goes on with the same work. Ask only if a wrong guess would make the file useless. Done when both are known.
-3. Collect the state: the goal, what is done, what is decided and why, what was tried and failed, what is open, and the exact next step. Write a dead end as the command or the value that failed, with what happened. Delegate to `lucid:workspace` to find the saved files of this work. Done when a newcomer would need to ask nothing about these six.
+3. Collect the state: the goal, what is done, what is decided and why, what was tried and failed, what is open, and the exact next step. Write a dead end as the command or the value that failed, with what happened. Delegate to `lucid:workspace-resume-work` to find the saved files of this work. Done when a newcomer would need to ask nothing about these six.
 4. Collect the evidence from git, from files and from command output, not from memory:
    - _The changed files._ Ask `lucid:git` for the commits of this work and for the uncommitted changes, new files included. Without a git repo, list the files that this session wrote.
    - _The last check_, such as a test, a build or a lint. Give its command word for word, the folder it ran in, its result with only the lines of output that show it, and whether it ran after the last edit. If the code changed since, say that the result is out of date. If no check ran, say so. Leave out a line of output that holds a secret.
