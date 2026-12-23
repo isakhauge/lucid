@@ -1,7 +1,7 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
-import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../lint/catalog";
+import { CATALOG_FILE, CATALOG_SKILL, catalogDoors, catalogFiles } from "../lint/catalog";
 import { loadCorpus } from "../lint/corpus";
 import { vendor } from "../lint/vendor";
 import type { Command } from "./command";
@@ -29,12 +29,7 @@ export const catalogCommand: Command = {
     if (!corpus.skills.some((s) => s.name === CATALOG_SKILL)) return { ok: false, message: `No skill ${CATALOG_SKILL}` };
     const dir = join(SKILLS_DIR, CATALOG_SKILL);
     mkdirSync(join(dir, "references"), { recursive: true });
-    writeFileSync(join(dir, CATALOG_FILE), catalogText(corpus.skills));
-    const md = join(dir, "SKILL.md");
-    const requires = catalogRequires(corpus.skills);
-    const text = readFileSync(md, "utf8");
-    const next = /^  requires: .*$/m.test(text) ? text.replace(/^  requires: .*$/m, `  requires: ${requires}`) : text.replace(/^(  status: .*)$/m, `$1\n  requires: ${requires}`);
-    writeFileSync(md, next);
-    return { ok: true, message: `wrote ${CATALOG_SKILL}/${CATALOG_FILE}: ${requires.split(" ").length} Front Door(s)` };
+    for (const [path, text] of Object.entries(catalogFiles(corpus.skills))) writeFileSync(join(dir, path), text);
+    return { ok: true, message: `wrote ${CATALOG_SKILL}/${CATALOG_FILE}: ${catalogDoors(corpus.skills).length} Front Door(s)` };
   },
 };

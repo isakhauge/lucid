@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { triggerTerms } from "../lint/collision";
-import { splitName, type Taxonomy } from "../lint/taxonomy";
+import { domainOfName, doorNames, splitName, type Taxonomy } from "../lint/taxonomy";
 import { hamming, simhash } from "../store/fingerprint";
 import { median } from "../store/rollup";
 
@@ -57,9 +57,9 @@ export function allCandidates(db: Database): Candidate[] {
 }
 
 /** The own skill a text collides with: 2 or more shared trigger terms. */
-export function ownCollision(terms: Set<string>, own: OwnSkill[], domainIds: string[]): string | undefined {
+export function ownCollision(terms: Set<string>, own: OwnSkill[], doors: string[]): string | undefined {
   for (const s of own) {
-    const shared = [...triggerTerms(s.description, domainIds)].filter((t) => terms.has(t));
+    const shared = [...triggerTerms(s.description, doors)].filter((t) => terms.has(t));
     if (shared.length >= MIN_SHARED) return s.name;
   }
   return undefined;
@@ -79,12 +79,12 @@ export interface IngestResult {
  * by Fingerprint only). One that collides with an own skill goes to the Improvement Loop. A rejected
  * key stays rejected until its support doubles.
  */
-export function ingest(db: Database, items: Incoming[], own: OwnSkill[], domainIds: string[], now = Date.now()): IngestResult {
+export function ingest(db: Database, items: Incoming[], own: OwnSkill[], doors: string[], now = Date.now()): IngestResult {
   const r: IngestResult = { added: 0, merged: 0, toImprovement: 0, stillRejected: 0, reopened: 0 };
   db.transaction(() => {
     for (const item of items) {
       const fingerprint = simhash(item.text || item.title);
-      const terms = item.origin === "store" ? new Set<string>() : triggerTerms(item.text, domainIds);
+      const terms = item.origin === "store" ? new Set<string>() : triggerTerms(item.text, doors);
       const same = db.query("SELECT * FROM suggestion_candidates WHERE key = ?").get(item.key) as Record<string, unknown> | null;
       if (same) {
         const c = rowToCandidate(same);
@@ -102,7 +102,7 @@ export function ingest(db: Database, items: Incoming[], own: OwnSkill[], domainI
         r.merged++;
         continue;
       }
-      const collision = item.origin === "store" ? undefined : ownCollision(terms, own, domainIds);
+      const collision = item.origin === "store" ? undefined : ownCollision(terms, own, doors);
       if (!collision) {
         const open = allCandidates(db).filter((c) => c.status === "candidate" || c.status === "deferred");
         const twin = open.find(
@@ -208,11 +208,12 @@ export interface ScopeBarInput {
 /** The scope bar (spec section 11.5): the reasons to reject, empty when the candidate passes. */
 export function scopeBar(i: ScopeBarInput): string[] {
   const out: string[] = [];
-  const { domain, verb, object } = splitName(i.name);
-  const domainIds = i.taxonomy.domains.map((d) => d.id);
-  if (!domainIds.includes(domain) && !i.concern) out.push(`1. No Skill Domain fits: \`${domain}\` is not in the Layer Registry. Pass --concern and --layer to add it as a planned Skill Domain, if it earns one.`);
+  const { verb, object } = splitName(i.name);
+  const domain = domainOfName(i.name, i.taxonomy);
+  const doors = doorNames(i.taxonomy);
+  if (!doors.includes(domain) && !i.concern) out.push(`1. No Skill Domain fits: \`${domain}\` is not in the Layer Registry. Pass --concern and --layer to add it as a planned Skill Domain, if it earns one.`);
   if (i.taxonomy.domains.some((d) => d.capabilities.some((c) => c.name === i.name))) out.push(`2. \`${i.name}\` is already in the Taxonomy.`);
-  const hit = ownCollision(triggerTerms(i.deliverable, domainIds), i.own, domainIds);
+  const hit = ownCollision(triggerTerms(i.deliverable, doors), i.own, doors);
   if (hit) out.push(`2. The own skill \`${hit}\` already covers it.`);
   const tied = (i.denylist ?? []).find((t) => `${i.name} ${i.deliverable}`.toLowerCase().includes(t.toLowerCase()));
   if (tied) out.push("3. It is tied to one employer, product or private system (a denylist term matches).");

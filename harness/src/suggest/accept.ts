@@ -1,11 +1,10 @@
 import type { Database } from "bun:sqlite";
 import { readFileSync, writeFileSync } from "node:fs";
-import { parseRegistry, splitName } from "../lint/taxonomy";
+import { domainOfName, parseRegistry, splitName } from "../lint/taxonomy";
 import { scopeBar, type OwnSkill } from "./candidates";
 
 /** Adds a planned capability under its Skill Domain in taxonomy.yaml text, opening the Skill Domain's list when it has none. */
-export function addCapability(text: string, name: string, deliverable: string): string {
-  const { domain } = splitName(name);
+export function addCapability(text: string, name: string, deliverable: string, domain = splitName(name).domain): string {
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const cap = [`    - name: ${name}`, `      deliverable: ${JSON.stringify(deliverable)}`, "      status: planned"];
   const start = lines.findIndex((l) => l === `  ${domain}:`);
@@ -68,13 +67,13 @@ export function accept(db: Database, i: AcceptInput): { ok: true } | { ok: false
   const layersText = readFileSync(i.layersFile, "utf8");
   const { taxonomy, layerErrors, taxonomyErrors } = parseRegistry(layersText, text);
   if (!taxonomy) return { ok: false, reasons: [...layerErrors, ...taxonomyErrors] };
-  const domain = splitName(i.name).domain;
+  const domain = domainOfName(i.name, taxonomy);
   const domainExists = taxonomy.domains.some((d) => d.id === domain);
   const reasons = scopeBar({ name: i.name, deliverable: i.deliverable, taxonomy, own: i.own, concern: domainExists ? undefined : i.concern, denylist: i.denylist });
   if (!domainExists && i.concern && !(Number.isInteger(i.layer) && i.layer! >= 0)) reasons.push("1. A new Skill Domain needs --layer, an integer, 0 or higher.");
   if (reasons.length) return { ok: false, reasons };
   const nextLayers = domainExists ? layersText : addLayerEntry(layersText, domain, i.layer!, i.concern!);
-  const next = addCapability(text, i.name, i.deliverable);
+  const next = addCapability(text, i.name, i.deliverable, domain);
   const check = parseRegistry(nextLayers, next);
   if (!check.taxonomy || check.layerErrors.length || check.taxonomyErrors.length) return { ok: false, reasons: [...check.layerErrors, ...check.taxonomyErrors] };
   writeFileSync(i.taxonomyFile, next);

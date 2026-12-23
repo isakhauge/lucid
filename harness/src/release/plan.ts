@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { EvalReport } from "../eval/run";
+import { CATALOG_SKILL } from "../lint/catalog";
 
 /** The release plan (spec section 13): bumps from diffs and Conventional Commits, blocks, removals. */
 
@@ -207,10 +208,12 @@ export function planRelease(o: PlanOptions): ReleasePlan {
       skill, status, old: version, next: bump(version, effective), level, reasons, isNew: false, remove: false, baseline,
     });
   }
-  // A Front Door (a name with no hyphen) that routes to a removed skill drops the route: a patch.
-  for (const gone of plans.filter((p) => p.remove)) {
-    for (const fd of skills.filter((s) => !s.includes("-"))) {
-      if (!readFileSync(join(root, skillsRel, fd, "SKILL.md"), "utf8").includes(`:${gone.skill}`)) continue;
+  // A Front Door (a name with no hyphen) that routes to a removed skill drops the route, and the catalog a removed Front Door: a patch.
+  const removed = plans.filter((p) => p.remove);
+  const routers = skills.filter((s) => (!s.includes("-") || s === CATALOG_SKILL) && !removed.some((p) => p.skill === s));
+  for (const gone of removed) {
+    for (const fd of routers) {
+      if (!new RegExp(`:${gone.skill}(?![\\w-])`).test(readFileSync(join(root, skillsRel, fd, "SKILL.md"), "utf8"))) continue;
       const p = plans.find((x) => x.skill === fd);
       if (p) {
         p.reasons.push(`drops ${gone.skill}`);

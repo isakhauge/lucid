@@ -1,5 +1,5 @@
 import { triggerTerms } from "../lint/collision";
-import type { Taxonomy } from "../lint/taxonomy";
+import { doorNames, type Taxonomy } from "../lint/taxonomy";
 import { simhash } from "../store/fingerprint";
 import { ownCollision, type Incoming, type OwnSkill } from "./candidates";
 
@@ -44,7 +44,7 @@ export const repoOf = (s: string) => s.replace(/^https:\/\/github\.com\//, "").r
  * matches it by the collision check. The description itself is dropped.
  */
 export async function scanExternal(repos: string[], reader: GitHubReader, own: OwnSkill[], taxonomy: Taxonomy | undefined): Promise<ExternalSkill[]> {
-  const domainIds = taxonomy?.domains.map((d) => d.id) ?? [];
+  const doors = doorNames(taxonomy);
   const known: OwnSkill[] = [...own, ...(taxonomy?.domains.flatMap((d) => d.capabilities.map((c) => ({ name: c.name, description: `Use when ${c.deliverable}` }))) ?? [])];
   const out: ExternalSkill[] = [];
   for (const entry of repos) {
@@ -62,8 +62,8 @@ export async function scanExternal(repos: string[], reader: GitHubReader, own: O
       const name = typeof fm?.name === "string" ? fm.name : path.split("/").at(-2)!;
       const description = typeof fm?.description === "string" ? fm.description : "";
       if (!description) continue;
-      const terms = triggerTerms(description, domainIds);
-      if (ownCollision(terms, known, domainIds)) continue;
+      const terms = triggerTerms(description, doors);
+      if (ownCollision(terms, known, doors)) continue;
       out.push({ name, url: `https://github.com/${repo}/blob/HEAD/${path}`, terms: [...terms], fingerprint: simhash(description) });
     }
   }
