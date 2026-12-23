@@ -15,6 +15,8 @@ Four rules protect work in a toss:
 
 `harness/test/toss.test.ts` tries on real repos what these rules rely on.
 
+When two ways differ in code, each version gets a worktree and a branch of its own from the same commit, and a port of its own when it runs. Two versions of a question can have a worktree at a time, because each costs an install and a server, and a third is hard to compare. The user tosses one first.
+
 The Artifacts of a Mission are shown on one page, the gallery. A script writes it from the notes, as a plain file.
 
 ## How a page is held back
@@ -36,6 +38,14 @@ Tried in Chrome with hostile pages, ordinary requests stay in: pictures, fonts, 
 
 A page that is opened by itself, and not in the gallery, can also move its tab to any address. So the label on a version says "Internet requests blocked", and the last line of the gallery says that a page made to get around the block could still reach the internet. No label says that a page is safe or isolated. `harness/test/gallery-browser.test.ts` holds the list of known ways out, and fails when there is another one. The hostile pages are tried only in Chrome. In WebKit, the engine of Safari, only the look of the gallery is tried.
 
+## A version in code in the gallery
+
+The gallery never shows a running app in a frame, because the rule for pages does not hold there. It shows the note, what the version can reach, and how to start it. If Lucid started the version and it answers while the script writes the page, there is a link too. The page runs no script, so it cannot notice when the version stops later. It says when the link was true, and Lucid writes it again after each start and stop.
+
+## A chosen version in code
+
+"Use this in my project" builds a version in code new, as it does with a mockup. Its code was written fast to answer a question, without tests, and a program that ran can have changed the files in its folder. So its branch is never merged, and no commit or file of it is copied. Lucid reads the change from git, at the commit in the note. It may take over a part that the change needs only after it has read each line, with a test that failed before, and names each such part in its report. The user sees the whole change before the question about the merge.
+
 ## What it changes
 
 This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-hold-all-saved-work.md). It replaces the end of a prototype that came with [ADR 0019](0019-lucid-edits-in-worktrees.md), which was to delete it or to keep it on a branch. The core of ADR 0019 stands: every edit of a repo's file goes in a worktree. `workspace` owns the notes and the gallery ([ADR 0011](0011-each-concern-has-one-owner.md)), and `building` makes the versions ([ADR 0009](0009-building-writes-code.md)).
@@ -46,6 +56,7 @@ This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-
 - **Delete a version that lost**: rejected. The reason that it lost is worth keeping, and people change their mind.
 - **Merge or delete the branch of a tossed version**: rejected. A merge brings in code that lost, and without its branch the version cannot come back.
 - **Commit unfinished work past a failing check**: rejected. The check is the project's own rule, and the worktree can wait.
+- **Merge the branch of a chosen version, or clean it up first**: rejected. It is faster, but everything that nobody took out ends up in the project: made-up data, shortcuts, and whatever a run left in a later commit. To build it new shows each line that comes in.
 - **A local server for the gallery, as `/lucid:inventory` has**: not now. A plain file opens tomorrow with no program running. A server is the right step once the user can react on the page.
 - **The gallery in the Mission pane**: rejected. The pane shows text beside the chat, not pages.
 - **Artifacts in the repo**: rejected. They would need a worktree and a commit, and would end up on the main line.

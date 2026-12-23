@@ -15,6 +15,9 @@
 - `/lucid:building use version B in my project` builds a mockup that you chose, with your project's own components, data and tests, in a worktree. The gallery shows this command once a version is chosen. Lucid shows what changed and asks before it merges. If nothing is chosen, or your files changed since the mockup was made, it asks you first.
 - Before you clear a Mission, Lucid also names the mockups that go with it, and the branches that stay in your repo.
 - Lucid no longer removes a worktree that holds something git would delete without a warning: a commit on no branch, another repo, or a change in a file that git was told to overlook.
+- Ask to try two ways with real code, and each version gets its own folder, branch and port, from the same commit. Both can run at once. The gallery shows them side by side, with what each can reach, a link if it was running when the page was written, and the command that starts it. Two versions of a question can be open this way: toss one before you ask for a third.
+- `/lucid:building use version B in my project` also takes a version in code. Lucid builds it new, with tests, and never merges the prototype's branch. It names each part that it took over from the prototype, shows what changed, and asks before it merges.
+- Before Lucid stops a prototype that can have run without a wall, to toss it or to clear its Mission, it asks you to save what you have open in an app that the prototype opened.
 - When you work on Lucid's own skills, `bun run harness lint` now fails on three mistakes that were warnings in 0.9.0: a group's main command that does not lead to its extra one, or another skill of the group that names one of its commands (`FD-004`); a command with fewer than two skills behind it, in a group with several commands (`FD-005`); and a skill that its own command does not name, or that another command of its group names too (`INT-003`). Lucid's own skills already pass.
 
 ## 0.9.0 - 2026-12-23

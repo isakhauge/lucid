@@ -19,11 +19,11 @@ Input: code to build, test, prototype, review or restructure. If it is none of t
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| one change, ticket, fix with a known cause, or chosen mockup to build | `lucid:building-implement-change` | the change, with the tests that failed before it and pass after it |
+| one change, ticket, fix with a known cause, or chosen version to build | `lucid:building-implement-change` | the change, with the tests that failed before it and pass after it |
 | a bug to fix whose cause is not known | `lucid:inquiry`, then `lucid:building-implement-change` | the root cause with its evidence, then the fix, with a test that failed before it |
 | code that already works and has too few tests | `lucid:building-cover-code` | the new tests, each shown to fail when the code breaks, and any bug found, not fixed |
 | a set of tickets to build together | `lucid:building-deliver-tickets` | one integration branch with every ticket on it, and the state of each ticket |
-| a mockup, a demo, another way to do one, or a verdict on one | `lucid:building-prototype-design` | versions to look at or try, and the verdict once given |
+| a mockup, demo or prototype: new, another way, start, stop or verdict | `lucid:building-prototype-design` | versions to look at or try, and any verdict |
 | a diff, a branch or a pull request to review | `lucid:building-inspect-changes` | two separate lists of findings: against the standards and against the spec |
 | a codebase whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates to restructure, with no code changed |
 

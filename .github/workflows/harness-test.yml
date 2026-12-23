@@ -67,7 +67,7 @@ jobs:
       - run: |
           sudo mkdir -p /etc/resolver
           printf 'nameserver 127.0.0.1\nport 5399\n' | sudo tee /etc/resolver/lucid.test
-      - run: bun test harness/test/prototype-wall.test.ts plugins/lucid/skills/building-prototype-design
+      - run: bun test harness/test/prototype-wall.test.ts harness/test/rivals.test.ts plugins/lucid/skills/building-prototype-design
         env:
           LUCID_TEST_WALL: "1"
           LUCID_TEST_NAMES: "1"

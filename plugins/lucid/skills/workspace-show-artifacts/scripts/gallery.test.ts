@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { HEAD, prepare, read, report, show, type Version } from './gallery.ts'
+import { HEAD, prepare, read, report, running, show, type Version } from './gallery.ts'
 import { LABEL, page, WARNING } from './look.ts'
 
 const temps: string[] = []
@@ -190,12 +190,11 @@ test('the page never says today, and names only what works in the chat for the v
   const picked = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-21: Chosen, because it is calm'), 'x-b.html': 'y' })
   expect(gallery(picked)).toContain('<b>Chosen on December 21, 2026</b>It is calm')
   expect(gallery(picked)).toContain('<dt>/lucid:building use version B in my project</dt><dd>builds the real page, and asks before it merges</dd>')
-  // A version in code has no page, and its branch cannot be brought in yet.
   const code = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }) })
-  expect(gallery(code)).not.toContain('Say in the chat')
+  expect(gallery(code)).toContain('<dt>/lucid:building use version B in my project</dt><dd>builds it new in your project, and asks before it merges</dd>')
   expect(gallery(two)).toContain('<dt>/lucid:workspace toss version A</dt><dd>sets A aside</dd>')
   for (const html of [one, picked].map(gallery)) expect(html).not.toMatch(/toss|bring version/i)
-  for (const html of [one, two, code].map(gallery)) expect(html).not.toMatch(/in my project/i)
+  for (const html of [one, two].map(gallery)) expect(html).not.toMatch(/in my project/i)
   for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today/i)
 })
 
@@ -228,6 +227,28 @@ test('a version in code shows what was found when it ran, and "Not checked." wit
   for (const reach of ['folder', 'ports', 'open'] as const) expect(shown(reach)).toContain(`<span>${LABEL[reach]}</span>`)
   for (const reach of ['page', 'unknown', 'none', 'safe', '']) expect(shown(reach)).toContain(`<span>${LABEL.none}</span>`)
   expect(gallery(mission({ 'x-a.md': note('X', { reach: 'folder' }), 'x-a.html': 'x' }))).not.toContain(LABEL.folder)
+})
+
+test('of two versions in code, the gallery links the one that answered, says how to start the other, and never shows a running app', () => {
+  const folder = mission({ 'x-a.md': note('X'), 'x-b.md': note('Y'), 'x-c.md': note('Z', { verdict: 'rejected' }) })
+  show(folder, () => {}, { 'x-a': 'http://127.0.0.1:4100', 'x-c': 'http://127.0.0.1:4200' })
+  const html = readFileSync(join(folder, 'index.html'), 'utf8')
+  expect(html).toContain('<a href="http://127.0.0.1:4100" target="_blank" rel="noopener noreferrer">Open the running version<span class="vh"> A</span></a> It was running when this page was written. If the link does not open, say <code>/lucid:building start version A</code>')
+  expect(html).toContain('Lucid did not find it running when this page was written. To try it, say <code>/lucid:building start version B</code>')
+  expect(html).not.toContain(':4200')
+  expect(html).not.toContain('<iframe')
+  expect(html).toContain('<dd>sets A aside, and makes room for another one</dd>')
+  show(folder, () => {}, { 'x-a': '' })
+  expect(readFileSync(join(folder, 'index.html'), 'utf8')).toContain('It may be running, but it did not answer when this page was written.')
+})
+
+test('a version whose server is gone gets no address, and one that Lucid cannot tell about gets no link', async () => {
+  const folder = mission({ 'x-a.md': note('X'), 'x-b.md': note('Y') })
+  for (const [name, state] of [['x-a', JSON.stringify({ id: 'made-up', port: 9, pid: 999999, born: 'x' })], ['x-b', '{"id":']] as const) {
+    mkdirSync(join(folder, `.${name}.run`))
+    writeFileSync(join(folder, `.${name}.run`, 'state.json'), state)
+  }
+  expect(await running(folder)).toEqual({ 'x-b': '' })
 })
 
 test('the report has the path, what a page can reach, that a mockup is a copy, and each problem', () => {

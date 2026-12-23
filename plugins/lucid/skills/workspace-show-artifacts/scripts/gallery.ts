@@ -1,16 +1,22 @@
 // The gallery of a Mission: one plain page with every Artifact in its folder artifacts/, written from the notes there.
 //
-//   bun gallery.ts <the full path of artifacts/>   prepare the pages, write index.html, open it, print its path
+//   bun --cwd=/ gallery.ts <the full path of artifacts/>   prepare the pages, write index.html, open it, print its path
 //
 // It holds a page back in three ways. A rule stands first in the page, so that the browser blocks its requests. The
 // gallery shows a copy of the page in a sandboxed frame, which takes over the rule of the gallery too. And tags that
 // call out by themselves are taken out. This does not stop a page that is written to get out: harness/test/
 // gallery-browser.test.ts holds the ways that are known, and LABEL in look.ts has to stay true to them.
 //
+// A version in code is never shown in a frame. It gets a link if Lucid started it and it answers when the page is written.
+//
+// `--cwd=/` matters: Bun runs the code that a bunfig.toml in the working folder names, and a prototype can write one.
+//
 // Needs Bun 1.3.8 or newer. No packages.
 import { existsSync, lstatSync, readdirSync, readFileSync, utimesSync, writeFileSync } from 'node:fs'
+import { connect } from 'node:net'
 import { basename, dirname, join, resolve } from 'node:path'
 import { LABEL, MARK, page, WARNING } from './look.ts'
+import { files as filesOf, isRunning, load } from './stop.ts'
 
 const VERDICTS = ['none', 'chosen', 'rejected', 'outdated'] as const
 const REACH = ['folder', 'ports', 'open'] as const
@@ -30,6 +36,8 @@ export type Version = {
   reach: 'folder' | 'ports' | 'open' | 'none'
   /** What the frame shows. Undefined for a version that is running code. */
   frame?: string
+  /** Where a version in code answers. Empty when it may be running and does not answer, undefined when it is not. */
+  address?: string
 }
 export type Gallery = {
   /** The name of the Mission's folder. */
@@ -94,8 +102,29 @@ function rewrite(path: string, before: string, after: string) {
   utimesSync(path, atime, mtime)
 }
 
+const answers = (host: string, port: number) => new Promise<boolean>(done => {
+  const socket = connect({ host, port }, () => { done(true); socket.destroy() })
+  socket.on('error', () => done(false)).setTimeout(500, () => { done(false); socket.destroy() })
+})
+/** The address of each version in code that Lucid started and that still runs, as `address` in Version has it. */
+export async function running(folder: string): Promise<Record<string, string>> {
+  const names = readdirSync(folder).flatMap(file => /^\.([\w.-]+)\.run$/.exec(file)?.[1] ?? [])
+  const found = await Promise.all(names.map(async (name): Promise<[string, string] | undefined> => {
+    const { state: at } = filesOf(join(folder, `${name}.md`))
+    try {
+      const state = load(at)
+      if (!isRunning(state, at)) return undefined
+      if (Number.isInteger(state.port)) for (const host of ['127.0.0.1', '::1']) {
+        if (await answers(host, state.port!)) return [name, `http://${host === '::1' ? 'localhost' : host}:${state.port}`]
+      }
+    } catch {} // Lucid cannot tell, as in a sandbox that hides the processes.
+    return [name, '']
+  }))
+  return Object.fromEntries(found.filter(one => one !== undefined))
+}
+
 /** Everything the gallery shows. Changes no file. */
-export function read(folder: string): Gallery {
+export function read(folder: string, addresses: Record<string, string> = {}): Gallery {
   const files = readdirSync(folder).filter(file => /\.(?:md|html)$/.test(file) && file !== 'index.html' && !file.startsWith('.')).sort()
   const problems: string[] = []
   const found: (Version & { at: string })[] = []
@@ -116,7 +145,7 @@ export function read(folder: string): Gallery {
     const hasPage = isPlain(own)
     const time = Math.max(lstatSync(path).mtimeMs, hasPage ? lstatSync(own).mtimeMs : 0)
     found.push({
-      name, ...note, ...(hasPage ? { frame: framed(prepare(readFileSync(own, 'utf8'))) } : {}),
+      name, ...note, ...(hasPage ? { frame: framed(prepare(readFileSync(own, 'utf8'))) } : addresses[name] === undefined ? {} : { address: addresses[name] }),
       at: `${/^\d{4}-\d{2}-\d{2}/.exec(note.updated)?.[0] ?? '0000-00-00'} ${String(Math.round(time)).padStart(15, '0')}`,
     })
   }
@@ -134,7 +163,7 @@ export function read(folder: string): Gallery {
 }
 
 /** Prepares the page of every readable note, writes the gallery and opens it. */
-export function show(folder: string, open: (path: string) => void = launch): { path: string, pages: number, problems: string[] } {
+export function show(folder: string, open: (path: string) => void = launch, addresses: Record<string, string> = {}): { path: string, pages: number, problems: string[] } {
   if (basename(folder) !== 'artifacts') throw new Error(`${folder} is not the folder artifacts/ of a Mission`)
   if (!existsSync(join(dirname(folder), 'mission.md'))) throw new Error(`${dirname(folder)} has no mission.md, so it is not a Mission`)
   if (existsSync(join(folder, '.git'))) throw new Error(`${folder} is a checkout, not the Artifacts of a Mission`)
@@ -142,7 +171,7 @@ export function show(folder: string, open: (path: string) => void = launch): { p
   if (lstatSync(path, { throwIfNoEntry: false }) && !(isPlain(path) && readFileSync(path, 'utf8').includes(MARK))) {
     throw new Error(`${path} is not a page that this script wrote, so it stays as it is`)
   }
-  const found = read(folder)
+  const found = read(folder, addresses)
   const pages = [...found.questions.flatMap(one => one.versions), ...found.aside].filter(one => one.frame !== undefined)
   for (const { name } of pages) {
     const own = join(folder, `${name}.html`), note = join(folder, `${name}.md`)
@@ -179,7 +208,8 @@ if (import.meta.main) {
     process.exit(2)
   }
   try {
-    for (const line of report(show(resolve(folder)))) console.log(line)
+    const at = resolve(folder)
+    for (const line of report(show(at, launch, existsSync(at) ? await running(at) : {}))) console.log(line)
   } catch (error) {
     console.error(`error: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)

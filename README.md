@@ -246,6 +246,16 @@ When only your project's own code can answer the question, ask for that:
 
 You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer, and other computers in your network may be able to reach it. Without that wall, nothing starts until you say yes.
 
+To compare two ways, ask for both: "try both with real code". Each version gets its own folder and branch, and both can run at once. The gallery links the ones that run, and says how to start the others:
+
+| You want | You say |
+|---|---|
+| to start or stop one | `/lucid:building start version A`, `/lucid:building stop version A` |
+| a third one | toss one of the two first |
+| the real thing | `/lucid:building use version B in my project` |
+
+The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
+
 ## Find a goal, then pursue it
 
 ```
