@@ -244,7 +244,7 @@ When only your project's own code can answer the question, ask for that:
 /lucid:building try this with real code: does the orders page still work when its rows come from orders.json?
 ```
 
-You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer. Without that wall, nothing starts until you say yes.
+You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer, and other computers in your network may be able to reach it. Without that wall, nothing starts until you say yes.
 
 ## Find a goal, then pursue it
 

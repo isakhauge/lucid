@@ -12,7 +12,7 @@ Keep `--cwd=/`: without it, Bun can run code of the project before the script st
 | What runs | Add before the `--` |
 |---|---|
 | a script or a command that ends | nothing |
-| a server | `--serve`. The script picks a free port. Put `{port}` in the command, or have it read `PORT`. It prints the address and goes on running until `stop` |
+| a server | `--serve`. The script picks a free port. Put `{port}` in the command, or have it read `PORT`. It prints the address and goes on running until `stop`. Other computers in the network may reach a port that it opens |
 | the install of packages | `--install`, with a command such as `npm install`. Only the package registry is open |
 | something that needs more than the wall allows, such as a database server, a host on the internet or a key | `--no-wall`. This always prints the question |
 
@@ -26,8 +26,8 @@ With exit code 3 nothing has started, and the script prints a question with its 
 
 ## Afterwards
 
-- Stop a server when the user has seen it, or before you change what it runs. `stop` ends everything that the version started. Without a wall on Linux or Windows, that can include an app that it opened, such as a browser or an editor, so first ask the user to save what they have open there.
+- Stop a server when the user has seen it, or before you change what it runs. `stop` ends everything that the version started. Without a wall, that can include an app that it opened, such as a browser or an editor, or a program that was started inside one, so on every system first ask the user to save what they have open there. If the script cannot delete `.lucid-run` in the worktree, ask the user to delete that folder.
 - What a version leaves in its folder is no longer behind the wall. Run no script, test or hook from there yourself.
 - After a run, run git only from the top folder of the worktree, never from a folder inside it: the version could have made that one into a repo whose settings start a program.
-- A commit check runs code from that folder without a wall. Before a commit that follows a run, look whether the repo has such checks. If it has, show the user which files changed since the last commit, and ask whether to commit. No answer is not a yes.
+- A commit check runs code from that folder without a wall. Before a commit that follows a run, look whether the repo has such checks. If it has, show the user which files changed since the last commit, and ask whether to commit. Say in the question that a check can also run ignored files, such as those in `node_modules`, which this list does not show. No answer is not a yes.
 - When the computer has no Bun, start nothing. Give the user the folder and the command, and say that Lucid has not checked what it can reach.

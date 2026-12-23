@@ -27,7 +27,7 @@ const FOLDER = 'Can change only its own folder. No internet. Can read most of yo
 /** What a prototype can reach. Each is tried in harness/test/prototype-wall.test.ts. The gallery shows the same texts. */
 export const LABEL = {
   folder: FOLDER,
-  ports: `${FOLDER} Can reach databases and servers on this computer.`,
+  ports: `${FOLDER} Can reach databases and servers on this computer. Other computers in your network may be able to reach it.`,
   open: 'No wall. Can do anything you can do on this computer.',
   unknown: 'Not checked.',
 }

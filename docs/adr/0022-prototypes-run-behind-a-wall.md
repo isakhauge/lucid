@@ -9,7 +9,7 @@ A version in code now starts only through a script, `run.ts` of `building-protot
 | `reach` | Label |
 |---|---|
 | `folder` | Can change only its own folder. No internet. Can read most of your files. |
-| `ports` | Can change only its own folder. No internet. Can read most of your files. Can reach databases and servers on this computer. |
+| `ports` | Can change only its own folder. No internet. Can read most of your files. Can reach databases and servers on this computer. Other computers in your network may be able to reach it. |
 | `open` | No wall. Can do anything you can do on this computer. |
 | `unknown` | Not checked. |
 
@@ -45,7 +45,7 @@ No label and no question says that a prototype is safe or isolated.
 - **A folder that becomes a repo.** A folder inside the worktree can be made into a bare repo, whose settings name a program. No file in it is called `.git`, so the wall cannot tell. A `git status` in that folder runs the program, and one in the top folder does not. So after a run, git runs only from the top folder of the worktree.
 - **The registry.** An install can read files, and can put what it read in a request to the package registry.
 - **Load.** Behind the wall the number of processes is limited, but not processor time, memory or disk. A prototype that copies itself can make the computer slow until it is stopped.
-- **Without a wall**, nothing is limited, and `stop` finds only what kept its parent or its environment. A process that hides both goes on running, and `stop` says that this can happen. On macOS, `stop` leaves an app open that the prototype opened outside its folder, and names it. On Linux and Windows it cannot tell such an app from a part of the prototype, and ends it.
+- **Without a wall**, nothing is limited, and `stop` finds only what kept its parent or its environment. A process that hides both goes on running, and `stop` says that this can happen. On macOS, `stop` leaves an app open that the prototype opened outside its folder, and names it. It can still end a program that was started inside such an app. On Linux and Windows it cannot tell the app itself from a part of the prototype, and ends it. So `building-prototype-design` first asks the user, on every system, to save what they have open there.
 - **A flaw in `srt` or in the operating system.** Nothing here looks for one.
 
 ## Considered Options

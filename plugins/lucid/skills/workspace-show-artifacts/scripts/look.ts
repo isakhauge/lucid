@@ -8,7 +8,7 @@ const FOLDER = 'Can change only its own folder. No internet. Can read most of yo
 export const LABEL = {
   page: 'Only in this Mission. Internet requests blocked.',
   folder: FOLDER,
-  ports: `${FOLDER} Can reach databases and servers on this computer.`,
+  ports: `${FOLDER} Can reach databases and servers on this computer. Other computers in your network may be able to reach it.`,
   open: 'No wall. Can do anything you can do on this computer.',
   none: 'Not checked.',
 }
