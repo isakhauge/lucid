@@ -196,6 +196,10 @@ _Avoid_: eval harness
 The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect.
 _Avoid_: score snapshot
 
+**Smoke Set**:
+The fixed list of one plain request per Front Door that a run of changed skills adds, each run once, to notice a Front Door that broke.
+_Avoid_: smoke test, sanity check
+
 **Verdict**:
 The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.
 

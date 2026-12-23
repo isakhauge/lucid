@@ -11,6 +11,8 @@ export interface HarnessConfig {
   /** The cheap judge for the nightly missed-trigger audit. */
   storeJudgeModel: string;
   budgetUsd: { local: number; ci: number; nightly: number; release: number; storeJudge: number };
+  /** `harness eval --changed`: the share of the cap kept for quality cases, and the Smoke Set as `<Front Door>/<trigger case>`. */
+  changedEvals: { qualityShare: number; smokeCases: string[] };
   tokens: { charsPerToken: number };
   density: { sequential: number; mixed: number; judgment: number };
   /** LANG-004: a prose metric warns above factor x the Plugin median, once there are minSkills skills. */
@@ -58,6 +60,9 @@ export function validateConfig(raw: unknown): string[] {
   for (const k of ["local", "ci", "nightly", "release", "storeJudge"]) {
     if (budget && !isNum(budget[k])) errors.push(`budgetUsd.${k}: number required`);
   }
+  const changed = c.changedEvals as Record<string, unknown> | undefined;
+  if (!(isNum(changed?.qualityShare) && changed.qualityShare >= 0 && changed.qualityShare < 1)) errors.push("changedEvals.qualityShare: number from 0 to below 1 required");
+  if (!isStrArray(changed?.smokeCases) || !changed.smokeCases.every((s) => /^[^/]+\/[^/]+$/.test(s))) errors.push("changedEvals.smokeCases: array of <skill>/<case> required");
   const tokens = c.tokens as Record<string, unknown> | undefined;
   if (tokens && !(isNum(tokens.charsPerToken) && tokens.charsPerToken > 0))
     errors.push("tokens.charsPerToken: positive number required");
