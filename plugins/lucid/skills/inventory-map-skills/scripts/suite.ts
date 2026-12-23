@@ -169,7 +169,11 @@ export type Node = {
   id: string, kind: Kind, domain: string, label: string, hint: string,
   path?: string, files?: string[], takes?: string, intent?: string, warnings: string[],
   /** A skill's whole description, and its other front matter fields as label and values, for the details panel. */
-  about?: string, fields?: [string, string[]][]
+  about?: string, fields?: [string, string[]][],
+  /** A skill's name with the plugin's prefix, `lucid:git`; a user starts a Front Door by it, after a slash. */
+  full?: string,
+  /** The situations a Front Door takes, the first column of its Match table. */
+  asks?: string[],
 }
 export type Edge = {
   a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports',
@@ -278,6 +282,11 @@ export function fields(text: string): [string, string[]][] {
     .map(([key, values]) => [FIELD[key] ?? key, values])
 }
 
+/** The situations in a Front Door's Match table: the first cell of each row whose second one names a skill. */
+export function situations(body: string): string[] {
+  return [...body.matchAll(/^\|\s*([^|\n]+?)\s*\|[^|\n]*`\/?[\w.-]+:[\w.-]+`[^|\n]*\|/gm)].map(match => match[1]!)
+}
+
 /** Every skill, script and declared MCP server under `root`, their groups, and the links between them. A file that does not parse gives warnings, never a throw. */
 export function suite(root: string): { plugin: { name: string, description: string }, nodes: Node[], edges: Edge[], domains: Domain[], warnings: string[] } {
   const warnings: string[] = []
@@ -287,6 +296,9 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const names = new Set(skills.map(skill => skill.name))
   const registry = registryOf(root, warnings)
   const group = groupsOf(skills, place.containers, new Set(registry?.keys()))
+  // The prefix of a skill's name is the name of the plugin it is in; a folder that is no plugin gives none.
+  const prefixes = place.plugins.flatMap(dir => { const name = text(manifest(dir, [])?.name); return name ? [{ dir, name }] : [] })
+  const fullName = (skill: Skill) => { const at = prefixes.find(one => !relative(one.dir, skill.dir).startsWith('..')); return at ? `${at.name}:${skill.name}` : skill.name }
   const nodes: Node[] = []
   const edges: Edge[] = []
   const seen = new Set<string>()
@@ -320,7 +332,8 @@ export function suite(root: string): { plugin: { name: string, description: stri
       id: skill.name, kind: skill.name === domain ? 'door' : skill.front['user-invocable'] === 'false' ? 'internal' : 'typed', domain,
       label: skill.name, hint: intentOf(skill.body) ?? firstSentence(description), path: repoPath(root, join(skill.dir, 'SKILL.md')),
       files, takes: /^Takes:\s*(.*)$/m.exec(skill.body)?.[1]?.trim(), intent: intentOf(skill.body), warnings: own,
-      about: description || undefined, fields: fields(skill.text),
+      about: description || undefined, fields: fields(skill.text), full: fullName(skill),
+      asks: skill.name === domain ? situations(skill.body) : undefined,
     })
 
     // A group's head routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.

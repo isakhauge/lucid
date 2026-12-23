@@ -29,7 +29,7 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
 
 <picture>
   <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Missions. Pick up where you left off. Every goal keeps its own folder. Any session can go on from it.">
 </picture>
 
 ## Install
@@ -237,7 +237,7 @@ In Claude Code 2.1.287 or later, an interactive session shows a pane beside the 
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/map-light.webp" alt="The skill graph: Lucid's Skill Domains in rows, one per Layer, with the links between them">
+  <img src="docs/assets/map-light.webp" alt="The skill map: a card for each Front Door, with its command, in rows by Layer, and the links between them">
 </picture>
 
 ## Contribute

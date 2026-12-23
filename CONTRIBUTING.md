@@ -61,11 +61,17 @@ bun run harness export --repo-bound
 - `harness lint` checks every skill against the Standard. It must end with 0 errors, and each finding links to its rule.
 - `harness eval --static` may say "static Baseline stale" for a skill. That is a note, not a failure.
 
-[harness-test.yml](.github/workflows/harness-test.yml) has the full list. CI does not check the types of the Mission pane, in `plugins/lucid/hooks/`. If you change it, load the plugin once as in step 2, which writes the types that this check needs:
+If you change the Mission pane, in `plugins/lucid/hooks/`, run these two as well:
 
 ```sh
+bun run test:pane
 bunx tsc -p plugins/lucid/tsconfig.json --noEmit
 ```
+
+- `test:pane` needs Claude Code installed, but no login. CI runs it on Ubuntu. On Windows, some of its tests fail because of their paths.
+- CI does not run the second one, which checks the types. Load the plugin once as in step 2 first, because Claude Code then writes the types that it needs.
+
+[harness-test.yml](.github/workflows/harness-test.yml) has the full list of what CI runs.
 
 **Paid Evals are optional.** `bun run harness eval <skill>` without `--static` or `--estimate` runs a model and costs you money. You do not need it for a pull request. In this repo, a maintainer decides whether to run them. If you did not run them, say so in the pull request.
 
