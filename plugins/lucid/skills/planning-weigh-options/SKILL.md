@@ -1,6 +1,6 @@
 ---
 name: planning-weigh-options
-description: Weighs options by criteria. Internal to lucid:planning.
+description: Weighs options. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: judgment

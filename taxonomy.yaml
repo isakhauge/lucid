@@ -221,7 +221,7 @@ verbs:
   explain: { meaning: build understanding of a concept for a newcomer, banned: [teach, describe] }
   map: { meaning: show what a set of skills holds and how its parts link, banned: [draw, visualize] }
   suggest: { meaning: name the Front Doors that fit a request, banned: [recommend] }
-  clear: { meaning: delete the saved Missions a person chose, banned: [clean, wipe] }
+  clear: { meaning: delete the saved Missions or handoffs a person chose, banned: [clean, wipe] }
   resolve: { meaning: settle one open decision ticket, banned: [settle, close] }
   implement: { meaning: build one change and prove that it works, banned: [code, develop] }
   deliver: { meaning: build a set of tickets onto one branch, banned: [ship, execute] }

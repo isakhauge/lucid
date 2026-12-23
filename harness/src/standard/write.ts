@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Rule } from "../lint/registry";
-import { STANDARD_DIR } from "../standard/areas";
-import { buildStandard } from "../standard/generate";
+import { STANDARD_DIR } from "./areas";
+import { buildStandard } from "./generate";
 
 /** Rewrites standard/ from the registry; returns the repo paths it changed. */
 export function writeStandard(repoRoot: string, rules: Rule[]): string[] {

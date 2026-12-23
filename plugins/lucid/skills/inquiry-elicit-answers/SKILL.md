@@ -1,6 +1,6 @@
 ---
 name: inquiry-elicit-answers
-description: Elicits answers with a questionnaire. Internal to lucid:inquiry.
+description: Elicits written answers. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: judgment

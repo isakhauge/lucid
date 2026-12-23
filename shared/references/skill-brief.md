@@ -7,7 +7,7 @@ A Skill Brief is a scoped skill before its body is written. The scope step of th
 `plugins/lucid/skills/<name>/SKILL.md` holds:
 
 - Full frontmatter, with every key the skill will ship with: `name`, `description`, `user-invocable: false` for an Internal Skill, and `metadata`. A Front Door sets none of `disable-model-invocation`, `user-invocable` or `context: fork`.
-- A description in the form its kind needs. An Internal Skill's follows `FM-009`, as in the example below, with a what-clause that starts with its verb. A Front Door's follows `FM-006`: its Skill Domain's Identity Hook and a definition of intent, then "Use when …", at most 300 characters.
+- A description in the form its kind needs. An Internal Skill's follows `FM-009`, as in the example below, with a what-clause of its verb and its object, about 20 characters. A Front Door's follows `FM-006`: its Skill Domain's Identity Hook and a definition of intent, then "Use when …", at most 300 characters.
 - `metadata.status: scoped` and `metadata.version: 0.1.0`.
 - `metadata.deliverable`: one line that names the skill's one deliverable.
 - A body of one line: the deliverable again, as a sentence. An Internal Skill's line then gives its planned routing row, as `Planned row: <Situation> | <Expect back> | <Next step>.` Nothing else: `META-006` fails a Skill Brief whose body has a second line.
@@ -27,7 +27,7 @@ An Internal Skill of the language Skill Domain, where `<sd>` stands for that Ski
 ```markdown
 ---
 name: language-compress-prose
-description: Compresses prose with no fact lost. Internal to lucid:<sd>.
+description: Compresses prose. Internal to lucid:<sd>.
 user-invocable: false
 metadata:
   task-type: sequential

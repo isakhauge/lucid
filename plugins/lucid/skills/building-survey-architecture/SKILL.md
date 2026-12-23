@@ -1,6 +1,6 @@
 ---
 name: building-survey-architecture
-description: Surveys a codebase for weak structure. Internal to lucid:building.
+description: Surveys code structure. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: judgment

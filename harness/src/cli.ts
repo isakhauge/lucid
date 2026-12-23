@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-import { helpText, resolveCommand } from "./core/commands";
+import { helpText, resolveCommand } from "./commands";
 
 /** Runs the CLI and returns the exit code: 0 ok, 1 command failed, 2 usage error. */
 export async function main(argv: string[]): Promise<number> {

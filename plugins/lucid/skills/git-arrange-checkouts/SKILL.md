@@ -1,6 +1,6 @@
 ---
 name: git-arrange-checkouts
-description: Arranges branches and worktrees. Internal to lucid:git.
+description: Arranges worktrees. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: mixed

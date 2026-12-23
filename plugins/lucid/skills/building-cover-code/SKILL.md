@@ -1,6 +1,6 @@
 ---
 name: building-cover-code
-description: Covers working code with tests. Internal to lucid:building.
+description: Covers code with tests. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed

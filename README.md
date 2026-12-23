@@ -7,7 +7,7 @@
   <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
 </picture>
 
-<h3>🏔️ Ambitious Harness For Any Intellectual Expedition</h3>
+<h3>🏔️ Skills for Claude Code that help you think, plan, investigate, build and write.</h3>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/isakhauge/lucid/harness-test.yml?branch=main&style=flat-square&label=CI)](https://github.com/isakhauge/lucid/actions/workflows/harness-test.yml)
 [![Release](https://img.shields.io/github/v/release/isakhauge/lucid?style=flat-square&label=release&color=2f68e6)](https://github.com/isakhauge/lucid/releases/latest)
@@ -17,7 +17,7 @@
 
 </div>
 
-Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You start a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
+Lucid is a plugin. You type a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
 
 ```
 /lucid:thinking is it a good idea to move our weekly meeting to Friday?
@@ -29,7 +29,7 @@ Lucid is a Claude Code plugin that helps you think, plan, investigate and write.
 
 <picture>
   <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Missions. Pick up where you left off. Every goal keeps its own folder. Any session can go on from it.">
 </picture>
 
 ## Install
@@ -41,52 +41,145 @@ In Claude Code, add the marketplace from GitHub, then install the plugin:
 /plugin install lucid@lucid
 ```
 
-To get updates, run `/plugin marketplace update lucid`.
+To update later, run these two in your shell. The first only refreshes the list of versions, and the second updates the plugin:
+
+```sh
+claude plugin marketplace update lucid
+claude plugin update lucid@lucid
+```
+
+Then start a new session, or run `/reload-plugins` in an open one. To have Claude Code do this for you, turn on auto-update for `lucid` in the Marketplaces tab of `/plugin`.
 
 ## Start here
 
-Ask a question, or bring a half-formed idea:
+These need nothing but a question or a half-formed idea:
 
 ```
-/lucid:inquiry why does the build fail?
-/lucid:thinking what could go wrong with this plan?
-/lucid:planning split this plan into tickets
-/lucid:building implement the first ticket
-/lucid:git commit my changes and open a pull request
-/lucid:language make this paragraph easier to read
+/lucid:thinking is it a good idea to move our weekly meeting to Friday?
+/lucid:inquiry which versions of Node.js still get security fixes?
+/lucid:language explain DNS to someone who has never heard of it
 ```
+
+These need something to work on:
+
+| Example | What must exist first |
+|---|---|
+| `/lucid:thinking what could go wrong with this plan?` | a plan, in the chat or in a file you name |
+| `/lucid:planning split this plan into tickets` | a plan with its decisions made |
+| `/lucid:building implement the first ticket` | a ticket |
+| `/lucid:inquiry why does the build fail?` | a build that fails |
+| `/lucid:git commit my changes and open a pull request` | changes in a git repo |
+| `/lucid:language make this paragraph easier to read` | a paragraph |
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-On Sonnet, a plain request without a slash command usually starts the right skill too, and that is the model the routing is tested on. Haiku often answers directly instead, so start with a slash command when you use Haiku.
+A plain request without a slash command can start the right skill too. How often it does is not proven: most of the skill descriptions that decide it have changed since they were last tested on Sonnet. Haiku often answered directly in our last test, so start with a slash command when you use Haiku.
 
-## The fourteen Front Doors
+## What you get back
 
-Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
+One small plan, from its weak points to its first working piece. The output is real, but shortened. The plan, in `plan.md`:
 
-| Front Door | What it covers |
+> Goal: by Friday 8 January, every photo from the trip is in one folder per day.
+> 1. Copy the photos from both phones and the camera into one folder, `photos/`.
+> 2. Write a script that reads the day from each file name, and copies the photo to a folder for that day.
+> 3. Look through the result, then delete the photos from the phones and the camera.
+
+**1. Find what could sink it.** `/lucid:thinking what could go wrong with plan.md?`
+
+> It is Friday 8 January 2027, and the plan failed. The folders in `sorted/` hold 4 of the 6 sample photos, and the originals are already deleted from the phones and the camera.
+>
+> | Cause of failure | Likelihood | Basis |
+> |---|---|---|
+> | Photos with the same name overwrite each other | high | evidence: both phones have `IMG_20261204_153012.jpg`, and a trial copy of the 6 samples into one folder left 5 |
+> | The camera's photos have no day in their name | high | evidence: `DSC_0412.JPG` and `DSC_0413.JPG`, 2 of the 6 samples |
+> | A photo lands on the wrong day, because a clock was in another time zone | medium | guess |
+
+It listed six causes, and a cheap way to prevent each of the top three. It does not change the plan. That was up to us: photos with no day in their name now get a folder of their own, and no photo is written over.
+
+**2. Split it into tickets.** `/lucid:planning split plan.md into tickets`
+
+> - 01: Photos with a day in their name land in that day's folder
+> - 02: Photos with no day in their name land in `no-day` (after 01)
+> - 03: Two photos that share a name are both kept, and the counts prove it (after 01 and 02)
+
+Each ticket is a file that also says when it is done and how to check it.
+
+**3. Build the first one.** `/lucid:building implement ticket 01`
+
+It writes a test, sees it fail, then writes the code that makes it pass. The first test, before there was any code:
+
+```
+(fail) a photo with a day in its name lands in that day's folder
+ 0 pass
+ 1 fail
+```
+
+Both tests of the ticket, at the end:
+
+```
+ 2 pass
+ 0 fail
+```
+
+A run on the 6 samples then put 3 photos in the folder of their day, and left the originals as they were. The two camera photos wait for ticket 02, and the photo that shares its name with another waits for ticket 03.
+
+## The fourteen commands
+
+Each command is an entry point. You say what you want, and it picks the right helper among Lucid's skills. You never have to know the helpers' names. We call these commands Front Doors.
+
+**Not sure where to start**
+
+| Command | What you get |
 |---|---|
-| `/lucid:ask` | suggests which Front Doors fit a request |
-| `/lucid:dream` | finding a goal worth pursuing, for when you have none yet |
-| `/lucid:expedition` | pursuing a goal over several legs, where you choose each next question |
-| `/lucid:thinking` | reasoning tools for any problem |
-| `/lucid:building` | writing, testing and reviewing code: a change, a set of tickets, missing tests, a prototype, a diff, the architecture |
-| `/lucid:git` | all git work: commits, branches, worktrees, merges, history and pull requests |
-| `/lucid:tracking` | Tickets and issues: file them, see which are ready, claim and close them |
-| `/lucid:planning` | decisions, maps, tickets and ADRs |
-| `/lucid:inquiry` | finding knowledge by asking or searching |
-| `/lucid:language` | words, their meaning and their wording |
-| `/lucid:handoff` | passing a session's work on: write a handoff, then pick up the latest or an earlier one in a new session, and delete old ones |
-| `/lucid:workspace` | the saved state of work: resume it, save a result, clear the files |
-| `/lucid:inventory` | a local page that maps Lucid's own skills |
-| `/lucid:authoring` | the skill lifecycle, from scoping a new skill to retiring one, one step per request |
+| `/lucid:ask` | the commands that fit your request, and why |
 
-Every skill runs under the `lucid:` namespace, which keeps it apart from Claude Code's built-in skills and from other plugins.
+**Think and decide**
 
-Two Front Doors need more than the plugin:
+| Command | What you get |
+|---|---|
+| `/lucid:thinking` | the weak points of an idea, the likely ways a plan fails, or a problem broken into its basic parts |
+| `/lucid:planning` | a plan settled by questions, a comparison of options with one recommendation, a map of the open decisions, tickets, or a record of a decision |
+| `/lucid:dream` | one goal worth pursuing, for when you have none yet |
+
+**Find out**
+
+| Command | What you get |
+|---|---|
+| `/lucid:inquiry` | an answer with its sources, how some code works, the cause of a bug, or a questionnaire |
+| `/lucid:expedition` | findings toward a goal, over several rounds, where you choose each next question |
+
+**Build**
+
+| Command | What you get |
+|---|---|
+| `/lucid:building` | working code with its tests, a prototype to try, a review of a diff, or a list of weak spots in the architecture |
+| `/lucid:git` | commits, branches, worktrees, merges and pull requests, or an answer from the history |
+| `/lucid:tracking` | tickets and issues filed, claimed or closed, and a list of the ones that are ready |
+
+**Write**
+
+| Command | What you get |
+|---|---|
+| `/lucid:language` | a shorter or simpler text with every fact kept, a term defined, a concept explained, or a name for something |
+
+**Stop and go on later**
+
+| Command | What you get |
+|---|---|
+| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared |
+| `/lucid:handoff` | this session's work in one file, picked up in another session, or deleted |
+
+**Lucid itself**
+
+| Command | What you get |
+|---|---|
+| `/lucid:inventory` | a page in your browser that shows every skill of Lucid and how they connect |
+| `/lucid:authoring` | a skill of Lucid scoped, written, checked, improved or retired, one step per request |
+
+Two commands need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
-- `/lucid:authoring` calls the Harness, which lives only in this repo. It works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
+- `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
 
 ## Find a goal, then pursue it
 
@@ -99,9 +192,24 @@ Two Front Doors need more than the plugin:
 
 `/lucid:expedition` pursues a goal leg by leg. A leg names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended.
 
-Both are new, and the design of the expedition is not proven. In a blind comparison on three topics, at an equal token budget, it won one against a field study by `/lucid:inquiry`.
+Both are new, and the design of the expedition is not proven. In a blind comparison at an equal token budget, it won only one of three topics against a field study by `/lucid:inquiry`.
 
 ## Pick up where you left off
+
+To go on with a goal, in any later session, name it in your own words:
+
+```
+/lucid:workspace resume sorting the Lisbon photos
+```
+
+To pass on the session itself, run `/lucid:handoff`. In a session that has done work, it saves that work in one file. In a new session, it offers the saved files to go on from.
+
+| Use | When |
+|---|---|
+| `/lucid:workspace` | the work was saved along the way, as the tickets above were, and you go on with the goal on this computer |
+| `/lucid:handoff` | the work is only in this session, or it goes to another tool, computer or person |
+
+### Where the work is saved
 
 Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When `/lucid:building` implements a change in a git repo, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder. If you want the edits in your own checkout, say so in the request or in your `CLAUDE.md`. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
 
@@ -111,71 +219,34 @@ In its default mode, Claude Code asks before it writes outside your project. To 
 { "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)"] } }
 ```
 
-To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match. Version 0.6.0 and earlier saved in `.lucid/<workflow>/` of your project, and Lucid no longer looks there. To go on with such work, move its folder: `mkdir -p ~/.lucid/missions && mv .lucid/<workflow> ~/.lucid/missions/`.
+To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
 
 When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in the current checkout, or in its own worktree when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
 
-When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary. A Mission stays on your computer, so `/lucid:handoff` can pack a session into one file for another tool, computer or person.
+When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary.
 
-`/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work.
+`/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
+
+Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work.
 
 ### The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, the next step or the current leg of an expedition, the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current leg of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its `tickets/` and `decisions/`, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
 
 ## See the whole map
 
-`/lucid:inventory` opens a local page that shows every skill by Layer, and how the skills link. It takes no arguments.
+`/lucid:inventory` opens a local page that shows every skill, and how the skills link. It takes no arguments.
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/map-light.webp" alt="The skill graph: Lucid's Skill Domains in rows, one per Layer, with the links between them">
+  <img src="docs/assets/map-light.webp" alt="The skill map: a card for each Front Door, with its command, in rows by Layer, and the links between them">
 </picture>
 
 ## Contribute
 
-To add a skill, start with `/lucid:authoring`. It follows the [Skill Standard](standard/README.md) and [the spec](docs/spec.md). The terms used here are defined in the [Glossary](GLOSSARY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) follows one small change from setup to pull request.
 
-Install Bun first, then run `bun install`. These are the commands you need:
-
-| Command | What it does |
-|---|---|
-| `bun run harness --help` | lists the Harness commands |
-| `bun run test` | runs every test |
-| `bun run check` | checks the types of the plugin scripts |
-| `bunx tsc -p plugins/lucid/tsconfig.json --noEmit` | checks the types of the Mission pane; it needs `plugins/lucid/.claude-plugin/types/`, which Claude Code writes when it loads the plugin from this folder |
-
-### Layout
-
-```
-.claude-plugin/
-  marketplace.json         the lucid marketplace
-plugins/lucid/             the plugin (the only part an install receives)
-  .claude-plugin/
-    plugin.json            plugin manifest
-  skills/
-    <skill-name>/
-      SKILL.md             frontmatter and instructions
-      references/          optional: files the skill reads on demand
-      scripts/             optional: Bun TypeScript scripts
-      assets/              optional: files the skill uses in its output
-      evals/               trigger and quality Evals, and the Baseline
-  hooks/                   the Mission pane, the one part that is code
-  layers.yaml              a copy of the Layer Registry, for the map
-  tsconfig.json            for the type check of hooks/
-.mcp.json                  dev-only project MCP config that starts the Harness
-.github/                   CI and Release workflows
-layers.yaml                the Layer Registry: every Skill Domain and its Layer
-taxonomy.yaml              the Taxonomy: capabilities and the closed verb list
-GLOSSARY.md                the terms used in skills and in the Harness
-CHANGELOG.md               one section per Release
-standard/                  the Skill Standard
-shared/                    Shared Files, vendored into skills by the Harness
-harness/                   repo-only tooling: Linter, Eval Runner, Store
-docs/spec.md               the spec for the Plugin and its Harness
-docs/adr/                  the ADRs
-docs/assets/               the images of this README
-```
+Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md) give the reasons, and [`layers.yaml`](layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
 
 ## License
 

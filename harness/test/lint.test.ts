@@ -5,7 +5,10 @@ import { join } from "node:path";
 
 import { GLOSSARY_FILE } from "../src/core/paths";
 import { parseGlossary } from "../src/lint/glossary";
+import { corpusFromFiles } from "../src/lint/corpus";
+import { formatReport, lint } from "../src/lint/lint";
 import { delegatedBy, skillMd, withFm } from "../src/lint/rules/fixture";
+import { listingChars, SIZE_005, SKILL_LISTING_CHARS } from "../src/lint/rules/size";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
 // A skill that passes every rule: VALID drafts a fixture, so the name is authoring-draft-fixture, an Internal Skill of authoring.
@@ -90,5 +93,27 @@ describe("harness lint", () => {
 
   test("an unknown profile fails", () => {
     expect(run("lint", "--profile", "nope").exitCode).toBe(1);
+  });
+});
+
+describe("the room in the skill listing", () => {
+  const skill = (name: string, description: string) => ({ [`skills/${name}/SKILL.md`]: skillMd(withFm({ name, description })) });
+  const small = skill("git", "Commits.");
+
+  test("counts each entry as Claude Code lists it: `- lucid:<name>: <description>` and a line break", () => {
+    expect(listingChars(corpusFromFiles(small).skills)).toBe("- lucid:git: Commits.\n".length);
+  });
+
+  test("a lint of one skill reports the total, and fails when another skill's description breaks it", () => {
+    const over = corpusFromFiles({ ...small, ...skill("git-trace-history", "x".repeat(SKILL_LISTING_CHARS)) });
+    const report = lint(over, [SIZE_005], "claude-code", ["git"]);
+    expect(report.findings.map((f) => f.ruleId)).toEqual(["SIZE-005"]);
+    expect(report.errors).toBe(1);
+  });
+
+  test("the report gives the characters that are left", () => {
+    const report = lint(corpusFromFiles(small), [SIZE_005], "claude-code", ["git"]);
+    expect(report.listing).toEqual({ used: 22, limit: SKILL_LISTING_CHARS });
+    expect(formatReport(report)).toContain(`Skill listing: 22 of ${SKILL_LISTING_CHARS.toLocaleString("en-US")} characters, ${(SKILL_LISTING_CHARS - 22).toLocaleString("en-US")} left (SIZE-005)`);
   });
 });

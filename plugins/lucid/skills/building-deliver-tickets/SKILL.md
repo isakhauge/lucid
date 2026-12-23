@@ -1,6 +1,6 @@
 ---
 name: building-deliver-tickets
-description: Delivers a set of tickets. Internal to lucid:building.
+description: Delivers tickets. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed

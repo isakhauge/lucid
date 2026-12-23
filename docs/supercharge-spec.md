@@ -1,5 +1,7 @@
 # Supercharge spec: skill descriptions and bodies
 
+> **Completed on 2026-12-21** with [#169](https://github.com/isakhauge/lucid/pull/169). This is the plan of a finished rewrite, kept as a record and not updated. The rules that hold today are in the [Skill Standard](../standard/README.md) and [the spec](spec.md).
+
 This spec settles how every Lucid skill's description and body is rewritten. It is the destination of the map [Map: supercharge Lucid skill descriptions and bodies](https://github.com/isakhauge/lucid/issues/125). It leaves no decision open: the follow-on effort applies it, batch by batch, and changes no rule on the way.
 
 It holds:

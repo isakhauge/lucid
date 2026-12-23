@@ -9,6 +9,7 @@ import { skillHash } from "../src/improve/local";
 import { improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
 import { loadConfig } from "../src/core/config";
+import { judgedEntry } from "../src/eval/baseline";
 import { openStore } from "../src/store/db";
 import type { QueryConfig } from "../src/store/queries";
 
@@ -146,14 +147,18 @@ describe("Improvement Loop", () => {
 describe("the gate", () => {
   const skillMd = (name: string, status = "active") => `---\nname: ${name}\nmetadata:\n  status: ${status}\n---\n1. Draft. Done when drafted.\n`;
   /** Runs one Finding with a fix that writes `files`, and records what the gate looked at. */
-  async function run(over: Partial<Finding>, o: { files?: Record<string, string>; skills?: string[]; verdicts?: Record<string, string>; passed?: boolean } = {}) {
+  async function run(over: Partial<Finding>, o: { files?: Record<string, string>; skills?: string[]; verdicts?: Record<string, string>; passed?: boolean; judged?: object; triggerMean?: number } = {}) {
     const { root, skillsDir } = repo();
     for (const s of o.skills ?? []) {
       mkdirSync(join(skillsDir, s), { recursive: true });
       writeFileSync(join(skillsDir, s, "SKILL.md"), skillMd(s));
     }
+    if (o.judged) {
+      mkdirSync(join(skillsDir, "drafting-notes", "evals"), { recursive: true });
+      writeFileSync(join(skillsDir, "drafting-notes", "evals", "baseline.json"), JSON.stringify({ judged: o.judged }));
+    }
     sh(root, "add", "-A");
-    if (o.skills) sh(root, "commit", "-qm", "more skills");
+    if (o.skills || o.judged) sh(root, "commit", "-qm", "more files");
     const db = openStore(":memory:");
     queueFindings(db, [finding(over)], (s) => skillHash(skillsDir, s), 0.5);
     const seen = { fixes: 0, linted: [] as string[], untracked: "", evaluated: [] as string[] };
@@ -175,8 +180,9 @@ describe("the gate", () => {
         seen.untracked = sh(worktree, "ls-files", "--others", "--exclude-standard");
         return { errors: 0, warnings: 0 };
       },
-      async eval(_worktree, skill) {
+      async eval(_worktree, skill, _cap, kind) {
         seen.evaluated.push(skill);
+        if (kind === "trigger" && o.triggerMean !== undefined) return { verdict: "no regression", passed: true, mean: o.triggerMean, spentUsd: 0.1 };
         return { verdict: o.verdicts?.[skill] ?? "no regression", passed: o.passed ?? true, mean: 0.9, spentUsd: 0.1 };
       },
     }));
@@ -212,6 +218,29 @@ describe("the gate", () => {
     const r = await run({ kind: "missed-trigger" });
     expect(r.attempt).toMatchObject({ outcome: "skipped", costUsd: 0 });
     expect(r.attempt.reason).toContain("no judged Baseline");
+    expect(r.seen.fixes).toBe(0);
+    expect(r.status).toEqual(["queued"]);
+  }, SLOW);
+
+  // The trigger mean and the quality mean of this Baseline differ, and its own mean lies between them.
+  const mixed = (trigger: number, quality: number) => judgedEntry([trigger, trigger, quality, quality], ["m"], undefined, { trigger: [trigger, trigger], quality: [quality, quality] });
+
+  test("a missed trigger compares the trigger rate with the Baseline's trigger mean, not with its mean over all cases", async () => {
+    // 0.6 is above the trigger mean of 0.4 and below the mean of 0.7: the description triggers better.
+    const better = await run({ kind: "missed-trigger" }, { judged: mixed(0.4, 1), triggerMean: 0.6 });
+    expect(better.attempt).toMatchObject({ outcome: "proposed" });
+    expect(better.bodies[0]).toContain("drafting-notes 0.4 (trigger cases only)");
+    // 0.8 is below the trigger mean of 1 and above the mean of 0.7: it triggers worse.
+    const worse = await run({ kind: "missed-trigger" }, { judged: mixed(1, 0.4), triggerMean: 0.8 });
+    expect(worse.attempt).toMatchObject({ outcome: "failed" });
+    expect(worse.attempt.reason).toContain("trigger mean 0.8 against 1");
+    expect(worse.bodies).toEqual([]);
+  }, SLOW);
+
+  test("a missed trigger waits, unpaid, when its Baseline has no trigger-only mean", async () => {
+    const r = await run({ kind: "missed-trigger" }, { judged: judgedEntry([0.4, 1], ["m"]), triggerMean: 1 });
+    expect(r.attempt).toMatchObject({ outcome: "skipped", costUsd: 0 });
+    expect(r.attempt.reason).toContain("no trigger-only mean, so the trigger rate was not compared");
     expect(r.seen.fixes).toBe(0);
     expect(r.status).toEqual(["queued"]);
   }, SLOW);

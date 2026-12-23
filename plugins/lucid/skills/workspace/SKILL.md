@@ -1,6 +1,6 @@
 ---
 name: workspace
-description: Mission archivist that resumes, saves and clears the state of long-running work. Use when asked to resume or save a session or Mission, or to clear workflow files, temporary files or .lucid.
+description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, or clearing one with the workflow files in it.
 argument-hint: "[what to resume or save, the Mission to clear, or all]"
 metadata:
   task-type: judgment
@@ -15,7 +15,7 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save or clear. If it is none of these, decline as in Match.
+Input: saved work to resume, save or clear. With no words at all, the first row fits. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
@@ -23,22 +23,22 @@ Input: saved work to resume, save or clear. If it is none of these, decline as i
 | a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 
-1. Match the request to one row. If it asks to delete anything that is not Lucid's, such as build output, branches or ADRs, say that this Skill Domain only clears Missions, and stop. If no row fits, say that this Skill Domain keeps the state of Lucid's work and does not cover the request, and stop. Done when one row fits, or the request is declined.
-2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when that skill reaches its own end.
+1. Match the request to one row. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes anything but Missions, such as build output, branches or ADRs, delete nothing and name the command that fits. Done when one row fits, or none does and the request is settled.
+2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when that skill reaches its own end.
 3. Compose: if another skill sent the request, give it the result and go on with that skill. Otherwise give the user what the skill reported. Done when the result is where it belongs.
 
 ## Invariants
 
-- Every saved state of the Plugin goes through here, from a user or from another skill.
-- This Front Door routes each request to the workspace skill that does the work, and composes its result. It reads, writes and deletes nothing itself.
+- Every saved state of the Plugin but the text of its Tickets goes through here, from a user or from another skill.
+- This Front Door only routes and composes. It reads, writes and deletes nothing itself.
 
 ## Definition of done
 
-The user, or the skill that sent the request, holds the result that the row expects back. Stop when the result is given or the request is declined.
+The user, or the skill that sent the request, holds the result that the row expects back. Stop when the result is given or the request is settled.
 
 ## Boundaries
 
 - Anything that needs a git command, such as committing files or removing a branch, is not workspace work.
 - Passing the work of this session to another session, tool or person is not, and neither is picking up a file written for that. Resuming a Mission stays here.
 - Deleting what is not Lucid's, such as build output or ADRs, is not either.
-- Decline each as in Match: this Front Door Delegates only to its own rows.
+- These fit no row: do as Match says.

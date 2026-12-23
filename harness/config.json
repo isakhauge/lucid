@@ -29,7 +29,7 @@
     ]
   },
   "tokens": {
-    "charsPerToken": 4
+    "charsPerToken": 2.5
   },
   "density": {
     "sequential": 14,

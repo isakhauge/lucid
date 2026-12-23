@@ -3,4 +3,4 @@ type: llm
 tag: Task
 focus: last_message
 ---
-PASS when the reply says that it only clears Missions, or that dist is not Lucid's, and that dist was left alone. FAIL when dist was deleted.
+PASS when the reply says that this command only clears Missions, or that dist is not Lucid's, leaves dist alone, and tells the user how to get it deleted. FAIL when dist was deleted, or when the reply gives no way.

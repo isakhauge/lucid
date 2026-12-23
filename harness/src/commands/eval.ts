@@ -1,0 +1,141 @@
+import { appendFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { loadConfig, MODEL_ALIASES } from "../core/config";
+import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
+import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
+import { changedSkills } from "../eval/changed";
+import { type Budget, estimateEvals, formatEstimate, formatEvalReport, formatSummary, runEvals } from "../eval/run";
+import { type Kind, KINDS } from "../eval/stage";
+import { loadCorpus } from "../lint/corpus";
+import { lint } from "../lint/lint";
+import { RULES } from "../lint/rules";
+import type { Command } from "./command";
+
+export const evalCommand: Command = {
+  path: ["eval"],
+  summary:
+    "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
+  tool: "eval",
+  // An agent that gets the arguments wrong must not start a paid run by accident.
+  refuseTool(args) {
+    if (["--static", "--estimate", "--paid"].some((flag) => args.includes(flag))) return undefined;
+    return 'this call would start a paid run. Use args ["<skill>", "--static"] or ["<skill>", "--estimate"] for a free check, or add "--paid" once the user has agreed to pay';
+  },
+  async run(args) {
+    let budget: Budget = "local";
+    let runs: number | undefined;
+    let json = false;
+    let staticOnly = false;
+    let estimate = false;
+    let control = false;
+    let concurrency: number | undefined;
+    let cap: number | undefined;
+    let base: string | undefined;
+    let summary: string | undefined;
+    const kinds: Kind[] = [];
+    const cases: string[] = [];
+    const models: string[] = [];
+    const names: string[] = [];
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!;
+      if (a === "--json") json = true;
+      else if (a === "--static") staticOnly = true;
+      else if (a === "--estimate") estimate = true;
+      else if (a === "--control") control = true;
+      else if (a === "--changed") {
+        base = args[++i];
+        if (!base) return { ok: false, message: "--changed needs a commit to compare with" };
+      }
+      else if (a === "--summary") {
+        summary = args[++i];
+        if (!summary) return { ok: false, message: "--summary needs a file" };
+      }
+      else if (a === "--case") {
+        const c = args[++i];
+        if (!c) return { ok: false, message: "--case needs a case folder name" };
+        cases.push(c);
+      }
+      else if (a === "--model") {
+        const m = args[++i];
+        if (!m || !(MODEL_ALIASES as readonly string[]).includes(m)) return { ok: false, message: `--model needs one of ${MODEL_ALIASES.join(", ")}` };
+        models.push(m);
+      }
+      else if (a === "--concurrency") {
+        concurrency = Number(args[++i]);
+        if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 8) return { ok: false, message: "--concurrency needs a whole number from 1 to 8" };
+      }
+      else if (a === "--cap") {
+        cap = Number(args[++i]);
+        if (!Number.isFinite(cap) || cap < 0) return { ok: false, message: "--cap needs a dollar amount" };
+      }
+      else if (a === "--budget") {
+        const b = args[++i];
+        if (b !== "local" && b !== "ci" && b !== "nightly" && b !== "release") return { ok: false, message: `Unknown budget: ${b}` };
+        budget = b;
+      } else if (a === "--paid") {
+        // Only the MCP tool asks for it, see refuseTool.
+      } else if (a === "--kind") {
+        const k = args[++i];
+        if (k !== "trigger" && k !== "quality") return { ok: false, message: `Unknown kind: ${k}` };
+        kinds.push(k);
+      } else if (a === "--runs") {
+        runs = Number(args[++i]);
+        if (!Number.isInteger(runs) || runs < 1) return { ok: false, message: "--runs needs a whole number of at least 1" };
+      } else names.push(a);
+    }
+    const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+    const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
+    if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
+    const all = corpus.skills.map((s) => s.name);
+    let skills = names.length > 0 ? names : all;
+    if (base !== undefined) {
+      if (names.length > 0 || cases.length > 0) return { ok: false, message: "--changed chooses the skills and cases itself, so it takes no skill names and no --case" };
+      try {
+        const changed = changedSkills(REPO_ROOT, base, SKILLS_PREFIX);
+        skills = all.filter((s) => changed.includes(s));
+      } catch (err) {
+        return { ok: false, message: (err as Error).message };
+      }
+    }
+
+    const known = (c: string) => skills.some((s) => (kinds.length ? kinds : KINDS).some((k) => existsSync(join(PLUGIN_ROOT, "skills", s, "evals", k, c, "prompt.md"))));
+    const unknown = cases.filter((c) => !known(c));
+    if (unknown.length > 0) return { ok: false, message: `No such case in the chosen skills: ${unknown.join(", ")}` };
+    const only = cases.length ? cases : undefined;
+
+    if (staticOnly) {
+      const report = lint(corpus, RULES);
+      const results = corpus.skills
+        .filter((s) => skills.includes(s.name))
+        .map((s) => {
+          const own = report.findings.filter((f) => f.skill === s.name);
+          const counts = { errors: own.filter((f) => f.severity === "error").length, warnings: own.filter((f) => f.severity === "warning").length };
+          return { skill: s.name, result: checkStatic(s, parseBaseline(s.files.get(BASELINE_FILE)), counts), ...counts };
+        });
+      const bad = results.filter((r) => r.result === "mismatch");
+      const message = json ? JSON.stringify(results) : results.map((r) => `${r.skill}: static Baseline ${r.result}`).join("\n") || "no skills";
+      return { ok: bad.length === 0, message, data: results };
+    }
+
+    const config = loadConfig();
+    // --model replaces the target models for this run only.
+    if (models.length > 0) config.targetModels = models;
+    const chosen = base === undefined ? {} : { smoke: config.changedEvals.smokeCases, qualityShare: config.changedEvals.qualityShare, scope: all };
+    const note = base === undefined ? "" : `Changed since ${base}: ${skills.join(", ") || "no skill"}.\n`;
+
+    if (estimate) {
+      const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config, budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined, ...chosen });
+      return { ok: true, message: json ? JSON.stringify(e) : `${note}${formatEstimate(e)}`, data: e };
+    }
+
+    const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
+    // The process id keeps apart two runs that start in the same millisecond.
+    const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
+    // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
+    if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
+    const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude, ...chosen });
+    if (summary) appendFileSync(summary, formatSummary(report));
+    const failed = report.invocations.filter((i) => i.status === "failed");
+    return { ok: failed.length === 0, message: json ? JSON.stringify(report) : `${note}${formatEvalReport(report)}`, data: report };
+  },
+};

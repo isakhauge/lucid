@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { vendor } from "../src/core/vendor";
+import { vendor } from "../src/lint/vendor";
 import { loadCorpus } from "../src/lint/corpus";
 import { lint } from "../src/lint/lint";
 import { RULES } from "../src/lint/rules";

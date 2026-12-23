@@ -18,7 +18,7 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 - Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo, or when it holds a `skills/` fixture folder: the Eval Runner then runs it in a copy of the repo at its working state.
 - When a case without the `repo` tag needs a git repo of its own, build it in a `scaffold.sh` beside `prompt.md`, not in the prompt: the sandbox can refuse to create a repo. The Eval Runner runs the script in the empty workspace before the run, outside the sandbox, so keep every write inside that folder.
 - Users reach an Internal Skill only through its Front Door, so its trigger cases live in the Front Door's folder, `plugins/lucid/skills/<sd>/evals/trigger/`. Name them `<verb>-<case>`, after the verb of the skill they must reach. A positive case asserts that the Front Door Delegates to the skill.
-- A `near-miss-<case>` is a request close to the Skill Domain's jobs that it does not cover, typed without a slash command: it asserts that the Front Door does not load and that nothing is written. A request that starts with `/lucid:<sd>` but fits no row is a `decline-<case>`: it asserts that the Front Door Delegates to no skill and writes nothing.
+- A `near-miss-<case>` is a request close to the Skill Domain's jobs that it does not cover, typed without a slash command: it asserts that the Front Door does not load and that nothing is written. A request that starts with `/lucid:<sd>` but fits no row is a `decline-<case>`: it asserts that no Internal Skill of the Skill Domain loads, and that the user gets help all the same: the answer, the Front Door that fits, or its command when the request deletes something.
 - The Internal Skill holds one trigger case, `plugins/lucid/skills/<name>/evals/trigger/direct-request/`: a request for its job, typed without a slash command, which asserts that the Front Door loads first.
 - A quality case starts with the Front Door's slash command, `/lucid:<sd>`, and grades the Internal Skill's deliverable.
 
@@ -75,7 +75,7 @@ max: 0
 
 A prompt with no slash command states its request in plain words: a bare term or paragraph reaches no skill. Keep both kinds on a Front Door: cases that start with `/lucid:<sd>` test its routing, and plain requests test its description.
 
-A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `min: 0` and `max: 0`, which asserts that no Internal Skill loads.
+A `decline-<case>` starts with the slash command, so the Front Door loads: its grader uses `input_match: 'lucid:<sd>-'` with `min: 0` and `max: 0`, which asserts that no Internal Skill of its own loads. Add a grader on the help: a `tool_used` on the Front Door that fits, or a `regex` on the last message. A refusal alone fails.
 
 The `direct-request` case asserts that the Front Door loads, and not only the Internal Skill:
 
