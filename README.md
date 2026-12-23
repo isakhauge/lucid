@@ -40,7 +40,7 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
   </picture>
   <picture>
     <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Carry right on. Every goal keeps its own folder. Any session can go on from it.">
+    <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
   </picture>
 </p>
 
