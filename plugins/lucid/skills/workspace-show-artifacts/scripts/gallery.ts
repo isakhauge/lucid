@@ -13,6 +13,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { LABEL, MARK, page, WARNING } from './look.ts'
 
 const VERDICTS = ['none', 'chosen', 'rejected', 'outdated'] as const
+const REACH = ['folder', 'ports', 'open'] as const
 export type Version = {
   /** The file name without its ending, such as late-orders-a. */
   name: string
@@ -25,6 +26,8 @@ export type Version = {
   why: string
   updated: string
   source: string
+  /** What run.ts found that a version in code can reach. */
+  reach: 'folder' | 'ports' | 'open' | 'none'
   /** What the frame shows. Undefined for a version that is running code. */
   frame?: string
 }
@@ -75,6 +78,7 @@ function parse(text: string): Omit<Version, 'name' | 'frame'> | string {
   const [, decided = '', why = ''] = lines.map(line => REASON.exec(line)).filter(one => one !== null).at(-1) ?? []
   return {
     decided, why: why.charAt(0).toUpperCase() + why.slice(1),
+    reach: REACH.find(one => one === field('reach')) ?? 'none',
     question, verdict, title, text: said.split(/\n\s*\n/)[0]!, updated: field('updated'),
     // The path of the repo is only for the agent.
     source: field('source').replace(/^.*[\\/]([^\\/]+ at [0-9a-f]{7,40}\b)/, '$1'),
