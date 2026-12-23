@@ -555,7 +555,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 
 Models come from config:
 
-- Trigger Evals run on each model in `target-models` (default: `sonnet`).
+- Trigger Evals run on each model in `target-models` (default: `sonnet`), so the routing is tested on Sonnet only. In a sweep on 2026-12-22, with one run per case, Haiku 5.5 passed 44 of the 144 trigger cases that make a plain request for a skill, and 130 of the 136 that start with a slash command. Haiku users should start with a slash command.
 - The Eval judge is `judgeModel` (default: `opus`). The Store's missed-trigger judge is the cheaper `storeJudgeModel` (default: `haiku`).
 - Config names each model by its Claude Code alias (`fable`, `opus`, `sonnet`, `haiku`), and rejects a version such as `claude-sonnet-5-5`. An alias means the latest version that Claude Code knows, so a new model needs an updated Claude Code and no edit here. An `ANTHROPIC_DEFAULT_<FAMILY>_MODEL` environment variable still overrides an alias.
 - The report and the Baseline record the concrete version, read from the traces. When a Baseline was recorded on another version, the report says so, because the difference then mixes the model with the skill.
