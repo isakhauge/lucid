@@ -7,7 +7,7 @@
   <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
 </picture>
 
-<h3>🏔️ Ambitious Skills For Any Intellectual Expedition 🔭</h3>
+<h3>🏔️ Ambitious Gear For Any Intellectual Expedition 🔭</h3>
 
 <table><tr><td align="center">Skills for Claude Code that help you think, plan, investigate, build and write.</td></tr></table>
 
