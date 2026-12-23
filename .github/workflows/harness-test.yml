@@ -56,7 +56,9 @@ jobs:
           bun run harness improve --check-body "$RUNNER_TEMP/body.md"
 
   # What Lucid says about a running prototype, tried on macOS too, because its wall is another one than on Linux.
+  # Pull requests only: GitHub often has no free Mac, and the cancelled job then marks main as failed.
   wall-on-macos:
+    if: github.event_name == 'pull_request'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
