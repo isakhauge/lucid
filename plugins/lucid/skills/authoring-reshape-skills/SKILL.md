@@ -1,6 +1,6 @@
 ---
 name: authoring-reshape-skills
-description: Reshapes skills by split or merge. Internal to lucid:authoring.
+description: Reshapes skills. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: judgment

@@ -1,6 +1,6 @@
 ---
 name: building-prototype-design
-description: Prototypes a design to try. Internal to lucid:building.
+description: Prototypes a design. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: judgment

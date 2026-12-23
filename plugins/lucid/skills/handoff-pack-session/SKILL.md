@@ -1,6 +1,6 @@
 ---
 name: handoff-pack-session
-description: Packs a session into one file. Internal to lucid:handoff.
+description: Packs a session. Internal to lucid:handoff.
 user-invocable: false
 metadata:
   task-type: mixed

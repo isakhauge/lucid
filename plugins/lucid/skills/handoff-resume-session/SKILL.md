@@ -1,6 +1,6 @@
 ---
 name: handoff-resume-session
-description: Resumes work from a saved handoff. Internal to lucid:handoff.
+description: Resumes a handoff. Internal to lucid:handoff.
 user-invocable: false
 metadata:
   task-type: sequential

@@ -1,6 +1,6 @@
 ---
 name: ask-suggest-skills
-description: Suggests Front Doors that fit a request. Internal to lucid:ask.
+description: Suggests Front Doors. Internal to lucid:ask.
 user-invocable: false
 metadata:
   task-type: judgment

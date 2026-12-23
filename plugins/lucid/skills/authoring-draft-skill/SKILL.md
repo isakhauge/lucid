@@ -1,6 +1,6 @@
 ---
 name: authoring-draft-skill
-description: Drafts a skill from its Skill Brief. Internal to lucid:authoring.
+description: Drafts a skill. Internal to lucid:authoring.
 user-invocable: false
 metadata:
   task-type: mixed

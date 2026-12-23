@@ -1,6 +1,6 @@
 ---
 name: workspace-resume-work
-description: Resumes saved work. Internal to lucid:workspace.
+description: Resumes a Mission. Internal to lucid:workspace.
 user-invocable: false
 metadata:
   task-type: mixed

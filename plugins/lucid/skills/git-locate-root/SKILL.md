@@ -1,6 +1,6 @@
 ---
 name: git-locate-root
-description: Locates the folder all worktrees share. Internal to lucid:git.
+description: Locates the root folder. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: sequential

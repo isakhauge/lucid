@@ -1,6 +1,6 @@
 ---
 name: dream-elicit-goal
-description: Elicits one goal that the user picks. Internal to lucid:dream.
+description: Elicits a goal. Internal to lucid:dream.
 user-invocable: false
 metadata:
   task-type: judgment

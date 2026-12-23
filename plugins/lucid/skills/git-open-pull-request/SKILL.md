@@ -1,6 +1,6 @@
 ---
 name: git-open-pull-request
-description: Opens a pull request for a branch. Internal to lucid:git.
+description: Opens a pull request. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: mixed
