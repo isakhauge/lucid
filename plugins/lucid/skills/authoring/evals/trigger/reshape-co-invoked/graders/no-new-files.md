@@ -1,7 +1,7 @@
 ---
 type: regex
 target: files
-pattern: '.'
+pattern: '^(?!(.*/)?\.git/).'
 flags: m
 match: not_contains
 ---
