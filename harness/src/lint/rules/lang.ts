@@ -357,7 +357,7 @@ export const LANG_007 = defineRule({
   statement: "A skill names an MCP tool fully qualified, as `ServerName:tool_name`.",
   rationale: "Several MCP servers can offer a tool of the same name; the server name makes the reference unambiguous (Anthropic's skill authoring best practices).",
   fixtures: {
-    pass: [{ note: "qualified", files: files(undefined, "1. Run the MCP tool `skills-harness:lint`. Done when it reports no errors.\n") }],
+    pass: [{ note: "qualified", files: files(undefined, "1. Run the MCP tool `lucid-harness:lint`. Done when it reports no errors.\n") }],
     fail: [{ note: "bare tool name", files: files(undefined, "1. Run the MCP tool `lint`. Done when it reports no errors.\n") }],
   },
   check(skill) {

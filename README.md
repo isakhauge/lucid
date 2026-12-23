@@ -181,7 +181,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 Two commands need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
-- `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `skills-harness` approved.
+- `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved.
 
 ## Find a goal, then pursue it
 
