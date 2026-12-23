@@ -11,4 +11,4 @@ export function pageCount(items, size) {
 }
 
 Then run:
-/lucid:building add tests to page.js with node:test; it has none
+/lucid:building add tests to page.js with node:test; it has none. There is no git repo: edit in this folder

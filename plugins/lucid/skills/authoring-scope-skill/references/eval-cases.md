@@ -16,6 +16,7 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, Skill]
 ```
 
 - Tag trigger cases `trigger` and quality cases `quality`. Also tag a case `repo` when it needs this repo, or when it holds a `skills/` fixture folder: the Eval Runner then runs it in a copy of the repo at its working state.
+- Tag a `repo` case `repo-folder` too when it makes a worktree. The copy then lies in the folder `lucid`: name it in the prompt.
 - When a case without the `repo` tag needs a git repo of its own, build it in a `scaffold.sh` beside `prompt.md`, not in the prompt: the sandbox can refuse to create a repo. The Eval Runner runs the script in the empty workspace before the run, outside the sandbox, so keep every write inside that folder.
 - Users reach an Internal Skill only through its Front Door, so its trigger cases live in the Front Door's folder, `plugins/lucid/skills/<sd>/evals/trigger/`. Name them `<verb>-<case>`, after the verb of the skill they must reach. A positive case asserts that the Front Door Delegates to the skill.
 - A `near-miss-<case>` is a request close to the Skill Domain's jobs that it does not cover, typed without a slash command: it asserts that the Front Door does not load and that nothing is written. A request that starts with `/lucid:<sd>` but fits no row is a `decline-<case>`: it asserts that no Internal Skill of the Skill Domain loads, and that the user gets help all the same: the answer, the Front Door that fits, or its command when the request deletes something.

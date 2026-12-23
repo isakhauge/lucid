@@ -7,6 +7,7 @@ metadata:
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
   version: 0.4.1
   status: active
+  requires: lucid:git lucid:workspace
 ---
 ## North star
 
@@ -29,13 +30,13 @@ Locate and Collect first, Write after every conflict is shown, and Report last.
 - **Settle** the meaning. Write one or two sentences that say what the term is, and how it differs from its nearest neighbor in the Glossary. If the uses disagree, or disagree with the user's meaning, show the user the meanings side by side and ask which one holds.
 - **Choose** the aliases. Put each other word in use for the same meaning on the `_Avoid_:` line. Leave out everyday words that also have other meanings in the project.
 - **Flag** the conflicts. A conflict is an existing entry with an overlapping meaning, an alias that is already another entry's term, or the new term already on another entry's `_Avoid_:` line. Show each one to the user. If an existing entry already holds the meaning, recommend that term, write nothing and go to Report. If the Glossary has a section for flagged ambiguities, add a line there for each conflict the user resolved.
-- **Write** the entry into the right section of the Glossary, in its form.
-- **Report** the entry, or the existing term you recommended instead, the conflicts and how each was resolved, and the number of files that still use an avoided alias.
+- **Write** the entry. Settle the checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. Put it into the right section of the Glossary there, in its form. Commit as the worktree reference says, through `lucid:git`.
+- **Report** the entry, or the existing term you recommended instead, the conflicts and how each was resolved, and the number of files that still use an avoided alias. For a new entry, give the full path of the Glossary and the branch. In a worktree of a Mission, end with the question what happens to the branch, as the reference says.
 
 ## Invariants
 
-- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
-- Say what each question is about and what each option leads to. Ask an open question in plain text.
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Ask one question at a time.
 - The definition says what the term is, not how to use it, in one or two sentences.
 - Every alias names only this meaning.

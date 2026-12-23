@@ -34,6 +34,11 @@ claimed: <YYYY-MM-DD HH:MM>, branch `<branch>` into `<integration branch>`, <ful
 <written when the ticket closes>
 ```
 
+A build ticket has a line that says where it is built:
+
+- "Checkout: shared": in the one worktree that the Mission has of the repo, one ticket after another. Older tickets say "Checkout: current" and mean the same.
+- "Checkout: worktree, branch `<branch>`": in a worktree of its own, on that branch.
+
 `status` is `open`, `done` or `dropped`. A dropped ticket says why under "Result".
 
 The claim on a ticket is an empty folder `<NN>-<slug>.claim` next to its file. While it exists, one session works on the ticket, or one run that builds a set of tickets, and nobody else writes to it.

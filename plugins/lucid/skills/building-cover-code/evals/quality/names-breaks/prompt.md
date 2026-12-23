@@ -14,4 +14,4 @@ export function freeShipping(order, log) {
 }
 
 Then run:
-/lucid:building shipping.js works and has no tests; cover it with tests using node:test
+/lucid:building shipping.js works and has no tests; cover it with tests using node:test. There is no git repo: edit in this folder

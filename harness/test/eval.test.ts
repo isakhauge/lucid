@@ -70,23 +70,37 @@ describe("git in a run's sandbox on macOS", () => {
     expect(readdirSync(root)).toEqual([]);
   });
 
-  mac("a worktree can be made where the sandbox hides the real git and the temp folder", () => {
+  /** Runs a script with the Runner's git, in a sandbox that hides what a real run hides. */
+  const inSandbox = (script: string) => {
     const root = realpathSync(mkdtempSync(join(tmp, "staged-")));
     const work = realpathSync(mkdtempSync(join(tmp, "work-")));
     const env = gitEnv(root);
     const real = readFileSync(join(root, GIT_DIR, "git"), "utf8").match(/exec '(.+)' "\$@"/)![1]!;
+    const execPath = Bun.spawnSync([real, "--exec-path"], { stdout: "pipe" }).stdout.toString().trim();
     const temp = realpathSync(tmpdir());
     // As in a real run: the plugin and the workspace are readable, the rest of the temp folder is not, and only the workspace takes writes.
+    // The real git and the programs it comes with can run, but not be read.
     const profile = `(version 1)(allow default)
       (deny file-read* file-write* (subpath "${temp}"))
       (allow file-read-metadata (subpath "${temp}"))
-      (deny file-read* (literal "${realpathSync(real)}"))
+      (deny file-read* (subpath "${dirname(realpathSync(real))}") (subpath "${realpathSync(execPath)}"))
       (allow file-read* (subpath "${root}"))
       (allow file-read* file-write* (subpath "${work}"))`;
-    const script = "git init -q -b main shop && git -C shop -c user.name=F -c user.email=f@example.com commit -q --allow-empty -m x && git -C shop worktree add -q -b b ../made";
     const r = Bun.spawnSync(["sandbox-exec", "-p", profile, "/bin/zsh", "-fc", script], { cwd: work, env, stdout: "pipe", stderr: "pipe" });
-    expect(r.stderr.toString()).toBe("");
-    expect(existsSync(join(work, "made", ".git"))).toBe(true);
+    return { work, stderr: r.stderr.toString() };
+  };
+  const SHOP = "git init -q -b main shop && git -C shop -c user.name=F -c user.email=f@example.com commit -q --allow-empty -m x";
+
+  mac("a worktree can be made where the sandbox hides the real git and the temp folder", () => {
+    const r = inSandbox(`${SHOP} && git -C shop worktree add -q -b b ../made`);
+    expect(r.stderr).toBe("");
+    expect(existsSync(join(r.work, "made", ".git"))).toBe(true);
+  });
+
+  mac("a local clone and a push work there too", () => {
+    const r = inSandbox(`${SHOP} && git clone -q --bare shop origin.git && git -C shop push -q ../origin.git main:pushed`);
+    expect(r.stderr).toBe("");
+    expect(existsSync(join(r.work, "origin.git", "refs", "heads", "pushed"))).toBe(true);
   });
 
   mac("the Eval Runner puts the wrapper in the staged plugin, first on PATH, and removes it with the stage", () => {
@@ -132,6 +146,30 @@ describe("stage", () => {
     expect(readFileSync(join(dir, "case.yaml"), "utf8")).toContain("scaffold_script: scaffold.sh");
     expect(() => readFileSync(join(s.root, "eval-staged", "a-skill--trigger--two", "case.yaml"))).toThrow();
     expect(stage(root, ["a-skill"], ["trigger"]).scaffold).toBe(false);
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
+  test("a repo case tagged repo-folder gets its copy in a folder, with an author for its commits", () => {
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo, repo-folder]\n---\n/p:a-skill go\n");
+    mkdirSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill"), { recursive: true });
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill/SKILL.md"), "x\n");
+    const repo = root;
+    const git = (cwd: string, ...args: string[]) => Bun.spawnSync(["git", ...args], { cwd }).stdout.toString().trim();
+    git(repo, "init", "-q");
+    writeFileSync(join(repo, "f.txt"), "1\n");
+    writeFileSync(join(repo, ".mcp.json"), "{}\n");
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "init");
+    const s = stage(root, ["a-skill"], ["trigger"], repo);
+    const work = mkdtempSync(join(tmp, "work-"));
+    const run = Bun.spawnSync(["bash", join(s.root, "eval-staged", "a-skill--trigger--one", "scaffold.sh")], { cwd: work });
+    expect(run.exitCode).toBe(0);
+    expect(readdirSync(work)).toEqual(["lucid"]);
+    expect(readFileSync(join(work, "lucid", "f.txt"), "utf8").trim()).toBe("1");
+    expect(git(join(work, "lucid"), "config", "--local", "user.email")).toBe("fixture@example.com");
+    expect(readFileSync(join(work, "lucid", "skills", "b-skill", "SKILL.md"), "utf8")).toBe("x\n");
+    expect(git(join(work, "lucid"), "ls-files", ".mcp.json")).toBe("");
     rmSync(s.root, { recursive: true, force: true });
   });
 

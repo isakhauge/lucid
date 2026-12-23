@@ -9,10 +9,14 @@ const COPY = "references/questions.md";
 /** The skills whose questions can end in a deletion, a payment, something published or sent, or a change that is hard to undo. */
 const FULL_RULE = [
   "authoring-check-skill",
+  "authoring-draft-skill",
   "authoring-refine-skill",
   "authoring-reshape-skills",
   "authoring-retire-skill",
+  "authoring-scope-skill",
+  "building-cover-code",
   "building-deliver-tickets",
+  "building-implement-change",
   "building-inspect-changes",
   "building-prototype-design",
   "git-arrange-checkouts",
@@ -20,7 +24,11 @@ const FULL_RULE = [
   "git-open-pull-request",
   "handoff-clear-files",
   "handoff-resume-session",
+  "language-compress-prose",
+  "language-define-term",
+  "language-simplify-prose",
   "planning-chart-map",
+  "planning-record-decision",
   "planning-resolve-ticket",
   "tracking-file-tickets",
   "workspace-clear-files",
@@ -40,6 +48,12 @@ const shortLine = () => {
 test("a skill that deletes, pays, publishes or sends links the full question rule, and no other skill loads it", () => {
   expect(skills.filter((s) => s.body.includes(`](${COPY})`)).map((s) => s.name).sort()).toEqual(FULL_RULE);
   expect(skills.filter((s) => s.copy).map((s) => s.name).sort()).toEqual(FULL_RULE);
+});
+
+test("a skill that edits in a worktree links the full question rule, because it asks about merges, pushes and secret files", () => {
+  const editors = skills.filter((s) => s.body.includes("](references/worktrees.md)")).map((s) => s.name);
+  expect(editors.length).toBeGreaterThan(0);
+  expect(editors.filter((name) => !FULL_RULE.includes(name))).toEqual([]);
 });
 
 test("the short question lines keep the dialog, the recommended option first, and that no answer is no yes", () => {

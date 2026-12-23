@@ -30,7 +30,7 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a review of changes | `review-<branch>.md` |
 | a survey of the architecture | `architecture-<area>.md` |
 | scripts, logs and raw output that only the work itself needs | `scratch/<file>` |
-| a worktree of a repo | `<repo>/`, or `<repo>-<branch>/` when that name is taken or stands in this table, with `-` for each `/` |
+| a worktree of a repo, where Lucid edits it | `<repo>/`, or `<repo>-<branch>/` when that name is taken or stands in this table, with `-` for each `/` |
 
 ## Form
 
@@ -59,7 +59,7 @@ next: <the next step, in one line>
 - <YYYY-MM-DD>: <what was found, decided or tried, with the file that holds it>
 ```
 
-A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
+A folder that holds only worktrees has no `mission.md`: a request for just a worktree made it. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
 
 ## Changing a file
 

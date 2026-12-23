@@ -20,7 +20,7 @@ Input: saved work to resume, save or clear. With no words at all, the first row 
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
-| a result that a later step or session needs, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File |
+| a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 
 1. Match the request to one row. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes anything but Missions, such as build output, branches or ADRs, delete nothing and name the command that fits. Done when one row fits, or none does and the request is settled.

@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+- Lucid leaves your checkout alone. When a skill edits files in a git repo, such as code, tests, a prototype, an ADR, a Glossary entry or a text file, it works in a worktree inside the Mission and commits there. Then it asks whether to merge, open a pull request or leave it. A prototype is deleted or kept on its own branch instead. To have Lucid edit your own checkout, say so in the request or in your `CLAUDE.md`. In a folder without git, it asks before it edits.
+- A set of tickets is built in one shared worktree inside the Mission, not in your checkout. New tickets say "Checkout: shared". "Checkout: current" in older tickets means the same.
+- Saving a result in a Mission no longer asks whether the work gets a worktree.
 - Releases no longer attach a zip per Skill Domain for use outside Claude Code. Most of them named skills they did not include, so some of their steps could not be carried out. `bun run harness export` still writes them from a checkout of the repo.
 - The plugin's description now opens with "Ambitious Gear For Any Intellectual Expedition." The start page of `/lucid:inventory` shows it on its own line, with what Lucid does below it.
+- Scoping, splitting or merging skills now also runs the test suite of the Lucid repo, which finds counts and lists of skills that lint does not check.
+- Building a ticket that you give by its path no longer loads the skills that search for its Mission.
 - Small jobs load less text. Building one saved ticket and committing it takes about 4,800 fewer tokens, because skills that only ask ordinary questions no longer load the full question rule. Skills that delete, pay, publish or send still do.
 
 ## 0.8.1 - 2026-12-22

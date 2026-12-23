@@ -1,0 +1,3 @@
+# How a Front Door is drafted
+
+Write the routing table first: `| Situation | Delegate to | Expect back | Next step |`, with one row for each Internal Skill of the Skill Domain that is active or drafted in this change, from its planned row, naming it as `lucid:<name>`. Then write the steps: match the request to one row, or do what the template says when no row fits; Delegate with the Skill tool; compose the result; name the next step. Set `metadata.requires` to every Internal Skill as `lucid:<name>`, and every Front Door of a lower Layer that a row Delegates to. Write the description by `FM-006`, with the Identity Hook from the Skill Domain's entry in `GLOSSARY.md`, at most 300 characters, and keep the body under 1,200 tokens (`SIZE-006`).

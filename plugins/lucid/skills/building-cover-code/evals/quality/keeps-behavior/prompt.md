@@ -12,4 +12,4 @@ export function price(total, member) {
 }
 
 Then run:
-/lucid:building price.js works and has no tests; cover it with tests using node:test
+/lucid:building price.js works and has no tests; cover it with tests using node:test. There is no git repo: edit in this folder

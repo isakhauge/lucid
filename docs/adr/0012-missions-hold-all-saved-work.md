@@ -1,5 +1,7 @@
 # A Mission holds all saved work for one goal, in one home
 
+Partly superseded by [ADR 0019](0019-lucid-edits-in-worktrees.md).
+
 Saved work sat in `.lucid/<workflow>/` of the project where it started, and its worktrees lay beside the repo. A goal that spans several repos had no place of its own, and an agent that took over had to piece the work together. A goal now gets a Mission: one folder, `~/.lucid/missions/<goal>/`, that holds its records, its research, its scratch files and the worktrees of every repo it touches. It lasts over as many sittings as the goal needs, and any agent can go on from its files alone. It opens when a skill first has something to save, and always for `expedition` and `dream`. When it opens, Lucid asks whether the work gets a worktree. Evidence and decisions are added with their date and never rewritten, and only the status and the next step are replaced.
 
 This replaces the workflow folder. `workspace` still owns saved state ([ADR 0011](0011-each-concern-has-one-owner.md)), and `git` still makes every worktree ([ADR 0010](0010-git-does-all-git-work.md)). The user can name another home, in the request or in `CLAUDE.md`. `git` puts a worktree at the path it is given, because it sits on a lower Layer and knows no Mission. Without a Mission, a worktree still goes beside its repo.

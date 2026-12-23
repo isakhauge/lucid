@@ -13,4 +13,4 @@ export function clamp(value, low, high) {
 }
 
 Then run:
-/lucid:building clamp.js works and has no tests; cover it with tests using node:test
+/lucid:building clamp.js works and has no tests; cover it with tests using node:test. There is no git repo: edit in this folder

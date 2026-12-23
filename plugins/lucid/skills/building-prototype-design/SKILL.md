@@ -29,10 +29,10 @@ Take the moves in this order.
   - "What should it look like?": three versions that differ in structure, not only in color, in the project's own components and styles. Put them in the page where the result would live, with a switch between them that shows only outside production.
 
   If both fit, take the one that the code around it suggests, and say so.
-- **Build it**: Make it start with one command or a double click.
-- **Let the user try it**: Give it to the user: how to start it, the question, and what to try first. Change it as they ask, within the same question. If they will come back with a verdict, go on with the next moves, and record the verdict as open.
+- **Build it**: Settle the checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. Build and run it there. Make it start with one command or a double click.
+- **Let the user try it**: Give it to the user: its full path, how to start it, the question, and what to try first. Change it as they ask, within the same question. If they will come back with a verdict, go on with the next moves, and record the verdict as open.
 - **Keep the answer**: Keep the answer, not the prototype. Save the question, the verdict and the reason to the Workflow File `prototype-<question>.md` through `lucid:workspace`. If a decision ticket asked the question, have `lucid:tracking` write the verdict under its "Result".
-- **Clear up**: Ask whether to delete the prototype, or to keep it on a branch of its own outside the main line, which you Delegate to `lucid:git`.
+- **Clear up**: Ask whether to delete the prototype, or to keep it on a branch of its own outside the main line. This takes the place of the commit and the question that end the worktree reference: never offer to merge a prototype. To keep it, Delegate the commit on its branch to `lucid:git`. To delete it, delete the files you made. If its worktree was made for the prototype alone, have `lucid:git` remove that too, and `lucid:workspace` record it.
 - **Report**: Report the verdict, where the prototype is, and which part of it, such as the pure functions, is worth moving to the real code.
 
 ## Invariants
@@ -42,6 +42,7 @@ Take the moves in this order.
 - Keep state in memory, use no real data store, and add no dependency.
 - Write no tests and no error handling beyond what it needs to run.
 - Run it or open it once before you give it to the user.
+- Leave the user's checkout as it is, unless they asked for edits there.
 - Do what the user says about keeping or deleting it, and touch only files that you made.
 
 ## Definition of done
