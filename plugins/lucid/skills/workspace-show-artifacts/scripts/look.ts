@@ -60,7 +60,7 @@ body:has(.frame:target){visibility:hidden;overflow:hidden}
 .frame:target{visibility:visible;position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr);border:0;border-radius:0;background:var(--v)}
 .frame:target iframe{height:100%}
 .frame:target .full{display:flex;align-items:center;gap:6px 24px;min-height:52px;padding:8px 24px;color:var(--v-ink);font-size:14px;line-height:20px}
-.full b{font-weight:600;font-size:15px}.full span{color:var(--v-muted);flex:1}.full a{padding:6px 0;font-weight:600}
+.full b{font-weight:600;font-size:15px}.full span{color:var(--v-muted);flex:1 0 auto}.full a{flex:none;padding:6px 0;font-weight:600}
 .v h2:focus{outline:none}.v h2:focus-visible{outline:2px solid var(--v-focus);outline-offset:3px;border-radius:4px}
 .foot{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:flex-start;font-size:14px;line-height:21px}
 .foot a{padding:3px 0}
