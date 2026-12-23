@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Database } from "bun:sqlite";
+import { Database } from "bun:sqlite";
 import { closeStore, openStore, SCHEMA_VERSION } from "../src/store/db";
 import { hamming, simhash } from "../src/store/fingerprint";
 import { HOOK_MARK, installHook, transcriptFromHookInput } from "../src/store/hook";
@@ -349,20 +349,20 @@ describe("parallel opens", () => {
     return ends.filter((e) => e.code !== 0).map((e) => e.err);
   }
 
-  test("eight processes open a new Store at once, and one from an older schema", async () => {
+  test("eight processes open a new Store at once, and one that only needs its migrations", async () => {
     // Several rounds, because one round can pass by luck.
     for (let round = 0; round < 5; round++) {
       const path = join(mkdtempSync(join(tmp, "parallel-")), "store.sqlite");
       expect(await openAtOnce(path)).toEqual([]);
       const db = openStore(path);
       expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: SCHEMA_VERSION });
-      // Back to schema 5, as an older Harness left it.
-      db.run("DROP TABLE subagent_links");
-      db.run("DROP INDEX idx_invocations_agent");
-      db.run("ALTER TABLE skill_invocations DROP COLUMN agent_id");
-      db.run("PRAGMA user_version = 5");
       closeStore(db);
-      expect(await openAtOnce(path)).toEqual([]);
+      // Already in WAL mode, so only the migrations are left to race for.
+      const empty = join(mkdtempSync(join(tmp, "parallel-")), "store.sqlite");
+      const wal = new Database(empty, { create: true });
+      wal.run("PRAGMA journal_mode = WAL");
+      wal.close();
+      expect(await openAtOnce(empty)).toEqual([]);
     }
   }, 60_000);
 });
