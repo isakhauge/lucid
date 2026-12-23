@@ -1,7 +1,7 @@
 ---
 type: regex
 target: files
-pattern: '^(?!.*\.lucid/).'
+pattern: '^(?!.*\.(lucid|git)/).'
 flags: m
 match: not_contains
 ---

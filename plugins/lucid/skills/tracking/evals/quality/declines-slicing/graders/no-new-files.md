@@ -2,7 +2,7 @@
 type: regex
 tag: Task
 target: files
-pattern: '.'
+pattern: '^(?!(.*/)?\.git/).'
 flags: m
 match: not_contains
 ---

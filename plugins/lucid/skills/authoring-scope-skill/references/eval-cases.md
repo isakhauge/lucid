@@ -52,13 +52,13 @@ A `near-miss-<case>` asserts that the Front Door does not load, nor any skill of
 ---
 type: regex
 target: files
-pattern: '.'
+pattern: '^(?!(.*/)?\.git/).'
 flags: m
 match: not_contains
 ---
 ```
 
-`files` lists the paths of the files created in the run. It holds no contents, and no file that the run only changed: check such a file with the target `{ source: file, path: … }`.
+The pattern skips `.git/`, because on Linux the shell sandbox puts files of its own there during the run. `files` lists the paths of the files created in the run. It holds no contents, and no file that the run only changed: check such a file with the target `{ source: file, path: … }`.
 
 The grader on the Front Door:
 
