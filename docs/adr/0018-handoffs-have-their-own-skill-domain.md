@@ -1,5 +1,7 @@
 # Handoffs have their own Skill Domain
 
+Partly superseded by [ADR 0020](0020-a-skill-domain-can-have-several-front-doors.md): `handoff` keeps its command, its files and its behavior, but it is now an extra Front Door of `workspace`, at Layer 1, and `/lucid:workspace` takes a request for a handoff.
+
 `workspace-pack-session` wrote a handoff into the system's temporary folder, which the system may empty, and no skill could find it again. A new session had to be given the path. Handoffs now have a Skill Domain of their own, `handoff`, at Layer 2. `handoff-pack-session`, moved from `workspace`, saves each handoff in `~/.lucid/handoffs/`, and `handoff-resume-session` offers the latest or an earlier one and checks it against the project as it stands. This refines [ADR 0011](0011-each-concern-has-one-owner.md): `workspace` keeps the state of a goal while the work goes on, and `handoff` carries one session's work across.
 
 `/lucid:handoff` with no further words lets the session decide. A session that has done work writes a handoff, and one that has not offers the saved ones.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/lucid:workspace` also takes handoffs: ask it to write one, pick one up or delete one, and it hands the request to `/lucid:handoff`. That command and your saved handoffs stay as they are.
 - Lucid leaves your checkout alone. When a skill edits files in a git repo, such as code, tests, a prototype, an ADR, a Glossary entry or a text file, it works in a worktree inside the Mission and commits there. Then it asks whether to merge, open a pull request or leave it. A prototype is deleted or kept on its own branch instead. To have Lucid edit your own checkout, say so in the request or in your `CLAUDE.md`. In a folder without git, it asks before it edits.
 - A set of tickets is built in one shared worktree inside the Mission, not in your checkout. New tickets say "Checkout: shared". "Checkout: current" in older tickets means the same.
 - Saving a result in a Mission no longer asks whether the work gets a worktree.

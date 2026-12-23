@@ -159,6 +159,16 @@ capabilities:
       deliverable: one handoff file that lets a new session or person go on with the work
       status: retired
       successor: handoff-pack-session
+    - name: handoff-pack-session
+      deliverable: one saved handoff file that lets a new session or person go on with the work
+      status: active
+      prior-art: https://github.com/mattpocock/skills/tree/main/skills/productivity/handoff
+    - name: handoff-resume-session
+      deliverable: "one saved handoff that the user picked, checked against the project as it stands, with the next step"
+      status: active
+    - name: handoff-clear-files
+      deliverable: a home of handoffs without the ones the user chose to clear
+      status: active
   git:
     - name: git-commit-changes
       deliverable: "git commits that each have one purpose, with a message that explains the reason"
@@ -181,17 +191,6 @@ capabilities:
   dream:
     - name: dream-elicit-goal
       deliverable: "one goal that the user picked, saved in a Mission"
-      status: active
-  handoff:
-    - name: handoff-pack-session
-      deliverable: one saved handoff file that lets a new session or person go on with the work
-      status: active
-      prior-art: https://github.com/mattpocock/skills/tree/main/skills/productivity/handoff
-    - name: handoff-resume-session
-      deliverable: "one saved handoff that the user picked, checked against the project as it stands, with the next step"
-      status: active
-    - name: handoff-clear-files
-      deliverable: a home of handoffs without the ones the user chose to clear
       status: active
 
 verbs:

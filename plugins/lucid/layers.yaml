@@ -44,17 +44,16 @@
   layer: 2
   concern: Keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing.
   status: active
-- id: handoff
-  layer: 2
-  concern: Passing work from one session or agent to another, from writing a handoff to picking one up or deleting it.
-  status: active
 - id: language
   layer: 2
   concern: Words, their meaning and their wording.
   status: active
 - id: workspace
   layer: 1
-  concern: The saved state of work, such as resuming a Mission, saving its results and clearing it.
+  concern: Work that is saved and picked up later, as the Mission of a goal or as the handoff of one session.
+  doors:
+    - name: handoff
+      concern: Passing the work of one session to another session, agent or person.
   status: active
 - id: git
   layer: 0
