@@ -162,7 +162,7 @@ export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): s
   const size = (group: Group) => skills.filter(node => node.domain === group.id).length
   const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => Number(b.id === 'ask') - Number(a.id === 'ask') || size(b) - size(a) || a.id.localeCompare(b.id))
   const counts = [plural(skills.length, 'skill'), plural(count('script'), 'script'), count('server') > 0 && plural(count('server'), 'MCP server')].filter(Boolean).join(' · ')
-  const byName = (a: Node, b: Node) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
+  const byName = (a: Node, b: Node) => Number(b.id === b.domain) - Number(a.id === a.domain) || Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
   return String(
     <Page title={plugin.name}>
       <Bar name={plugin.name} />
