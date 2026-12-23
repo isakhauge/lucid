@@ -2,7 +2,7 @@
 // script and declared MCP server, read live from disk on every request. It listens on 127.0.0.1 only and writes nothing
 // of the user's, only its port file in the data folder.
 //
-//   bun browse.ts open <data folder>   reuse the running server, or start one; open the browser
+//   bun browse.ts open <data folder>   reuse the running server, or start one; open the browser if there is one; print the URL
 //
 // Needs Bun 1.3.8 or newer (Bun.markdown). No packages.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -98,10 +98,11 @@ export async function live(root: string, dataDir: string): Promise<number | null
   } catch { return null }
 }
 
-/** Opens a URL in the default browser. */
+/** Opens a URL in the default browser. A server, a container or a minimal Linux may have no program for that: Bun.spawn
+ *  then throws, and the URL that the command prints is enough. */
 function launch(url: string) {
   const command = process.platform === 'win32' ? ['cmd', '/c', 'start', '', url] : [process.platform === 'darwin' ? 'open' : 'xdg-open', url]
-  Bun.spawn(command, { stdio: ['ignore', 'ignore', 'ignore'], windowsHide: true }).unref()
+  try { Bun.spawn(command, { stdio: ['ignore', 'ignore', 'ignore'], windowsHide: true }).unref() } catch {}
 }
 
 /** Reuses the running server or starts one in the background, then opens the landing page. */
