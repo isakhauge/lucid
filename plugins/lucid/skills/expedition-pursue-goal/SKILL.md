@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the saved log of one leg toward a goal, and candidates for the next question with one recommended
-  version: 0.1.1
+  version: 0.2.0
   status: active
   requires: lucid:workspace lucid:inquiry
 ---

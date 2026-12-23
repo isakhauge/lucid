@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a throwaway prototype that answers one design question, with the verdict
-  version: 0.2.1
+  version: 0.3.0
   status: active
   requires: lucid:git lucid:workspace lucid:tracking
 ---

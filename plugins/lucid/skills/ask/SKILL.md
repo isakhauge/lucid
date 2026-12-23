@@ -5,7 +5,7 @@ argument-hint: "[what you need a skill for]"
 metadata:
   task-type: judgment
   deliverable: the result of the ask skill that fits the request
-  version: 0.3.1
+  version: 0.4.0
   status: active
   requires: lucid:ask-suggest-skills
 ---

@@ -9,7 +9,7 @@
       "name": "lucid",
       "source": "./plugins/lucid",
       "description": "Ambitious Gear For Any Intellectual Expedition. Skills for Claude Code that help you think, plan, investigate, build and write.",
-      "version": "0.8.1",
+      "version": "0.9.0",
       "homepage": "https://github.com/isakhauge/lucid"
     }
   ]

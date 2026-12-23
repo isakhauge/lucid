@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: an ADR for a trade-off that is hard to reverse
-  version: 0.4.1
+  version: 0.5.0
   status: active
   requires: lucid:git lucid:workspace
 ---

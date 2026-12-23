@@ -5,7 +5,7 @@ argument-hint: "[what you want to do or know in git]"
 metadata:
   task-type: judgment
   deliverable: the result of the git skill that fits the request
-  version: 0.1.1
+  version: 0.2.0
   status: active
   requires: lucid:git-commit-changes lucid:git-open-pull-request lucid:git-arrange-checkouts lucid:git-merge-branches lucid:git-trace-history lucid:git-locate-root
 ---

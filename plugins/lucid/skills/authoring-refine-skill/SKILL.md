@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a revised skill whose Verdict does not regress
-  version: 0.5.1
+  version: 0.6.0
   status: active
   requires: lucid:git lucid:language lucid:workspace
 ---

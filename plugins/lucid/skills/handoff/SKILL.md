@@ -5,7 +5,7 @@ argument-hint: "[nothing, who goes on with the work, or the handoff to pick up o
 metadata:
   task-type: judgment
   deliverable: the result of the handoff skill that fits the request
-  version: 0.1.0
+  version: 0.1.1
   status: active
   requires: lucid:handoff-clear-files lucid:handoff-pack-session lucid:handoff-resume-session
 ---

@@ -6,7 +6,7 @@ allowed-tools: Bash(bun *browse.ts* open*)
 metadata:
   task-type: sequential
   deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
-  version: 0.3.1
+  version: 0.4.0
   status: active
 ---
 ## North star
