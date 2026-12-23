@@ -66,6 +66,53 @@ test('shows the open questions of a plan beside those of an expedition', () => {
   expect(open(log, plan('- 2026-12-20: Open: who pays?\n'))?.body).toEqual(['q3', 'who pays?'])
 })
 
+// The Tickets of a Mission, by the path of each file in it. A claim is a folder, so it has no text.
+const ticket = (path: string, title: string, status = 'open', blockedBy = 'none') =>
+  ({ name: path, text: `---\nstatus: ${status}\nblocked-by: ${blockedBy}\n---\n# ${title}\n` })
+const claim = (path: string) => ({ name: path, text: '' })
+const next = (...files: { name: string; text: string }[]) =>
+  readMission([{ ...main, text: main.text.replace('start an expedition', 'build ticket 01') }, ...files])
+    ?.find(part => part.title === 'Next step')?.body
+
+test('after a Ticket is closed, the next step is the ready Ticket and not the old next of mission.md', () => {
+  expect(next(
+    ticket('tickets/03-list.md', '03: List members', 'open', '02'),
+    ticket('tickets/02-remove.md', '02: Remove a member', 'open', '01'),
+    ticket('tickets/01-invite.md', '01: Invite a member', 'done'),
+  )).toEqual(['Ready: 02: Remove a member'])
+})
+
+test('a claimed Ticket is in work, and the next ready one comes after it', () => {
+  expect(next(
+    ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim'),
+    ticket('tickets/02-remove.md', '02: Remove a member'),
+  )).toEqual(['In work: 01: Invite a member', 'Ready: 02: Remove a member'])
+})
+
+test('a decision comes before a build Ticket, and each blocker is looked up in its own folder', () => {
+  expect(next(
+    ticket('tickets/01-invite.md', 'Invite a member'),
+    ticket('decisions/01-store.md', 'Which store?', 'dropped'),
+    ticket('decisions/02-region.md', 'Which region?', 'open', '01'),
+  )).toEqual(['Ready: 02: Which region?'])
+})
+
+test('says so when every open Ticket waits, also for one that does not exist', () => {
+  expect(next(ticket('tickets/02-remove.md', '02: Remove a member', 'open', '01'))).toEqual(['No open Ticket is ready.'])
+})
+
+test('keeps the next of mission.md without open Tickets, and says when all are closed', () => {
+  expect(next()).toEqual(['build ticket 01'])
+  expect(next(ticket('tickets/01-invite.md', '01: Invite a member', 'done')))
+    .toEqual(['Every Ticket is closed.', 'build ticket 01'])
+})
+
+test('reads a Ticket in the form of the ticket file rule', () => {
+  const form = skill('shared/references/ticket-files.md').match(/```markdown\n([\s\S]*?)```/)?.[1] ?? ''
+  const text = form.replace(/^blocked-by: .*$/m, 'blocked-by: none').replace(/<NN>: <title>/, '01: Invite a member')
+  expect(next({ name: 'tickets/01-invite.md', text })).toEqual(['Ready: 01: Invite a member'])
+})
+
 // The line formats as the skills give them, with each <placeholder> filled in.
 const skill = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 const written = (text: string, format: RegExp) => {
