@@ -1,4 +1,5 @@
 import type { Skill } from "../skill";
+import { domainOfName, type Taxonomy } from "../taxonomy";
 
 export type Status = "scoped" | "migrating" | "active" | "deprecated";
 
@@ -16,10 +17,13 @@ export const status = (s: Skill): Status | undefined => meta(s)?.status as Statu
 /** The skill's name: the frontmatter `name`, else its folder. */
 export const nameOf = (s: Skill): string => (typeof fm(s)?.name === "string" ? (fm(s)!.name as string) : s.name);
 
-/** A Front Door is named with the bare Skill Domain id: no hyphen (NAME-001 checks the grammar). Every other skill is an Internal Skill. */
+/** A Front Door's name is one word: no hyphen (NAME-001 checks the grammar, and REG-003 that layers.yaml lists it). Every other skill is an Internal Skill. */
 export const isFrontDoor = (s: Skill): boolean => !nameOf(s).includes("-");
 
-/** The Skill Domain a skill belongs to: its name's first part. */
-export const domainOf = (s: Skill): string => nameOf(s).split("-")[0]!;
+/** The Front Door an Internal Skill is reached through: its name's first part. A Front Door is its own. */
+export const homeDoorOf = (s: Skill): string => nameOf(s).split("-")[0]!;
+
+/** The Skill Domain a skill belongs to, as the Layer Registry has it. */
+export const domainOf = (s: Skill, t: Taxonomy | undefined): string => domainOfName(nameOf(s), t);
 
 export const violation = (message: string, file = "SKILL.md") => ({ file, message });

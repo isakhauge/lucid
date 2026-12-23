@@ -1,5 +1,6 @@
 import { DEFAULT_LIMITS, notForTargets, pairs } from "../collision";
 import { defineRule, type CorpusViolation } from "../registry";
+import { doorNames } from "../taxonomy";
 import { skillMd, VALID } from "./fixture";
 
 /** A fixture skill at skills/<name>/ with a description. */
@@ -8,7 +9,6 @@ const skillAt = (name: string, description: string) => ({ [`skills/${name}/SKILL
 const COMPRESS = "Compresses prose. Use when a draft is too long, or when a design doc needs fewer words.";
 const SHORTEN = "Compresses notes. Use when meeting notes are too long, or when a design doc needs a summary.";
 
-const domainIds = (c: { taxonomy?: { domains: { id: string }[] } }) => c.taxonomy?.domains.map((d) => d.id) ?? [];
 const description = (skills: { name: string; frontmatter?: Record<string, unknown> | null }[], name: string) => {
   const d = skills.find((s) => s.name === name)?.frontmatter?.description;
   return typeof d === "string" ? d : "";
@@ -18,7 +18,7 @@ export const COLL_001 = defineRule({
   id: "COLL-001",
   severity: "error",
   profiles: ["claude-code"],
-  statement: `Two skills that share ${DEFAULT_LIMITS.minSharedTerms} or more trigger terms, or whose names are ${DEFAULT_LIMITS.maxNameEdits} edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill of its Skill Domain.`,
+  statement: `Two skills that share ${DEFAULT_LIMITS.minSharedTerms} or more trigger terms, or whose names are ${DEFAULT_LIMITS.maxNameEdits} edits or fewer apart, each carry a "Not for …, see <other>" clause. Different verbs in their names veto the flag, and so does a pair of a Front Door and a skill whose name starts with it. The names of Front Doors are no trigger terms.`,
   rationale:
     "The agent picks a skill from its description alone; two descriptions that answer the same request split the triggers between them. A Not-for clause sends each request to one skill (spec sections 3.5 and 8.9).",
   fixtures: {
@@ -58,7 +58,7 @@ export const COLL_001 = defineRule({
   },
   checkCorpus(c) {
     const out: CorpusViolation[] = [];
-    for (const p of pairs(c.skills, domainIds(c)).filter((x) => x.flagged)) {
+    for (const p of pairs(c.skills, doorNames(c.taxonomy)).filter((x) => x.flagged)) {
       const why = p.sharedTerms.length >= DEFAULT_LIMITS.minSharedTerms ? `shared trigger terms: ${p.sharedTerms.join(", ")}` : `names ${p.nameDistance} edit(s) apart`;
       for (const [self, other] of [[p.a, p.b], [p.b, p.a]] as const)
         if (!notForTargets(description(c.skills, self)).includes(other))
@@ -90,7 +90,7 @@ export const COLL_002 = defineRule({
     ],
   },
   checkCorpus(c) {
-    const flagged = new Set(pairs(c.skills, domainIds(c)).filter((p) => p.flagged).flatMap((p) => [`${p.a}|${p.b}`, `${p.b}|${p.a}`]));
+    const flagged = new Set(pairs(c.skills, doorNames(c.taxonomy)).filter((p) => p.flagged).flatMap((p) => [`${p.a}|${p.b}`, `${p.b}|${p.a}`]));
     const names = new Set(c.skills.map((s) => s.name));
     const out: CorpusViolation[] = [];
     for (const s of c.skills)

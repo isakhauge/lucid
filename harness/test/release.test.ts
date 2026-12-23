@@ -333,7 +333,7 @@ describe("applyRelease", () => {
 
   test("retires each active capability of the real taxonomy.yaml, and it stays valid", () => {
     const text = readFileSync(join(REPO_ROOT, "taxonomy.yaml"), "utf8").replace(/\r\n/g, "\n");
-    const domains = Object.keys((Bun.YAML.parse(text) as { capabilities: object }).capabilities);
+    const domains = Object.keys((Bun.YAML.parse(text) as { capabilities: object }).capabilities).map((id) => ({ id, doors: [] }));
     const all = (t: string) => {
       const { capabilities, errors } = parseCapabilities(t, domains);
       expect(errors).toEqual([]);

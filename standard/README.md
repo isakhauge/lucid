@@ -31,8 +31,8 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Naming](naming.md) | `NAME` | NAME-001, NAME-002, NAME-003, NAME-004 |
 | [Layer Registry](layers.md) | `REG` | REG-001, REG-002, REG-003 |
 | [Taxonomy](taxonomy.md) | `TAX` | TAX-001 |
-| [Front Doors](front-doors.md) | `FD` | FD-001, FD-002, FD-003 |
-| [Internal Skills](internal-skills.md) | `INT` | INT-001, INT-002 |
+| [Front Doors](front-doors.md) | `FD` | FD-001, FD-002, FD-003, FD-004, FD-005 |
+| [Internal Skills](internal-skills.md) | `INT` | INT-001, INT-002, INT-003 |
 | [Domain Layering](layering.md) | `DL` | DL-001, DL-002, DL-003, DL-004 |
 | [Glossary](glossary.md) | `GLOS` | GLOS-001, GLOS-002 |
 | [Language and style](language.md) | `LANG` | LANG-001, LANG-002, LANG-003, LANG-004, LANG-005, LANG-006, LANG-007 |

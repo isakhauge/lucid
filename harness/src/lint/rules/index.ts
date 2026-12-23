@@ -14,7 +14,7 @@ import { STD_001, STD_002, useRegistry } from "./std";
 import { SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006 } from "./size";
 import { NAME_001, NAME_002, NAME_003, NAME_004, REG_001, REG_002, REG_003, TAX_001, FM_011 } from "./tax";
 import { PORT_001 } from "./port";
-import { DL_001, DL_002, DL_003, DL_004, FD_001, FD_002, FD_003, INT_001, INT_002 } from "./layering";
+import { DL_001, DL_002, DL_003, DL_004, FD_001, FD_002, FD_003, FD_004, FD_005, INT_001, INT_002, INT_003 } from "./layering";
 import { META_001, META_002, META_003, META_005, META_006 } from "./meta";
 
 /** Every rule of the Skill Standard. Add new rules here. */
@@ -29,8 +29,8 @@ export const RULES = createRegistry([
   SHARE_001, SHARE_002, SHARE_003,
   REQ_001, REQ_002, REQ_003,
   REG_001, REG_002, REG_003,
-  FD_001, FD_002, FD_003,
-  INT_001, INT_002,
+  FD_001, FD_002, FD_003, FD_004, FD_005,
+  INT_001, INT_002, INT_003,
   DL_001, DL_002, DL_003, DL_004,
   TAX_001,
   NAME_001, NAME_002, NAME_003, NAME_004,

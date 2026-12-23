@@ -17,7 +17,7 @@ Frontmatter is the part of a skill that every agent surface reads first: the nam
 | [FM-006](#fm-006) | error | claude-code | A Front Door's description opens with its Identity Hook and a definition of intent, then one `Use when …` clause starting within the first 300 characters that names every branch of its Skill Domain; a `Not for …, see lucid:<sibling>.` sentence may follow. |
 | [FM-007](#fm-007) | warning | claude-code | A description is written in the third person, with no `I` or `you`, no angle brackets and no markdown. |
 | [FM-008](#fm-008) | warning | claude-code | A description is one line. |
-| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause. |
+| [FM-009](#fm-009) | error | claude-code | An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<door>.`, where `<door>` is the Front Door its name starts with; it has no `Use when …` clause. |
 | [FM-010](#fm-010) | warning | claude-code | A Front Door's description is at most 300 characters. |
 | [FM-011](#fm-011) | warning | claude-code | A Front Door's description does not open with a `taxonomy.yaml` verb. |
 <!-- /generated -->
@@ -75,7 +75,7 @@ The skill listing and the slash-command menu show one line; a line break splits 
 
 ### FM-009
 
-An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain; it has no `Use when …` clause.
+An Internal Skill's description is a verb-first what-clause, then `Internal to lucid:<door>.`, where `<door>` is the Front Door its name starts with; it has no `Use when …` clause.
 
 `user-invocable: false` hides a skill from the menu only, so the agent still reads its description and may load it unasked. Naming the one Front Door that Delegates to it, and offering no trigger, keeps it out of direct use (ADR 0007).
 
@@ -246,7 +246,7 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 - Passes: the Delegation sentence.
 - Passes: Front Doors are exempt.
 - Fails: no Delegation sentence.
-- Fails: another Skill Domain.
+- Fails: another Front Door.
 - Fails: a Use when clause.
 - Fails: no what-clause.
 - Fails: not verb first.

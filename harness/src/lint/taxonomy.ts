@@ -1,5 +1,5 @@
 /**
- * The Layer Registry (layers.yaml: every Skill Domain with its Layer, concern, status and export flag) and the
+ * The Layer Registry (layers.yaml: every Skill Domain with its Layer, concern, extra Front Doors, status and export flag) and the
  * Taxonomy (taxonomy.yaml: each Skill Domain's capabilities and the closed verb list), read as one model (spec section 5.3).
  */
 
@@ -14,12 +14,21 @@ export interface Capability {
   "prior-art"?: string;
 }
 
+/** An extra Front Door of a Skill Domain. It has no Layer of its own: it is on that of its Skill Domain. */
+export interface Door {
+  name: string;
+  /** One sentence: what the user starts it for. */
+  concern: string;
+}
+
 export interface Domain {
   id: string;
   /** The Skill Domain's Layer: 0 is the foundation, a higher Layer is more abstract (ADR 0008). */
   layer: number;
   /** One sentence: what the Skill Domain is about. */
   concern: string;
+  /** The Front Doors besides the main one, which is named with the id. */
+  doors: Door[];
   status: (typeof DOMAIN_STATUSES)[number];
   /** False for a repo-bound Skill Domain, which gets no Portable Export. */
   export: boolean;
@@ -46,11 +55,24 @@ const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
 
-/** Splits a skill or capability name into Skill Domain, verb and object; a bare Skill Domain id (a Front Door) has no verb. */
+/**
+ * Splits a skill or capability name into its first word, verb and object; a Front Door has no verb.
+ * The first word is the Skill Domain only when no extra Front Door has that name: `domainOfName` tells.
+ */
 export function splitName(name: string): { domain: string; verb?: string; object?: string } {
   const [domain = "", verb, ...object] = name.split("-");
   return { domain, verb, object: object.length > 0 ? object.join("-") : undefined };
 }
+
+/** The Skill Domain a skill or capability belongs to: the one with the name's first word as its id or as an extra Front Door. That word itself when the Layer Registry lists neither. */
+export function domainOfName(name: string, registry: { domains: Pick<Domain, "id" | "doors">[] } | undefined): string {
+  const word = splitName(name).domain;
+  const domains = registry?.domains ?? [];
+  return (domains.find((d) => d.id === word) ?? domains.find((d) => d.doors.some((x) => x.name === word)))?.id ?? word;
+}
+
+/** The name of every Front Door in the Layer Registry: each Skill Domain's id, then its extra doors. */
+export const doorNames = (registry: { domains: Pick<Domain, "id" | "doors">[] } | undefined): string[] => (registry?.domains ?? []).flatMap((d) => [d.id, ...d.doors.map((x) => x.name)]);
 
 /** The verb whose banned list holds this word, if any. */
 export function verbForBanned(t: Taxonomy, word: string): string | undefined {
@@ -68,7 +90,29 @@ const parseYaml = (text: string): { raw?: unknown; error?: string } => {
 
 type Entry = Omit<Domain, "capabilities">;
 
-/** Parses and validates layers.yaml: a list of Skill Domains, each with `id`, `layer`, `concern`, `status` and `export`. */
+const DOOR_KEYS = ["name", "concern"];
+
+/** The `doors` of one Skill Domain: a list of extra Front Doors, each with `name` and `concern`. */
+function parseDoors(raw: unknown, at: string, errors: string[]): Door[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) {
+    errors.push(`${at}: \`doors\` must be a list of extra Front Doors`);
+    return [];
+  }
+  return raw.flatMap((x: unknown) => {
+    if (!isObj(x) || !isStr(x.name)) {
+      errors.push(`${at}: every door needs a \`name\``);
+      return [];
+    }
+    const door = `${at}: door \`${x.name}\``;
+    for (const key of Object.keys(x)) if (!DOOR_KEYS.includes(key)) errors.push(`${door}: unknown key \`${key}\``);
+    if (!DOMAIN_ID.test(x.name)) errors.push(`${door}: a name is one lowercase word of at most 12 letters`);
+    if (!isStr(x.concern) || /\n/.test(x.concern)) errors.push(`${door} needs a one-sentence \`concern\``);
+    return [{ name: x.name, concern: isStr(x.concern) ? x.concern : "" }];
+  });
+}
+
+/** Parses and validates layers.yaml: a list of Skill Domains, each with `id`, `layer`, `concern`, `doors`, `status` and `export`. */
 export function parseLayers(text: string): { entries?: Entry[]; errors: string[] } {
   const { raw, error } = parseYaml(text);
   if (error) return { errors: [error] };
@@ -81,7 +125,7 @@ export function parseLayers(text: string): { entries?: Entry[]; errors: string[]
       continue;
     }
     const at = `Skill Domain \`${d.id}\``;
-    for (const key of Object.keys(d)) if (!["id", "layer", "concern", "status", "export"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
+    for (const key of Object.keys(d)) if (!["id", "layer", "concern", "doors", "status", "export"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
     if (!DOMAIN_ID.test(d.id)) errors.push(`${at}: an id is one lowercase word of at most 12 letters`);
     if (!Number.isInteger(d.layer) || (d.layer as number) < 0) errors.push(`${at}: \`layer\` must be an integer, 0 or higher`);
     if (!isStr(d.concern) || /\n/.test(d.concern)) errors.push(`${at} needs a one-sentence \`concern\``);
@@ -91,9 +135,17 @@ export function parseLayers(text: string): { entries?: Entry[]; errors: string[]
       id: d.id,
       layer: Number.isInteger(d.layer) ? (d.layer as number) : 0,
       concern: isStr(d.concern) ? d.concern : "",
+      doors: parseDoors(d.doors, at, errors),
       status: d.status as Domain["status"],
       export: d.export !== false,
     });
+  }
+  const ids = new Set(entries.map((e) => e.id));
+  const seen = new Set<string>();
+  for (const { name } of entries.flatMap((e) => e.doors)) {
+    if (ids.has(name)) errors.push(`door \`${name}\` is the id of a Skill Domain`);
+    if (seen.has(name)) errors.push(`door \`${name}\` is listed twice`);
+    seen.add(name);
   }
   return { entries, errors };
 }
@@ -102,7 +154,7 @@ export function parseLayers(text: string): { entries?: Entry[]; errors: string[]
  * Parses and validates taxonomy.yaml against the Skill Domains of the Layer Registry: `capabilities` maps each
  * Skill Domain id to its capabilities, and `verbs` is the closed verb list.
  */
-export function parseCapabilities(text: string, domainIds: string[]): { capabilities?: Map<string, Capability[]>; verbs?: Map<string, Verb>; errors: string[] } {
+export function parseCapabilities(text: string, domains: Pick<Domain, "id" | "doors">[]): { capabilities?: Map<string, Capability[]>; verbs?: Map<string, Verb>; errors: string[] } {
   const { raw, error } = parseYaml(text);
   if (error) return { errors: [error] };
   if (!isObj(raw)) return { errors: ["is not a mapping"] };
@@ -135,13 +187,15 @@ export function parseCapabilities(text: string, domainIds: string[]): { capabili
     }
   }
 
+  const registry = { domains };
+  const listed = new Set(doorNames(registry));
   const capabilities = new Map<string, Capability[]>();
   if (!isObj(raw.capabilities)) errors.push("`capabilities` must be a mapping of Skill Domain id to a list of capabilities");
   else {
     const names = new Set<string>();
     for (const [id, list] of Object.entries(raw.capabilities)) {
       const at = `Skill Domain \`${id}\``;
-      if (!domainIds.includes(id)) errors.push(`${at} is not in ${LAYERS_PATH}`);
+      if (!domains.some((d) => d.id === id)) errors.push(`${at} is not in ${LAYERS_PATH}`);
       if (list !== null && !Array.isArray(list)) {
         errors.push(`${at}: capabilities must be a list`);
         continue;
@@ -158,7 +212,9 @@ export function parseCapabilities(text: string, domainIds: string[]): { capabili
         const parts = splitName(c.name);
         if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <sd>-<verb>-<object>`);
         else {
-          if (parts.domain !== id) errors.push(`${cat}: the prefix must be its Skill Domain \`${id}\``);
+          // A retired capability keeps its name when the door it had is removed.
+          const former = c.status === "retired" && !listed.has(parts.domain);
+          if (domainOfName(c.name, registry) !== id && !former) errors.push(`${cat}: the prefix must be its Skill Domain \`${id}\`, or a door that \`${id}\` lists in ${LAYERS_PATH}`);
           if (verbs.size > 0 && !verbs.has(parts.verb!)) errors.push(`${cat}: verb \`${parts.verb}\` is not on the closed verb list`);
         }
         if (names.has(c.name)) errors.push(`${cat} is listed twice`);
@@ -185,7 +241,9 @@ export function parseRegistry(layersText: string | undefined, taxonomyText: stri
   if (layersText === undefined) return { layerErrors: ["is missing"], taxonomyErrors: taxonomyText === undefined ? ["is missing"] : [] };
   const layers = parseLayers(layersText);
   if (taxonomyText === undefined) return { layerErrors: layers.errors, taxonomyErrors: ["is missing"] };
-  const caps = parseCapabilities(taxonomyText, (layers.entries ?? []).map((e) => e.id));
+  const caps = parseCapabilities(taxonomyText, layers.entries ?? []);
+  // A door named with a verb would read as part of a skill name.
+  for (const { name } of (layers.entries ?? []).flatMap((e) => e.doors)) if (caps.verbs?.has(name)) layers.errors.push(`door \`${name}\` is a verb of ${TAXONOMY_PATH}`);
   if (!layers.entries || !caps.capabilities || !caps.verbs) return { layerErrors: layers.errors, taxonomyErrors: caps.errors };
   const domains = layers.entries.map((e) => ({ ...e, capabilities: caps.capabilities!.get(e.id) ?? [] }));
   return { taxonomy: { domains, verbs: caps.verbs }, layerErrors: layers.errors, taxonomyErrors: caps.errors };

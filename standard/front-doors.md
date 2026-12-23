@@ -2,16 +2,18 @@
 
 ## Intent
 
-A user sees only [Front Doors](../GLOSSARY.md#plugin), one per Skill Domain. A Front Door routes each request to Internal Skills of its own Skill Domain, or Delegates to Front Doors of lower Layers, and composes their results; it does no domain work itself. These rules keep every Skill Domain reachable and every Front Door both startable by a user and Delegable by the agent. See [ADR 0007](../docs/adr/0007-front-doors-delegate-to-internal-skills.md).
+A user sees only [Front Doors](../GLOSSARY.md#plugin). Each Skill Domain has a main one, named with its id, and may list extra ones in `doors` in [layers.yaml](../layers.yaml). A Front Door routes each request to Internal Skills of its own Skill Domain, or Delegates to Front Doors of lower Layers, and composes their results; it does no domain work itself. The main Front Door also Delegates to the extra ones. These rules keep every Skill Domain reachable and every Front Door both startable by a user and Delegable by the agent. See [ADR 0007](../docs/adr/0007-front-doors-delegate-to-internal-skills.md).
 
 ## Rules
 
 <!-- generated:rules FD -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [FD-001](#fd-001) | error | claude-code | Every Skill Domain in `layers.yaml` that is not planned or retired has exactly one Front Door: a skill named with its id. |
+| [FD-001](#fd-001) | error | claude-code | Every Skill Domain in `layers.yaml` that is not planned or retired has its main Front Door, a skill named with its id, and one Front Door for each name in its `doors`. |
 | [FD-002](#fd-002) | error | claude-code | A Front Door sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork`. |
 | [FD-003](#fd-003) | error | claude-code | `ask-suggest-skills/references/front-doors.md` lists every active Front Door but ask's own, as `harness catalog` writes it, and the skill's `metadata.requires` names each of them. |
+| [FD-004](#fd-004) | warning | claude-code | In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors. |
+| [FD-005](#fd-005) | warning | claude-code | In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it. |
 <!-- /generated -->
 
 ## Rationale
@@ -19,9 +21,9 @@ A user sees only [Front Doors](../GLOSSARY.md#plugin), one per Skill Domain. A F
 <!-- generated:rationale FD -->
 ### FD-001
 
-Every Skill Domain in `layers.yaml` that is not planned or retired has exactly one Front Door: a skill named with its id.
+Every Skill Domain in `layers.yaml` that is not planned or retired has its main Front Door, a skill named with its id, and one Front Door for each name in its `doors`.
 
-Users see only Front Doors; one per Skill Domain keeps the menu short and gives each Skill Domain one public interface that its Internal Skills can change behind (spec section 5.1, ADR 0007).
+Users see only Front Doors, and skills of higher Layers enter a Skill Domain only through them, so its Internal Skills can change behind them (spec section 5.1, ADR 0007). The main one has the id as its name, so each Skill Domain can be started by its id.
 
 ### FD-002
 
@@ -34,6 +36,22 @@ A user starts a Front Door, so it stays in the menu; skills of higher Layers Del
 `ask-suggest-skills/references/front-doors.md` lists every active Front Door but ask's own, as `harness catalog` writes it, and the skill's `metadata.requires` names each of them.
 
 The skill listing drops rarely used descriptions when it runs over budget, so the ask Skill Domain reads its own generated copy; a hand edit or a stale copy would suggest Front Doors that no longer match (ADR 0008).
+
+### FD-004
+
+In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors.
+
+A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002).
+
+Ships as a warning; becomes an error in 0.10.0.
+
+### FD-005
+
+In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it.
+
+A Front Door costs room in the skill listing and one more command to choose from; one with a single skill behind it does not earn that, and its skill fits behind another Front Door.
+
+Ships as a warning; becomes an error in 0.10.0.
 <!-- /generated -->
 
 ## Examples
@@ -42,7 +60,9 @@ The skill listing drops rarely used descriptions when it runs over budget, so th
 ### FD-001 examples
 
 - Passes: each active Skill Domain has its Front Door.
+- Passes: a Skill Domain with an extra Front Door.
 - Fails: an active Skill Domain without one.
+- Fails: a listed door without its skill.
 
 Failing example, `skills/side/SKILL.md`:
 
@@ -93,5 +113,42 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 - `lucid:mid`: Routes mid work. Use when testing a rule, or when writing an example.
 - `lucid:side`: Routes side work. Use when testing a rule, or when writing an example.
 - `lucid:gone`: Routes top work. Use when testing a rule, or when writing an example.
+```
+
+### FD-004 examples
+
+- Passes: the main Front Door Delegates to the extra one.
+- Passes: an extra Front Door that is not active yet.
+- Fails: the main Front Door leaves the extra one out.
+- Fails: the extra Front Door names the main one.
+- Fails: an Internal Skill names a Front Door of its Skill Domain.
+
+Failing example, `skills/mid/SKILL.md`:
+
+```text
+---
+name: "mid"
+description: "Routes mid work. Use when testing a rule, or when writing an example."
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
+---
+1. Delegate to `lucid:mid-check-part` or `lucid:mid-check-bolt`.
+```
+
+### FD-005 examples
+
+- Passes: two Internal Skills behind each.
+- Passes: a Skill Domain with one Front Door may have one Internal Skill.
+- Fails: one Internal Skill behind the extra Front Door.
+- Fails: one Internal Skill behind the main Front Door.
+
+Failing example, `skills/annex/SKILL.md`:
+
+```text
+---
+name: "annex"
+description: "Routes annex work. Use when testing a rule, or when writing an example."
+metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","status":"active","re…
+---
+1. Delegate to `lucid:annex-check-part`.
 ```
 <!-- /generated -->
