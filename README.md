@@ -7,7 +7,9 @@
   <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
 </picture>
 
-<h3>🏔️ Skills for Claude Code that help you think, plan, investigate, build and write.</h3>
+<h3>🏔️ Ambitious Gear For Any Intellectual Expedition 🔭</h3>
+
+<table><tr><td align="center">Skills for Claude Code that help you think, plan, investigate, build and write.</td></tr></table>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/isakhauge/lucid/harness-test.yml?branch=main&style=flat-square&label=CI)](https://github.com/isakhauge/lucid/actions/workflows/harness-test.yml)
 [![Release](https://img.shields.io/github/v/release/isakhauge/lucid?style=flat-square&label=release&color=2f68e6)](https://github.com/isakhauge/lucid/releases/latest)

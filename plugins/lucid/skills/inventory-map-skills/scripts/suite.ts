@@ -257,7 +257,7 @@ function serversIn(plugins: string[], root: string, warnings: string[]): { name:
   return [...out].map(([name, how]) => ({ name, how }))
 }
 
-const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0] ?? ''
+export const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0] ?? ''
 const repoPath = (root: string, path: string) => relative(root, path).replaceAll('\\', '/')
 
 const FIELD: Record<string, string> = { 'user-invocable': 'Invocable', 'disable-model-invocation': 'Model can invoke', 'allowed-tools': 'Allowed tools', 'argument-hint': 'Argument hint', metadata: 'Metadata', model: 'Model', effort: 'Effort' }

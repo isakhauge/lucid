@@ -86,6 +86,7 @@ code,.mono{font-family:var(--k-mono)}
 .d-hero h1{font-size:var(--mark);line-height:1;font-weight:700;letter-spacing:-0.045em;margin:4px 0 0}
 .d-hero .tag{margin:0 0 24px;font-size:calc(var(--mark)*0.2084);line-height:1.4;font-weight:300;letter-spacing:-0.01em;font-variation-settings:"opsz" 32;color:var(--k-ink)}
 .d-hero .lead{margin:0 0 32px;max-width:48ch;font-size:17px;line-height:26px;color:var(--k-muted);text-wrap:balance}
+.d-hero .lead b{display:block;margin:0 0 4px;font-weight:500;color:var(--k-ink)}
 .d-hero .k-pri{min-height:44px;padding:0 22px;font-size:14px;transition:opacity .15s}.d-hero .k-pri:hover{opacity:.86}
 .k-pri:focus-visible,.e-doors dt a:focus-visible,.k-brand:focus-visible{outline:2px solid var(--k-blue);outline-offset:3px}
 .d-hero .e-count{margin:24px 0 0}

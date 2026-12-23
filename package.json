@@ -1,6 +1,6 @@
 {
   "name": "lucid",
-  "description": "Skills for Claude Code that help you think, plan, investigate, build and write.",
+  "description": "Ambitious Gear For Any Intellectual Expedition. Skills for Claude Code that help you think, plan, investigate, build and write.",
   "private": true,
   "workspaces": ["harness"],
   "scripts": {
