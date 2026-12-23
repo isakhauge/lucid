@@ -243,6 +243,22 @@ test('open reuses a live server, and starts a new one when the port file names a
   await Bun.sleep(300)
 }, 15_000)
 
+test('with no program to open a browser, the command still prints the URL of a server that answers, and exits 0', async () => {
+  const data = temp()
+  const env: Record<string, string | undefined> = { ...process.env }
+  for (const key of Object.keys(env)) if (key.toLowerCase() === 'path') delete env[key]
+  const run = Bun.spawnSync([process.execPath, join(import.meta.dir, 'browse.ts'), 'open', data], { env: { ...env, PATH: temp() } })
+  // The server is up either way, so it is stopped before anything is checked.
+  const { port } = JSON.parse(readFileSync(join(data, portFileOf(PLUGIN)), 'utf8')) as { port: number }
+  const health = await (await fetch(`http://127.0.0.1:${port}/health`)).json()
+  await fetch(`http://127.0.0.1:${port}/shutdown`, { method: 'POST' })
+  await Bun.sleep(300)
+  expect(run.stderr.toString()).toBe('')
+  expect(run.stdout.toString()).toBe(`http://127.0.0.1:${port}/\n`)
+  expect(run.exitCode).toBe(0)
+  expect(health).toEqual({ app: 'inventory', root: PLUGIN })
+}, 15_000)
+
 test('h escapes text and attribute values', () => {
   expect(String(h('a', { href: '/x?a=1&b="2"' }, '<script>', h('b', null, "it's")))).toBe('<a href="/x?a=1&amp;b=&quot;2&quot;">&lt;script&gt;<b>it&#39;s</b></a>')
   expect(escape('<&>')).toBe('&lt;&amp;&gt;')
