@@ -203,6 +203,8 @@ function light(over: Arc[], domain?: string) {
     const k = arc.bad ? 'bad' : way || 'dom'
     line.setAttribute('class', `e-dm ${k}${way ? ' on' : ''}`)
     line.setAttribute('marker-end', `url(#ar-${k})`)
+    // Arrows of one source share a lane, so the ones that stand out are drawn last.
+    if (way) line.parentNode!.append(line)
   })
 }
 /** With nothing under the pointer, the overview keeps the arrows of the selected skill's domain. */
