@@ -28,20 +28,18 @@ Input: code to build, test, prototype, review or restructure. If it is none of t
 | a codebase whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates to restructure, with no code changed |
 
 1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If what to build is still undecided, say that this must be settled first, and stop. If no row fits, say that this Skill Domain builds, tests and reviews code and does not cover the request, and stop. Done when one row is chosen.
-2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. For a row with two skills, give the result of the first to the second. If the first finds no root cause, stop there and report it. Done when each skill reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If that row has already stopped once, ask the user which result they want. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.
+2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. For a row with two skills, give the result of the first to the second. If the first finds no root cause, stop there and report it. Done when each skill reaches its own end.
+3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row, once; after that, ask the user which result they want. If the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- This Front Door routes each request to the building skill that does the work, and composes its result. It writes no code itself.
+- This Front Door only routes and composes. It writes no code itself.
 
 ## Definition of done
 
-The user holds the result of the building skill that fits the request, in the shape its row expects back, with any missing part named. Stop when the result is given or the request is declined.
+The user holds the result that the row expects back. Stop when the result is given or the request is declined.
 
 ## Boundaries
 
-- Deciding what to build is not building: its output is decisions.
-- Finding a cause with no fix wanted is not building: its output is knowledge.
-- Decline either as in Match: this Front Door Delegates only to its own rows.
+- Deciding what to build, or finding a cause with no fix wanted, is not building. Decline either as in Match.

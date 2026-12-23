@@ -22,12 +22,12 @@ Input: a task, goal or question, and the wish to know which skill fits. If the u
 | a task, goal or question, and the user wants to know which skill fits | `lucid:ask-suggest-skills` | one to three Front Doors, each with why it fits and the command that starts it |
 
 1. Match the request to the row. If the user asks to have the task done rather than to be pointed to a skill, say that this Skill Domain only suggests skills, and stop. Done when the row fits, or the user is told.
-2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
+2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: give the user the suggestions as the skill returned them, best fit first. Done when the user has them.
 
 ## Invariants
 
-- This Front Door routes each request to the ask skill that does the work, and composes its result. It suggests skills and starts none of them.
+- This Front Door only routes and composes. It suggests skills and starts none of them.
 
 ## Definition of done
 
@@ -37,4 +37,4 @@ The user holds one to three Front Doors, best fit first, each with why it fits a
 
 - Doing the task is not this Skill Domain's work: it only suggests.
 - Showing everything that Lucid holds, or how its parts connect, is not either.
-- Decline either as in Match: this Front Door Delegates only to its own rows.
+- Decline either as in Match.
