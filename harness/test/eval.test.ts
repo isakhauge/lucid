@@ -135,6 +135,30 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
+  test("a repo case tagged repo-folder gets its copy in a folder, with an author for its commits", () => {
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo, repo-folder]\n---\n/p:a-skill go\n");
+    mkdirSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill"), { recursive: true });
+    writeFileSync(join(root, "skills/a-skill/evals/trigger/one/skills/b-skill/SKILL.md"), "x\n");
+    const repo = root;
+    const git = (cwd: string, ...args: string[]) => Bun.spawnSync(["git", ...args], { cwd }).stdout.toString().trim();
+    git(repo, "init", "-q");
+    writeFileSync(join(repo, "f.txt"), "1\n");
+    writeFileSync(join(repo, ".mcp.json"), "{}\n");
+    git(repo, "add", "-A");
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "init");
+    const s = stage(root, ["a-skill"], ["trigger"], repo);
+    const work = mkdtempSync(join(tmp, "work-"));
+    const run = Bun.spawnSync(["bash", join(s.root, "eval-staged", "a-skill--trigger--one", "scaffold.sh")], { cwd: work });
+    expect(run.exitCode).toBe(0);
+    expect(readdirSync(work)).toEqual(["lucid"]);
+    expect(readFileSync(join(work, "lucid", "f.txt"), "utf8").trim()).toBe("1");
+    expect(git(join(work, "lucid"), "config", "--local", "user.email")).toBe("fixture@example.com");
+    expect(readFileSync(join(work, "lucid", "skills", "b-skill", "SKILL.md"), "utf8")).toBe("x\n");
+    expect(git(join(work, "lucid"), "ls-files", ".mcp.json")).toBe("");
+    rmSync(s.root, { recursive: true, force: true });
+  });
+
   test("a case with its own scaffold.sh runs it, and a repo case may not have one", () => {
     const root = plugin();
     const own = join(root, "skills/a-skill/evals/trigger/one");

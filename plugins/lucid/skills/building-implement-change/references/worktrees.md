@@ -25,7 +25,7 @@ Ask `lucid:git` for the main branch, the current branch and the uncommitted chan
 
 Delegate the worktree to `lucid:workspace`, with the goal, the repo, the start and the branch that a ticket names, if any. It opens a Mission if there is none, also for a single small edit, and gives back the full path and the branch.
 
-If the worktree cannot be made, show the error and ask how to go on. Until the user answers, edit nothing in their checkout.
+If the worktree cannot be made, show the error, give the command that the user can run to make it, and wait for them. Edit nothing in their checkout meanwhile, and do not offer to.
 
 ## Work in it
 
