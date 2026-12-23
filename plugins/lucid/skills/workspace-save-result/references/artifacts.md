@@ -39,6 +39,7 @@ source: <full path of the repo> at <short commit>, from <the files it was made f
 ## Changing one
 
 - A new idea is a new version beside the others. Change a version itself only when the user asks for a change to that one.
-- When the user gives a verdict, set `verdict`, `status: done`, `updated` and `next`, and add one line at the end of the text: `- <YYYY-MM-DD>: Chosen, because <the user's reason>`, or `Rejected, because …`. When they choose one, its open rivals are rejected, with the same reason.
+- When the user gives a verdict, set `verdict`, `status: done`, `updated` and `next`, and add one line at the end of the text: `- <YYYY-MM-DD>: Chosen, because <the user's reason>`, or `- <YYYY-MM-DD>: Rejected, because <the user's reason>`.
+- When they choose one, its open rivals are rejected too. The reason is why the chosen one won, so the line of a rival names it: `- <YYYY-MM-DD>: Rejected: <letter of the chosen one, such as A> was chosen, because <the user's reason>`. A rival that the user gave a reason against gets that reason instead, in the line above.
 - When the files in `source` changed after that commit, the version is `outdated`. Add `- <YYYY-MM-DD>: Outdated, because <what changed>`.
 - Delete no version. A rejected one stays, and is open again when the user wants it back: set `verdict: none` and `status: open`, and add `- <YYYY-MM-DD>: Open again, because <the reason>`.
