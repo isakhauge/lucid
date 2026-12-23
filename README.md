@@ -90,6 +90,14 @@ claude plugin update lucid@lucid
 
 Then start a new session, or run `/reload-plugins` in an open one. To have Claude Code do this for you, turn on auto-update for `lucid` in the Marketplaces tab of `/plugin`.
 
+**From npm.** Lucid can also come as the npm package `lucid-skills`, for teams that run their own marketplace. `npm install lucid-skills` alone does not add Lucid to Claude Code, because plugins install through a marketplace. Name the package as an [npm source](https://code.claude.com/docs/en/plugins/marketplace-reference.md#npm-plugin-source) in the `plugins` list of your `marketplace.json`:
+
+```json
+{ "name": "lucid", "source": { "source": "npm", "package": "lucid-skills" } }
+```
+
+With npm 12, Claude Code 2.1.357 cannot install from an npm source: it stops with `EALLOWREMOTE`, because npm 12 refuses downloads by address unless its setting `allow-remote` is `all`. The install from GitHub does not use npm.
+
 ## Start here
 
 These need nothing but a question or a half-formed idea:

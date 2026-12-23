@@ -6,6 +6,7 @@
   "scripts": {
     "harness": "bun harness/src/cli.ts",
     "pictures": "bun harness/src/release/pictures.ts",
+    "npm:build": "bun harness/src/release/npm.ts",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p harness/tsconfig.json --noEmit",
     "test": "bun test harness plugins",
     "test:pane": "rm -rf dist/pane && mkdir -p dist/pane && cp -r plugins/lucid/.claude-plugin plugins/lucid/hooks dist/pane && claude plugin test dist/pane"

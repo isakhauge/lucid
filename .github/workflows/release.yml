@@ -4,11 +4,15 @@ name: release
 # as in the first Release. When the version has no GitHub Release yet, tag the merge commit,
 # unless the tag exists, and publish one GitHub Release with the CHANGELOG.md section.
 # So a run that failed halfway can be run again.
+# The tag then goes to npm as lucid-skills, in the same run: GitHub starts no workflow for a tag
+# that a workflow pushed with its own token. A tag pushed by hand only goes to npm.
 on:
   push:
     branches: [main]
+    # GitHub does not apply the paths to a pushed tag.
+    tags: ['v*.*.*']
     paths: [plugins/lucid/.claude-plugin/plugin.json, CHANGELOG.md]
-  # By hand, for a Release whose merge did not run this workflow.
+  # By hand, for a Release whose merge did not run this workflow, or that did not reach npm.
   workflow_dispatch:
 
 permissions:
@@ -16,18 +20,23 @@ permissions:
 
 jobs:
   release:
+    if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Tag and publish
+        id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(jq -r .version plugins/lucid/.claude-plugin/plugin.json)
           tag="v$version"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if gh release view "$tag" >/dev/null; then
             echo "$tag is published: nothing to do."
             exit 0
@@ -47,3 +56,56 @@ jobs:
             git push origin "$tag"
           fi
           gh release create "$tag" --verify-tag --title "$tag" --notes-file notes.md
+
+  # npm trusts this workflow by its file name, release.yml, so no token is stored (npm Trusted Publishing).
+  publish:
+    needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || github.ref_type == 'tag') }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    # Two runs for one tag wait for each other, so the second one sees the version on npm.
+    concurrency: npm-${{ needs.release.outputs.tag || github.ref_name }}
+    env:
+      TAG: ${{ needs.release.outputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - name: Check the version
+        id: check
+        shell: bash
+        run: |
+          version=$(jq -r .version plugins/lucid/.claude-plugin/plugin.json)
+          if [ "$TAG" != "v$version" ]; then
+            echo "The tag is $TAG, but plugin.json has version $version." >&2
+            exit 1
+          fi
+          status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/lucid-skills/$version")
+          case "$status" in
+            200) echo "lucid-skills $version is on npm: nothing to do." ;;
+            404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "npm answered $status, so it is not known whether lucid-skills $version is there." >&2; exit 1 ;;
+          esac
+      - name: Setup Bun
+        if: steps.check.outputs.publish == 'true'
+        uses: oven-sh/setup-bun@v2
+      - name: Install dependencies
+        if: steps.check.outputs.publish == 'true'
+        run: bun install --frozen-lockfile
+      - name: Build package
+        if: steps.check.outputs.publish == 'true'
+        run: bun run npm:build
+      # Node 24 brings an npm that knows Trusted Publishing (11.5.1 or newer).
+      - name: Setup Node for publish
+        if: steps.check.outputs.publish == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24.x'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - name: Publish to npm
+        if: steps.check.outputs.publish == 'true'
+        run: npm publish ./dist/npm

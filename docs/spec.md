@@ -64,6 +64,7 @@ harness/                 Bun package: core library, CLI, MCP stdio server, confi
 docs/adr/                ADRs
 docs/spec.md             this document
 dist/portable/<sd>/      Portable Export output (gitignored)
+dist/npm/                the npm package, made by `bun run npm:build` (gitignored)
 ```
 
 The plugin ships its skills, the copy of the Layer Registry and the Mission pane (section 5.8), and nothing else: the plugin root is `plugins/lucid/`, so the repo-root `.mcp.json`, the Harness and the docs stay out of every install ([ADR 0006](adr/0006-plugin-lives-in-a-subfolder.md)). The Harness is repo-only ([ADR 0003](adr/0003-repo-only-harness-wrapping-plugin-eval.md)). `.claude/`, `node_modules/` and `dist/` are gitignored.
@@ -840,8 +841,10 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 - A Release needs at least one note for users under `## Unreleased`. An override line alone is no note.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
 - When `layers.yaml` or the look of the map has changed since the last Release, run `bun run pictures` first and commit the result. It retakes the README's two pictures of the skill map, and needs Chrome or Chromium. It writes nothing and names the problem unless every Skill Domain is in the picture on its Layer.
+- The npm package `lucid-skills` holds the plugin without its Evals and tests. The `publish` job of `release.yml` puts each version tag on npm: the tag that the same run made, or a `v*.*.*` tag pushed by hand. It checks out the tag, stops when `plugin.json` has another version, and changes nothing when npm has the version already. When npm lacks a version that has its GitHub Release, run the workflow again. No token is stored: npm trusts `release.yml` by its file name (Trusted Publishing), so a new name for the file needs a new trust on npm.
+- `bun run npm:build` makes the package in `dist/npm/`, with a `package.json` from `plugin.json` and a README whose links point to the tag `v<version>`. When something is missing, it names it and writes nothing. `npm pack --dry-run ./dist/npm` shows what would be published.
 - The first Release has no tag to compare with: it keeps every version as it is.
-- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no GitHub Release, it tags the commit, unless the tag exists, and publishes the GitHub Release. So a run that failed halfway can be run again, and a run after a complete Release changes nothing.
+- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no GitHub Release, its `release` job tags the commit, unless the tag exists, and publishes the GitHub Release. So a run that failed halfway can be run again, and a run after a complete Release changes nothing.
 
 **Linter**: a rule fails any version mismatch across `SKILL.md`, `plugin.json`, `marketplace.json` and `CHANGELOG.md`.
 
