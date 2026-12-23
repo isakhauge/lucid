@@ -426,7 +426,7 @@ One skill per Skill Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 - A reference to a skill of the Skill Domain becomes a link to its reference file. A reference to a skill outside the Skill Domain becomes plain text that says the export does not include it. So the export of `ask` still lists every Front Door, as plain text.
 - `${CLAUDE_SKILL_DIR}/` and `${CLAUDE_PLUGIN_ROOT}/` are dropped, so paths are relative to the skill folder. `$ARGUMENTS` becomes "the user's input". PORT-001 fails any variable the export cannot rewrite.
 - `metadata.version` is the plugin version. A skill with TypeScript scripts adds a `compatibility` note that the export needs Bun.
-- CI runs `harness export --repo-bound`, which also exports repo-bound Skill Domains, so the `portable` Profile checks real content on every PR. The release workflow zips each export and attaches it to the GitHub Release.
+- CI runs `harness export --repo-bound`, which also exports repo-bound Skill Domains, so the `portable` Profile checks real content on every PR. No Release attaches an export (ADR 0001, the note of 2026-12-23): 8 of the 12 hold references to skills they do not include, so some of their steps cannot be carried out. The command stays for a check, and so that this can be undone.
 
 ### 5.8 The Mission pane
 
@@ -914,7 +914,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 2. The same PR re-records the judged Baseline of each skill in the Release whose Verdict is "no regression". It also records the first judged Baseline of a skill whose Verdict is "no baseline" when every case of its report passed, even if the skill has not changed since the last Release. A skill with a failed case gets none.
 3. A confirmed regression blocks the Release PR. It stays blocked until the skill is refined, or until a human writes an override reason into `CHANGELOG.md`.
 4. A skill with status `scoped` or `migrating` does not ship in a Release.
-5. Merging the PR tags the plugin and publishes one GitHub Release, which copies the changelog section and attaches the Portable Export zips.
+5. Merging the PR tags the plugin and publishes one GitHub Release, which copies the changelog section and attaches no files.
 
 **Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR. When a step fails, it goes back to the branch or commit it started from and deletes its own branch, so the checkout is as it was. If only `gh pr create` fails, the branch stays on `origin`.
 
@@ -924,7 +924,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 - A Release needs at least one note for users under `## Unreleased`. An override line alone is no note.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
 - The first Release has no tag to compare with: it keeps every version as it is.
-- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no tag, it tags the commit and publishes the GitHub Release.
+- `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no GitHub Release, it tags the commit, unless the tag exists, and publishes the GitHub Release. So a run that failed halfway can be run again, and a run after a complete Release changes nothing.
 
 **Linter**: a rule fails any version mismatch across `SKILL.md`, `plugin.json`, `marketplace.json` and `CHANGELOG.md`.
 

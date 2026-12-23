@@ -1,8 +1,9 @@
 name: release
 
 # A merged Release PR changes CHANGELOG.md, and plugin.json unless the version stays,
-# as in the first Release. When the version has no tag yet, tag the merge commit and
-# publish one GitHub Release with the CHANGELOG.md section.
+# as in the first Release. When the version has no GitHub Release yet, tag the merge commit,
+# unless the tag exists, and publish one GitHub Release with the CHANGELOG.md section.
+# So a run that failed halfway can be run again.
 on:
   push:
     branches: [main]
@@ -20,8 +21,6 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile
       - name: Tag and publish
         shell: bash
         env:
@@ -29,8 +28,8 @@ jobs:
         run: |
           version=$(jq -r .version plugins/lucid/.claude-plugin/plugin.json)
           tag="v$version"
-          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            echo "$tag exists: nothing to publish."
+          if gh release view "$tag" >/dev/null; then
+            echo "$tag is published: nothing to do."
             exit 0
           fi
           awk -v v="$version" '
@@ -42,16 +41,9 @@ jobs:
             echo "CHANGELOG.md has no section for $version." >&2
             exit 1
           fi
-          # One Portable Export zip per exported Skill Domain; a repo-bound Skill Domain has none.
-          bun run harness export
-          zips=()
-          if [ -d dist/portable ]; then
-            for d in dist/portable/*/; do
-              domain=$(basename "$d")
-              (cd dist/portable && zip -qr "$domain-$tag.zip" "$domain")
-              zips+=("dist/portable/$domain-$tag.zip")
-            done
+          # A run that failed after this point left the tag: publish from it, and never move it.
+          if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            git tag "$tag"
+            git push origin "$tag"
           fi
-          git tag "$tag"
-          git push origin "$tag"
-          gh release create "$tag" --title "$tag" --notes-file notes.md "${zips[@]}"
+          gh release create "$tag" --verify-tag --title "$tag" --notes-file notes.md

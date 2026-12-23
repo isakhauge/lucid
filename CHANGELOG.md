@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Releases no longer attach a zip per Skill Domain for use outside Claude Code. Most of them named skills they did not include, so some of their steps could not be carried out. `bun run harness export` still writes them from a checkout of the repo.
+
 ## 0.8.1 - 2026-12-22
 
 ### Skills
