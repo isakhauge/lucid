@@ -1,6 +1,6 @@
 ---
 name: building
-description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when asked to implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
+description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 argument-hint: "[what you want to build or review]"
 metadata:
   task-type: judgment

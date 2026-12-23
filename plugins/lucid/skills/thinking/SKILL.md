@@ -1,6 +1,6 @@
 ---
 name: thinking
-description: Reasoning multitool that yields insight no one has to act on, by adversarial critique, pre-mortem or first-principles decomposition. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem broken down to first principles.
+description: Reasoning multitool that tests an idea, a plan or a problem by adversarial critique, pre-mortem or first-principles decomposition. Use when the user asks whether an idea is good or how a plan could go wrong, or wants a problem broken down to first principles.
 argument-hint: "[what you want to reason about]"
 metadata:
   task-type: judgment
