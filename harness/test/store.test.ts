@@ -328,6 +328,45 @@ describe("Store", () => {
   });
 });
 
+describe("parallel opens", () => {
+  /** Eight processes that open the Store at the same moment; returns the errors of those that fail. */
+  async function openAtOnce(path: string): Promise<string[]> {
+    const code = `
+      const { closeStore, openStore } = await import(${JSON.stringify(join(import.meta.dir, "..", "src", "store", "db.ts"))});
+      console.log("ready");
+      for await (const _ of Bun.stdin.stream()) break;
+      const db = openStore(${JSON.stringify(path)});
+      db.query("SELECT count(*) FROM subagent_links").get();
+      closeStore(db);`;
+    const procs = Array.from({ length: 8 }, () => Bun.spawn(["bun", "-e", code], { stdin: "pipe", stdout: "pipe", stderr: "pipe" }));
+    // Each one has loaded before any may open.
+    await Promise.all(procs.map((p) => p.stdout.getReader().read()));
+    for (const p of procs) {
+      p.stdin.write("go\n");
+      p.stdin.end();
+    }
+    const ends = await Promise.all(procs.map(async (p) => ({ err: await new Response(p.stderr).text(), code: await p.exited })));
+    return ends.filter((e) => e.code !== 0).map((e) => e.err);
+  }
+
+  test("eight processes open a new Store at once, and one from an older schema", async () => {
+    // Several rounds, because one round can pass by luck.
+    for (let round = 0; round < 5; round++) {
+      const path = join(mkdtempSync(join(tmp, "parallel-")), "store.sqlite");
+      expect(await openAtOnce(path)).toEqual([]);
+      const db = openStore(path);
+      expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: SCHEMA_VERSION });
+      // Back to schema 5, as an older Harness left it.
+      db.run("DROP TABLE subagent_links");
+      db.run("DROP INDEX idx_invocations_agent");
+      db.run("ALTER TABLE skill_invocations DROP COLUMN agent_id");
+      db.run("PRAGMA user_version = 5");
+      closeStore(db);
+      expect(await openAtOnce(path)).toEqual([]);
+    }
+  }, 60_000);
+});
+
 describe("install-hook", () => {
   test("appends one SessionEnd hook, keeps other settings, and does it once", () => {
     const settings = join(mkdtempSync(join(tmp, "cfg-")), "settings.json");
