@@ -1,4 +1,4 @@
-// Run with `claude plugin test plugins/lucid`. Bun cannot find `claude-code/testing`, so bunfig.toml keeps this file out of `bun test`.
+// Run with `bun run test:pane`. Bun cannot find `claude-code/testing`, so bunfig.toml keeps this file out of `bun test`.
 import { expect, test } from 'claude-code/testing'
 
 const pane = { plugin: 'lucid', component: 'Pane', requestId: 'mission', props: { title: 'Mission', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const

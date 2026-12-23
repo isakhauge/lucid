@@ -6,6 +6,7 @@ import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals, tracedModel } from "../src/eval/run";
 import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
+import { runRule } from "../src/lint/registry";
 import { EVAL_004 } from "../src/lint/rules/eval";
 import { skillFromFiles } from "../src/lint/skill";
 
@@ -566,7 +567,7 @@ describe("EVAL-004", () => {
   const SKILL = "---\nname: fixture-skill\n---\nBody.\n";
   const prompt = (kind: string) => `---\ntags: [${kind}]\n---\nGo.\n`;
   const messages = (kind: string, grader: string) =>
-    EVAL_004.check(skillFromFiles("fixture-skill", { "SKILL.md": SKILL, [`evals/${kind}/one/prompt.md`]: prompt(kind), [`evals/${kind}/one/graders/g.md`]: grader })).map((v) => v.message);
+    runRule(EVAL_004, skillFromFiles("fixture-skill", { "SKILL.md": SKILL, [`evals/${kind}/one/prompt.md`]: prompt(kind), [`evals/${kind}/one/graders/g.md`]: grader })).map((v) => v.message);
 
   test("it is an error since 0.8.0, after one Release as a warning (spec section 7, Rollout)", () => {
     expect(EVAL_004.severity).toBe("error");

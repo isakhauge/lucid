@@ -26,6 +26,12 @@ jobs:
       - run: bun run harness --help
       - run: bun run harness lint
       - run: bun run harness eval --static
+      # The hook test of the Mission pane makes no model call and needs no login.
+      - name: Test the Mission pane
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.357
+          bun run test:pane
       # The portable Profile: export every Skill Domain, the repo-bound ones too, and lint the export.
       - run: bun run harness export --repo-bound
       - name: Check the Improvement Proposal body

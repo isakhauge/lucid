@@ -13,7 +13,7 @@ const md = (fm: Record<string, unknown>, body: string) =>
 
 const meta = (o: Record<string, string> = {}) => ({ domain: "notes", "task-type": "judgment", deliverable: "a note", version: "0.3.0", status: "active", ...o });
 
-const DOMAIN: Domain = { id: "notes", purpose: "Notes.", status: "active", export: true, capabilities: [] };
+const DOMAIN: Domain = { id: "notes", layer: 0, concern: "Notes.", status: "active", export: true, capabilities: [] };
 
 const source = corpusFromFiles({
   "skills/notes/SKILL.md": md(
