@@ -17,10 +17,10 @@
 
 </div>
 
-Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You say what you want in your own words, and Lucid hands the work to the skill made for it.
+Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You start a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
 
-```bash
-/lucid:ask Let’s explore uncharted territories
+```
+/lucid:thinking is it a good idea to move our weekly meeting to Friday?
 ```
 
 <br>
