@@ -373,9 +373,10 @@ async function begin({ note, folder: named, mode, command, isPast, yes }: Order,
 
   const { file, args, env } = wrap(command.replaceAll('{port}', String(port ?? '')))
   const log = openSync(at.log, 'w')
-  // A session of its own, so that it cannot type into the terminal of the user. On Windows, a shell without one ends with
-  // this script, and leaves the server running where `stop` does not find it.
-  const child = spawn(file, args, { cwd: folder, env, detached: true, stdio: ['ignore', log, log], windowsVerbatimArguments: isWindows, windowsHide: true })
+  // A session of its own, so that it cannot type into the terminal of the user. On Windows, only for a
+  // server: its shell would end with this script, and leave it running where `stop` does not find it. What a program
+  // prints is lost that way, so a script does without.
+  const child = spawn(file, args, { cwd: folder, env, detached: !isWindows || port !== undefined, stdio: ['ignore', log, log], windowsVerbatimArguments: isWindows, windowsHide: true })
   closeSync(log)
   const closed = new Promise<string>(done => { child.on('error', problem => done(problem.message)).on('exit', (code, name) => done(code === null ? String(name) : `exit code ${code}`)) })
   if (child.pid !== undefined) { state.pid = child.pid; state.born = bornOf(child.pid); state.port = port; save() }
