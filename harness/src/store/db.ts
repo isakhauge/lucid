@@ -298,21 +298,38 @@ const MIGRATIONS: string[] = [
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-/** Opens the Store in WAL mode and applies the migrations it has not seen. */
+/** How long a statement waits for another process that holds the Store. */
+const BUSY_MS = 5000;
+
+/** Switches the Store to WAL. While another process switches a new Store, SQLite reports busy at once and skips `busy_timeout`, so this waits itself. */
+function useWal(db: Database): void {
+  for (const end = Date.now() + BUSY_MS; ; Bun.sleepSync(10))
+    try {
+      db.run("PRAGMA journal_mode = WAL");
+      return;
+    } catch (err) {
+      if (!String((err as { code?: string }).code).startsWith("SQLITE_BUSY") || Date.now() >= end) throw err;
+    }
+}
+
+/** Opens the Store in WAL mode and applies the migrations it has not seen. Several processes may do this at once. */
 export function openStore(path = storePath()): Database {
   if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path, { create: true });
-  db.run("PRAGMA journal_mode = WAL");
+  // First, so that later statements wait for another process instead of failing.
+  db.run(`PRAGMA busy_timeout = ${BUSY_MS}`);
+  useWal(db);
   db.run("PRAGMA synchronous = NORMAL");
   db.run("PRAGMA foreign_keys = ON");
-  db.run("PRAGMA busy_timeout = 5000");
-  const current = (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
-  for (let v = current; v < MIGRATIONS.length; v++) {
+  const version = () => (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
+  if (version() < MIGRATIONS.length)
+    // The write lock comes before the second read: another process may have migrated the Store since the first.
     db.transaction(() => {
-      db.run(MIGRATIONS[v]!);
-      db.run(`PRAGMA user_version = ${v + 1}`);
-    })();
-  }
+      for (let v = version(); v < MIGRATIONS.length; v++) {
+        db.run(MIGRATIONS[v]!);
+        db.run(`PRAGMA user_version = ${v + 1}`);
+      }
+    }).immediate();
   return db;
 }
 

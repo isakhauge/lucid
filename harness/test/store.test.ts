@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Database } from "bun:sqlite";
+import { Database } from "bun:sqlite";
 import { closeStore, openStore, SCHEMA_VERSION } from "../src/store/db";
 import { hamming, simhash } from "../src/store/fingerprint";
 import { HOOK_MARK, installHook, transcriptFromHookInput } from "../src/store/hook";
@@ -327,6 +327,45 @@ describe("Store", () => {
     expect(sessionFiles(main)).toHaveLength(2);
     closeStore(db);
   });
+});
+
+describe("parallel opens", () => {
+  /** Eight processes that open the Store at the same moment; returns the errors of those that fail. */
+  async function openAtOnce(path: string): Promise<string[]> {
+    const code = `
+      const { closeStore, openStore } = await import(${JSON.stringify(join(import.meta.dir, "..", "src", "store", "db.ts"))});
+      console.log("ready");
+      for await (const _ of Bun.stdin.stream()) break;
+      const db = openStore(${JSON.stringify(path)});
+      db.query("SELECT count(*) FROM subagent_links").get();
+      closeStore(db);`;
+    const procs = Array.from({ length: 8 }, () => Bun.spawn(["bun", "-e", code], { stdin: "pipe", stdout: "pipe", stderr: "pipe" }));
+    // Each one has loaded before any may open.
+    await Promise.all(procs.map((p) => p.stdout.getReader().read()));
+    for (const p of procs) {
+      p.stdin.write("go\n");
+      p.stdin.end();
+    }
+    const ends = await Promise.all(procs.map(async (p) => ({ err: await new Response(p.stderr).text(), code: await p.exited })));
+    return ends.filter((e) => e.code !== 0).map((e) => e.err);
+  }
+
+  test("eight processes open a new Store at once, and one that only needs its migrations", async () => {
+    // Several rounds, because one round can pass by luck.
+    for (let round = 0; round < 5; round++) {
+      const path = join(mkdtempSync(join(tmp, "parallel-")), "store.sqlite");
+      expect(await openAtOnce(path)).toEqual([]);
+      const db = openStore(path);
+      expect(db.query("PRAGMA user_version").get()).toEqual({ user_version: SCHEMA_VERSION });
+      closeStore(db);
+      // Already in WAL mode, so only the migrations are left to race for.
+      const empty = join(mkdtempSync(join(tmp, "parallel-")), "store.sqlite");
+      const wal = new Database(empty, { create: true });
+      wal.run("PRAGMA journal_mode = WAL");
+      wal.close();
+      expect(await openAtOnce(empty)).toEqual([]);
+    }
+  }, 60_000);
 });
 
 describe("install-hook", () => {
