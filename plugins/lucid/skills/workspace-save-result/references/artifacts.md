@@ -24,7 +24,7 @@ updated: <YYYY-MM-DD>
 next: <the next step, in one line, such as "the user picks a version">
 question: <what the user can decide with it, as one question>
 verdict: none
-source: <full path of the repo> at <short commit>, from <the files it was made from>
+source: <full path of the repo> at <short commit>, from <the files it was made from>, with <the made-up data in it>
 ---
 # <what sets this version apart, in a few words>
 

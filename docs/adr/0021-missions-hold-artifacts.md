@@ -25,7 +25,7 @@ Tried in Chrome with hostile pages, ordinary requests stay in: pictures, fonts, 
 | WebRTC | packets to an address that the page chose |
 | a script adds `<link rel="preconnect">` or `dns-prefetch`, or the page tries to move its frame | the name of a computer is looked up, or a connection to it is opened and closed |
 
-A page that is opened by itself, and not in the gallery, can also move its tab to any address. So the label on a version says "Internet requests blocked", and a line that is always in sight says that a page made to get around the block could still reach the internet. No label says that a page is safe or isolated. `harness/test/gallery-browser.test.ts` holds the list of known ways out, and fails when there is another one. Only Chrome is tried.
+A page that is opened by itself, and not in the gallery, can also move its tab to any address. So the label on a version says "Internet requests blocked", and the last line of the gallery says that a page made to get around the block could still reach the internet. No label says that a page is safe or isolated. `harness/test/gallery-browser.test.ts` holds the list of known ways out, and fails when there is another one. The hostile pages are tried only in Chrome. In WebKit, the engine of Safari, only the look of the gallery is tried.
 
 ## What it changes
 

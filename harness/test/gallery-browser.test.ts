@@ -94,7 +94,7 @@ const knocked: Record<Mode, Set<string>> = { bare: new Set(), alone: new Set(), 
 /** What the test page told its own window from inside the gallery, and what the gallery looked like afterwards. */
 let said: string[] = [];
 let after = { address: "", tabs: 0, title: "", pwned: true, pictures: 0, frames: 0, warning: "", labels: [] as string[] };
-let large = { width: 0, height: 0, warning: false, starts: 0 };
+let large = { width: 0, height: 0, label: "", starts: 0 };
 
 const secret = join(home, "secret.txt");
 const REPORTER = `<button id=b>b</button><a id=a href="#far">x</a><p id=far style="margin-top:3000px">far</p>${js(`
@@ -170,15 +170,15 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
     await settle(2500);
     said = await view.evaluate<string[]>("heard.told");
     after = await view.evaluate<typeof after>(`({address:location.href,tabs:0,title:document.title,pwned:'pwned' in window,
-      pictures:document.querySelectorAll('img,svg,script,object,embed,link').length,frames:document.querySelectorAll('iframe').length,
-      warning:document.querySelector('footer').textContent,labels:[...document.querySelectorAll('.v')].map(v=>v.textContent)})`);
+      pictures:document.querySelectorAll('img,script,object,embed,link,[onload],[onerror]').length,frames:document.querySelectorAll('iframe').length,
+      warning:document.querySelector('.note').textContent,labels:[...document.querySelectorAll('.v .foot')].map(v=>v.textContent)})`);
     after.address = after.address === address ? "the gallery" : after.address;
     const { targetInfos } = await view.cdp<{ targetInfos: { type: string; url: string }[] }>("Target.getTargets");
     after.tabs = targetInfos.filter((one) => one.type === "page" && one.url.includes("/gallery/")).length;
-    await view.evaluate(`(location.hash='reporter-a',0)`);
+    await view.evaluate(`(location.hash='full-reporter-a',0)`);
     await settle(400);
-    large = await view.evaluate<typeof large>(`(()=>{const f=document.querySelector('#reporter-a iframe').getBoundingClientRect(),w=document.querySelector('footer').getBoundingClientRect();
-      return {width:f.width,height:f.height,warning:document.elementFromPoint(innerWidth/2,innerHeight-5).closest('footer')!==null&&w.bottom<=innerHeight,starts:heard.starts.size}})()`);
+    large = await view.evaluate<typeof large>(`(()=>{const f=document.querySelector('#full-reporter-a iframe').getBoundingClientRect();
+      return {width:f.width,height:f.height,label:document.querySelector('#full-reporter-a .full').textContent,starts:heard.starts.size}})()`);
 
     await Promise.race([view.cdp("Browser.close").catch(() => {}), settle(2000)]);
     // Chrome writes the end of its network log while it closes.
@@ -220,13 +220,13 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
 
   test("the text of a note runs nothing and adds nothing to the gallery", () => {
     expect([after.pwned, after.pictures, after.frames]).toEqual([false, 0, Object.keys(PAGES).length + 1]);
-    expect(after.title).toBe(HOSTILE);
+    expect(after.title).toBe("mission: Mission gallery");
   });
 
-  test("a version fills the window without starting again, and the warning stays in sight", () => {
+  test("a version fills the window without starting again, and still has its label", () => {
     expect(large.width).toBe(1200);
     expect(large.height).toBeGreaterThan(650);
-    expect(large.warning).toBe(true);
+    expect(large.label).toContain(LABEL.page);
     expect(large.starts).toBe(1);
   });
 });
