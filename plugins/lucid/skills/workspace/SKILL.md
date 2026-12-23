@@ -1,6 +1,6 @@
 ---
 name: workspace
-description: Mission archivist that resumes, saves and clears the state of long-running work. Use when asked to resume or save a session or Mission, or to clear workflow files, temporary files or .lucid.
+description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, or clearing one with the workflow files in it.
 argument-hint: "[what to resume or save, the Mission to clear, or all]"
 metadata:
   task-type: judgment

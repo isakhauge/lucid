@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Relay runner that passes a session's work to the next session, agent, tool or person, and picks it up there with nothing lost. Use when work needs handing off or packing up for elsewhere, or a saved handoff, the latest or an earlier one, needs picking up or deleting.
+description: Relay runner that passes a session's work to the next session, agent, tool or person, and picks it up there with nothing lost. Use when a session or its work needs saving, handing off or packing up, or a saved session or handoff, the latest or an earlier one, needs picking up or deleting.
 argument-hint: "[nothing, who goes on with the work, or the handoff to pick up or delete]"
 metadata:
   task-type: judgment
