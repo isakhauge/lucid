@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, PLUGIN, portFileOf, serve } from './browse.ts'
-import { escape, h } from './pages.tsx'
+import { escape, h, Hero } from './pages.tsx'
 import { search } from './search.ts'
 import { named, situations, suite } from './suite.ts'
 
@@ -223,6 +223,13 @@ test('a document is rendered without its front matter; a path outside the skill 
   expect(html).toContain('<a href="scripts/run.ts">')
   expect(doc(plugin, 'skills/alpha-make-thing/scripts/run.ts')).toStartWith('<pre class="code"><code>')
   for (const path of ['../x', '.mcp.json', 'notes/private.md', 'skills/../.mcp.json', 'skills/alpha/../../.mcp.json', 'skills/missing/SKILL.md', 'skills', 'skills/alpha']) expect(doc(plugin, path)).toBeNull()
+})
+
+test('the landing page puts the first sentence of the description on its own line', () => {
+  const hero = (description: string) => String(Hero({ name: 'Kit', description, counts: '' }))
+  expect(hero('Big Words For Any Trip. Skills that help you pack.')).toContain('<p class="lead"><b>Big Words For Any Trip.</b> Skills that help you pack.</p>')
+  expect(hero('One sentence only.')).toContain('<p class="lead">One sentence only.</p>')
+  expect(hero('')).not.toContain('class="lead"')
 })
 
 test('serve answers health, the script and both pages with the plugin name, and shutdown removes the port file', async () => {
