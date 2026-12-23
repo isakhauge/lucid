@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 - 2026-12-23
 
+### What changed
 - Ask `/lucid:building` for a mockup or a click-through demo, and you get one page that opens with a double click. It is kept in the Mission, makes no worktree and installs nothing. A mockup copies the look of your project, so small details can differ from your real components.
 - Say "show me another way", and a second version appears beside the first, which stays as it is.
 - You get one version when you ask for a mockup, and two when you say that you cannot decide. It was always three.
@@ -20,6 +21,34 @@
 - Before Lucid stops a prototype that can have run without a wall, to toss it or to clear its Mission, it asks you to save what you have open in an app that the prototype opened.
 - When you work on Lucid's own skills, `bun run harness lint` now finds Eval cases that `claude plugin eval` would leave out because of an empty or wrong value, such as `flags:` with nothing after it. The report of a paid run names each chosen case that did not run, with the tool's reason, and calls such a run partial.
 - When you work on Lucid's own skills, `bun run harness lint` now fails on three mistakes that were warnings in 0.9.0: a group's main command that does not lead to its extra one, or another skill of the group that names one of its commands (`FD-004`); a command with fewer than two skills behind it, in a group with several commands (`FD-005`); and a skill that its own command does not name, or that another command of its group names too (`INT-003`). Lucid's own skills already pass.
+
+### Skill versions
+- ask-suggest-skills: 0.4.2 → 0.5.0 (minor: feature)
+- authoring-draft-skill: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-refine-skill: 0.6.0 → 0.7.0 (minor: feature)
+- authoring-reshape-skills: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-retire-skill: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-scope-skill: 0.7.0 → 0.8.0 (minor: feature)
+- building: 0.2.2 → 0.3.0 (minor: wording; feature)
+- building-cover-code: 0.2.0 → 0.3.0 (minor: feature)
+- building-deliver-tickets: 0.3.0 → 0.4.0 (minor: feature)
+- building-implement-change: 0.3.0 → 0.4.0 (minor: new references/chosen-versions.md)
+- building-prototype-design: 0.3.0 → 0.4.0 (breaking: the deliverable changed)
+- expedition-pursue-goal: 0.2.0 → 0.3.0 (minor: feature)
+- git-arrange-checkouts: 0.2.0 → 0.3.0 (minor: wording; feature)
+- language-compress-prose: 0.5.0 → 0.6.0 (minor: feature)
+- language-define-term: 0.5.0 → 0.6.0 (minor: feature)
+- language-simplify-prose: 0.6.0 → 0.7.0 (minor: feature)
+- planning-record-decision: 0.5.0 → 0.6.0 (minor: feature)
+- workspace: 0.4.0 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.3.0 → 0.4.0 (minor: new scripts/stop.ts)
+- workspace-resume-work: 0.2.0 → 0.3.0 (minor: feature)
+- workspace-save-result: 0.2.0 → 0.3.0 (minor: new references/artifacts.md)
+- workspace-show-artifacts: new at 0.1.0
+- workspace-toss-version: new at 0.1.0
+
+### Standard
+- 0.5.0 → 0.6.0
 
 ## 0.9.0 - 2026-12-23
 

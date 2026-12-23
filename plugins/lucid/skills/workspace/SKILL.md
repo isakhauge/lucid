@@ -5,7 +5,7 @@ argument-hint: "[what to resume, save, show or toss, the Mission to clear, or al
 metadata:
   task-type: judgment
   deliverable: the result of the workspace skill that fits the request
-  version: 0.4.0
+  version: 0.5.0
   status: active
   requires: lucid:handoff lucid:workspace-clear-files lucid:workspace-resume-work lucid:workspace-save-result lucid:workspace-show-artifacts lucid:workspace-toss-version
 ---

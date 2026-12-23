@@ -5,7 +5,7 @@ argument-hint: "[what you want to build or review]"
 metadata:
   task-type: judgment
   deliverable: the result of the building skill that fits the request
-  version: 0.2.2
+  version: 0.3.0
   status: active
   requires: lucid:building-implement-change lucid:building-cover-code lucid:building-deliver-tickets lucid:building-prototype-design lucid:building-inspect-changes lucid:building-survey-architecture lucid:inquiry
 ---

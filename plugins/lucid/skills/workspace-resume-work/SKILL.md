@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: the saved files of one Mission, read and checked, with where the work goes on, or the name of a new one
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:git
 ---
