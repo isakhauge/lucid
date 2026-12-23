@@ -29,7 +29,7 @@ Lucid is a Claude Code plugin that helps you think, plan, investigate and write.
 
 <picture>
   <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Missions. Pick up where you left off. Every goal keeps its own folder. Any session can go on from it.">
 </picture>
 
 ## Install
