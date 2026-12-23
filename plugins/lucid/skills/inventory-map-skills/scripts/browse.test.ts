@@ -102,7 +102,8 @@ test('every command the README teaches is the one the map shows, and the landing
   const home = await (await fetch(`http://127.0.0.1:${server.port}/`)).text()
   stop()
   const readme = readFileSync(join(PLUGIN, '..', '..', 'README.md'), 'utf8')
-  const taught = [...readme.matchAll(/^\| `(\/lucid:[\w-]+)` \|/gm)].map(match => match[1]!)
+  // Each command once: more than one table can name it.
+  const taught = [...new Set([...readme.matchAll(/^\| `(\/lucid:[\w-]+)` \|/gm)].map(match => match[1]!))]
   const shown = [...home.matchAll(/<dt><a href="[^"]+">([^<]+)<\/a>/g)].map(match => match[1]!)
   expect(shown[0]).toBe('/lucid:ask')
   expect(shown.sort()).toEqual(taught.sort())
