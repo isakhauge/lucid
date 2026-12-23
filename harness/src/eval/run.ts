@@ -1,7 +1,7 @@
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
-import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
+import { BASELINE_FILE, comparable, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
 import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
 /** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
@@ -91,7 +91,10 @@ export interface SkillResult {
   planned: number;
   mean: number;
   judged: JudgedEntry;
+  /** What the run compares with: the Baseline, or its entry for the one kind that ran. */
   baseline?: JudgedEntry;
+  /** Set when the Baseline has no entry for the one kind that ran, so nothing was compared. */
+  baselineLacks?: Kind;
   verdict: Verdict;
   /** Present when the Control ran for this skill. */
   uplift?: Uplift;
@@ -105,6 +108,8 @@ export interface EvalReport {
   /** True when the cap stopped or skipped an invocation; scores are then incomplete. */
   partial: boolean;
   invocations: Invocation[];
+  /** The kinds of case that were chosen. A report from before this field has none. */
+  kinds?: Kind[];
   skills: SkillResult[];
   /** The Smoke Set's results. They stay out of `skills`, because one case run once says too little for a Verdict. */
   smoke?: { planned: string[]; cases: CaseResult[] };
@@ -484,9 +489,13 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const models = [...new Set(invocations.filter((i) => i.status !== "skipped").flatMap((i) => i.resolvedModels ?? [i.model]))];
   const skills: SkillResult[] = opts.skills.map((skill) => {
     const own = cases.filter((c) => parseCaseName(c.name)?.skill === skill);
-    const judged = judgedEntry(own.map((c) => c.score), models, startedAt);
+    const judged = judgedEntry(own.map((c) => c.score), models, startedAt, {
+      trigger: own.filter((c) => c.kind === "trigger").map((c) => c.score),
+      quality: own.filter((c) => c.kind === "quality").map((c) => c.score),
+    });
     const file = join(opts.pluginRoot, "skills", skill, ...BASELINE_FILE.split("/"));
-    const baseline = parseBaseline(existsSync(file) ? readFileSync(file, "utf8") : undefined)?.judged;
+    const recorded = parseBaseline(existsSync(file) ? readFileSync(file, "utf8") : undefined)?.judged;
+    const baseline = comparable(recorded, kinds);
     // Only cases that ran without an error in both arms are paired.
     const pairs = own.flatMap((c) => {
       const control = controls.find((x) => x.name === c.name && x.model === c.model);
@@ -495,6 +504,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
     const gain = uplift(pairs);
     return {
       skill, cases: own, planned: planned.get(skill) ?? 0, mean: judged.mean, judged, baseline,
+      ...(recorded && !baseline ? { baselineLacks: kinds[0] } : {}),
       verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean),
       ...(gain ? { uplift: gain } : {}),
     };
@@ -505,7 +515,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const scope = opts.scope ?? opts.skills;
   const reached = new Set([...cases, ...smokeResults].filter((c) => c.runs > 0).map((c) => parseCaseName(c.name)!.skill));
   const report: EvalReport = {
-    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, invocations, skills,
+    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, invocations, kinds: [...new Set(kinds)], skills,
     ...(smoke.length > 0 ? { smoke: { planned: smoke, cases: smokeResults } } : {}),
     scope: scope.length, notRun: scope.filter((s) => !reached.has(s)), reportFile,
   };
@@ -567,7 +577,8 @@ export function formatEvalReport(r: EvalReport): string {
   const lines = r.skills.map((s) => {
     if (ranOf(s.cases).length === 0) return `${s.skill}: ${formatCases(s.cases, s.planned)}`;
     const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)}${sameModels(s.baseline, s.judged) ? "" : `, recorded on ${s.baseline.models.join(", ")}`})` : "";
-    return `${s.skill}: ${formatCases(s.cases, s.planned)}, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
+    const lacks = s.baselineLacks ? ` (not compared: the Baseline has no ${s.baselineLacks}-only mean)` : "";
+    return `${s.skill}: ${formatCases(s.cases, s.planned)}, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${lacks}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });
   if (r.smoke) lines.push(smokeLine(r.smoke));
   const gated = r.skills.flatMap((s) => s.cases).filter((c) => c.formatFailedRuns > 0);
