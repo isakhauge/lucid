@@ -101,7 +101,7 @@ code,.mono{font-family:var(--k-mono)}
 .e-doors>div:only-child{grid-column:1 / -1;max-width:62ch}
 .e-base{margin:24px 0 0;font:500 13px/22px var(--k-mono);color:var(--k-muted)}.e-base summary{width:fit-content;cursor:pointer;font-family:var(--k-sans)}.e-base summary:hover{color:var(--k-ink)}
 .e-base p{display:flex;flex-wrap:wrap;gap:4px 20px;margin:8px 0 0}
-@media(max-width:760px){.e-l,.e-r{grid-column:1 / -1}.e-l{margin-bottom:16px;position:static}.e-doors{grid-template-columns:1fr}}
+@media(max-width:760px){.e-dom{display:block}.e-l{margin-bottom:16px;position:static}.e-doors{grid-template-columns:1fr}}
 
 /* graph page: the map */
 /* only the panel and the search field take a text selection */
