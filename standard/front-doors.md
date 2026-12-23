@@ -12,8 +12,8 @@ A user sees only [Front Doors](../GLOSSARY.md#plugin). Each Skill Domain has a m
 | [FD-001](#fd-001) | error | claude-code | Every Skill Domain in `layers.yaml` that is not planned or retired has its main Front Door, a skill named with its id, and one Front Door for each name in its `doors`. |
 | [FD-002](#fd-002) | error | claude-code | A Front Door sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork`. |
 | [FD-003](#fd-003) | error | claude-code | `ask-suggest-skills/references/front-doors.md` lists every active Front Door but ask's own, as `harness catalog` writes it, and the skill's `metadata.requires` names each of them. |
-| [FD-004](#fd-004) | warning | claude-code | In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors. |
-| [FD-005](#fd-005) | warning | claude-code | In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it. |
+| [FD-004](#fd-004) | error | claude-code | In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors. |
+| [FD-005](#fd-005) | error | claude-code | In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it. |
 <!-- /generated -->
 
 ## Rationale
@@ -43,15 +43,11 @@ In a Skill Domain with an extra Front Door, the main one has each active extra o
 
 A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002).
 
-Ships as a warning; becomes an error in 0.10.0.
-
 ### FD-005
 
 In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it.
 
 A Front Door costs room in the skill listing and one more command to choose from; one with a single skill behind it does not earn that, and its skill fits behind another Front Door.
-
-Ships as a warning; becomes an error in 0.10.0.
 <!-- /generated -->
 
 ## Examples
