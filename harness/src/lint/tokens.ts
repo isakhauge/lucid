@@ -7,7 +7,7 @@ export function charsPerToken(): number {
   return (cached ??= loadConfig().tokens.charsPerToken);
 }
 
-/** The local token estimate for a text (spec section 8.10). */
+/** The local token estimate for a text (spec section 8.10). A CRLF checkout counts as LF, so every system agrees. */
 export function estimateTokens(text: string, cpt: number = charsPerToken()): number {
-  return Math.ceil(text.length / cpt);
+  return Math.ceil(text.replaceAll("\r\n", "\n").length / cpt);
 }

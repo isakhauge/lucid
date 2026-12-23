@@ -10,6 +10,10 @@ describe("token estimate", () => {
     expect(estimateTokens("x".repeat(cpt * 10 + 1))).toBe(11);
     expect(estimateTokens("abcdefgh", 2)).toBe(4);
   });
+
+  test("counts a CRLF checkout as LF, so that Windows gives the same size", () => {
+    expect(estimateTokens("ab\r\ncd\r\n", 1)).toBe(6);
+  });
 });
 
 describe("the size limits", () => {
