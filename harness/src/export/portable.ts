@@ -1,12 +1,12 @@
 import type { Corpus } from "../lint/corpus";
 import { INTERNAL_SENTENCE, type Skill } from "../lint/skill";
 import { CATALOG_FILE, CATALOG_SKILL } from "../lint/catalog";
-import { type Domain, splitName } from "../lint/taxonomy";
+import { type Domain, domainOfName } from "../lint/taxonomy";
 import { OPEN_STANDARD_KEYS } from "../lint/rules/fm";
 
 /**
- * The Portable Export (spec section 5.7, ADR 0002): one skill per Domain. The Front Door becomes SKILL.md,
- * the Domain's other skills become references/<skill>.md, and their own files are flattened beside it.
+ * The Portable Export (spec section 5.7, ADR 0002): one skill per Domain. The main Front Door becomes SKILL.md,
+ * the Domain's other skills, extra Front Doors too, become references/<skill>.md, and their own files are flattened beside it.
  */
 
 /** The plugin namespace in skill references, with the optional slash of a slash command and its backticks. */
@@ -30,6 +30,9 @@ const RESOURCE_DIRS = ["references", "scripts", "assets"];
 export type DomainExport = { domain: string; files: Record<string, string>; skills: string[]; nonPortable: string[] } | { domain: string; skip: string };
 
 const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
+/** What an export says of itself: the descriptions of its Front Doors, the main one first, so that a request for any of them finds it. */
+const joined = (domain: Domain, descriptionOf: (door: string) => string | undefined) =>
+  [domain.id, ...domain.doors.map((d) => d.name)].flatMap((door) => descriptionOf(door)?.trim() || []).join(" ");
 const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
 
 /** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
@@ -49,9 +52,10 @@ function flatPath(skill: string, file: string): string | undefined {
 /**
  * Rewrites one text of the export.
  * - `at` is the folder of the file in the export ("" for SKILL.md, "references" for a reference), for relative links.
+ * - `skillOf` gives the skill that another Skill Domain's Front Door is exported as.
  * - `moved` maps a resource path of the source skill (`references/x.md`) to its path in the export.
  */
-export function rewrite(text: string, o: { at: string; moved: Map<string, string>; domainSkills: Set<string>; frontDoor: string }): string {
+export function rewrite(text: string, o: { at: string; moved: Map<string, string>; domainSkills: Set<string>; frontDoor: string; skillOf: (door: string) => string }): string {
   const rel = (target: string) => {
     if (o.at === "") return target;
     const [dir, ...rest] = target.split("/");
@@ -65,7 +69,7 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
   out = out.replace(NAMESPACED, (_m, name: string) => {
     if (name === o.frontDoor) return o.at === "" ? "this skill" : "[this skill](../SKILL.md)";
     if (o.domainSkills.has(name)) return `[${name}](${rel(`references/${name}.md`)})`;
-    return `the \`${name}\` skill, which this export does not include`;
+    return `the \`${name.includes("-") ? name : o.skillOf(name)}\` skill, which this export does not include`;
   });
   for (const [from, to] of o.moved) {
     const local = from.replace(/^references\//, "");
@@ -78,23 +82,32 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
   return out;
 }
 
-/** The export of one Domain, from the Plugin's skills. */
+const CATALOG_ROW = /^- `[a-z0-9-]+:([a-z0-9]+)`: (.*)/;
+
 /**
- * The ask catalog in an export: each Skill Domain exports as its own skill, named by its id, so a Front Door
- * that is exported is named as that skill, and one that is not (export: false) is dropped.
+ * The ask catalog in an export: each Skill Domain exports as its own skill, named by its id. Its Front Doors
+ * become one row, where the first of them stood, and those of one with no export (export: false) are dropped.
  */
 function portableCatalog(text: string, c: Corpus): string {
-  const exported = new Set((c.taxonomy?.domains ?? []).filter((d) => d.export).map((d) => d.id));
-  return text
-    .split("\n")
-    .filter((line) => !/^- `[a-z0-9-]+:([a-z0-9]+)`/.test(line) || exported.has(/^- `[a-z0-9-]+:([a-z0-9]+)`/.exec(line)![1]!))
-    .map((line) => line.replace(/^- `[a-z0-9-]+:([a-z0-9]+)`/, "- the `$1` skill"))
+  const lines = text.split("\n");
+  const rows = new Map(lines.flatMap((line) => (([, door, description]) => (door ? [[door, description!] as const] : []))(CATALOG_ROW.exec(line) ?? [])));
+  const done = new Set<string>();
+  return lines
+    .flatMap((line) => {
+      const door = CATALOG_ROW.exec(line)?.[1];
+      if (!door) return [line];
+      const domain = c.taxonomy?.domains.find((d) => d.id === domainOfName(door, c.taxonomy));
+      if (!domain?.export || done.has(domain.id)) return [];
+      done.add(domain.id);
+      return [`- the \`${domain.id}\` skill: ${joined(domain, (d) => rows.get(d))}`];
+    })
     .join("\n");
 }
 
+/** The export of one Domain, from the Plugin's skills. */
 export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
   if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
-  const skills = c.skills.filter((s) => splitName(s.name).domain === domain.id && SHIPPED.includes(statusOf(s)));
+  const skills = c.skills.filter((s) => domainOfName(s.name, { domains: [domain] }) === domain.id && SHIPPED.includes(statusOf(s)));
   const front = skills.find((s) => s.name === domain.id);
   if (!front) return { domain: domain.id, skip: `no active Front Door named ${domain.id}` };
   const others = skills.filter((s) => s !== front).sort((a, b) => a.name.localeCompare(b.name));
@@ -121,8 +134,9 @@ export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o
     const note = `Needs Bun to run the TypeScript scripts of ${nonPortable.join(", ")}.`;
     kept.compatibility = kept.compatibility ? `${kept.compatibility} ${note}` : note;
   }
-  const ctx = { domainSkills, frontDoor: front.name };
-  put("SKILL.md", frontmatterText({ ...kept, name: domain.id, metadata }) + rewrite(front.body, { ...ctx, at: "", moved: frontMoved }));
+  const ctx = { domainSkills, frontDoor: front.name, skillOf: (door: string) => domainOfName(door, c.taxonomy) };
+  const description = joined(domain, (door) => skills.find((s) => s.name === door)?.frontmatter?.description as string | undefined);
+  put("SKILL.md", frontmatterText({ ...kept, name: domain.id, description, metadata }) + rewrite(front.body, { ...ctx, at: "", moved: frontMoved }));
   for (const f of frontMoved.keys()) put(f, rewrite(front.files.get(f)!, { ...ctx, at: f.split("/")[0]!, moved: frontMoved }));
 
   for (const s of others) {

@@ -1,5 +1,5 @@
 import { CATALOG_FILE, CATALOG_SKILL, catalogRequires, catalogText } from "../src/lint/catalog";
-import { delegatedBy, skillMd, VALID_METADATA } from "../src/lint/rules/fixture";
+import { delegatedBy, VALID_METADATA } from "../src/lint/rules/fixture";
 import { skillFromFiles } from "../src/lint/skill";
 
 /** A test Plugin whose Skill Domain `notes` has two Front Doors: its main one, `notes`, and the extra one, `memo`. No Skill Domain of the repo has two. */
@@ -63,9 +63,11 @@ export function skillText(name: string, to: string[] = [], o: SkillOptions = {})
     ...(o.successor ? { successor: o.successor } : {}),
     ...(to.length > 0 ? { requires: to.map((t) => `lucid:${t}`).join(" ") } : {}),
   };
-  const frontmatter = { name, description: o.description ?? `${verb} a part. ${delegatedBy(name.split("-")[0]!)}`, ...(door ? {} : { "user-invocable": false }), metadata };
+  const description = o.description ?? `${verb} a part. ${delegatedBy(name.split("-")[0]!)}`;
   const rows = to.map((t) => `| a ${t} job | \`lucid:${t}\` |\n`).join("");
-  return skillMd(frontmatter, o.body ?? (door ? `| Situation | Delegate to |\n|---|---|\n${rows}` : `1. Do the job.${to.map((t) => ` Delegate to \`lucid:${t}\`.`).join("")}\n`));
+  const body = o.body ?? (door ? `| Situation | Delegate to |\n|---|---|\n${rows}` : `1. Do the job.${to.map((t) => ` Delegate to \`lucid:${t}\`.`).join("")}\n`);
+  // One key per line, as the skills of the repo have it: a Release edits those lines.
+  return ["---", `name: ${name}`, `description: ${description}`, ...(door ? [] : ["user-invocable: false"]), "metadata:", ...Object.entries(metadata).map(([k, v]) => `  ${k}: ${v}`), "---", body].join("\n");
 }
 
 export const NOTES = "Archivist that keeps pages. Use when a page needs keeping.";

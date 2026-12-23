@@ -3,6 +3,9 @@ import { dirname, join } from "node:path";
 import type { Baseline, JudgedEntry, StaticEntry } from "../eval/baseline";
 import { BASELINE_FILE } from "../eval/baseline";
 import type { EvalReport } from "../eval/run";
+import { CATALOG_SKILL, catalogFiles } from "../lint/catalog";
+import { loadSkills } from "../lint/skill";
+import { LAYERS_PATH } from "../lint/taxonomy";
 import { changelogSection, git, type ReleasePlan } from "./plan";
 
 /** Sets `metadata.version` in a SKILL.md's frontmatter, and nothing else. */
@@ -51,6 +54,20 @@ export function retireCapability(taxonomy: string, skill: string, successor: str
     j++;
   }
   lines.splice(j, 0, `${pad}successor: ${successor}`);
+  return lines.join("\n");
+}
+
+/** Takes an extra Front Door out of the `doors` of its Skill Domain in layers.yaml text, and an empty `doors` with it. */
+export function dropDoor(layers: string, door: string): string {
+  const lines = layers.replace(/\r\n/g, "\n").split("\n");
+  // Only a door starts its entry with `name`; a Skill Domain has an `id`.
+  const i = lines.findIndex((l) => l.trim() === `- name: ${door}`);
+  if (i < 0) return layers;
+  const pad = " ".repeat(lines[i]!.indexOf("-"));
+  let end = i + 1;
+  while (end < lines.length && lines[end]!.startsWith(`${pad} `)) end++;
+  const only = lines[i - 1]?.trim() === "doors:" && !lines[end]?.startsWith(`${pad}- `);
+  lines.splice(only ? i - 1 : i, end - i + (only ? 1 : 0));
   return lines.join("\n");
 }
 
@@ -103,6 +120,13 @@ export function applyRelease(plan: ReleasePlan, o: ApplyOptions): string[] {
         const after = dropFromFrontDoor(before, s.skill);
         if (after !== before) write(p, after);
       }
+      // The Plugin ships its own copy of the Layer Registry.
+      for (const p of [LAYERS_PATH, `${o.pluginDir}/${LAYERS_PATH}`]) {
+        if (!existsSync(join(o.repoRoot, p))) continue;
+        const before = readFileSync(join(o.repoRoot, p), "utf8");
+        const after = dropDoor(before, s.skill);
+        if (after !== before) write(p, after);
+      }
       continue;
     }
     if (s.next !== (s.old ?? s.next) || s.isNew) {
@@ -110,6 +134,10 @@ export function applyRelease(plan: ReleasePlan, o: ApplyOptions): string[] {
       const next = setSkillVersion(md, s.next);
       if (next !== md) write(`${dir}/SKILL.md`, next);
     }
+  }
+  if (plan.skills.some((s) => s.remove && !s.skill.includes("-"))) {
+    const skills = loadSkills(join(o.repoRoot, skillsRel));
+    if (skills.some((s) => s.name === CATALOG_SKILL)) for (const [path, text] of Object.entries(catalogFiles(skills))) write(`${skillsRel}/${CATALOG_SKILL}/${path}`, text);
   }
   const pluginJson = `${o.pluginDir}/.claude-plugin/plugin.json`;
   const plugin = JSON.parse(readFileSync(join(o.repoRoot, pluginJson), "utf8")) as Record<string, unknown>;

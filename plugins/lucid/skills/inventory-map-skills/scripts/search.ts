@@ -16,7 +16,7 @@ export function search(nodes: Node[], domains: Domain[], query: string): Node[] 
   if (!words.length) return []
   const found = nodes.flatMap(node => {
     const name = wordsOf(node.full ?? node.label)
-    const concern = node.kind === 'door' ? domains.find(domain => domain.id === node.domain)?.concern : ''
+    const concern = node.kind === 'door' ? node.concern ?? domains.find(domain => domain.id === node.domain)?.concern : ''
     const about = wordsOf(`${node.about ?? ''} ${node.hint}`), rest = wordsOf([concern, ...node.asks ?? []].join(' '))
     let score = 0
     for (const word of words) {
