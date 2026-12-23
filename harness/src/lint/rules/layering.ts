@@ -259,19 +259,38 @@ export const DL_003 = defineRule({
 const GIT_PROGRAMS = new Set(["git", "gh", "glab"]);
 const GIT_DOMAIN = "git";
 
+/** The commands of the lines inside fenced code blocks: each part of a line that a shell would run on its own. */
+function fencedCommands(text: string): string[] {
+  const out: string[] = [];
+  let fence: string | undefined;
+  for (const raw of text.split(/\r?\n/)) {
+    // A fence may sit in a list item or a quote.
+    const line = raw.replace(/^[\s>]*/, "");
+    const mark = /^(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}|~{3,})(.*)$/.exec(line);
+    if (fence === undefined) {
+      if (mark && !(mark[1]!.startsWith("`") && mark[2]!.includes("`"))) fence = mark[1];
+    } else if (mark && mark[1]!.startsWith(fence) && mark[2]!.trim() === "") fence = undefined;
+    else if (!line.startsWith("#")) out.push(...line.replace(/^\$\s+/, "").split(/&&|\|\|?|;|\$\(/).map((c) => c.trim()));
+  }
+  return out;
+}
+
 export const DL_004 = defineRule({
   id: "DL-004",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "Only skills of the `git` Skill Domain give a git command, or one of a git host's tool; every other skill Delegates to `lucid:git`.",
+  statement: "Only skills of the `git` Skill Domain give a git command, or one of a git host's tool, in inline code or in a fenced code block; every other skill Delegates to `lucid:git`.",
   rationale:
     "Git work that is written down in one place follows one set of safety rules: no lost work, no forced push, no skipped hook. A copy in another Skill Domain would drift from them (ADR 0010).",
   fixtures: {
     pass: [
       { note: "a git command in the git Skill Domain", files: { ...PLUGIN_FILES, ...GIT_FILES } },
       { note: "another skill that Delegates", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", `1. Delegate to \`${PLUGIN}:git\`.\n`) } },
+      { note: "a fenced code block with no git command", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run this:\n\n```sh\n# git is not needed\nbun test\n```\n") } },
     ],
     fail: [
+      { note: "a git command in a fenced code block", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run this:\n\n   ```sh\n   git push --force\n   ```\n") } },
+      { note: "a git command after another in a fenced line", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run this:\n\n~~~\n$ cd repo && git commit -am wip\n~~~\n") } },
       { note: "a git command in another Skill Domain", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run `git log --name-only`.\n") } },
       { note: "a command of a host's tool", files: { ...PLUGIN_FILES, ...GIT_FILES, ...skillAt("top", "1. Run `gh pr create`.\n") } },
     ],
@@ -282,9 +301,9 @@ export const DL_004 = defineRule({
       if (domainOf(s) === GIT_DOMAIN) continue;
       const texts: [string, string][] = [["SKILL.md", s.body], ...[...s.files].filter(([p]) => p !== "SKILL.md" && p.endsWith(".md") && !p.startsWith("evals/"))];
       for (const [file, text] of texts)
-        for (const m of text.matchAll(CODE_SPAN)) {
-          const [first, ...args] = m[1]!.trim().split(/\s+/);
-          if (GIT_PROGRAMS.has(first!) && args.length > 0) out.push({ skill: s.name, file, message: `gives the command \`${m[1]}\`; Delegate to \`${PLUGIN}:${GIT_DOMAIN}\`` });
+        for (const command of [...[...text.matchAll(CODE_SPAN)].map((m) => m[1]!), ...fencedCommands(text)]) {
+          const [first, ...args] = command.trim().split(/\s+/);
+          if (GIT_PROGRAMS.has(first!) && args.length > 0) out.push({ skill: s.name, file, message: `gives the command \`${command}\`; Delegate to \`${PLUGIN}:${GIT_DOMAIN}\`` });
         }
     }
     return out;

@@ -12,7 +12,7 @@ When skills Reference and Delegate to each other, a change in one can silently b
 | [DL-001](#dl-001) | error | claude-code | A skill never References or Delegates to an Internal Skill of another Skill Domain; cross-Skill-Domain work enters through that Skill Domain's Front Door. |
 | [DL-002](#dl-002) | error | claude-code | A skill References or Delegates to another Skill Domain only when that Skill Domain's Layer is lower than its own. |
 | [DL-003](#dl-003) | error | claude-code | A skill names another skill of the Plugin by its Qualified Name, `lucid:<name>`, never by the bare name. A shell command such as `git diff` is not a name. |
-| [DL-004](#dl-004) | error | claude-code | Only skills of the `git` Skill Domain give a git command, or one of a git host's tool; every other skill Delegates to `lucid:git`. |
+| [DL-004](#dl-004) | error | claude-code | Only skills of the `git` Skill Domain give a git command, or one of a git host's tool, in inline code or in a fenced code block; every other skill Delegates to `lucid:git`. |
 <!-- /generated -->
 
 ## Rationale
@@ -38,7 +38,7 @@ A bare name such as `git` can collide with skills of other plugins or the user's
 
 ### DL-004
 
-Only skills of the `git` Skill Domain give a git command, or one of a git host's tool; every other skill Delegates to `lucid:git`.
+Only skills of the `git` Skill Domain give a git command, or one of a git host's tool, in inline code or in a fenced code block; every other skill Delegates to `lucid:git`.
 
 Git work that is written down in one place follows one set of safety rules: no lost work, no forced push, no skipped hook. A copy in another Skill Domain would drift from them (ADR 0010).
 <!-- /generated -->
@@ -102,6 +102,9 @@ metadata: {"task-type":"judgment","deliverable":"A fixture.","version":"0.1.0","
 
 - Passes: a git command in the git Skill Domain.
 - Passes: another skill that Delegates.
+- Passes: a fenced code block with no git command.
+- Fails: a git command in a fenced code block.
+- Fails: a git command after another in a fenced line.
 - Fails: a git command in another Skill Domain.
 - Fails: a command of a host's tool.
 
