@@ -569,6 +569,8 @@ export const COMMANDS: Command[] = [
           if (!file) return { ok: false, message: "--report needs a file" };
           report = JSON.parse(readFileSync(file, "utf8")) as EvalReport;
           if (report.partial) return { ok: false, message: `${file} is a partial report: the cost cap stopped the run, so its scores cannot record a Baseline` };
+          const crashed = (report.invocations ?? []).filter((i) => i.status === "failed" && i.arm !== "control");
+          if (crashed.length > 0) return { ok: false, message: `${file} is incomplete: ${crashed.map((i) => `${i.kind} on ${i.model}`).join(", ")} failed to run, so its scores cannot record a Baseline` };
         } else if (args[i] === "--raise") {
           const [skill, level] = (args[++i] ?? "").split("=");
           if (!skill || !["patch", "minor", "major"].includes(level ?? "")) return { ok: false, message: "--raise needs <skill>=patch|minor|major" };
