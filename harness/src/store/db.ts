@@ -1,12 +1,12 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync } from "node:fs";
-import { homedir } from "node:os";
+import { existsSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { dataFolder, harnessVar, oldHome } from "../core/home";
 
-/** The Harness's per-user folder. SKILLS_HARNESS_HOME overrides it, for tests. */
-export const harnessHome = () => process.env.SKILLS_HARNESS_HOME || join(homedir(), ".skills-harness");
+const STORE_FILE = "store.sqlite";
 
-export const storePath = () => join(harnessHome(), "store.sqlite");
+/** The Store's file, in the Harness's data folder. LUCID_HARNESS_HOME names another folder, for tests. */
+export const storePath = () => join(harnessVar("HOME") ?? dataFolder(), STORE_FILE);
 
 /**
  * Each migration moves the Store one `PRAGMA user_version` up. Append new ones; never edit an applied one.
@@ -301,11 +301,11 @@ export const SCHEMA_VERSION = MIGRATIONS.length;
 /** How long a statement waits for another process that holds the Store. */
 const BUSY_MS = 5000;
 
-/** Switches the Store to WAL. While another process switches a new Store, SQLite reports busy at once and skips `busy_timeout`, so this waits itself. */
-function useWal(db: Database): void {
+/** Switches the Store into or out of WAL mode. While another process is in the way, SQLite reports busy at once and skips `busy_timeout`, so this waits itself. */
+function setJournalMode(db: Database, mode: "WAL" | "DELETE"): void {
   for (const end = Date.now() + BUSY_MS; ; Bun.sleepSync(10))
     try {
-      db.run("PRAGMA journal_mode = WAL");
+      db.run(`PRAGMA journal_mode = ${mode}`);
       return;
     } catch (err) {
       if (!String((err as { code?: string }).code).startsWith("SQLITE_BUSY") || Date.now() >= end) throw err;
@@ -314,11 +314,12 @@ function useWal(db: Database): void {
 
 /** Opens the Store in WAL mode and applies the migrations it has not seen. Several processes may do this at once. */
 export function openStore(path = storePath()): Database {
-  if (path !== ":memory:") mkdirSync(dirname(path), { recursive: true });
+  // Never the old data folder: a process that chose it just before `harness store move` would make a second one.
+  if (path !== ":memory:" && dirname(path) !== oldHome()) mkdirSync(dirname(path), { recursive: true });
   const db = new Database(path, { create: true });
   // First, so that later statements wait for another process instead of failing.
   db.run(`PRAGMA busy_timeout = ${BUSY_MS}`);
-  useWal(db);
+  setJournalMode(db, "WAL");
   db.run("PRAGMA synchronous = NORMAL");
   db.run("PRAGMA foreign_keys = ON");
   const version = () => (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
@@ -331,6 +332,28 @@ export function openStore(path = storePath()): Database {
       }
     }).immediate();
   return db;
+}
+
+/**
+ * Proves that no other process has the Store in this folder open, and writes its WAL into the main file:
+ * SQLite leaves WAL mode only then. Throws when the Store is in use or damaged. Without a Store it does nothing.
+ */
+export function releaseStore(folder: string): void {
+  const path = join(folder, STORE_FILE);
+  if (!existsSync(path)) return;
+  const db = new Database(path, { readwrite: true, create: false });
+  try {
+    setJournalMode(db, "DELETE");
+    const check = db.prepare("PRAGMA quick_check(1)");
+    const { quick_check: result } = check.get() as { quick_check: string };
+    check.finalize();
+    if (result !== "ok") throw new Error(result);
+  } catch (err) {
+    if (String((err as { code?: string }).code).startsWith("SQLITE_BUSY")) throw new Error("another process has the Store open. Wait until it is done, then run this again");
+    throw new Error(`the Store cannot be read: ${(err as Error).message}`);
+  } finally {
+    db.close();
+  }
 }
 
 /** Checkpoints the WAL and closes the Store, so no sidecar files stay behind. */

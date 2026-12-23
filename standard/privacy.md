@@ -9,7 +9,7 @@ The Plugin is public, and skills often start from private work. These rules keep
 <!-- generated:rules PRIV -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [PRIV-001](#priv-001) | error | claude-code, portable | No file holds a term from the local denylist `~/.skills-harness/denylist.txt`. The rule runs only where that file exists. |
+| [PRIV-001](#priv-001) | error | claude-code, portable | No file holds a term from the local denylist `~/.lucid/harness/denylist.txt`. The rule runs only where that file exists, and `harness lint` says when it does not. |
 | [PRIV-002](#priv-002) | error | claude-code, portable | No file holds an email address or an internal hostname. Placeholder domains such as `example.com` are allowed. |
 <!-- /generated -->
 
@@ -18,7 +18,7 @@ The Plugin is public, and skills often start from private work. These rules keep
 <!-- generated:rationale PRIV -->
 ### PRIV-001
 
-No file holds a term from the local denylist `~/.skills-harness/denylist.txt`. The rule runs only where that file exists.
+No file holds a term from the local denylist `~/.lucid/harness/denylist.txt`. The rule runs only where that file exists, and `harness lint` says when it does not.
 
 Skills often start from private work. The denylist names what must never be published, and it is never committed, so the names it guards never appear in the repo. Findings cite the denylist line, not the term (spec section 14).
 

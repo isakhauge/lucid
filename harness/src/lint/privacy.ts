@@ -1,11 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
-/** The local denylist: never committed, so the names it guards never appear in the repo. */
-export function denylistPath(): string {
-  return process.env.SKILLS_HARNESS_DENYLIST || join(homedir(), ".skills-harness", "denylist.txt");
-}
+import { dataFolder, harnessVar, HomeError } from "../core/home";
 
 export interface DenyEntry {
   /** 1-based line in the denylist; findings cite it instead of the term. */
@@ -21,10 +16,34 @@ export function parseDenylist(text: string): DenyEntry[] {
   });
 }
 
-/** The local denylist, or undefined when there is none (as in CI). */
-export function loadDenylist(path = denylistPath()): DenyEntry[] | undefined {
-  return existsSync(path) ? parseDenylist(readFileSync(path, "utf8")) : undefined;
+function readDenylist(path: string): DenyEntry[] | undefined {
+  try {
+    return parseDenylist(readFileSync(path, "utf8"));
+  } catch (err) {
+    if ((err as { code?: string }).code === "ENOENT") return undefined;
+    throw err;
+  }
 }
+
+/**
+ * The local denylist, or undefined when there is none (as in CI). It is never committed, so the names it
+ * guards never appear in the repo. LUCID_HARNESS_DENYLIST names another file, which must exist;
+ * LUCID_HARNESS_HOME does not change where it is looked for, so setting that one cannot switch PRIV-001 off.
+ */
+export function loadDenylist(): DenyEntry[] | undefined {
+  const named = harnessVar("DENYLIST");
+  if (named) {
+    const list = readDenylist(named);
+    if (!list) throw new HomeError(`The denylist ${named} does not exist. LUCID_HARNESS_DENYLIST or SKILLS_HARNESS_DENYLIST names it.`);
+    return list;
+  }
+  // The second look finds a denylist that `harness store move` moved during the first.
+  const look = () => readDenylist(join(dataFolder(), "denylist.txt"));
+  return look() ?? look();
+}
+
+/** Says whether PRIV-001 had a denylist to check against. */
+export const denylistNote = (terms: number | null | undefined) => (typeof terms === "number" ? `Denylist: ${terms} term(s)` : "No denylist: PRIV-001 did not run");
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

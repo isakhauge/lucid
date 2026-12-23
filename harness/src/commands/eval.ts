@@ -8,6 +8,7 @@ import { type Budget, estimateEvals, formatEstimate, formatEvalReport, formatSum
 import { type Kind, KINDS } from "../eval/stage";
 import { loadCorpus } from "../lint/corpus";
 import { lint } from "../lint/lint";
+import { denylistNote } from "../lint/privacy";
 import { RULES } from "../lint/rules";
 import type { Command } from "./command";
 
@@ -113,7 +114,7 @@ export const evalCommand: Command = {
           return { skill: s.name, result: checkStatic(s, parseBaseline(s.files.get(BASELINE_FILE)), counts), ...counts };
         });
       const bad = results.filter((r) => r.result === "mismatch");
-      const message = json ? JSON.stringify(results) : results.map((r) => `${r.skill}: static Baseline ${r.result}`).join("\n") || "no skills";
+      const message = json ? JSON.stringify(results) : `${results.map((r) => `${r.skill}: static Baseline ${r.result}`).join("\n") || "no skills"}\n${denylistNote(report.denylist)}`;
       return { ok: bad.length === 0, message, data: results };
     }
 

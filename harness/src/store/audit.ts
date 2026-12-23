@@ -1,5 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "node:fs";
+import { NO_HOOK_ENV } from "../core/home";
 import { isInternalDescription, isOwnSkill } from "./registry";
 import { parseTranscript } from "./transcript";
 
@@ -110,7 +111,7 @@ export function claudeJudge(model: string, claude: string[] = ["claude"]): Judge
     const input = `Request:\n${prompt.slice(0, 4000)}\n\nSkill: ${skill}\nDescription: ${description}`;
     const proc = Bun.spawn(
       [...claude, "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--tools", "", "--max-turns", "1", "--system-prompt", SYSTEM],
-      { stdin: new TextEncoder().encode(input), stdout: "pipe", stderr: "pipe", env: { ...process.env, SKILLS_HARNESS_NO_HOOK: "1" } },
+      { stdin: new TextEncoder().encode(input), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } },
     );
     const out = await new Response(proc.stdout).text();
     await proc.exited;

@@ -388,8 +388,13 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 - It is one core library with two thin adapters:
   - the CLI, which serves CI, hooks and people;
   - the MCP stdio server, which serves Authoring Skills with structured JSON and keeps a warm Store connection.
-- Both adapters run the commands in `harness/src/commands/`, which has one file for each group of commands. `harness/src/core/` holds the paths and the config, and imports from no other Harness folder. A test checks this.
-- The MCP server is called `lucid-harness`. Its title and instructions tell Claude and people what it is for. The Store home (`~/.skills-harness`) and the `SKILLS_HARNESS_*` environment variables keep the older name `skills-harness`.
+- Both adapters run the commands in `harness/src/commands/`, which has one file for each group of commands. `harness/src/core/` holds the paths, the config and the rule for the data folder, and imports from no other Harness folder. A test checks this.
+- The MCP server is called `lucid-harness`. Its title and instructions tell Claude and people what it is for.
+- The Harness's data folder is `~/.lucid/harness/`. It holds the Store, the local denylist and the embedding model. `harness/src/core/home.ts` alone decides which folder is in use:
+  - Before `harness store move`, a user's data can still be in `~/.skills-harness`. That folder is used as long as the new one does not exist, and it is never created.
+  - Two different folders are an error that names both, and so is a link to a folder that is gone. Nothing is read or written then.
+- `harness store move` moves the folder with one rename. It first takes the Store out of WAL mode, which SQLite allows only when no other process has the Store open. It leaves a link at the old place, a junction on Windows, so that older checkouts and an installed SessionEnd hook use the same data. If a step fails, the data stays where it was. Running it again adds a missing link.
+- The environment variables are called `LUCID_HARNESS_HOME`, `LUCID_HARNESS_TRANSCRIPTS`, `LUCID_HARNESS_DENYLIST` and `LUCID_HARNESS_NO_HOOK`. The older `SKILLS_HARNESS_*` names still work. For the first three, two different values are an error.
 - Bun is a declared dependency. Built-in `Bun.YAML` and `Bun.markdown` replace most libraries ([Research: Bun as the harness runtime](https://github.com/isakhauge/lucid/issues/8)).
 
 ### 8.2 Commands
@@ -404,6 +409,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness standard build` | rewrite the Standard's generated blocks | 7 |
 | `harness standard rule <id>` | print one rule's text (also the `standard_rule` MCP tool) | 7 |
 | `harness store import` | import transcripts and CI artifacts into the Store | 9 |
+| `harness store move` | move the data from `~/.skills-harness` to `~/.lucid/harness/` | 8.1 |
 | `harness store install-hook` | install the user-level SessionEnd hook | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
@@ -530,13 +536,13 @@ All tunable values live in config:
 
 Source: [Decide Store schema and data capture](https://github.com/isakhauge/lucid/issues/14), [ADR 0004](adr/0004-content-free-store-fed-by-transcript-import.md), [ADR 0015](adr/0015-invocations-link-to-the-span-that-delegated-them.md), [Research: Claude Code signals available for skill telemetry](https://github.com/isakhauge/lucid/issues/7).
 
-- **Location**: `~/.skills-harness/store.sqlite`. It uses `bun:sqlite` in WAL mode. Migrations are versioned with `PRAGMA user_version`. The Store is never committed.
+- **Location**: `~/.lucid/harness/store.sqlite` (section 8.1). It uses `bun:sqlite` in WAL mode. Migrations are versioned with `PRAGMA user_version`. The Store is never committed.
 - **Capture**:
   - One idempotent transcript importer reads `~/.claude/projects/**/*.jsonl`.
   - Its checkpoint per file is the last record uuid plus a content hash, so a compaction rewrite forces a safe re-read. A file with the same size and mtime is skipped without a read.
   - A changed file replaces every row that came from it: each such row carries `source`, the hashed transcript path. So a re-import adds no rows.
   - It also imports Eval Runner `report.json` files, from local runs or CI artifacts, keyed by their content hash.
-  - `SKILLS_HARNESS_HOME` moves the Store folder, and `SKILLS_HARNESS_TRANSCRIPTS` moves the transcripts root, for tests.
+  - `LUCID_HARNESS_HOME` moves the Store folder, and `LUCID_HARNESS_TRANSCRIPTS` moves the transcripts root, for tests.
   - A user-level SessionEnd hook triggers the importer, and `harness store import` runs it by hand. `harness store install-hook` adds the hook to the user settings once and keeps every other setting. The hook runs `store import --hook`, which imports the session's transcript and its subagent transcripts.
   - There are no hook-time writes.
 - **Scope**: Invocations of all skills from every plugin, plus tool sequences with no skill. The importer needs both for missed-trigger audits and uncovered-workflow mining.
@@ -575,7 +581,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - It runs the workflow mining. It takes contiguous tool patterns of 3 to 6 steps outside every span. Repeats of one tool collapse to one step, and a pattern needs `suggestion.minSessions`, `minDays` and `minProjects`. A sub-pattern with the same support as a longer one is dropped.
   - It runs the named queries.
   - It runs the token recalibration: `count_tokens` on the Plugin's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
-  - Harness runs set `SKILLS_HARNESS_NO_HOOK`, so their own sessions start no hook work.
+  - The sessions that the Harness starts get `LUCID_HARNESS_NO_HOOK` and the older `SKILLS_HARNESS_NO_HOOK`, so they start no hook work. Both are needed, because the hook can run an older checkout.
 
 ## 10. Improvement Loop
 
@@ -851,7 +857,7 @@ Source: [Decide the migration path for existing and imported skills](https://git
   - Since no outside text is copied, no license notice is needed. The Prior Art URL in `taxonomy.yaml` is the credit.
   - An imported skill of the user's own needs no credit.
 - **Privacy rule**: a Linter error in every status.
-  - **Locally**, it checks every file against a denylist in `~/.skills-harness/denylist.txt` (one term per line; `SKILLS_HARNESS_DENYLIST` overrides the path). That file is never committed, so the names it guards never appear in the repo. A finding cites the denylist line, never the term.
+  - **Locally**, it checks every file against a denylist in `~/.lucid/harness/denylist.txt` (one term per line; `LUCID_HARNESS_DENYLIST` overrides the path, and must name a file that exists). `LUCID_HARNESS_HOME` does not change where the denylist is looked for. `harness lint` says how many terms it checked, or that there is no denylist and the rule did not run. That file is never committed, so the names it guards never appear in the repo. A finding cites the denylist line, never the term.
   - **On import**, `harness import` runs the rule before it copies anything, and refuses any hit.
   - **In CI**, the rule runs a committed generic pattern set only (email addresses, internal hostnames). Placeholder domains (`example.com`) and GitHub no-reply addresses are allowed. Locally, the generic set runs too.
 

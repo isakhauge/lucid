@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
+import { harnessVar } from "../core/home";
 import { getMeta, setMeta } from "./db";
 import { contentHash, hashId } from "./fingerprint";
 import { parseTranscript } from "./transcript";
@@ -9,10 +10,9 @@ import { ingest } from "../suggest/candidates";
 import { externalCandidates, type ExternalSkill } from "../suggest/external";
 import { OWN_PLUGIN } from "./registry";
 
-/** Where Claude Code keeps transcripts. SKILLS_HARNESS_TRANSCRIPTS overrides it, then CLAUDE_CONFIG_DIR. */
+/** Where Claude Code keeps transcripts. LUCID_HARNESS_TRANSCRIPTS overrides it, then CLAUDE_CONFIG_DIR. */
 export function transcriptsRoot(): string {
-  if (process.env.SKILLS_HARNESS_TRANSCRIPTS) return process.env.SKILLS_HARNESS_TRANSCRIPTS;
-  return join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
+  return harnessVar("TRANSCRIPTS") ?? join(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude"), "projects");
 }
 
 /** The per-Store salt for hashed paths and branch names, made on first use. */
