@@ -389,7 +389,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
   - the CLI, which serves CI, hooks and people;
   - the MCP stdio server, which serves Authoring Skills with structured JSON and keeps a warm Store connection.
 - Both adapters run the commands in `harness/src/commands/`, which has one file for each group of commands. `harness/src/core/` holds the paths and the config, and imports from no other Harness folder. A test checks this.
-- The MCP server is called `lucid-harness`. The Store home (`~/.skills-harness`) and the `SKILLS_HARNESS_*` environment variables keep the older name `skills-harness`.
+- The MCP server is called `lucid-harness`. Its title and instructions tell Claude and people what it is for. The Store home (`~/.skills-harness`) and the `SKILLS_HARNESS_*` environment variables keep the older name `skills-harness`.
 - Bun is a declared dependency. Built-in `Bun.YAML` and `Bun.markdown` replace most libraries ([Research: Bun as the harness runtime](https://github.com/isakhauge/lucid/issues/8)).
 
 ### 8.2 Commands
