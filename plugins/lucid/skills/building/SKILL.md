@@ -1,11 +1,11 @@
 ---
 name: building
-description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
+description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a mockup or a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 argument-hint: "[what you want to build or review]"
 metadata:
   task-type: judgment
   deliverable: the result of the building skill that fits the request
-  version: 0.2.2
+  version: 0.3.0
   status: active
   requires: lucid:building-implement-change lucid:building-cover-code lucid:building-deliver-tickets lucid:building-prototype-design lucid:building-inspect-changes lucid:building-survey-architecture lucid:inquiry
 ---
@@ -19,11 +19,11 @@ Input: code to build, test, prototype, review or restructure. If it is none of t
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| one change, one ticket or one fix with a known cause to build | `lucid:building-implement-change` | the change, with the tests that failed before it and pass after it |
+| one change, ticket, fix with a known cause, or chosen version to build | `lucid:building-implement-change` | the change, with the tests that failed before it and pass after it |
 | a bug to fix whose cause is not known | `lucid:inquiry`, then `lucid:building-implement-change` | the root cause with its evidence, then the fix, with a test that failed before it |
 | code that already works and has too few tests | `lucid:building-cover-code` | the new tests, each shown to fail when the code breaks, and any bug found, not fixed |
 | a set of tickets to build together | `lucid:building-deliver-tickets` | one integration branch with every ticket on it, and the state of each ticket |
-| a design question that needs something to try or look at | `lucid:building-prototype-design` | a throwaway prototype to run, and the verdict once the user gave it |
+| a mockup, demo or prototype: new, another way, start, stop or verdict | `lucid:building-prototype-design` | versions to look at or try, and any verdict |
 | a diff, a branch or a pull request to review | `lucid:building-inspect-changes` | two separate lists of findings: against the standards and against the spec |
 | a codebase whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates to restructure, with no code changed |
 

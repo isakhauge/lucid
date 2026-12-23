@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.10.0 - 2026-12-23
+
+### What changed
+- Ask `/lucid:building` for a mockup or a click-through demo, and you get one page that opens with a double click. It is kept in the Mission, makes no worktree and installs nothing. A mockup copies the look of your project, so small details can differ from your real components.
+- Say "show me another way", and a second version appears beside the first, which stays as it is.
+- You get one version when you ask for a mockup, and two when you say that you cannot decide. It was always three.
+- Lucid no longer asks whether to delete a prototype or to keep it on a branch. When you pick a version, it is marked as chosen with your reason, and the others are set aside. Nothing is deleted.
+- A prototype still gets a worktree when only your project's own code can answer the question.
+- A prototype that runs your project's code now starts behind a wall, if the optional program `srt` 0.0.84 is installed: it can change only its own folder and has no internet, but it can still read most of your files. Lucid tries the wall before each start and tells you what the prototype can reach. On macOS, a server that you try can also use the databases and servers on your computer, and other computers in your network may be able to reach it.
+- Without that wall, nothing starts until you say yes. Lucid asks first, and names what the prototype can reach and what could happen. The same goes for a server on Linux and for everything on Windows, where there is no wall yet. Lucid never installs `srt` without your yes.
+- Lucid ends a prototype together with everything that it started, also before it tosses a version or clears a Mission. Without a wall, a process that hides itself can go on running. On macOS, an app of yours that the prototype opened stays open, but a program that was started inside it can end.
+- `/lucid:workspace show the artifacts` opens one local page with the mockups and demos of a Mission: the question you worked on last on top, its versions side by side, and the ones you rejected at the bottom. Your browser blocks the internet requests of these pages, and none of them can change the gallery or read your files. A page that is written to get around the block could still reach the internet, and the gallery says so. It needs [Bun](https://bun.sh).
+- `/lucid:workspace toss version A` sets a version aside, and `/lucid:workspace bring version A back` gets it back. The gallery shows both commands. No page, note or branch is deleted. For a version in code, Lucid commits the unfinished work on its branch and removes the worktree. The worktree stays, and Lucid says why, when a commit check of your project refuses the work, or when it holds an ignored file such as `.env` and you have not said yes to deleting that file by name.
+- `/lucid:building use version B in my project` builds a mockup that you chose, with your project's own components, data and tests, in a worktree. The gallery shows this command once a version is chosen. Lucid shows what changed and asks before it merges. If nothing is chosen, or your files changed since the mockup was made, it asks you first.
+- Before you clear a Mission, Lucid also names the mockups that go with it, and the branches that stay in your repo.
+- Lucid no longer removes a worktree that holds something git would delete without a warning: a commit on no branch, another repo, or a change in a file that git was told to overlook.
+- Ask to try two ways with real code, and each version gets its own folder, branch and port, from the same commit. Both can run at once. The gallery shows them side by side, with what each can reach, a link if it was running when the page was written, and the command that starts it. Two versions of a question can be open this way: toss one before you ask for a third.
+- `/lucid:building use version B in my project` also takes a version in code. Lucid builds it new, with tests, and never merges the prototype's branch. It names each part that it took over from the prototype, shows what changed, and asks before it merges.
+- Before Lucid stops a prototype that can have run without a wall, to toss it or to clear its Mission, it asks you to save what you have open in an app that the prototype opened.
+- When you work on Lucid's own skills, `bun run harness lint` now finds Eval cases that `claude plugin eval` would leave out because of an empty or wrong value, such as `flags:` with nothing after it. The report of a paid run names each chosen case that did not run, with the tool's reason, and calls such a run partial.
+- When you work on Lucid's own skills, `bun run harness lint` now fails on three mistakes that were warnings in 0.9.0: a group's main command that does not lead to its extra one, or another skill of the group that names one of its commands (`FD-004`); a command with fewer than two skills behind it, in a group with several commands (`FD-005`); and a skill that its own command does not name, or that another command of its group names too (`INT-003`). Lucid's own skills already pass.
+
+### Skill versions
+- ask-suggest-skills: 0.4.2 → 0.5.0 (minor: feature)
+- authoring-draft-skill: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-refine-skill: 0.6.0 → 0.7.0 (minor: feature)
+- authoring-reshape-skills: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-retire-skill: 0.5.0 → 0.6.0 (minor: feature)
+- authoring-scope-skill: 0.7.0 → 0.8.0 (minor: feature)
+- building: 0.2.2 → 0.3.0 (minor: wording; feature)
+- building-cover-code: 0.2.0 → 0.3.0 (minor: feature)
+- building-deliver-tickets: 0.3.0 → 0.4.0 (minor: feature)
+- building-implement-change: 0.3.0 → 0.4.0 (minor: new references/chosen-versions.md)
+- building-prototype-design: 0.3.0 → 0.4.0 (breaking: the deliverable changed)
+- expedition-pursue-goal: 0.2.0 → 0.3.0 (minor: feature)
+- git-arrange-checkouts: 0.2.0 → 0.3.0 (minor: wording; feature)
+- language-compress-prose: 0.5.0 → 0.6.0 (minor: feature)
+- language-define-term: 0.5.0 → 0.6.0 (minor: feature)
+- language-simplify-prose: 0.6.0 → 0.7.0 (minor: feature)
+- planning-record-decision: 0.5.0 → 0.6.0 (minor: feature)
+- workspace: 0.4.0 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.3.0 → 0.4.0 (minor: new scripts/stop.ts)
+- workspace-resume-work: 0.2.0 → 0.3.0 (minor: feature)
+- workspace-save-result: 0.2.0 → 0.3.0 (minor: new references/artifacts.md)
+- workspace-show-artifacts: new at 0.1.0
+- workspace-toss-version: new at 0.1.0
+
+### Standard
+- 0.5.0 → 0.6.0
+
 ## 0.9.0 - 2026-12-23
 
 ### What changed

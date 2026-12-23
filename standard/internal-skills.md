@@ -11,7 +11,7 @@ An [Internal Skill](../GLOSSARY.md#plugin) is reached only when a skill of its o
 |---|---|---|---|
 | [INT-001](#int-001) | error | claude-code | An Internal Skill sets `user-invocable: false` and does not set `disable-model-invocation: true`. |
 | [INT-002](#int-002) | error | claude-code | An active Internal Skill is Delegated to by at least one skill of its own Skill Domain, which names it as `lucid:<name>`. |
-| [INT-003](#int-003) | warning | claude-code | An active Internal Skill is in the `metadata.requires` of exactly one Front Door of its Skill Domain, the one its name starts with. |
+| [INT-003](#int-003) | error | claude-code | An active Internal Skill is in the `metadata.requires` of exactly one Front Door of its Skill Domain, the one its name starts with. |
 <!-- /generated -->
 
 ## Rationale
@@ -34,8 +34,6 @@ Nothing else may reach an Internal Skill (DL-001), so one that no skill of its S
 An active Internal Skill is in the `metadata.requires` of exactly one Front Door of its Skill Domain, the one its name starts with.
 
 One home for each Internal Skill lets its name and description tell where users reach it, and keeps two Front Doors from claiming one job.
-
-Ships as a warning; becomes an error in 0.10.0.
 <!-- /generated -->
 
 ## Examples

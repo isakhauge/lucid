@@ -126,6 +126,18 @@ The pane beside the chat that shows the goal of the open **Mission**, its next s
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.
 
+**Artifact**:
+One version of an answer to a question that needs something to look at or to try, kept in the `artifacts/` folder of a **Mission** with a note that holds the question, the verdict and what it was made from. It is not a page that Claude publishes, which some apps also call an artifact.
+
+**Gallery**:
+The local page that shows the **Artifacts** of one Mission, with the question that was worked on last on top. A script writes it from the notes.
+
+**Wall**:
+The limits that the operating system puts on a running prototype, such as writing only in its own folder. A script asks for them and tries them before each start. It is optional, and a prototype without one starts only after a yes.
+
+**Toss**:
+To reject one version of an **Artifact** and set it aside with the reason. Its page and its note stay, and code stays on its branch, so it can come back. Only the user tosses a version, by name.
+
 **Ticket**:
 One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
 

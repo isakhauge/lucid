@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one working change, with tests that failed before it and pass after it
-  version: 0.3.0
+  version: 0.4.0
   status: active
   requires: lucid:git lucid:workspace lucid:tracking
 ---
@@ -19,17 +19,17 @@ The change does what was asked, a test that failed before proves it, and nothing
 
 ## Moves
 
-Input: one change in behavior to build: a ticket, a description, or a bug whose cause is known.
+Input: one change in behavior to build: a ticket, a description, a bug whose cause is known, or a chosen version of a design, such as a mockup.
 
 1. Check the input. If it is a set of tickets, a question that needs a prototype, a diff to review, or tests for code that should stay as it is, or if a decision it depends on is open, say so and stop: the Front Door routes the request. A decision is open only when two plausible answers would lead to different work. For any smaller gap, write down the likeliest answer as an assumption and go on. Done when the input is one change whose decisions are made.
-2. If the change belongs to a saved Mission whose path you lack, Delegate to `lucid:workspace` to find it. If the change is a ticket, read [the ticket reference](references/tickets.md), and have `lucid:tracking` claim the ticket as it says. Then read the project's domain documents as [the domain document reference](references/domain-docs.md) says, and the project's own rules for code and tests. Done when you can state the change as what a user, an operator or another system will see, and the ticket, if any, is claimed.
-3. Choose the seams. Prefer one that the project already tests at, and the highest one that shows the change. Name each seam with what a test there catches and what it misses. Ask the user only when two seams fit and the choice changes what gets proven, such as a test that would miss a part of the change. Otherwise, or if a ticket or the user already named the seams, or nobody is there to ask, go on and report the choice with its reason. Done when the seams are settled.
+2. If the change belongs to a saved Mission whose path you lack, Delegate to `lucid:workspace` to find it. For a ticket, read [the ticket reference](references/tickets.md), and have `lucid:tracking` claim it. For a version of a design, follow [the chosen version reference](references/chosen-versions.md). Then read the project's domain documents as [the domain document reference](references/domain-docs.md) says, and the project's own rules for code and tests. Done when you can state the change as what a user, an operator or another system will see, and the ticket, if any, is claimed.
+3. Choose the seams. Prefer one that the project already tests at, and the highest one that shows the change. Name each seam with what a test there catches and what it misses. Ask the user only when two seams fit and the choice changes what gets proven. Otherwise, or if a ticket or the user already named the seams, or nobody is there to ask, go on and report the choice with its reason. Done when the seams are settled.
 4. Settle the checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. From here on, read, edit and run everything there. Correct the ticket's claim if it names another place. Done when you have its full path and branch.
-5. Find the tests at risk: the ones that reach a file you will change, directly or through its callers. Follow the imports from the tests, or use the test tool's own way to select them. Run them before your first edit, and keep the output. Done when you know each test at risk and whether it passes today, or that there is none.
+5. Find the tests at risk: the ones that reach a file you will change, directly or through its callers. Follow the imports, or use the test tool's own way to select them. Run them before your first edit, and keep the output. Done when you know each test at risk and whether it passes today, or that there is none.
 6. Build in cycles, one behavior at a time, as [the test reference](references/tests.md) says:
    - Write one test at a chosen seam, run it, and see it fail for the reason you expect.
    - Write only the code that makes it pass, and run it again, with the tests at risk.
-   - Judge any test that fails against your expectation, as step 7 says, before you repair anything.
+   - Judge any test that fails against your expectation, as step 7 says.
    - For a ticket, have `lucid:tracking` save the progress once the step is proven, as the ticket reference says.
 
    For a bug, the first test is the failure itself. If no seam can show the real failure, say so: that is a finding about the design. If the project has no tests, or the change is one that a test cannot see, such as a text or a style, prove it with a command or a screenshot instead. Done when every part of the change has its proof.
@@ -41,7 +41,7 @@ Input: one change in behavior to build: a ticket, a description, or a bug whose 
    If the sources disagree, or none of them settles it, ask the user which side is right. If a repair breaks a test that passed, undo that repair, so that you are back at the last state that passed, and judge again. A test that failed before your first edit is judged in the same way, but repaired only if it checks what you change. Otherwise, name it in the report. Done when each failure has its judgment, and no test that passed before fails now.
 8. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when all pass, or each failure is shown to exist without your change.
 9. Read every change you made. Remove debug output, leftovers and anything the change did not ask for. Done when every line serves the change.
-10. Commit as the worktree reference says, through `lucid:git`. Then settle the ticket, if any, through `lucid:tracking`: close it if you build it alone, and leave it open and claimed in a set of tickets, as the ticket reference says. Done when the commit is settled, and the ticket is closed or stays open with its next step.
+10. Commit as the worktree reference says, through `lucid:git`. Then settle the ticket, if any, through `lucid:tracking`: close it if you build it alone, and leave it open and claimed in a set of tickets. Done when the commit is settled, and the ticket is closed or stays open with its next step.
 11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, and what is left. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
 12. In a worktree of a Mission, ask what happens to the branch, as the reference says. A workflow that builds a set of tickets does this itself. Done when the answer is carried out, or the question ends the report.
 

@@ -44,7 +44,7 @@ capabilities:
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/engineering/implement-spec
     - name: building-prototype-design
-      deliverable: a throwaway prototype that answers one design question, with the verdict
+      deliverable: one or more versions to look at or try for one design question, with the verdict
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype
     - name: building-inspect-changes
@@ -152,6 +152,12 @@ capabilities:
     - name: workspace-save-result
       deliverable: one Workflow File that holds a result in full, in a form that a later session can go on from
       status: active
+    - name: workspace-show-artifacts
+      deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
+      status: active
+    - name: workspace-toss-version
+      deliverable: one version of an Artifact set aside with its reason and no work lost, or back beside its rivals
+      status: active
     - name: workspace-clear-files
       deliverable: a home of Missions without the ones the user chose to clear
       status: active
@@ -239,5 +245,7 @@ verbs:
   pursue: { meaning: work one leg toward a goal and offer the next question, banned: [chase, follow] }
   resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
   save: { meaning: write a result to a Workflow File, banned: [store, persist] }
+  show: { meaning: open the Artifacts of a Mission for a person to look at, banned: [display, present] }
+  toss: { meaning: "set one version aside so that it can come back", banned: [discard, reject] }
   list: { meaning: show the Tickets of a piece of work with their state, banned: [enumerate] }
   move: { meaning: bring one Ticket to its next state, banned: [transition, advance] }

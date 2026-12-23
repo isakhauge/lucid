@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a settled Glossary entry with _Avoid_ aliases and flagged conflicts
-  version: 0.5.0
+  version: 0.6.0
   status: active
   requires: lucid:git lucid:workspace
 ---

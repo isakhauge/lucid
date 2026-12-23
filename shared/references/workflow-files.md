@@ -26,7 +26,8 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a decision map | `map.md` |
 | the map's decision tickets | `decisions/<NN>-<slug>.md` |
 | build tickets | `tickets/<NN>-<slug>.md` |
-| a prototype's question and verdict | `prototype-<question>.md` |
+| a prototype's question and verdict, from before Lucid 0.10 | `prototype-<question>.md` |
+| a version to look at or try, and its note | `artifacts/<idea>-<letter>.html`, `artifacts/<idea>-<letter>.md` |
 | a review of changes | `review-<branch>.md` |
 | a survey of the architecture | `architecture-<area>.md` |
 | scripts, logs and raw output that only the work itself needs | `scratch/<file>` |

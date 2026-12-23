@@ -1,6 +1,6 @@
 # A Mission holds all saved work for one goal, in one home
 
-Partly superseded by [ADR 0019](0019-lucid-edits-in-worktrees.md).
+Partly superseded by [ADR 0019](0019-lucid-edits-in-worktrees.md). [ADR 0021](0021-missions-hold-artifacts.md) adds Artifacts to what a Mission holds.
 
 Saved work sat in `.lucid/<workflow>/` of the project where it started, and its worktrees lay beside the repo. A goal that spans several repos had no place of its own, and an agent that took over had to piece the work together. A goal now gets a Mission: one folder, `~/.lucid/missions/<goal>/`, that holds its records, its research, its scratch files and the worktrees of every repo it touches. It lasts over as many sittings as the goal needs, and any agent can go on from its files alone. It opens when a skill first has something to save, and always for `expedition` and `dream`. When it opens, Lucid asks whether the work gets a worktree. Evidence and decisions are added with their date and never rewritten, and only the status and the next step are replaced.
 

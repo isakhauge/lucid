@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: the full skill folder, written from a Skill Brief
-  version: 0.5.0
+  version: 0.6.0
   status: active
   requires: lucid:git lucid:language lucid:workspace
 ---
