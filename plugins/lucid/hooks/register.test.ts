@@ -7,9 +7,12 @@ const log = '---\nstatus: open\nnext: pick\n---\nGoal: Why the river rises\nLeg:
 
 const setup = (on: any, opened: string[]) => {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }))
   on('tool.call', () => ({ result: {} }))
   on('ui.open', (_: any, e: any) => { opened.push(e.id ?? 'pane'); return { value: { isPlaced: true } } })
   on('clock.every', () => ({ value: undefined }))
+  on('env.get', () => ({ value: '/h' }))
+  on('fs.exists', (_: any, e: any) => ({ value: e.path === '/h/river/mission.md' }))
   on('fs.list', () => ({ value: [
     { name: 'mission.md', kind: 'file', size: main.length, mtimeMs: 1, isLink: false },
     { name: 'expedition-river.md', kind: 'file', size: log.length, mtimeMs: 1, isLink: false }] }))
@@ -30,11 +33,131 @@ test('shows the four parts on each surface once a Mission is read', async ($, on
   }
 })
 
+// Missions by folder, each a set of files. HOME is /h.
+const world = (on: any, missions: Record<string, Record<string, string>>) => {
+  const opened: string[] = []
+  const texts = new Map(Object.entries(missions).flatMap(([dir, files]) =>
+    Object.entries(files).map(([name, text]) => [`${dir}/${name}`, text] as const)))
+  on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: undefined }))
+  on('tool.call', () => ({ result: {} }))
+  on('ui.open', (_: any, e: any) => { opened.push(e.id ?? 'pane'); return { value: { isPlaced: true } } })
+  on('clock.every', () => ({ value: undefined }))
+  on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/h' : undefined }))
+  on('fs.exists', (_: any, e: any) => ({ value: texts.has(e.path) }))
+  on('fs.list', (_: any, e: any) => ({ value: Object.entries(missions[e.path] ?? {}).map(([name, text]) =>
+    ({ name, kind: 'file', size: text.length, mtimeMs: 1, isLink: false })) }))
+  on('fs.read', (_: any, e: any) => ({ value: texts.get(e.path) }))
+  return opened
+}
+const mission = (goal: string) => `---\nstatus: open\nnext: plan it\n---\n# ${goal}\n\n## Log\n\n- 2026-12-20: opened\n`
+const start = ($: any, isInteractive = true) => $.session.start({ cwd: '/', surface: 'terminal', isInteractive })
+const shows = async ($: any, text: RegExp) => {
+  const ui = await $.ui.mount({ ...pane, surface: 'terminal' })
+  const found = await ui.find({ type: 'Text', text })
+  await ui.unmount()
+  return found !== undefined && found !== null
+}
+
+const A = '/h/.lucid/missions/a'
+const B = '/h/.lucid/missions/b'
+const SPACED = '/h/my missions/c'
+const three = {
+  [A]: { 'mission.md': mission('Goal A') },
+  [B]: { 'mission.md': mission('Goal B'), 'plan.md': '- 2026-12-20: Open: who pays?\n' },
+  [SPACED]: { 'mission.md': mission('Goal C') },
+}
+
+for (const [name, call, goal] of [
+  ['a tilde', { tool: 'Bash', command: 'cat ~/.lucid/missions/a/mission.md' }, /Goal A/],
+  ['$HOME', { tool: 'Bash', command: 'cat "$HOME/.lucid/missions/a/mission.md"' }, /Goal A/],
+  ['${HOME}', { tool: 'Bash', command: 'head -5 ${HOME}/.lucid/missions/a/mission.md; echo done' }, /Goal A/],
+  ['a file path with a space', { tool: 'Read', file_path: `${SPACED}/mission.md` }, /Goal C/],
+  ['a quoted path with a space', { tool: 'Bash', command: `cat "${SPACED}/mission.md"` }, /Goal C/],
+  ['an escaped space', { tool: 'Bash', command: 'cat ~/my\\ missions/c/mission.md' }, /Goal C/],
+] as const) {
+  test(`finds the Mission by ${name}`, async ($, on) => {
+    const opened = world(on, three)
+    await start($)
+    await $.tool.call(call as any)
+    expect(opened.length).toBe(1)
+    expect(await shows($, goal)).toBe(true)
+  })
+}
+
+test('stays on its Mission when the new folder has no mission.md, or the path is a glob', async ($, on) => {
+  const opened = world(on, three)
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  await $.tool.call({ tool: 'Write', file_path: '/h/gone/mission.md' } as any)
+  await $.tool.call({ tool: 'Bash', command: 'cat ~/.lucid/missions/*/plan.md' })
+  expect(opened.length).toBe(1)
+  expect(await shows($, /Goal A/)).toBe(true)
+})
+
+test('reading the mission.md of others does not switch, working in one does', async ($, on) => {
+  const opened = world(on, three)
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  await $.tool.call({ tool: 'Read', file_path: `${B}/mission.md` })
+  expect(await shows($, /Goal A/)).toBe(true)
+  await $.tool.call({ tool: 'Read', file_path: `${B}/plan.md` })
+  expect(await shows($, /Goal B/)).toBe(true)
+  expect(await shows($, /Open questions \(1\)/)).toBe(true)
+  await $.tool.call({ tool: 'Edit', file_path: `${A}/mission.md` } as any)
+  expect(await shows($, /Goal A/)).toBe(true)
+  expect(opened.length).toBe(3)
+})
+
+test('a command that names several Missions opens none', async ($, on) => {
+  const opened = world(on, three)
+  await start($)
+  await $.tool.call({ tool: 'Bash', command: `head -9 ${A}/mission.md ${B}/mission.md` })
+  expect(opened.length).toBe(0)
+})
+
+test('opens the pane once for one Mission', async ($, on) => {
+  const opened = world(on, three)
+  await start($)
+  for (const name of ['mission.md', 'plan.md', 'mission.md'])
+    await $.tool.call({ tool: 'Read', file_path: `${B}/${name}` })
+  expect(opened.length).toBe(1)
+})
+
+test('opens the pane once when the files of a Mission are read side by side', async ($, on) => {
+  const opened = world(on, three)
+  await start($)
+  await Promise.all(['mission.md', 'plan.md'].map(name =>
+    $.tool.call({ tool: 'Read', file_path: `${B}/${name}` })))
+  expect(opened.length).toBe(1)
+  expect(await shows($, /Goal B/)).toBe(true)
+})
+
+test('lets go of a Mission that is deleted, so that reading another one opens it', async ($, on) => {
+  const missions: Record<string, Record<string, string>> = { ...three }
+  const opened = world(on, missions)
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  delete missions[A]
+  await $.tool.call({ tool: 'Bash', command: `rm -r ${A}/mission.md` })
+  expect(await shows($, /No Mission is open/)).toBe(true)
+  await $.tool.call({ tool: 'Read', file_path: `${B}/mission.md` })
+  expect(await shows($, /Goal B/)).toBe(true)
+  expect(opened.length).toBe(2)
+})
+
+test('/mission says how to open a Mission when none is open', async ($, on) => {
+  world(on, three)
+  await start($)
+  const ran: any = await $.command.run({ command: 'mission', args: '' } as any)
+  expect(/lucid:workspace/.test(JSON.stringify(ran))).toBe(true)
+})
+
 test('opens nothing for other files', async ($, on) => {
   const opened: string[] = []
   setup(on, opened)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
-  await $.tool.call({ tool: 'Read', file_path: '/h/river/README.md' })
+  await $.tool.call({ tool: 'Read', file_path: '/h/README.md' })
   expect(opened.length).toBe(0)
 })
 

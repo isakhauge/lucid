@@ -121,7 +121,7 @@ When a decision or a term should outlive the plan, `/lucid:planning` offers to r
 
 ### The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, the current leg, the open questions and the latest evidence. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It only reads the `.md` files of that Mission's folder every two seconds, changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, the next step or the current leg of an expedition, the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
 
 ## See the whole map
 
