@@ -1,6 +1,6 @@
 ---
 name: building
-description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
+description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a mockup or a throwaway prototype, review a diff or the changes on a branch, or find weak architecture.
 argument-hint: "[what you want to build or review]"
 metadata:
   task-type: judgment
@@ -23,7 +23,7 @@ Input: code to build, test, prototype, review or restructure. If it is none of t
 | a bug to fix whose cause is not known | `lucid:inquiry`, then `lucid:building-implement-change` | the root cause with its evidence, then the fix, with a test that failed before it |
 | code that already works and has too few tests | `lucid:building-cover-code` | the new tests, each shown to fail when the code breaks, and any bug found, not fixed |
 | a set of tickets to build together | `lucid:building-deliver-tickets` | one integration branch with every ticket on it, and the state of each ticket |
-| a design question that needs something to try or look at | `lucid:building-prototype-design` | a throwaway prototype to run, and the verdict once the user gave it |
+| a mockup, a demo, another way to do one, or a verdict on one | `lucid:building-prototype-design` | versions to look at or try, and the verdict once given |
 | a diff, a branch or a pull request to review | `lucid:building-inspect-changes` | two separate lists of findings: against the standards and against the spec |
 | a codebase whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates to restructure, with no code changed |
 

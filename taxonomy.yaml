@@ -44,7 +44,7 @@ capabilities:
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/engineering/implement-spec
     - name: building-prototype-design
-      deliverable: a throwaway prototype that answers one design question, with the verdict
+      deliverable: one or more versions to look at or try for one design question, with the verdict
       status: active
       prior-art: https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype
     - name: building-inspect-changes

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Ask `/lucid:building` for a mockup or a click-through demo, and you get one page that opens with a double click. It is kept in the Mission, makes no worktree and installs nothing. A mockup copies the look of your project, so small details can differ from your real components.
+- Say "show me another way", and a second version appears beside the first, which stays as it is.
+- You get one version when you ask for a mockup, and two when you say that you cannot decide. It was always three.
+- Lucid no longer asks whether to delete a prototype or to keep it on a branch. When you pick a version, it is marked as chosen with your reason, and the others are set aside. Nothing is deleted.
+- A prototype still gets a worktree when only your project's own code can answer the question.
 - `/lucid:workspace show the artifacts` opens one local page with the mockups and demos of a Mission: the question you worked on last on top, its versions side by side, and the ones you rejected at the bottom. Your browser blocks the internet requests of these pages, and none of them can change the gallery or read your files. A page that is written to get around the block could still reach the internet, and the gallery says so. It needs [Bun](https://bun.sh).
 
 ## 0.9.0 - 2026-12-23

@@ -1,7 +1,7 @@
 <!-- generated-from: shared/references/worktrees.md by `harness vendor`. Edit the source, then run `harness vendor`. -->
 # Where to edit
 
-Lucid edits the files of a repo in a worktree inside a Mission, so that the user's own checkout stays as they left it: its files, its branch and its uncommitted changes. This holds for every file of the repo, such as code, tests, documents and prototypes. The files of the Mission itself are not part of the repo.
+Lucid edits the files of a repo in a worktree inside a Mission, so that the user's own checkout stays as they left it: its files, its branch and its uncommitted changes. This holds for every file of the repo, such as code, tests and documents. The files of the Mission itself, such as its Artifacts, are not part of the repo.
 
 ## Choose the place
 

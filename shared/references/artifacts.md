@@ -32,7 +32,7 @@ source: <full path of the repo> at <short commit>, from <the files it was made f
 
 - `question`: versions with the same question are rivals. Copy the line exactly.
 - `verdict`: `none`, `chosen`, `rejected` or `outdated`. Only the user chooses or rejects.
-- `source`: an Artifact shows the project as it was at that commit. Without a repo, say what it was made from.
+- `source`: an Artifact shows the project as it was at that commit. Without a repo, say what it was made from. If those files had uncommitted changes, add "with uncommitted changes".
 - `reach`: what the version can reach, as a script of Lucid found it. Only that script writes the line.
 
 ## Changing one
