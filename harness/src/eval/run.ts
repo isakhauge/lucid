@@ -2,6 +2,7 @@ import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync,
 import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
+import { macGit } from "./mac-git";
 import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
 /** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
@@ -347,6 +348,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const smokeResults: CaseResult[] = [];
   const planned = new Map<string, number>();
   let spent = 0;
+  const git = macGit();
+  const env = git?.env ?? { ...process.env };
   try {
     stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
     if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
@@ -388,7 +391,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         ...(staged.scaffold ? ["--scaffold"] : []),
         "--allow-tools", ...grants(staged.cases.filter((c) => c.kind === kind)),
       ];
-      const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
+      const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env });
       if (!existsSync(resultFile)) {
         invocations.push({ ...step, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
         continue;
@@ -432,7 +435,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
           // Each call has its own tool folder, so the aggregate of the first call is not overwritten.
           const extraDir = join(opts.outDir, invName, "_tool", `stepup-${name}`);
           const extraArgs = args.map((a, i) => (args[i - 1] === "--runs" ? String(stepUpRunsOf(runs)) : args[i - 1] === "--max-cost-usd" ? left.toFixed(4) : args[i - 1] === "--json" ? extraFile : args[i - 1] === "--output-dir" ? extraDir : a));
-          const extra = Bun.spawnSync([...claude, ...extraArgs, "--case", name], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
+          const extra = Bun.spawnSync([...claude, ...extraArgs, "--case", name], { stdout: "pipe", stderr: "pipe", env });
           if (!existsSync(extraFile)) {
             (invocation.stepUpSkipped ??= []).push(name);
             invocation.status = "partial";
@@ -478,6 +481,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
       }
     }
   } finally {
+    git?.remove();
     for (const s of Object.values(stages)) rmSync(s.root, { recursive: true, force: true });
   }
 
