@@ -81,6 +81,9 @@ export function commitLevel(subject: string, body: string): Level {
   return m[1] === "feat" ? "minor" : "patch";
 }
 
+/** Why a commit asks for its bump, in words a user reads in the changelog. */
+export const commitReason = (level: Level): string => ({ none: "", patch: "fix", minor: "feature", major: "breaking change" })[level];
+
 /** The minimum bump the diff of one skill asks for, with the reasons. */
 export function diffLevel(oldMd: string, newMd: string, added: string[]): { level: Level; reasons: string[] } {
   const a = frontmatter(oldMd);
@@ -117,6 +120,17 @@ export function unreleasedLines(changelog: string | undefined): string[] {
   if (start < 0) return [];
   const end = lines.findIndex((l, i) => i > start && /^## /.test(l));
   return lines.slice(start + 1, end < 0 ? undefined : end).filter((l) => l.trim());
+}
+
+/** The lines grouped by top-level bullet, each with its continuation lines: the notes for users, then the regression overrides. */
+function notesAndOverrides(unreleased: string[]): { notes: string[]; overrides: string[] } {
+  const out = { notes: [] as string[], overrides: [] as string[] };
+  let to = out.notes;
+  for (const l of unreleased) {
+    if (/^\S/.test(l)) to = /^- Override \S+:/.test(l) ? out.overrides : out.notes;
+    to.push(l);
+  }
+  return out;
 }
 
 const standardVersionOf = (text: string | undefined) => (text ? /^Version: (\S+)/m.exec(text)?.[1] : undefined);
@@ -179,7 +193,7 @@ export function planRelease(o: PlanOptions): ReleasePlan {
       reasons.push("Evals pass: first Baseline");
     }
     if (firstBaseline && !first) reasons.push("first Baseline");
-    if (cLevel !== "none" && ORDER.indexOf(cLevel) > ORDER.indexOf(d.level)) reasons.push(`${cLevel} by Conventional Commit`);
+    if (cLevel !== "none" && ORDER.indexOf(cLevel) > ORDER.indexOf(d.level)) reasons.push(commitReason(cLevel));
     const raised = o.raise?.[skill];
     if (raised && ORDER.indexOf(raised) > ORDER.indexOf(level)) {
       level = raised;
@@ -216,6 +230,8 @@ export function planRelease(o: PlanOptions): ReleasePlan {
   const pluginLevel: Level = level === "major" && plugin.version.startsWith("0.") ? "minor" : level;
   const pluginNext = since ? bump(plugin.version, pluginLevel) : plugin.version;
   if (since && level === "none") blocked.push(`nothing to release since ${since}`);
+  else if (!notesAndOverrides(unreleased).notes.some((l) => !l.startsWith("#")))
+    blocked.push('the Release has no note: write what changes for users as "- <change>" lines under ## Unreleased in CHANGELOG.md');
   const standardNow = existsSync(join(root, "standard", "README.md")) ? standardVersionOf(readFileSync(join(root, "standard", "README.md"), "utf8")) : undefined;
   return {
     since, pluginOld: plugin.version, pluginNext, level, skills: plans, blocked, unreleased,
@@ -224,17 +240,21 @@ export function planRelease(o: PlanOptions): ReleasePlan {
   };
 }
 
-/** The new CHANGELOG.md section for the plan. */
+/** The new CHANGELOG.md section for the plan: what changed for users first, then the versions. */
 export function changelogSection(p: ReleasePlan): string {
-  const lines = [`## ${p.pluginNext} - ${p.date}`, "", "### Skills"];
+  const lines = [`## ${p.pluginNext} - ${p.date}`, ""];
+  const { notes, overrides } = notesAndOverrides(p.unreleased);
+  if (p.unreleased.length) lines.push("### What changed", ...notes, ...overrides, "");
+  lines.push("### Skill versions");
   for (const s of p.skills) {
+    // Below 1.0.0 a major change bumps MINOR, so "major" beside 0.2.0 → 0.3.0 would look like an error.
+    const level = s.level === "major" && s.next.startsWith("0.") ? "breaking" : s.level;
     if (s.remove) lines.push(`- ${s.skill}: removed (deprecated; successor ${s.successor})`);
     else if (s.isNew) lines.push(`- ${s.skill}: new at ${s.next}${s.level !== "none" ? " (Evals pass: first Baseline)" : ""}`);
     else if (s.level === "none") lines.push(`- ${s.skill}: ${s.next} (unchanged; ${s.reasons.join("; ")})`);
-    else lines.push(`- ${s.skill}: ${s.old} → ${s.next} (${s.level}: ${s.reasons.join("; ")})`);
+    else lines.push(`- ${s.skill}: ${s.old} → ${s.next} (${level}: ${s.reasons.join("; ")})`);
   }
   const std = p.standard;
   lines.push("", "### Standard", !std.old ? `- ${std.next ?? "unknown"}` : std.old !== std.next ? `- ${std.old} → ${std.next}` : `- ${std.next} (unchanged)`);
-  if (p.unreleased.length) lines.push("", "### Notes", ...p.unreleased);
   return `${lines.join("\n")}\n`;
 }

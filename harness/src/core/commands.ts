@@ -8,7 +8,7 @@ import { exportDomain } from "../export/portable";
 import { importSkill } from "../import/skill";
 import { appendFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
-import { applyRelease } from "../release/apply";
+import { applyRelease, startBranch } from "../release/apply";
 import { BASELINE_FILE, checkStatic, contentHash, parseBaseline } from "../eval/baseline";
 import { changedSkills } from "../eval/changed";
 import { type Budget, type EvalReport, estimateEvals, formatEstimate, formatEvalReport, formatSummary, runEvals } from "../eval/run";
@@ -611,34 +611,44 @@ export const COMMANDS: Command[] = [
       if (sh("status", "--porcelain").out) return { ok: false, message: "release needs a clean working tree: commit or stash your changes first" };
       const tag = `v${plan.pluginNext}`;
       const branch = `release/${tag}`;
-      if (!sh("checkout", "-b", branch).ok) return { ok: false, message: `Could not create branch ${branch}` };
-      let lintReport: ReturnType<typeof lint> | undefined;
-      let corpus: ReturnType<typeof loadCorpus> | undefined;
-      const changed = applyRelease(plan, {
-        repoRoot: REPO_ROOT,
-        pluginDir,
-        report,
-        staticEntry(skill) {
-          if (!corpus) {
-            sh("add", "-A"); // the Linter reads tracked files only
-            corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
-            lintReport = lint(corpus, RULES);
-          }
-          const s = corpus.skills.find((x) => x.name === skill)!;
-          const own = lintReport!.findings.filter((f) => f.skill === skill);
-          return { hash: contentHash(s), errors: own.filter((f) => f.severity === "error").length, warnings: own.filter((f) => f.severity === "warning").length };
-        },
-      });
-      sh("add", "-A");
-      const after = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES);
-      if (after.errors > 0) return { ok: false, message: `The Release on ${branch} fails lint; nothing is committed.\n${formatReport(after)}` };
-      if (!sh("commit", "-m", `release: ${tag}`).ok) return { ok: false, message: `Could not commit on ${branch}` };
-      const done = `Committed ${tag} on ${branch}: ${changed.length} file(s).`;
-      if (args.includes("--no-pr")) return { ok: true, message: `${done}\n\n${section}`, data: { plan, changed } };
-      if (!sh("push", "-u", "origin", branch).ok) return { ok: false, message: `${done} The push failed.` };
-      const pr = Bun.spawnSync(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", `release: ${tag}`, "--body", section], { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" });
-      if (pr.exitCode !== 0) return { ok: false, message: `${done} gh pr create failed: ${pr.stderr.toString().trim()}` };
-      return { ok: true, message: `${done}\nRelease PR: ${pr.stdout.toString().trim()}`, data: { plan, changed } };
+      const started = startBranch(REPO_ROOT, branch);
+      if (!started) return { ok: false, message: `Could not create branch ${branch}` };
+      const fail = (why: string) => {
+        const refused = started.undo();
+        return { ok: false, message: `${why}\n${refused ? `The clean-up stopped at \`${refused}\`: the checkout still holds the Release on ${branch}.` : `The checkout is as it was, and ${branch} is gone from it.`}` };
+      };
+      try {
+        let lintReport: ReturnType<typeof lint> | undefined;
+        let corpus: ReturnType<typeof loadCorpus> | undefined;
+        const changed = applyRelease(plan, {
+          repoRoot: REPO_ROOT,
+          pluginDir,
+          report,
+          staticEntry(skill) {
+            if (!corpus) {
+              sh("add", "-A"); // the Linter reads tracked files only
+              corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
+              lintReport = lint(corpus, RULES);
+            }
+            const s = corpus.skills.find((x) => x.name === skill)!;
+            const own = lintReport!.findings.filter((f) => f.skill === skill);
+            return { hash: contentHash(s), errors: own.filter((f) => f.severity === "error").length, warnings: own.filter((f) => f.severity === "warning").length };
+          },
+        });
+        sh("add", "-A");
+        const after = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES);
+        if (after.errors > 0) return fail(`The Release ${tag} fails lint.\n${formatReport(after)}`);
+        if (!sh("commit", "-m", `release: ${tag}`).ok) return fail(`Could not commit ${tag}.`);
+        const done = `Committed ${tag} on ${branch}: ${changed.length} file(s).`;
+        if (args.includes("--no-pr")) return { ok: true, message: `${done}\n\n${section}`, data: { plan, changed } };
+        if (!sh("push", "-u", "origin", branch).ok) return fail(`The push failed, so there is no Release PR for ${tag}.`);
+        const pr = Bun.spawnSync(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", `release: ${tag}`, "--body", section], { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" });
+        if (pr.exitCode !== 0)
+          return fail(`gh pr create failed: ${pr.stderr.toString().trim()}\n${branch} is on origin: open its PR there, or delete it there before you run the Release again.`);
+        return { ok: true, message: `${done}\nRelease PR: ${pr.stdout.toString().trim()}`, data: { plan, changed } };
+      } catch (err) {
+        return fail(`The Release ${tag} stopped: ${(err as Error).message}`);
+      }
     },
   },
   {

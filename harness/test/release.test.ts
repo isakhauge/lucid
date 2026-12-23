@@ -1,11 +1,13 @@
-import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { COMMANDS } from "../src/core/commands";
+import { REPO_ROOT } from "../src/core/paths";
 import type { EvalReport } from "../src/eval/run";
+import { parseCapabilities } from "../src/lint/taxonomy";
 import { applyRelease, dropFromFrontDoor, retireCapability, setSkillVersion, writeChangelog } from "../src/release/apply";
-import { bump, changelogSection, commitLevel, diffLevel, git, planRelease, unreleasedLines } from "../src/release/plan";
+import { bump, changelogSection, commitLevel, commitReason, diffLevel, git, planRelease, type SkillPlan, unreleasedLines } from "../src/release/plan";
 
 const tmp: string[] = [];
 afterAll(() => tmp.forEach((d) => rmSync(d, { recursive: true, force: true })));
@@ -134,8 +136,11 @@ describe("a dry run on a fixture repo", () => {
       [
         "## 0.3.0 - 2026-12-13",
         "",
-        "### Skills",
-        "- alpha-skill: 1.0.0 → 1.1.0 (minor: wording; minor by Conventional Commit)",
+        "### What changed",
+        "- Faster alpha.",
+        "",
+        "### Skill versions",
+        "- alpha-skill: 1.0.0 → 1.1.0 (minor: wording; feature)",
         "- beta-skill: 1.2.3 → 2.0.0 (major: the deliverable changed)",
         "- d: 1.0.0 → 1.0.1 (patch: drops old-skill)",
         "- gamma-skill: 0.3.0 → 0.4.0 (minor: new references/more.md)",
@@ -145,11 +150,22 @@ describe("a dry run on a fixture repo", () => {
         "### Standard",
         "- 0.1.0 (unchanged)",
         "",
-        "### Notes",
-        "- Faster alpha.",
-        "",
       ].join("\n"),
     );
+  });
+
+  test("a version line says fix for a patch commit, and breaking for a breaking change below 1.0.0", () => {
+    const plan = planRelease({ repoRoot: root, pluginDir: P, now: NOW });
+    const line = (over: Partial<SkillPlan>) => changelogSection({ ...plan, skills: [{ ...plan.skills[0]!, ...over }] }).split("\n").find((l) => l.startsWith("- alpha-skill"));
+    expect(line({ old: "0.4.0", next: "0.4.1", level: "patch", reasons: [commitReason("patch")] })).toBe("- alpha-skill: 0.4.0 → 0.4.1 (patch: fix)");
+    expect(line({ old: "0.2.0", next: "0.3.0", level: "major", reasons: ["the deliverable changed"] })).toBe("- alpha-skill: 0.2.0 → 0.3.0 (breaking: the deliverable changed)");
+    expect(line({ old: "1.2.0", next: "2.0.0", level: "major", reasons: ["the deliverable changed"] })).toBe("- alpha-skill: 1.2.0 → 2.0.0 (major: the deliverable changed)");
+    expect(line({ old: "0.3.0", next: "1.0.0", level: "major", reasons: ["Evals pass: first Baseline"] })).toBe("- alpha-skill: 0.3.0 → 1.0.0 (major: Evals pass: first Baseline)");
+  });
+
+  test("an override comes after the notes, with its continuation lines", () => {
+    const plan = { ...planRelease({ repoRoot: root, pluginDir: P, now: NOW }), unreleased: ["- Override beta-skill: the judge", "  misreads it.", "- Faster alpha,", "  by half."] };
+    expect(changelogSection(plan)).toContain("### What changed\n- Faster alpha,\n  by half.\n- Override beta-skill: the judge\n  misreads it.\n\n### Skill versions");
   });
 
   test("a human raises a bump, never lowers it", () => {
@@ -227,6 +243,16 @@ describe("blocks", () => {
     expect(planRelease({ repoRoot: root, pluginDir: P, report }).blocked).toEqual([]);
   }, SLOW);
 
+  test("a Release with no note blocks, and an override alone is no note", () => {
+    const root = fixtureRepo();
+    const cl = join(root, "CHANGELOG.md");
+    const text = readFileSync(cl, "utf8");
+    for (const lines of ["", "### Notes\n", "- Override beta-skill: the judge\n  misreads it.\n"]) {
+      writeFileSync(cl, text.replace("- Faster alpha.\n", lines));
+      expect(planRelease({ repoRoot: root, pluginDir: P }).blocked.join()).toContain("no note");
+    }
+  }, SLOW);
+
   test("a scoped or migrating skill blocks", () => {
     const root = fixtureRepo();
     writeFileSync(join(root, S, "new-skill", "SKILL.md"), skillMd("new-skill", { status: "scoped" }));
@@ -295,6 +321,19 @@ describe("applyRelease", () => {
     expect(changed).toContain("CHANGELOG.md");
   }, SLOW);
 
+  test("retires each active capability of the real taxonomy.yaml, and it stays valid", () => {
+    const text = readFileSync(join(REPO_ROOT, "taxonomy.yaml"), "utf8").replace(/\r\n/g, "\n");
+    const domains = Object.keys((Bun.YAML.parse(text) as { capabilities: object }).capabilities);
+    const all = (t: string) => {
+      const { capabilities, errors } = parseCapabilities(t, domains);
+      expect(errors).toEqual([]);
+      return [...capabilities!.values()].flat();
+    };
+    const before = all(text);
+    for (const c of before)
+      expect(all(retireCapability(text, c.name, "none"))).toEqual(before.map((x) => (x.name === c.name ? { ...x, status: "retired", successor: "none" } : x)));
+  });
+
   test("helpers", () => {
     expect(setSkillVersion(skillMd("x"), "3.0.0")).toContain("  version: 3.0.0");
     expect(writeChangelog(undefined, "## 1.0.0 - d\n")).toBe("# Changelog\n\n## 1.0.0 - d\n");
@@ -302,4 +341,82 @@ describe("applyRelease", () => {
     expect(dropFromFrontDoor("requires: lucid:a lucid:b\n| x | `lucid:b` |\n", "b")).toBe("requires: lucid:a\n");
     expect(retireCapability("      - name: z\n        status: active\n", "y", "none")).toBe("      - name: z\n        status: active\n");
   });
+});
+
+describe("the release command, in a copy of this repo", () => {
+  /** This repo's tracked files at their version tag, then a commit that a Release can ship. Quality cases stay out: they are half of the files, which are slow to copy on Windows, and the Linter does not need them. */
+  function copyOfRepo(): { root: string; release: (...args: string[]) => { ok: boolean; out: string }; edit: (path: string, change: (text: string) => string) => void; commit: (msg: string) => void } {
+    const root = mkdtempSync(join(tmpdir(), "release-repo-"));
+    tmp.push(root);
+    for (const f of git(REPO_ROOT, "ls-files", "-z").out.split("\0").filter((f) => f && !f.includes("/evals/quality/"))) {
+      if (!existsSync(join(REPO_ROOT, f))) continue;
+      mkdirSync(dirname(join(root, f)), { recursive: true });
+      cpSync(join(REPO_ROOT, f), join(root, f));
+    }
+    const run = (...a: string[]) => expect(git(root, ...a), a.join(" ")).toMatchObject({ ok: true });
+    const commit = (msg: string) => {
+      run("add", "-A");
+      run("commit", "-q", "-m", msg);
+    };
+    const edit = (path: string, change: (text: string) => string) => writeFileSync(join(root, path), change(readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n")));
+    run("init", "-q", "-b", "main");
+    run("config", "user.name", "Test");
+    run("config", "user.email", "test@example.com");
+    run("config", "core.autocrlf", "false");
+    // A skill that is already deprecated at the last Release: the next one removes it.
+    edit(SKILL, (t) => t.replace(/^  status: active$/m, "  status: deprecated\n  successor: thinking-critique-idea"));
+    commit("chore: start");
+    run("tag", `v${JSON.parse(readFileSync(join(root, "plugins/lucid/.claude-plugin/plugin.json"), "utf8")).version}`);
+    edit("CHANGELOG.md", (t) => t.replace("# Changelog\n", "# Changelog\n\n## Unreleased\n\n- Premortems are gone.\n"));
+    commit("docs: note");
+    const release = (...args: string[]) => {
+      const r = Bun.spawnSync(["bun", join(root, "harness", "src", "cli.ts"), "release", ...args], { cwd: root, stdout: "pipe", stderr: "pipe" });
+      return { ok: r.exitCode === 0, out: r.stdout.toString() + r.stderr.toString() };
+    };
+    return { root, release, edit, commit };
+  }
+  const SKILL = "plugins/lucid/skills/thinking-premortem-plan/SKILL.md";
+  const state = (root: string) => ["HEAD", "--abbrev-ref HEAD"].map((a) => git(root, "rev-parse", ...a.split(" ")).out).concat(git(root, "status", "--porcelain").out, git(root, "branch", "--list").out);
+
+  // One copy for the three tests, in this order: each failed Release must leave it fit for the next one.
+  let repo: ReturnType<typeof copyOfRepo>;
+  beforeAll(() => {
+    repo = copyOfRepo();
+  }, SLOW);
+
+  test("a Release that fails lint leaves the checkout as it was", () => {
+    const { root, release, edit, commit } = repo;
+    // A lint error that the Release does not repair.
+    edit("layers.yaml", (t) => `${t}- id: broken\n`);
+    commit("chore: break the Layer Registry");
+    const before = state(root);
+    const r = release("--no-pr");
+    expect(r.ok).toBe(false);
+    expect(r.out).toContain("fails lint");
+    expect(r.out).toContain("`broken`");
+    expect(state(root)).toEqual(before);
+    git(root, "reset", "--hard", "HEAD~1");
+  }, SLOW);
+
+  test("a Release whose push fails leaves a detached HEAD as it was", () => {
+    const { root, release } = repo;
+    git(root, "checkout", "-q", "--detach");
+    const before = state(root);
+    // The copy has no remote.
+    const r = release();
+    expect(r.ok).toBe(false);
+    expect(r.out).toContain("push failed");
+    expect(state(root)).toEqual(before);
+    git(root, "checkout", "-q", "main");
+  }, SLOW);
+
+  test("after them, a Release that retires a skill passes lint and is committed", () => {
+    const { root, release } = repo;
+    const r = release("--no-pr");
+    expect(r.out).toContain("Committed v");
+    expect(r.ok).toBe(true);
+    expect(git(root, "status", "--porcelain").out).toBe("");
+    expect(existsSync(join(root, SKILL))).toBe(false);
+    expect(readFileSync(join(root, "taxonomy.yaml"), "utf8")).toMatch(/- name: thinking-premortem-plan\n(      .*\n)*      status: retired\n      successor: thinking-critique-idea\n/);
+  }, SLOW);
 });
