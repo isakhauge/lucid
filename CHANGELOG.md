@@ -11,7 +11,7 @@
 - Scoping, splitting or merging skills now also runs the test suite of the Lucid repo, which finds counts and lists of skills that lint does not check.
 - When you work on Lucid's own skills, `/lucid:authoring` can now open an extra command in a group of skills whose first one is full, after you agree. It no longer proposes a new group for that.
 - Building a ticket that you give by its path no longer loads the skills that search for its Mission.
-- Small jobs load less text. Building one saved ticket and committing it takes about 4,800 fewer tokens, because skills that only ask ordinary questions no longer load the full question rule. Skills that delete, pay, publish or send still do.
+- Small jobs load less text. Skills that only ask ordinary questions no longer load the full question rule, which took about 4,800 tokens off building one saved ticket and committing it (#260). The rules for working in a worktree then added about 3,200 to the same skills (#264), so the job loads about 1,600 fewer tokens than before both. Skills that delete, pay, publish or send still load the full rule.
 
 ## 0.8.1 - 2026-12-22
 
