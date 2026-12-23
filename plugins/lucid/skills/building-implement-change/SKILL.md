@@ -45,7 +45,7 @@ Input: one change in behavior to build: a ticket, a description, or a bug whose 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Never skip, weaken or delete a test only to make it pass.
 - Commit only when asked.
 - Save the progress of a ticket after each proven step, and before you stop or ask.

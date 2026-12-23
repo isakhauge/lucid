@@ -21,5 +21,6 @@
 ## Consequences
 
 - A skill that saves its result loads the `workspace` Front Door and its skills. That costs tokens in each such session, once for each skill.
+- The chain has a price. By calculation at 2.5 characters per token, building one saved Ticket and committing it loaded 8 skills and about 22,200 tokens, of which about 4,900 were six copies of the question rule ([#219](https://github.com/isakhauge/lucid/issues/219)). A rule that fits in one or two lines therefore stands in the body, with its wording kept in one Shared File, and only the skills that need the long version link it. The same job now loads about 17,300 tokens. The Delegations stay.
 - Moved skills have new names.
 - The Layers have new numbers, so a Layer named in an older ADR can differ from `layers.yaml`.

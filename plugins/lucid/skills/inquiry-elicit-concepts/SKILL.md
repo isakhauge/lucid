@@ -39,7 +39,8 @@ Set the frame first and Report last. Repeat Listen, Ask the next round and Updat
 
 ## Invariants
 
-- The questions of Open with a real case, Ask the next round and Teach it back are the exception to [the question rule](references/questions.md). Ask them in plain text, because options would suggest an answer.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- The questions of Open with a real case, Ask the next round and Teach it back are the exception. Ask them in plain text, because options would suggest an answer.
 - Offer no concept, category or example answer of your own.
 - Ask at most three questions in a round, and wait for the answers.
 - Keep the user's words, with a quote for each candidate.

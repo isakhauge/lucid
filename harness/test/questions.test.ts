@@ -1,0 +1,54 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { REPO_ROOT, SKILLS_DIR } from "../src/core/paths";
+import { loadSkills } from "../src/lint/skill";
+
+const COPY = "references/questions.md";
+
+/** The skills whose questions can end in a deletion, a payment, something published or sent, or a change that is hard to undo. */
+const FULL_RULE = [
+  "authoring-check-skill",
+  "authoring-refine-skill",
+  "authoring-reshape-skills",
+  "authoring-retire-skill",
+  "building-deliver-tickets",
+  "building-inspect-changes",
+  "building-prototype-design",
+  "git-arrange-checkouts",
+  "git-merge-branches",
+  "git-open-pull-request",
+  "handoff-clear-files",
+  "handoff-resume-session",
+  "planning-chart-map",
+  "planning-resolve-ticket",
+  "tracking-file-tickets",
+  "workspace-clear-files",
+];
+
+const skills = loadSkills(SKILLS_DIR).map((s) => ({ name: s.name, body: readFileSync(join(SKILLS_DIR, s.name, "SKILL.md"), "utf8"), copy: s.files.has(COPY) }));
+
+/** The first of the short question lines, from their source in the body template. */
+const shortLine = () => {
+  const template = readFileSync(join(REPO_ROOT, "shared", "references", "body-template.md"), "utf8");
+  return template.split("## Questions to the user")[1]?.match(/^- Ask in .*$/m)?.[0] ?? "";
+};
+
+test("a skill that deletes, pays, publishes or sends links the full question rule, and no other skill loads it", () => {
+  expect(skills.filter((s) => s.body.includes(`](${COPY})`)).map((s) => s.name).sort()).toEqual(FULL_RULE);
+  expect(skills.filter((s) => s.copy).map((s) => s.name).sort()).toEqual(FULL_RULE);
+});
+
+test("the short question lines keep the dialog, the recommended option first, and that no answer is no yes", () => {
+  expect(shortLine()).toContain("question dialog");
+  expect(shortLine()).toContain("recommended option first");
+  expect(shortLine()).toContain("No answer is not a yes");
+});
+
+test("every other skill that asks in the question dialog has the short line word for word", () => {
+  const line = shortLine();
+  expect(line).not.toBe("");
+  const short = skills.filter((s) => !FULL_RULE.includes(s.name) && s.body.includes("question dialog"));
+  expect(short.length).toBeGreaterThan(0);
+  expect(short.filter((s) => !s.body.split("\n").includes(line)).map((s) => s.name)).toEqual([]);
+});

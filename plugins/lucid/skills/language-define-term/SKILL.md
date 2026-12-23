@@ -34,7 +34,8 @@ Locate and Collect first, Write after every conflict is shown, and Report last.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Ask one question at a time.
 - The definition says what the term is, not how to use it, in one or two sentences.
 - Every alias names only this meaning.

@@ -33,7 +33,8 @@ Take the moves in this order. Compare before Rank, because a cause ranked first 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - At least six causes are listed, each with its step and its basis, "evidence" or "guess".
 - The assumed failure is concrete enough to measure.
 - Every figure of the plan that points to a risk stands in a cause.

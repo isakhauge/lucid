@@ -34,7 +34,8 @@ Input: a new idea, or an accepted Skill Suggestion that names a Gap in `taxonomy
 - This skill works in the isakhauge/lucid repo, where the Harness runs. In any other repo, tell the user so and stop.
 - Write the evals before any body exists. The Skill Brief's body stays one line, with no steps.
 - Scope adds no row to the Front Door's routing table and no `metadata.requires` entry: the draft step adds both from the planned row.
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 
 ## Definition of done
 

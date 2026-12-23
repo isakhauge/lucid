@@ -30,7 +30,7 @@ Input: Tickets or issues to file, list or move. If it is none of these, no row f
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Every Ticket of the Plugin, in a file or in an issue tracker, goes through here, from a user or from another skill.
 - This Front Door only routes and composes. It changes no Ticket itself.
 
