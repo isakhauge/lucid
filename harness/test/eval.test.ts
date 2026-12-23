@@ -5,10 +5,10 @@ import { dirname, join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
 import { GIT_DIR, gitEnv } from "../src/eval/mac-git";
-import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals, tracedModel } from "../src/eval/run";
+import { estimateEvals, formatEstimate, formatEvalReport, formatSummary, grants, runEvals, tracedModel } from "../src/eval/run";
 import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
 import { runRule } from "../src/lint/registry";
-import { EVAL_004 } from "../src/lint/rules/eval";
+import { EVAL_001, EVAL_004 } from "../src/lint/rules/eval";
 import { skillFromFiles } from "../src/lint/skill";
 
 const FAKE = ["bun", join(import.meta.dir, "fixtures", "fake-claude.ts")];
@@ -345,6 +345,89 @@ describe("runEvals", () => {
     expect(r.invocations.map((i) => `${i.kind}/${i.model}/${i.status}`)).toEqual(["trigger/m1/partial", "trigger/m2/skipped", "quality/m1/skipped"]);
     expect(r.partial).toBe(true);
     expect(r.spentUsd).toBe(0.5);
+  });
+});
+
+describe("a planned case that did not run", () => {
+  const run = (out: string, extra: object = {}) => runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, out), claude: FAKE, ...extra });
+  const dropping = (names: string, fn: () => void) => {
+    process.env.FAKE_DROP = names;
+    try { fn(); } finally { delete process.env.FAKE_DROP; }
+  };
+
+  test("a case that the tool cannot load makes the report partial, by name and with the tool's reason", () => {
+    dropping("a-skill--trigger--two", () => {
+      const r = run("out-drop");
+      expect(r.partial).toBe(true);
+      expect(r.capped).toBe(false);
+      expect(r.missing).toEqual(["a-skill--trigger--two"]);
+      expect(r.invocations.map((i) => `${i.kind}/${i.status}/${i.exitCode}`)).toEqual(["trigger/partial/1", "quality/ran/0"]);
+      expect(r.invocations[0]!.error).toContain("graders.0.flags: Expected string, received null");
+      expect(JSON.parse(readFileSync(r.reportFile, "utf8"))).toMatchObject({ partial: true, missing: ["a-skill--trigger--two"] });
+      for (const text of [formatEvalReport(r), formatSummary(r)]) {
+        expect(text).toContain("1 chosen case(s) did not run: a-skill--trigger--two");
+        // The reason, without the path of the staged copy, which is gone by now.
+        expect(text.replaceAll("\\", "/")).toContain("trigger on m1: partial: ✗ a-skill--trigger--two/case.yaml: invalid case.yaml:   graders.0.flags: Expected string, received null");
+        expect(text).not.toMatch(/Complete|stopped at the cap|the cap stopped|made\/up/);
+      }
+      expect(formatSummary(r)).toContain("**Partial: not every chosen case ran.**");
+    });
+  });
+
+  test("a case of the Smoke Set and one of the Control count too", () => {
+    const root = plugin();
+    writeFileSync(join(root, "skills/a-skill/SKILL.md"), "---\nname: a-skill\nuser-invocable: false\n---\nBody.\n");
+    dropping("a-skill--quality--three", () => {
+      const r = runEvals({ pluginRoot: root, skills: ["a-skill"], config: config(["m1"], 10), budget: "local", kinds: ["quality"], control: true, outDir: join(tmp, "out-drop-control"), claude: FAKE });
+      expect(r.missing).toEqual(["a-skill--quality--three", "a-skill--quality--three (Control)"]);
+    });
+    dropping("a-skill--trigger--one", () => {
+      const r = runEvals({ pluginRoot: plugin(), skills: [], smoke: ["a-skill/one"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, "out-drop-smoke"), claude: FAKE });
+      expect([r.partial, r.missing]).toEqual([true, ["a-skill--trigger--one"]]);
+      expect(formatSummary(r)).not.toContain("Complete");
+    });
+  });
+
+  test("with two models, the report says on which one a case is missing", () => {
+    expect(run("out-drop-models", { config: config(["m1", "m2"], 0.4) }).missing).toEqual(["a-skill--trigger--one on m2", "a-skill--trigger--two on m2", "a-skill--quality--three"]);
+  });
+
+  test("a run that the cap stopped says so, and names what is left", () => {
+    const r = run("out-drop-cap", { config: config(["m1"], 0.4) });
+    expect([r.capped, r.missing]).toEqual([true, ["a-skill--quality--three"]]);
+    expect(formatSummary(r)).toContain("**Partial: the cap stopped the run.**");
+    expect(formatEvalReport(r)).toContain("stopped at the cap: results are partial");
+  });
+
+  test("a complete run names no case", () => {
+    const r = run("out-drop-none");
+    expect([r.partial, r.missing]).toEqual([false, []]);
+    expect(formatSummary(r)).toContain("**Complete: every chosen case ran.**");
+  });
+});
+
+describe("EVAL-001 and the values that drop a case", () => {
+  const messages = (prompt: string, grader: string, body = "") =>
+    runRule(EVAL_001, skillFromFiles("fixture-skill", { "SKILL.md": "---\nname: fixture-skill\n---\nBody.\n", "evals/quality/one/prompt.md": `---\n${prompt}\n---\nGo.\n`, "evals/quality/one/graders/g.md": `---\n${grader}\n---\n${body}` })).map((v) => v.message);
+  const REGEX = "type: regex\npattern: x";
+
+  test("an empty line is no value, in every key of a prompt and a grader", () => {
+    for (const key of ["name", "description", "tags", "plugins", "runs", "expected_outcome", "model", "max_turns", "timeout_seconds", "allowed_tools", "disallowed_tools", "append_system_prompt", "env"])
+      expect(messages(`${key}:`, REGEX)).toEqual([`\`${key}\` is empty: give it a value or leave the line out, because \`claude plugin eval\` drops the case`]);
+    for (const key of ["flags", "match", "target", "weight", "arm"]) expect(messages("tags: [quality]", `${REGEX}\n${key}:`).join()).toContain(`\`${key}\` is empty`);
+    for (const key of ["input_match", "min", "max"]) expect(messages("tags: [quality]", `type: tool_used\ntool: Bash\n${key}:`).join()).toContain(`\`${key}\` is empty`);
+  });
+
+  test("a value of the wrong type is named with what fits", () => {
+    expect(messages("allowed_tools: Read, Bash", REGEX)).toEqual(["`allowed_tools` must be a list of strings"]);
+    expect(messages('max_turns: "5"', REGEX)).toEqual(["`max_turns` must be a whole number from 1 to 200"]);
+    expect(messages("tags: [quality]", `${REGEX}\ntarget: { source: file }`)).toEqual(["`target` must be last_message, trace, files, mock_calls or { source: file, path: <path> }"]);
+  });
+
+  test("what the tool takes passes", () => {
+    for (const grader of [`${REGEX}\nflags: ''`, `${REGEX}\nmatch: "count:2"\ntarget: { source: file, path: x }\nweight: 0.25\narm: both`, "type: tool_order\nbefore: Read\nafter: { tool: Write, input_match: x }", "type: file_exists\npath: x\nexists: false"])
+      expect(messages("tags: [quality]\nruns: 2\nenv: { EVAL_A: x }\nallowed_tools: [Read]", grader)).toEqual([]);
+    expect(messages("tags: [quality]", "type: llm\nfocus: { source: file, path: x }", "PASS when short.\n")).toEqual([]);
   });
 });
 

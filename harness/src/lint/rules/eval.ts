@@ -4,11 +4,51 @@ import { parseSkillMd, type Skill } from "../skill";
 import { files, frontDoor } from "./fixture";
 import { isFrontDoor, meta, violation } from "./util";
 
-/** prompt.md frontmatter keys `claude plugin eval` accepts; an unknown key fails the case there. */
-const PROMPT_KEYS = [
-  "schema_version", "name", "description", "tags", "plugins", "runs", "expected_outcome",
-  "model", "max_turns", "timeout_seconds", "allowed_tools", "disallowed_tools", "append_system_prompt", "env",
+/**
+ * The values that `claude plugin eval` takes for a key, and how to say so. The tool drops a case with any other value
+ * and runs the rest, so the case is missing from the result. Tried with 2.1.357.
+ */
+type Takes = [fits: (value: unknown) => boolean, says: string];
+const isText = (v: unknown): v is string => typeof v === "string";
+const isMap = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const only = (v: Record<string, unknown>, ...keys: string[]) => Object.keys(v).every((k) => keys.includes(k));
+const TEXT: Takes = [isText, "text, in quotes if it looks like a number"];
+const LIST: Takes = [(v) => Array.isArray(v) && v.every(isText), "a list of strings"];
+const whole = (min: number, max?: number): Takes => [
+  (v) => Number.isInteger(v) && (v as number) >= min && (max === undefined || (v as number) <= max),
+  max === undefined ? `a whole number, ${min} or more` : `a whole number from ${min} to ${max}`,
 ];
+const LOOKS_AT: Takes = [
+  (v) => ["last_message", "trace", "files", "mock_calls"].includes(v as string) || (isMap(v) && v.source === "file" && isText(v.path) && only(v, "source", "path")),
+  "last_message, trace, files, mock_calls or { source: file, path: <path> }",
+];
+const CALL: Takes = [
+  (v) => isText(v) || (isMap(v) && isText(v.tool) && (v.input_match === undefined || isText(v.input_match)) && only(v, "tool", "input_match")),
+  "a tool name or { tool, input_match }",
+];
+
+/** prompt.md frontmatter keys `claude plugin eval` accepts; an unknown key fails the case there. */
+const PROMPT_KEYS: Record<string, Takes> = {
+  schema_version: [(v) => isText(v) && /^1\.\d+$/.test(v), 'text such as "1.1"'],
+  name: [(v) => isText(v) && v !== "", "text"], description: TEXT, tags: LIST, plugins: LIST, runs: whole(1, 50), expected_outcome: TEXT,
+  model: TEXT, max_turns: whole(1, 200), timeout_seconds: whole(1, 3600), allowed_tools: LIST, disallowed_tools: LIST, append_system_prompt: TEXT,
+  env: [(v) => isMap(v) && Object.values(v).every(isText), "a map of names to text"],
+};
+/** The same for the keys of a grader. `type` and `tag` have checks of their own. */
+const GRADER_KEYS: Record<string, Takes> = {
+  weight: [(v) => typeof v === "number" && v > 0, "a number above 0"],
+  arm: [(v) => v === "with-only" || v === "both", "`with-only` or `both`"],
+  pattern: TEXT, flags: TEXT, target: LOOKS_AT, focus: LOOKS_AT,
+  match: [(v) => isText(v) && /^(?:contains|not_contains|count:\d+)$/.test(v), "contains, not_contains or count:N"],
+  tool: TEXT, input_match: TEXT, min: whole(0), max: whole(0), before: CALL, after: CALL,
+  path: TEXT, exists: [(v) => typeof v === "boolean", "true or false"], baseline_file: TEXT,
+};
+/** What is wrong with the value of a key, if anything. */
+function checkValue(key: string, value: unknown, takes: Takes | undefined): string | undefined {
+  if (takes === undefined || value === undefined || takes[0](value)) return undefined;
+  if (value === null) return `\`${key}\` is empty: give it a value or leave the line out, because \`claude plugin eval\` drops the case`;
+  return `\`${key}\` must be ${takes[1]}`;
+}
 const COMMON_GRADER_KEYS = ["type", "weight", "arm", "tag"];
 /** Grader types, with their options and the options they need. */
 const GRADERS: Record<string, { options: string[]; required: string[] }> = {
@@ -17,7 +57,7 @@ const GRADERS: Record<string, { options: string[]; required: string[] }> = {
   tool_order: { options: ["before", "after"], required: ["before", "after"] },
   file_exists: { options: ["path", "exists"], required: ["path"] },
   llm: { options: ["focus"], required: [] },
-  baseline: { options: ["focus"], required: [] },
+  baseline: { options: ["baseline_file"], required: ["baseline_file"] },
 };
 
 /** Case folders: evals/<trigger|quality>/<case>/ with their files. */
@@ -34,7 +74,7 @@ function cases(skill: Skill): Map<string, Map<string, string>> {
 }
 
 function checkPattern(pattern: unknown, flags: unknown): string | undefined {
-  if (typeof pattern !== "string") return "`pattern` must be a string";
+  if (typeof pattern !== "string") return undefined; // Named by its type already.
   try {
     new RegExp(pattern, typeof flags === "string" ? flags : undefined);
     return undefined;
@@ -53,6 +93,10 @@ function checkGrader(path: string, text: string): Violation[] {
   const out: Violation[] = [];
   for (const key of Object.keys(fm))
     if (!COMMON_GRADER_KEYS.includes(key) && !spec.options.includes(key)) out.push(violation(`\`${key}\` is not an option of a ${type} grader`, path));
+    else {
+      const wrong = checkValue(key, fm[key], GRADER_KEYS[key]);
+      if (wrong) out.push(violation(wrong, path));
+    }
   for (const key of spec.required) if (fm[key] === undefined) out.push(violation(`a ${type} grader needs \`${key}\``, path));
   if (type === "regex" && fm.pattern !== undefined) {
     const p = checkPattern(fm.pattern, fm.flags);
@@ -67,7 +111,6 @@ function checkGrader(path: string, text: string): Violation[] {
   if (type === "tool_used" && fm.max !== undefined && Number(fm.max) < least)
     out.push(violation(`\`max: ${fm.max}\` is below \`min\` (${fm.min === undefined ? "1 when left out" : least}), so the grader never passes; to assert no call, set \`min: 0\` and \`max: 0\``, path));
   if (type === "llm" && body.trim() === "") out.push(violation("an llm grader needs its rubric in the body", path));
-  if (fm.arm !== undefined && fm.arm !== "with-only" && fm.arm !== "both") out.push(violation("`arm` is `with-only` or `both`", path));
   return out;
 }
 
@@ -81,9 +124,9 @@ export const EVAL_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out).",
+    "Each eval case is a folder in `evals/trigger/` or `evals/quality/` with a `prompt.md` (or `case.yaml`) and at least one grader, using only the keys, values and grader types `claude plugin eval` accepts, with valid regexes and no `max` below `min` (1 when left out).",
   rationale:
-    "A malformed case fails only when a paid run loads it. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).",
+    "A malformed case fails only when a paid run loads it: `claude plugin eval` leaves it out and runs the others, also for a key with nothing after it, such as `flags:`. Checking the format in the Linter costs nothing, so every PR runs it, forks included (spec section 8.7).",
   fixtures: {
     pass: [
       { note: "a case with a regex grader", files: okCase() },
@@ -94,6 +137,9 @@ export const EVAL_001 = defineRule({
     fail: [
       { note: "no grader", files: files(undefined, undefined, { "evals/trigger/one/prompt.md": PROMPT }) },
       { note: "unknown prompt key", files: okCase({ "evals/trigger/one/prompt.md": "---\ntimeout: 5\n---\nGo.\n" }) },
+      { note: "a prompt value of the wrong type", files: okCase({ "evals/trigger/one/prompt.md": "---\nallowed_tools: Read\n---\nGo.\n" }) },
+      { note: "no prompt text", files: okCase({ "evals/trigger/one/prompt.md": "---\ntags: [trigger]\n---\n" }) },
+      { note: "a grader key with no value", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: regex\npattern: 'done'\nflags:\n---\n" }) },
       { note: "unknown grader type", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: exact\n---\n" }) },
       { note: "missing option", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: tool_used\n---\n" }) },
       { note: "bad regex", files: okCase({ "evals/trigger/one/graders/x.md": "---\ntype: regex\npattern: '(['\n---\n" }) },
@@ -108,16 +154,17 @@ export const EVAL_001 = defineRule({
       const prompt = f.get("prompt.md");
       if (prompt === undefined && !f.has("case.yaml")) out.push(violation("a case needs `prompt.md` or `case.yaml`", dir));
       if (prompt !== undefined) {
-        const { frontmatter: fm, frontmatterError } = parseSkillMd(prompt);
+        const { frontmatter: fm, frontmatterError, body } = parseSkillMd(prompt);
         if (fm === null) out.push(violation(`prompt.md frontmatter does not parse: ${frontmatterError}`, `${dir}/prompt.md`));
-        for (const key of Object.keys(fm ?? {})) if (!PROMPT_KEYS.includes(key)) out.push(violation(`\`${key}\` is not a prompt.md key`, `${dir}/prompt.md`));
-        const runs = fm?.runs;
-        if (runs !== undefined && !(Number.isInteger(runs) && (runs as number) >= 1 && (runs as number) <= 50)) out.push(violation("`runs` is 1 to 50", `${dir}/prompt.md`));
-        const turns = fm?.max_turns;
-        if (turns !== undefined && !(Number.isInteger(turns) && (turns as number) >= 1 && (turns as number) <= 200)) out.push(violation("`max_turns` is 1 to 200", `${dir}/prompt.md`));
+        else if (body.trim() === "" && !f.has("case.yaml")) out.push(violation("prompt.md needs the prompt below its frontmatter", `${dir}/prompt.md`));
+        for (const [key, value] of Object.entries(fm ?? {})) {
+          const wrong = Object.hasOwn(PROMPT_KEYS, key) ? checkValue(key, value, PROMPT_KEYS[key]) : `\`${key}\` is not a prompt.md key`;
+          if (wrong) out.push(violation(wrong, `${dir}/prompt.md`));
+        }
       }
       // A case's skills/ folder is laid over the repo copy's skills, so only a case tagged `repo` may have one.
-      const tags = prompt === undefined ? [] : ((parseSkillMd(prompt).frontmatter?.tags as unknown[] | undefined) ?? []).map(String);
+      const given = prompt === undefined ? undefined : parseSkillMd(prompt).frontmatter?.tags;
+      const tags = Array.isArray(given) ? given.map(String) : [];
       if ([...f.keys()].some((p) => p.startsWith("skills/")) && !tags.includes("repo")) out.push(violation("only a case tagged `repo` may have a `skills/` folder", dir));
       const graders = [...f.keys()].filter((p) => /^graders\/[^/]+\.md$/.test(p));
       if (graders.length === 0 && !/^graders:/m.test(f.get("case.yaml") ?? "")) out.push(violation("a case needs at least one grader in `graders/`", dir));
