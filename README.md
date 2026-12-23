@@ -242,50 +242,9 @@ In Claude Code 2.1.287 or later, an interactive session shows a pane beside the 
 
 ## Contribute
 
-To add a skill, start with `/lucid:authoring`. It follows the [Skill Standard](standard/README.md) and [the spec](docs/spec.md). The terms used here are defined in the [Glossary](GLOSSARY.md).
+[CONTRIBUTING.md](CONTRIBUTING.md) follows one small change from setup to pull request.
 
-Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md) give the reasons, and [`layers.yaml`](layers.yaml) lists the Layers.
-
-Install Bun first, then run `bun install`. These are the commands you need:
-
-| Command | What it does |
-|---|---|
-| `bun run harness --help` | lists the Harness commands |
-| `bun run test` | runs every test |
-| `bun run check` | checks the types of the plugin scripts |
-| `bunx tsc -p plugins/lucid/tsconfig.json --noEmit` | checks the types of the Mission pane; it needs `plugins/lucid/.claude-plugin/types/`, which Claude Code writes when it loads the plugin from this folder |
-
-### Layout
-
-```
-.claude-plugin/
-  marketplace.json         the lucid marketplace
-plugins/lucid/             the plugin (the only part an install receives)
-  .claude-plugin/
-    plugin.json            plugin manifest
-  skills/
-    <skill-name>/
-      SKILL.md             frontmatter and instructions
-      references/          optional: files the skill reads on demand
-      scripts/             optional: Bun TypeScript scripts
-      assets/              optional: files the skill uses in its output
-      evals/               trigger and quality Evals, and the Baseline
-  hooks/                   the Mission pane, the one part that is code
-  layers.yaml              a copy of the Layer Registry, for the map
-  tsconfig.json            for the type check of hooks/
-.mcp.json                  dev-only project MCP config that starts the Harness
-.github/                   CI and Release workflows
-layers.yaml                the Layer Registry: every Skill Domain and its Layer
-taxonomy.yaml              the Taxonomy: capabilities and the closed verb list
-GLOSSARY.md                the terms used in skills and in the Harness
-CHANGELOG.md               one section per Release
-standard/                  the Skill Standard
-shared/                    Shared Files, vendored into skills by the Harness
-harness/                   repo-only tooling: Linter, Eval Runner, Store
-docs/spec.md               the spec for the Plugin and its Harness
-docs/adr/                  the ADRs
-docs/assets/               the images of this README
-```
+Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md) give the reasons, and [`layers.yaml`](layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
 
 ## License
 

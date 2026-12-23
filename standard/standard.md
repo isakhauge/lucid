@@ -58,29 +58,3 @@ Failing example, `standard/x.md`:
 A **Widget** is a part that does exactly one job in the Plugin.
 ```
 <!-- /generated -->
-```
-
-### STD-002 examples
-
-- Passes: links to the term.
-- Fails: copies the definition.
-
-Failing example, `standard/x.md`:
-
-```text
-A **Widget** is a part that does exactly one job in the Plugin.
-```
-<!-- /generated -->
-```
-
-### STD-002 examples
-
-- Passes: links to the term.
-- Fails: copies the definition.
-
-Failing example, `standard/x.md`:
-
-```text
-A **Widget** is a part that does exactly one job in the Plugin.
-```
-<!-- /generated -->
