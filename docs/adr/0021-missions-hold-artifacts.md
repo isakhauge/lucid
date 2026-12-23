@@ -1,0 +1,30 @@
+# A Mission holds Artifacts, and a version that loses is tossed, not deleted
+
+A mockup of a page needed a worktree, an edit of the project's own page and a switch between three looks. When the user had seen it, Lucid asked whether to delete it or to park it on a branch, so the versions that lost were gone, and the reason with them. Most of these questions need nothing of the project but its look.
+
+A Mission now has a folder `artifacts/`. Each version of an answer is an **Artifact**: one page that opens with a double click, and a note beside it. The note is a Workflow File with a few more lines: the question, the verdict, the commit and files that it was made from, and what it can reach. Versions with the same question are rivals. A page changes no file of the repo, so it gets no worktree. Only a version that must run the project's own code still gets one, and it has a note and no page.
+
+A version ends with a verdict: chosen, rejected or still open. To **toss** a version is to reject it and set it aside. Its files stay, with the reason, and it can come back. A version that is running code is stopped, its last work is committed on its branch, its worktree is removed and the branch is kept. Git deletes ignored files such as `.env` with the worktree, so Lucid names them and asks first.
+
+The Artifacts of a Mission are shown on one page, the gallery. A script writes it from the notes, as a plain file.
+
+This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-hold-all-saved-work.md). It replaces the end of a prototype that came with [ADR 0019](0019-lucid-edits-in-worktrees.md), which was to delete it or to keep it on a branch. The core of ADR 0019 stands: every edit of a repo's file goes in a worktree. `workspace` owns the notes and the gallery ([ADR 0011](0011-each-concern-has-one-owner.md)), and `building` makes the versions ([ADR 0009](0009-building-writes-code.md)).
+
+## Considered Options
+
+- **Mockups in the project's own page, in a worktree, as before**: rejected as the default. They use the real components, but each look costs a worktree and an install, and two of them are hard to see side by side. It stays for a question that needs the real code.
+- **Delete a version that lost**: rejected. The reason that it lost is worth keeping, and people change their mind.
+- **A local server for the gallery, as `/lucid:inventory` has**: not now. A plain file opens tomorrow with no program running. A server is the right step once the user can react on the page.
+- **The gallery in the Mission pane**: rejected. The pane shows text beside the chat, not pages.
+- **Artifacts in the repo**: rejected. They would need a worktree and a commit, and would end up on the main line.
+- **The model writes the gallery**: rejected. A page made by a script looks the same each time, and what it says about a version does not depend on the model.
+
+## Consequences
+
+- A mockup copies the look of the project from its styles, so small details can differ from the real components.
+- An Artifact shows the project as it was at one commit. When its source files change, it is marked as outdated, and not updated.
+- The gallery needs Bun. Without it, the user gets the plain page, and is told that it was not prepared.
+- Artifacts go when the user clears their Mission, and cannot be restored.
+- Verdicts from before are in `prototype-<question>.md`. These files stay where they are and are still read.
+- Tossed versions add up in the folder, and their branches in the repo's list of branches, until the user deletes them.
+- A repo that is itself called `artifacts` gets the longer worktree name `artifacts-<branch>`.

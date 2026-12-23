@@ -1,5 +1,7 @@
 # Lucid edits a repo in a worktree, never in the user's checkout
 
+[ADR 0021](0021-missions-hold-artifacts.md) replaces how a prototype ends, and lets one that needs only the project's look do without a worktree.
+
 Lucid asked once per Mission whether the work gets a worktree, and edited the user's own checkout after a no, or when no Mission was open. The user could not go on working there while Lucid did, and their uncommitted changes got mixed with Lucid's. Lucid now makes every file edit in a worktree at `~/.lucid/missions/<goal>/<repo>/`. It makes the worktree at the first edit and does not ask whether to. A single small edit opens a Mission too. Work that edits no file of the repo makes no worktree. Lucid commits on the worktree's branch without asking, and merges or pushes only after a yes.
 
 This supersedes the choice in [ADR 0012](0012-missions-hold-all-saved-work.md) to ask about a worktree when a Mission opens, and the place beside the repo for a worktree without a Mission. The rest of ADR 0012 stands. `workspace` opens the Mission and records the worktree, and `git` still makes it ([ADR 0010](0010-git-does-all-git-work.md)). The Shared File `shared/references/worktrees.md` holds the rule for every skill that edits files.

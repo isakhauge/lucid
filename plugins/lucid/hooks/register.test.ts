@@ -95,6 +95,14 @@ test('stays on its Mission when the new folder has no mission.md, or the path is
   expect(await shows($, /Goal A/)).toBe(true)
 })
 
+test('writing the note of an artifact is work in its Mission', async ($, on) => {
+  world(on, three)
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  await $.tool.call({ tool: 'Write', file_path: `${B}/artifacts/orders-a.md` } as any)
+  expect(await shows($, /Goal B/)).toBe(true)
+})
+
 test('reading the mission.md of others does not switch, working in one does', async ($, on) => {
   const opened = world(on, three)
   await start($)

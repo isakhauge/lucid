@@ -154,6 +154,7 @@ test('finds the Mission files that a tool call names', () => {
   expect(files({ file_path: '/h/my missions/x/mission.md' })).toEqual(['/h/my missions/x|mission.md'])
   expect(files({ file_path: 'C:\\Users\\k\\missions\\x\\plan.md' })).toEqual(['C:/Users/k/missions/x|plan.md'])
   expect(files({ file_path: '/h/x/tickets/01-a.md' })).toEqual(['/h/x|01-a.md'])
+  expect(files({ file_path: '/h/x/artifacts/orders-a.md' })).toEqual(['/h/x|orders-a.md'])
   expect(files({ command: `cat ~/a/mission.md "$HOME/b c/plan.md" '/d e/mission.md' \${HOME}/f\\ g/map.md>/dev/null` }))
     .toEqual(['/h/a|mission.md', '/h/b c|plan.md', '/d e|mission.md', '/h/f g|map.md'])
   // Not known without running the command: globs, other variables, a tilde in quotes, relative paths.

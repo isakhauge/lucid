@@ -45,7 +45,7 @@ export function missionFiles(input: { file_path?: unknown; command?: unknown }, 
   return paths.flatMap(path => {
     const [, folder, name] = path.match(/^((?:\/|[A-Za-z]:\/).*)\/([^/]+\.md)$/) ?? []
     if (folder === undefined || name === undefined) return []
-    return [{ folder: folder.replace(/\/(?:tickets|decisions|sources|reports)$/, ''), name }]
+    return [{ folder: folder.replace(/\/(?:tickets|decisions|sources|reports|artifacts)$/, ''), name }]
   })
 }
 
