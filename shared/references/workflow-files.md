@@ -44,7 +44,7 @@ next: <the next step, in one line>
 ---
 ```
 
-`status` is `done` when the result is complete. `mission.md` goes on like this:
+`status` is `done` when the result is complete. While the Mission has open tickets, the `next` of `mission.md` is "take the next ready ticket, or check the goal when none is open". It names no ticket, because closing one does not change this file. `mission.md` goes on like this:
 
 ```markdown
 # <the goal, in one sentence>
