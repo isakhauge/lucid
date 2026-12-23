@@ -1,12 +1,10 @@
 name: paid-evals
 
-# Paid Evals run after a merge to main, or when a maintainer labels a same-repo PR `run-evals`.
+# Paid Evals run only when a maintainer starts them by hand, or labels a same-repo PR `run-evals`.
+# A merge to main does not start them.
 # Same-repo PRs get secrets on a plain pull_request event, so this needs no pull_request_target;
 # fork PRs never reach the job, and they run the free checks in harness-test.yml instead.
 on:
-  push:
-    branches: [main]
-    paths: ["plugins/**", "shared/**", "harness/**"]
   pull_request:
     types: [labeled]
   workflow_dispatch:

@@ -579,7 +579,7 @@ The caps are config values, passed as `--max-cost-usd`.
   - the Linter;
   - the free graders (`regex`, `tool_used`, `tool_order`, `file_exists`). A grader needs an agent run, which needs a secret, so a PR checks every case and grader statically with `EVAL-001`;
   - the static Baseline check (`harness eval --static`).
-- Paid Evals (`.github/workflows/paid-evals.yml`) run only after a merge to `main`, or when a maintainer adds the `run-evals` label on a same-repo branch. Same-repo PRs get secrets on a plain `pull_request` event, so the workflow needs no `pull_request_target`. They need the `ANTHROPIC_API_KEY` secret, and they skip with a notice without it.
+- Paid Evals (`.github/workflows/paid-evals.yml`) run only when a maintainer starts the workflow by hand, or adds the `run-evals` label on a same-repo branch. A merge to `main` does not start them. Same-repo PRs get secrets on a plain `pull_request` event, so the workflow needs no `pull_request_target`. They need the `ANTHROPIC_API_KEY` secret, and they skip with a notice without it.
 - `bun test` and the Linter run on Ubuntu and Windows. Paid Evals run on Ubuntu.
 - CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store.
 
