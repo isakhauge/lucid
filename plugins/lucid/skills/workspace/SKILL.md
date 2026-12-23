@@ -20,7 +20,7 @@ Input: saved work to resume, save or clear. If it is none of these, decline as i
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
-| a result that a later step or session needs, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File |
+| a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 
 1. Match the request to one row. If it asks to delete anything that is not Lucid's, such as build output, branches or ADRs, say that this Skill Domain only clears Missions, and stop. If no row fits, say that this Skill Domain keeps the state of Lucid's work and does not cover the request, and stop. Done when one row fits, or the request is declined.

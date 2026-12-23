@@ -14,14 +14,14 @@ The branches and worktrees that the work needs are in place, and everything that
 
 ## Moves
 
-Input: a branch or a worktree to make, to switch to or to remove.
+Input: a branch or a worktree to make, to switch to or to remove, or a folder that needs a git repo.
 
-1. Check the input. If it asks to bring the work of one branch into another, or to record uncommitted work, say so and stop: the Front Door routes the request. If there is no git repo, say so and stop. Done when you know which branches and worktrees should exist afterwards.
+1. Check the input. If it asks to bring the work of one branch into another, or to record uncommitted work, say so and stop: the Front Door routes the request. If there is no git repo, say so and stop, unless the request is to set one up: then run `git init -b main` in that folder, commit nothing, and go to step 6. Done when you know which branches and worktrees should exist afterwards.
 2. Look at what exists: the current branch, uncommitted work, all branches and all worktrees. If uncommitted work would be moved or hidden, say what it is and ask what to do with it. Done when nothing can be lost.
 3. To make a branch, start it from the point that was named, otherwise from the main branch, and say which. Name it in the form that the project's other branches use. If the name is taken, ask before you use that branch again. Done when the branch starts at the right commit.
-4. To make a worktree, put it at the path that the request names, otherwise next to the repo's folder and not inside it, on a branch of its own. If something exists at that path, say what it is and ask. Git allows a branch in only one worktree. Say what a fresh checkout lacks, such as installed packages or a local settings file. Done when the worktree is on its branch.
+4. To make a worktree, put it at the path that the request names, on a branch of its own. Without a path, use `~/.lucid/missions/<branch>/<repo>/`, with `-` for each `/` in the branch. If the user names another home for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead of `~/.lucid/missions/`. If something exists at that path, say what it is and ask. Git allows a branch in only one worktree. Say what a fresh checkout lacks, such as installed packages or a local settings file. Done when the worktree is on its branch.
 5. To remove a worktree, first check that it holds no uncommitted work and that its branch is merged. Then run `git status --porcelain --ignored --untracked-files=normal` in it, because `git worktree remove` deletes git-ignored files without a warning. Packages such as `node_modules` and build output can be rebuilt. Name every other ignored file, such as `.env` or a local database, by its path and without its contents, and ask whether to delete it. Look inside an ignored folder when its name does not settle this. Without a yes, leave the worktree. Otherwise use `git worktree remove`. If git refuses, show why and leave it. Done when what is left is listed.
-6. Give back each branch and worktree with its full path and its start, and what was left in place and why. Done when the report is given.
+6. Give back each branch and worktree with its full path and its start, or the new repo and that it has no commit yet, and what was left in place and why. Done when the report is given.
 
 ## Invariants
 

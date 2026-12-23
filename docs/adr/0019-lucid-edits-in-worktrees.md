@@ -1,0 +1,22 @@
+# Lucid edits a repo in a worktree, never in the user's checkout
+
+Lucid asked once per Mission whether the work gets a worktree, and edited the user's own checkout after a no, or when no Mission was open. The user could not go on working there while Lucid did, and their uncommitted changes got mixed with Lucid's. Lucid now makes every file edit in a worktree at `~/.lucid/missions/<goal>/<repo>/`. It makes the worktree at the first edit and does not ask whether to. A single small edit opens a Mission too. Work that edits no file of the repo makes no worktree. Lucid commits on the worktree's branch without asking, and merges or pushes only after a yes.
+
+This supersedes the choice in [ADR 0012](0012-missions-hold-all-saved-work.md) to ask about a worktree when a Mission opens, and the place beside the repo for a worktree without a Mission. The rest of ADR 0012 stands. `workspace` opens the Mission and records the worktree, and `git` still makes it ([ADR 0010](0010-git-does-all-git-work.md)). The Shared File `shared/references/worktrees.md` holds the rule for every skill that edits files.
+
+## Considered Options
+
+- **Ask each time, as before**: rejected by the owner. The question costs a step, and one wrong answer puts edits in the user's checkout.
+- **A worktree for every Mission, as soon as it opens**: rejected. Research and plans need no checkout. The first edit is the moment that does.
+- **Worktrees for code only**: rejected. An ADR or a Glossary entry changes the user's checkout just as code does.
+- **Never edit in the checkout, also when the user asks for it**: rejected. The checkout is the user's. An explicit request or a line in `CLAUDE.md` is followed, and Lucid never suggests it.
+- **A hook that blocks edits in the checkout**: deferred. A hook is code that runs on every edit of every user. It comes only if Evals show that the skill text is not enough.
+
+## Consequences
+
+- The user sees the work on a branch and not in their open editor, until they merge it or open the worktree.
+- A fresh worktree has no installed packages and no ignored files. Lucid installs packages when the work needs them, and asks before it copies a file that may hold a secret.
+- A worktree starts without the uncommitted changes of the checkout. Lucid asks about them only when they touch the work.
+- Git commands that the user asks for on their own checkout, such as a commit or a rebase, still act there. So does a merge they agree to, when its target branch is checked out there.
+- `git` puts a worktree without a named path at `~/.lucid/missions/<branch>/<repo>/`. It sits on a lower Layer than `workspace`, so it writes no `mission.md` there.
+- A Mission that recorded a no to a worktree gets one at its next edit, and the old answer is marked as superseded.

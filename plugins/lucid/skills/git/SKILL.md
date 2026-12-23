@@ -21,7 +21,7 @@ Input: work to do in git, or a question that git can answer. If it is neither, d
 |---|---|---|---|
 | uncommitted work to record | `lucid:git-commit-changes` | the commits, and what was left out | open a pull request |
 | commits to push or put up for review, or a pull request to update or comment on | `lucid:git-open-pull-request` | the link, or the text when it could not be opened | none |
-| a branch or a worktree to make, switch to or remove | `lucid:git-arrange-checkouts` | each branch and worktree with its path | none |
+| a branch or a worktree to make, switch to or remove, or a folder to set up as a git repo | `lucid:git-arrange-checkouts` | each branch and worktree with its path | none |
 | branches to merge or rebase, or a conflict | `lucid:git-merge-branches` | the merged branch, and how each conflict was settled | none |
 | a question about the state, a diff or the history | `lucid:git-trace-history` | the facts, each with its command or commit | none |
 | the folder that all worktrees share | `lucid:git-locate-root` | its full path | none |
