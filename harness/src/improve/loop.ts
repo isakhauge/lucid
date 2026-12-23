@@ -11,8 +11,11 @@ export interface Runners {
   claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string }>;
   gh(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; stderr?: string }>;
   lint(worktree: string, skills: string[]): Promise<{ errors: number; warnings: number }>;
-  /** Evals for one skill in the worktree, under the cap. */
-  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; mean?: number; spentUsd: number }>;
+  /**
+   * Evals for one skill in the worktree, under the cap. The verdict is "not run" when no case ran, and "partial"
+   * when a run crashed or the cap stopped it. `passed` is true when every case passed.
+   */
+  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; passed: boolean; mean?: number; spentUsd: number }>;
   /** Flagged collision pairs in the worktree. */
   collisions(worktree: string): Promise<number>;
 }
@@ -115,15 +118,25 @@ interface GateResult {
   spentUsd: number;
 }
 
-/** The gate for each Finding kind (spec section 10.2). */
+/** True for a skill that the fix deprecated: its cases moved to its successor, and the next Release deletes it. */
+function deprecated(worktree: string, skill: string): boolean {
+  const f = join(worktree, PLUGIN, "skills", skill, "SKILL.md");
+  return existsSync(f) && /^\s+status: deprecated$/m.test(readFileSync(f, "utf8"));
+}
+
+/** The gate for each Finding kind (spec section 10.2). Every skill the fix changed goes through it. */
 async function runGate(row: Row, worktree: string, changedSkills: string[], r: Runners, capUsd: number, collisionsBefore: number): Promise<GateResult> {
-  const skills = row.kind === "merge" ? changedSkills : [row.skill];
+  // A merge Finding names a pair, and the fix decides which skills come out of it.
+  const own = row.kind === "merge" ? [] : [row.skill];
+  const skills = [...new Set([...own, ...changedSkills])];
   const l = await r.lint(worktree, skills);
   const base = skills.map((s) => baselineMean(worktree, s));
+  const noBaseline = base.every((b) => b === undefined);
   const g: GateResult = {
     pass: false, reason: "", lint: `${l.errors} error(s), ${l.warnings} warning(s)`,
-    baseline: base.every((b) => b === undefined) ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}`).join("; "),
-    verdictBefore: row.kind === "regression" ? "confirmed" : "no regression", verdictAfter: "not run", spentUsd: 0,
+    baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}`).join("; "),
+    // Only a regression Finding comes from a measured Verdict.
+    verdictBefore: row.kind === "regression" ? "confirmed" : noBaseline ? "no baseline" : "not run", verdictAfter: "not run", spentUsd: 0,
   };
   if (l.errors > 0) return { ...g, reason: "lint has errors" };
   if (row.kind === "unused") {
@@ -131,22 +144,27 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
     const ok = /^\s+status: deprecated$/m.test(md) && /^\s+successor: \S+/m.test(md);
     return { ...g, verdictAfter: "not needed", pass: ok, reason: ok ? "deprecated with a successor" : "the skill is not deprecated with a successor" };
   }
-  const verdicts: string[] = [];
-  let mean: number | undefined;
-  for (const s of skills) {
-    const e = await r.eval(worktree, s, capUsd - g.spentUsd, row.kind === "missed-trigger" ? "trigger" : undefined);
+  const evals: { skill: string; verdict: string; passed: boolean; mean?: number }[] = [];
+  for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
+    const e = await r.eval(worktree, s, capUsd - g.spentUsd, row.kind === "missed-trigger" && own.includes(s) ? "trigger" : undefined);
     g.spentUsd += e.spentUsd;
-    verdicts.push(e.verdict);
-    mean = e.mean;
+    evals.push({ skill: s, ...e });
   }
-  g.verdictAfter = verdicts.join("; ");
+  if (evals.length === 0) return { ...g, reason: "no Eval ran" };
+  g.verdictAfter = evals.length === 1 ? evals[0]!.verdict : evals.map((e) => `${e.skill}: ${e.verdict}`).join("; ");
+  // With no Baseline nothing can be compared, so every case must pass: the bar for a first Baseline too (section 13.2).
+  const uncompared = evals.filter((e) => e.verdict === "no baseline");
+  const bad = evals.filter((e) => !["no regression", "inconclusive"].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
+  if (bad.length > 0)
+    return { ...g, reason: `the Evals do not hold: ${bad.map((e) => `${e.skill}: ${e.verdict}${e.verdict === "no baseline" ? ", with a failed case" : ""}`).join("; ")}` };
   switch (row.kind) {
     case "regression":
-      g.pass = verdicts.every((v) => v === "no regression");
+      g.pass = evals[0]!.verdict === "no regression";
       g.reason = g.pass ? "the Verdict is back to no regression" : "the Verdict is not back to no regression";
       break;
     case "missed-trigger": {
       const after = await r.collisions(worktree);
+      const mean = evals[0]!.mean;
       if (base[0] === undefined || mean === undefined) {
         g.reason = "no Baseline to compare the trigger rate with";
         break;
@@ -156,9 +174,12 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
       break;
     }
     default:
-      g.pass = verdicts.every((v) => v !== "confirmed");
-      g.reason = g.pass ? "lint is clean and the Verdict does not regress" : "the Verdict is a confirmed regression";
+      g.pass = true;
+      g.reason = "lint is clean";
+      if (uncompared.length < evals.length) g.reason += ", and no Verdict against a Baseline is a confirmed regression";
   }
+  if (g.pass && uncompared.length > 0)
+    g.reason += `; every Eval case passed, but there is no judged Baseline for ${uncompared.map((e) => e.skill).join(", ")}, so a drop was not measured`;
   return g;
 }
 
@@ -213,6 +234,12 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       report.left++;
       continue;
     }
+    // Its gate compares with the Baseline, so without one a fix would cost money and then fail. It waits for the Release that records one.
+    if (row.kind === "missed-trigger" && baselineMean(opts.repoRoot, row.skill) === undefined) {
+      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: "the skill has no judged Baseline to compare the trigger rate with", costUsd: 0 });
+      report.left++;
+      continue;
+    }
     if (opts.dryRun) {
       report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `dry run: would run ${row.kind} fix`, costUsd: 0 });
       continue;
@@ -230,7 +257,10 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       attempt.costUsd += fix.costUsd;
       report.spentUsd += fix.costUsd;
       if (!fix.ok) throw new Error(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
-      const changed = git(wt, "status", "--porcelain").out.split("\n").filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ""));
+      // Staged first: the Linter and the Eval Runner read tracked files only, so they would miss a new skill.
+      const stage = git(wt, "add", "-A");
+      if (!stage.ok) throw new Error(`git add: ${stage.err}`);
+      const changed = git(wt, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD").out.split("\0").filter(Boolean);
       if (changed.length === 0) throw new Error("the fix changed no file");
       const changedSkills = [...new Set(changed.map((f) => new RegExp(`^${PLUGIN}/skills/([^/]+)/`).exec(f)?.[1]).filter((s): s is string => Boolean(s)))];
       const gate = await runGate(row, wt, changedSkills, r, Math.max(0, opts.capUsd - report.spentUsd), collisionsBefore);
@@ -240,13 +270,12 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
 
       const body = renderBody({
         kind: row.kind, query: row.query, threshold: row.threshold, value: row.value, evidence: JSON.parse(row.evidence || "{}") as Record<string, unknown>,
-        changes: git(wt, "diff", "--stat", "HEAD").out.split("\n").slice(0, -1).map((l) => l.trim()).filter(Boolean).concat(changed.filter((f) => !git(wt, "ls-files", "--error-unmatch", f).ok).map((f) => `${f} (new)`)),
+        changes: git(wt, "diff", "--cached", "--compact-summary", "HEAD").out.split("\n").slice(0, -1).map((l) => l.trim()).filter(Boolean),
         gate: { lint: gate.lint, baseline: gate.baseline, verdictBefore: gate.verdictBefore, verdictAfter: gate.verdictAfter, result: gate.reason },
         costUsd: attempt.costUsd, key: suppressionKey(row.skill, row.kind, row.content_hash),
       });
       const problems = bodyProblems(body);
       if (problems.length) throw new Error(`PR body: ${problems.join("; ")}`);
-      git(wt, "add", "-A");
       const commit = git(wt, "-c", "user.name=skills-harness", "-c", "user.email=skills-harness@users.noreply.github.com", "commit", "-q", "-m", `fix(${row.skill}): ${row.kind} Finding from the Improvement Loop`);
       if (!commit.ok) throw new Error(`git commit: ${commit.err}`);
       const push = git(wt, "push", "-q", "-u", opts.remote ?? "origin", branch);

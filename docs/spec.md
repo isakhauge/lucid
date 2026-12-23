@@ -683,7 +683,9 @@ Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/
 - **Fix**: `harness improve` runs by hand, under the $1 local cap.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
-  - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails.
+  - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails. Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
+  - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run) fail it.
+  - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger needs a judged Baseline, so without one it stays in the queue and costs nothing. An unused skill needs no Eval.
 
 ### 10.1 Thresholds
 
@@ -702,8 +704,8 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 | Finding | Fix | Made by | Gate |
 |---|---|---|---|
 | confirmed regression | refine | `authoring-refine-skill` | the Verdict is back to no regression |
-| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not |
-| weak | refine | `authoring-refine-skill` | lint is clean and the Verdict does not regress |
+| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not; it waits for a judged Baseline |
+| weak | refine | `authoring-refine-skill` | lint is clean and the Verdict does not regress; with no Baseline, every case passes |
 | over budget, or prose-metric warnings | compress-then-verify | Harness command | the change is kept only if Evals hold |
 | merge candidate | reshape | `authoring-reshape-skills` | trigger-eval carry-over |
 | unused | retire | `authoring-retire-skill` | the lifecycle rules (section 13) |
@@ -726,7 +728,7 @@ The PR body is a fixed template. `harness improve` checks it before it opens the
 - **Finding**: kind, query, threshold and value.
 - **Evidence**: day-level aggregates for this skill only.
 - **Change**: one line per edit.
-- **Gate**: the lint result, plus the Baseline and the Verdict before and after.
+- **Gate**: the lint result, plus the Baseline and the Verdict before and after. The Verdict before is "confirmed" for a regression; for any other Finding nothing was measured before the fix, so it is "no baseline" or "not run".
 - **Cost**: the USD spent.
 - **Footer**: the suppression key (skill, kind, short content hash).
 
