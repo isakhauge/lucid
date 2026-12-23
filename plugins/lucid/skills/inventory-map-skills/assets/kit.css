@@ -107,8 +107,7 @@ code,.mono{font-family:var(--k-mono)}
 /* only the panel and the search field take a text selection */
 .graph{overflow:hidden;height:100vh;-webkit-user-select:none;user-select:none}
 .graph .panel,.graph .panel *,.graph input{-webkit-user-select:text;user-select:text}
-.graph{--panel:min(var(--pw,840px),55%)}
-.app{position:relative;height:calc(100vh - 52px);display:grid;grid-template-columns:minmax(0,1fr) var(--panel)}.app.none{grid-template-columns:minmax(0,1fr)}.app.none .rz,.panel[hidden]{display:none}
+.app{--panel:min(var(--pw,840px),55%);position:relative;height:calc(100vh - 52px);display:grid;grid-template-columns:minmax(0,1fr) var(--panel)}.app.none{grid-template-columns:minmax(0,1fr)}.app.none .rz,.panel[hidden]{display:none}
 .vp{position:relative;overflow:hidden;cursor:grab;touch-action:none;background-color:var(--k-ground);background-image:radial-gradient(var(--k-dot) 1px,transparent 1.5px);background-size:20px 20px}
 .vp.drag{cursor:grabbing}
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
