@@ -1,13 +1,13 @@
 ---
 name: workspace
-description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, or clearing one with the workflow files in it.
-argument-hint: "[what to resume or save, the Mission to clear, or all]"
+description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, showing its mockups, or clearing one with the workflow files in it.
+argument-hint: "[what to resume, save or show, the Mission to clear, or all]"
 metadata:
   task-type: judgment
   deliverable: the result of the workspace skill that fits the request
   version: 0.4.0
   status: active
-  requires: lucid:handoff lucid:workspace-clear-files lucid:workspace-resume-work lucid:workspace-save-result
+  requires: lucid:handoff lucid:workspace-clear-files lucid:workspace-resume-work lucid:workspace-save-result lucid:workspace-show-artifacts
 ---
 ## North star
 
@@ -15,12 +15,13 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save or clear, or a handoff. With no words at all, the first row fits. If it is none of these, no row fits.
+Input: saved work to resume, save, show or clear, or a handoff. With no words at all, the first row fits. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
 | a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
+| the Artifacts of a Mission, such as mockups, to look at | `lucid:workspace-show-artifacts` | the path of the open gallery, and what it could not show |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 | the work of this session to pass to another session, agent, tool or person, or a saved handoff to pick up or delete | `lucid:handoff` | the path of the handoff, or the picked one with its next step, or what was deleted |
 

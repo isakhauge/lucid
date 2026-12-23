@@ -1,0 +1,158 @@
+import { afterAll, expect, test } from 'bun:test'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { HEAD, prepare, read, show, type Version } from './gallery.ts'
+import { LABEL, page, WARNING } from './look.ts'
+
+const temps: string[] = []
+afterAll(() => { for (const at of temps) rmSync(at, { recursive: true, force: true }) })
+
+type Fields = Partial<Record<'status' | 'updated' | 'question' | 'verdict' | 'source' | 'reach', string>>
+const note = (title: string, fields: Fields = {}, text = 'What it does.') => {
+  const all = { status: 'open', updated: '2026-12-23', next: 'the user picks a version', question: 'Which one?', verdict: 'none', source: '/h/shop at 1a2b3c4, from orders.html', ...fields }
+  return `---\n${Object.entries(all).map(([key, value]) => `${key}: ${value}`).join('\n')}\n---\n# ${title}\n\n${text}\n`
+}
+/** The artifacts folder of a new Mission with these files. */
+const mission = (files: Record<string, string>) => {
+  const at = mkdtempSync(join(tmpdir(), 'gallery-'))
+  temps.push(at)
+  writeFileSync(join(at, 'mission.md'), '---\nstatus: open\n---\n# Late orders are easy to spot\n')
+  const folder = join(at, 'artifacts')
+  mkdirSync(folder)
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(folder, name), text)
+  return folder
+}
+const names = (versions: Version[]) => versions.map(version => version.name)
+const gallery = (folder: string) => { show(folder, () => {}); return readFileSync(join(folder, 'index.html'), 'utf8') }
+
+test('versions with the same question stand together, the question worked on last comes first, and a rejected version is set aside', () => {
+  const found = read(mission({
+    'old-a.md': note('Old', { question: 'An old one?', updated: '2026-12-01' }), 'old-a.html': 'old',
+    'new-b.md': note('B', { question: '"A new one?"' }), 'new-b.html': 'b',
+    'new-a.md': note('A', { question: 'A new one?', updated: '2026-12-20' }), 'new-a.html': 'a',
+    'new-c.md': note('C', { question: 'A new one?', verdict: 'rejected' }, 'Text.\n\n- 2026-12-22: Rejected, because it is slow'), 'new-c.html': 'c',
+  }))
+  expect(found.goal).toBe('Late orders are easy to spot')
+  expect(found.questions.map(one => [one.question, names(one.versions)])).toEqual([['A new one?', ['new-a', 'new-b']], ['An old one?', ['old-a']]])
+  expect(names(found.aside)).toEqual(['new-c'])
+  expect(found.aside[0]!.reason).toBe('Rejected, because it is slow')
+  expect(found.problems).toEqual([])
+})
+
+test('two questions of the same day go by the time their files changed, also after the gallery was written', () => {
+  const folder = mission({ 'a-a.md': note('A', { question: 'A?' }), 'a-a.html': 'a', 'b-a.md': note('B', { question: 'B?' }), 'b-a.html': 'b' })
+  for (const [name, time] of [['a-a', 2000], ['b-a', 1000]] as const) for (const end of ['md', 'html']) utimesSync(join(folder, `${name}.${end}`), time, time)
+  const order = () => read(folder).questions.map(one => one.question)
+  expect(order()).toEqual(['A?', 'B?'])
+  show(folder, () => {})
+  expect(order()).toEqual(['A?', 'B?'])
+})
+
+test('a version whose question has no other open version left is not on top', () => {
+  const found = read(mission({ 'x-a.md': note('X', { question: 'X?', verdict: 'rejected' }), 'x-a.html': 'x' }))
+  expect(found.questions).toEqual([])
+  expect(names(found.aside)).toEqual(['x-a'])
+})
+
+test('a note that cannot be read and a page without a note are named with the reason, and their pages stay as they are', () => {
+  const folder = mission({
+    'none-a.md': 'No opening lines', 'none-a.html': 'n', 'verdict-a.md': note('V', { verdict: 'maybe' }), 'question-a.md': note('Q', { question: '' }),
+    'alone-a.html': 'alone', 'ok-a.md': note('Fine'), 'ok-a.html': 'fine',
+  })
+  const { problems } = show(folder, () => {})
+  expect(problems).toEqual([
+    'alone-a.html: it has no note', 'none-a.md: it has no opening lines', 'question-a.md: it has no question',
+    'verdict-a.md: its verdict is "maybe", not none, chosen, rejected or outdated',
+  ])
+  expect(readFileSync(join(folder, 'alone-a.html'), 'utf8')).toBe('alone')
+  expect(readFileSync(join(folder, 'none-a.html'), 'utf8')).toBe('n')
+  expect(readFileSync(join(folder, 'index.html'), 'utf8')).toContain('alone-a.html: it has no note')
+})
+
+test('a link out of the folder is not followed and not written through', () => {
+  const folder = mission({ 'l-a.md': note('L') })
+  const outside = join(folder, '..', 'outside.html')
+  writeFileSync(outside, 'SECRET')
+  try { symlinkSync(outside, join(folder, 'l-a.html')) } catch { return } // Windows without the right to make links.
+  expect(show(folder, () => {}).problems).toEqual(['l-a.html: it is not a plain file'])
+  expect(readFileSync(outside, 'utf8')).toBe('SECRET')
+  expect(readFileSync(join(folder, 'index.html'), 'utf8')).not.toContain('SECRET')
+  rmSync(join(folder, 'index.html'))
+  symlinkSync(outside, join(folder, 'index.html'))
+  expect(() => show(folder, () => {})).toThrow('index.html')
+  expect(readFileSync(outside, 'utf8')).toBe('SECRET')
+  expect(lstatSync(join(folder, 'index.html')).isSymbolicLink()).toBe(true)
+})
+
+test('it touches only the artifacts folder of a Mission, no checkout, and no index.html of someone else', () => {
+  const folder = mission({})
+  expect(() => show(join(folder, '..'), () => {})).toThrow('artifacts')
+  writeFileSync(join(folder, 'index.html'), 'mine')
+  expect(() => show(folder, () => {})).toThrow('index.html')
+  expect(readFileSync(join(folder, 'index.html'), 'utf8')).toBe('mine')
+  rmSync(join(folder, 'index.html'))
+  writeFileSync(join(folder, '.git'), 'gitdir: x')
+  expect(() => show(folder, () => {})).toThrow('checkout')
+  rmSync(join(folder, '.git'))
+  rmSync(join(folder, '..', 'mission.md'))
+  expect(() => show(folder, () => {})).toThrow('mission.md')
+  expect(existsSync(join(folder, 'index.html'))).toBe(false)
+})
+
+test('the rule comes first in a page, once, before a script of its own and before its own doctype', () => {
+  const start = '\uFEFF<!-- x --><!DOCTYPE html>\n<script>1</script><p>æ</p>'
+  const once = prepare(start)
+  expect(once).toBe(`${HEAD}<!-- x -->\n<script>1</script><p>æ</p>`)
+  expect(once.indexOf('Content-Security-Policy')).toBeLessThan(once.indexOf('<script'))
+  expect(prepare(once)).toBe(once)
+  expect(prepare('<!doctype html><!doctype html><b>1</b>').match(/doctype/g)).toHaveLength(1)
+})
+
+test('a tag that calls out by itself is taken out, and the same text in a script stays', () => {
+  const left = prepare('<link rel=preconnect href="https://fonts.example"><LINK rel=icon href="data:,"><meta http-equiv=Refresh content="0;url=http://x"><script>const s = "<link rel=x>"</script>')
+  expect(left).toBe(`${HEAD}<LINK rel=icon href="data:,"><script>const s = "<link rel=x>"</script>`)
+})
+
+test('the script writes the reach of a page, whatever the note said, and leaves the note otherwise as it was', () => {
+  const folder = mission({ 'p-a.md': note('P', { reach: 'nothing at all' }), 'p-a.html': 'p', 'c-a.md': note('C') })
+  show(folder, () => {})
+  expect(readFileSync(join(folder, 'p-a.md'), 'utf8')).toBe(note('P', { reach: 'page' }))
+  expect(readFileSync(join(folder, 'c-a.md'), 'utf8')).toBe(note('C'))
+})
+
+test('a version without a page says that it is not checked, also when its note claims a page', () => {
+  const folder = mission({ 'c-a.md': note('C', { reach: 'page' }) })
+  expect(gallery(folder)).toContain(LABEL.none)
+  expect(gallery(folder)).not.toContain(LABEL.page)
+})
+
+test('no label says safe or isolated, or promises that nothing gets out, and the page always has the warning', () => {
+  expect(page({ goal: '', questions: [], aside: [], problems: [] })).toContain(WARNING)
+  for (const label of Object.values(LABEL)) expect(label).not.toMatch(/\bsafe|isolated|\bno internet|cannot get out|sealed/i)
+})
+
+test('a note is shown as text: no tag of it becomes markup, in any field', () => {
+  const bad = `"'><img src=x onerror=run(1)><script>run(1)</script>`
+  const html = gallery(mission({ 'h-a.md': note(bad, { question: bad, source: bad, updated: bad }, `${bad}\n\n- 2026-12-22: Chosen, because ${bad}`), 'h-a.html': 'h', 'h-b.md': 'no lines' }))
+  expect(html).not.toContain('<img')
+  expect(html).not.toMatch(/<script/i)
+  expect(html).toContain('&lt;img src=x onerror=run(1)&gt;')
+})
+
+test('the gallery shows the commit and the files a version was made from, without the path of the repo', () => {
+  const html = gallery(mission({ 's-a.md': note('S', { source: '/Users/me/my work/shop at 1a2b3c4, from orders.html and app.css' }), 's-a.html': 's' }))
+  expect(html).toContain('shop at 1a2b3c4, from orders.html and app.css')
+  expect(html).not.toContain('/Users/me')
+})
+
+test('an empty folder still gives a page', () => {
+  expect(page({ goal: '', questions: [], aside: [], problems: [] })).toContain('Nothing here yet')
+})
+
+test('it opens the page it wrote', () => {
+  const folder = mission({})
+  let opened = ''
+  expect(show(folder, path => { opened = path }).path).toBe(join(folder, 'index.html'))
+  expect(opened).toBe(join(folder, 'index.html'))
+})

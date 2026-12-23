@@ -8,6 +8,27 @@ A version ends with a verdict: chosen, rejected or still open. To **toss** a ver
 
 The Artifacts of a Mission are shown on one page, the gallery. A script writes it from the notes, as a plain file.
 
+## How a page is held back
+
+A model wrote the page, so the gallery does not trust it. The script does four things before the user sees it:
+
+1. It puts a rule for the browser (a Content Security Policy) first in the page: load nothing from any address. A rule that comes after a script holds too late.
+2. The gallery shows a copy of the page in a sandboxed frame. The frame takes over the rule of the gallery too, so a page that is edited later, or that lost its rule, is still held there.
+3. It takes out tags that call out by themselves, such as `<link rel="preconnect">` for a web font.
+4. It shows the text of a note as text, takes only plain files, and follows no link out of the folder.
+
+Tried in Chrome with hostile pages, ordinary requests stay in: pictures, fonts, styles, scripts, `fetch`, sockets, forms, and moving the frame or the tab to an address. A page cannot read the gallery, a file or the browser's storage. **It is not a wall.** A page that is written to get out still can, because the rule does not cover these:
+
+| Way out of the gallery | What leaves |
+|---|---|
+| a script adds `<link rel="prerender">` | a whole request, with an address that the page chose |
+| WebRTC | packets to an address that the page chose |
+| a script adds `<link rel="preconnect">` or `dns-prefetch`, or the page tries to move its frame | the name of a computer is looked up, or a connection to it is opened and closed |
+
+A page that is opened by itself, and not in the gallery, can also move its tab to any address. So the label on a version says "Internet requests blocked", and a line that is always in sight says that a page made to get around the block could still reach the internet. No label says that a page is safe or isolated. `harness/test/gallery-browser.test.ts` holds the list of known ways out, and fails when there is another one. Only Chrome is tried.
+
+## What it changes
+
 This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-hold-all-saved-work.md). It replaces the end of a prototype that came with [ADR 0019](0019-lucid-edits-in-worktrees.md), which was to delete it or to keep it on a branch. The core of ADR 0019 stands: every edit of a repo's file goes in a worktree. `workspace` owns the notes and the gallery ([ADR 0011](0011-each-concern-has-one-owner.md)), and `building` makes the versions ([ADR 0009](0009-building-writes-code.md)).
 
 ## Considered Options
@@ -18,6 +39,10 @@ This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-
 - **The gallery in the Mission pane**: rejected. The pane shows text beside the chat, not pages.
 - **Artifacts in the repo**: rejected. They would need a worktree and a commit, and would end up on the main line.
 - **The model writes the gallery**: rejected. A page made by a script looks the same each time, and what it says about a version does not depend on the model.
+
+- **Take out the known ways by a script in the page**: rejected. A hostile page can make a new frame with fresh copies of whatever was taken away, so the label could claim no more than now.
+- **Pages without scripts**: rejected. That would close these ways, but no button in a mockup would work.
+- **Frames that load the page's own file**: rejected. A page that is edited after the gallery was written would run without the rule. The gallery holds copies instead, so it has to be written again after a change.
 
 ## Consequences
 

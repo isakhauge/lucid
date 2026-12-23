@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `/lucid:workspace show the artifacts` opens one local page with the mockups and demos of a Mission: the question you worked on last on top, its versions side by side, and the ones you rejected at the bottom. Your browser blocks the internet requests of these pages, and none of them can change the gallery or read your files. A page that is written to get around the block could still reach the internet, and the gallery says so. It needs [Bun](https://bun.sh).
+
 ## 0.9.0 - 2026-12-23
 
 ### What changed
