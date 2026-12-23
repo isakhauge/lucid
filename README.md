@@ -35,12 +35,32 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
     <img src="docs/assets/card-front-doors-light.svg" width="49%" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
   </picture>
   <picture>
-    <source srcset="docs/assets/card-domain-layering-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-domain-layering-light.svg" width="49%" alt="Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+    <source srcset="docs/assets/card-dream-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-dream-light.svg" width="49%" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-expedition-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-expedition-light.svg" width="49%" alt="Expedition. One leg at a time. Every leg ends with findings. You choose the next question.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-thinking-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-thinking-light.svg" width="49%" alt="Thinking. Find the weak link. See how a plan could fail. Change it before you start.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-inquiry-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-inquiry-light.svg" width="49%" alt="Inquiry. Follow the evidence. Ask a question. Get the answer and its sources.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-building-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-building-light.svg" width="49%" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
     <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-domain-layering-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-domain-layering-light.svg" width="49%" alt="Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
   </picture>
 </p>
 
