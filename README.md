@@ -131,7 +131,7 @@ In Claude Code 2.1.287 or later, an interactive session shows a pane beside the 
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/map-light.webp" alt="The skill graph: Lucid's Skill Domains in rows, one per Layer, with the links between them">
+  <img src="docs/assets/map-light.webp" alt="The skill map: a card for each Front Door, with its command, in rows by Layer, and the links between them">
 </picture>
 
 ## Contribute

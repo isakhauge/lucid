@@ -924,6 +924,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 - The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's What changed part, the overrides after the notes.
 - A Release needs at least one note for users under `## Unreleased`. An override line alone is no note.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
+- When `layers.yaml` or the look of the map has changed since the last Release, run `bun run pictures` first and commit the result. It retakes the README's two pictures of the skill map, and needs Chrome or Chromium. It writes nothing and names the problem unless every Skill Domain is in the picture on its Layer.
 - The first Release has no tag to compare with: it keeps every version as it is.
 - `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no GitHub Release, it tags the commit, unless the tag exists, and publishes the GitHub Release. So a run that failed halfway can be run again, and a run after a complete Release changes nothing.
 
