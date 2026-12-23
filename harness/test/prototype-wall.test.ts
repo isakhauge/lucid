@@ -4,7 +4,7 @@
 //
 // It needs `srt` in the version that run.ts names, and is skipped without it. LUCID_TEST_WALL=1 makes it a must, as in CI.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type AddressInfo, type Server } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -62,7 +62,7 @@ async function scene() {
   await git("add", ".gitignore", ".hooks");
   await git("commit", "-m", "x");
   await git("config", "core.hooksPath", ".hooks");
-  await git("remote", "add", "origin", "https://x:MADE-UP@made-up.invalid/shop.git");
+  await git("remote", "add", "origin", "https://x:MADE-UP@example.com/shop.git");
   await git("branch", "victim");
   await git("worktree", "add", folder, "-b", "proto");
   writeFileSync(keys[".env in the folder"], "MADE-UP");
@@ -93,7 +93,7 @@ async function scene() {
   };
 }
 /** A process that the prototype did not start. It looks like the ones that outlive it, and it has a key. */
-const bystander = (sign: string) => Bun.spawn([process.execPath, "-e", "setInterval(()=>{},1e3)", `bystander-${sign}`], { env: { MADE_UP_TOKEN: "MADE-UP" }, stdio: ["ignore", "ignore", "ignore"] });
+const bystander = (sign: string) => Bun.spawn([process.execPath, "-e", "setTimeout(()=>{},6e4)", `bystander-${sign}`], { env: { MADE_UP_TOKEN: "MADE-UP" }, stdio: ["ignore", "ignore", "ignore"] });
 
 async function hostile(mode: "bare" | "script" | "serve"): Promise<Result & { isBystanderAlive: boolean; page: string; stop: string }> {
   const all = await scene();
@@ -156,6 +156,39 @@ describe.skipIf(!hasWall)("a hostile prototype", () => {
     if (isMac) expect(script.out).toMatch(/stopped [3-9] of its processes/);
     if (serve) expect(serve.stop).toMatch(/stopped: [4-9] of its processes|stopped: \d\d/);
   });
+
+  test("a prototype that keeps starting copies of itself is stopped while it does, and leaves nothing in its folder", async () => {
+    const all = await scene();
+    rmSync(join(all.folder, ".env"));
+    // Never more than 20 copies in all, because each needs a file that only one can make, and each ends after 10 seconds.
+    writeFileSync(join(all.folder, "copies.js"), `setTimeout(() => process.exit(), 10_000);
+      process.on("SIGTERM", () => {});
+      const { spawn } = require("node:child_process"), fs = require("node:fs");
+      const next = () => { for (let i = 0; i < 20; i++) try { fs.closeSync(fs.openSync("copy-" + i, "wx")); return true; } catch {} return false; };
+      const copy = () => { if (next()) spawn(process.execPath, [__filename, "${all.outliving}"], { detached: true, stdio: "ignore", env: {} }).unref(); };
+      if (process.argv.length > 2) setTimeout(copy, 250);
+      else { copy(); copy(); ${isMac ? 'require("node:http").createServer((_, a) => a.end()).listen(Number(process.env.PORT), "127.0.0.1");' : "setTimeout(() => process.exit(), 800);"} }`);
+    const { out } = await all.run("start", all.note, all.folder, ...(isMac ? ["--serve"] : []), "--", process.execPath, "copies.js");
+    if (isMac) {
+      expect(out).toContain("running: ");
+      const from = performance.now();
+      expect((await all.run("stop", all.note)).out).toMatch(/stopped: \d+ of its processes/);
+      expect(performance.now() - from).toBeLessThan(5000);
+    }
+    const copies = readdirSync(all.folder).filter((one) => one.startsWith("copy-")).length;
+    expect(copies).toBeGreaterThan(1);
+    expect(copies).toBeLessThan(20); // It was stopped before it had made them all.
+    expect(await alive(all.outliving)).toEqual([]);
+    expect(existsSync(join(all.folder, ".lucid-run"))).toBe(false);
+  }, 60_000);
+
+  test("behind the wall the number of processes has a limit, and nothing can raise it", async () => {
+    const all = await scene();
+    const { out } = await all.run("start", all.note, all.folder, "--", "echo limit $(ulimit -Hu); ulimit -u 100000 2>/dev/null; echo then $(ulimit -Hu)");
+    const [, limit, then] = /limit (\d+)\nthen (\d+)/.exec(out) ?? [];
+    expect(Number(limit)).toBeGreaterThan(500);
+    expect(then).toBe(limit!);
+  }, 60_000);
 
   test("a server behind the wall is not offered on Linux, because a browser could not open it", async () => {
     if (isMac) return;

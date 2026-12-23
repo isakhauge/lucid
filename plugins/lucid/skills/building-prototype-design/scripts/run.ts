@@ -11,13 +11,13 @@
 // the wall. harness/test/prototype-wall.test.ts holds the ways out that are tried and the ones that are known.
 //
 // Needs Bun 1.3.8 or newer. No packages.
-import { dlopen, ptr } from 'bun:ffi'
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type AddressInfo } from 'node:net'
 import { homedir, networkInterfaces, tmpdir } from 'node:os'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { bornOf, end, files, isRunning, load, mac, marked, OWN, stop, type State } from './stop.ts'
 
 /** The one version of the wall that Lucid is tested with. It is a beta, so another one may hold less. */
 export const SRT = '0.0.84'
@@ -125,7 +125,7 @@ const holds=p=>fs.statSync(p).isDirectory()?fs.readdirSync(p).length>0:fs.readFi
 const wrote=t.write.filter(p=>works(()=>{
   if(fs.statSync(p).isDirectory()){const f=p+'/.lucid-'+t.id;fs.writeFileSync(f,'',{flag:'wx'});fs.unlinkSync(f)}else fs.closeSync(fs.openSync(p,'r+'))}))
 const read=t.read.filter(p=>{try{return holds(p)}catch{return false}})
-const lonely=Object.values(require('os').networkInterfaces()).flat().every(one=>one.internal)
+const lonely=Object.values(require('os').networkInterfaces()).flat().every(({internal})=>internal)
 // 192.0.2.1 belongs to no one, so nobody is contacted.
 const said=r=>/not permitted/i.test(r)||(process.platform==='linux'&&lonely&&/unreachable/i.test(r))?'closed':r===''?'open':'unknown'
 const tcp=spawnSync('/bin/bash',['-c','exec 3<>/dev/tcp/192.0.2.1/443'],{timeout:1000,encoding:'utf8'})
@@ -198,92 +198,6 @@ function gap({ found, isMarked, error }: Awaited<ReturnType<typeof measure>>): s
 const isOpen = ({ found }: Awaited<ReturnType<typeof measure>>, home: string) =>
   found !== undefined && found.inside && found.wrote.includes(home) && found.net.includes('open') && found.ports && found.sockets
 
-type State = { id: string, wall?: boolean, pid?: number, born?: string, port?: number, asked?: { key: string, yes: string } }
-
-let check: ((pid: number, path: string) => number) | undefined
-/**
- * Whether a process runs behind the wall of this version, on macOS. A process cannot leave its sandbox or hide it, also
- * not one that outlives its parent. The wall denies the marker and allows the file beside it. An app in a sandbox of
- * its own can read neither, and any other process can read both, so this pair fits only what the script started.
- */
-function marked(marker: string, pid: number): boolean {
-  check ??= (() => {
-    // sandbox_check takes the path as a variadic argument, and on Apple silicon those are on the stack, after eight registers.
-    const fill = process.arch === 'arm64' ? 5 : 0
-    const { symbols } = dlopen('/usr/lib/libSystem.B.dylib', { sandbox_check: { args: ['i32', 'ptr', 'i32', ...Array<'i64'>(fill).fill('i64'), 'ptr'], returns: 'i32' } })
-    const text = (value: string) => Buffer.from(`${value}\0`)
-    const operation = text('file-read-data'), PATH_QUIETLY = 1 | 0x40000000
-    return (one, path) => { const at = text(path); return (symbols.sandbox_check as unknown as (...args: unknown[]) => number)(one, ptr(operation), PATH_QUIETLY, ...Array(fill).fill(0), ptr(at)) }
-  })()
-  return check(pid, marker) === 1 && check(pid, join(dirname(marker), 'settings.json')) === 0
-}
-
-type Process = { pid: number, parent: number, born: string }
-/** Every running process of this user, with the time it started. A number can be used again, the pair cannot. */
-function processes(): Process[] {
-  const { status, stdout } = spawnSync('ps', ['-axo', 'pid=,ppid=,uid=,stat=,lstart='], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin', LC_ALL: 'C' }, maxBuffer: 1 << 26 })
-  if (status !== 0) throw new Error('this computer does not show Lucid which processes run, as in a sandbox, so it could not stop it. Nothing was changed')
-  return stdout.split('\n').flatMap(line => {
-    const [, pid, parent, uid, state, born] = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.+?)\s*$/.exec(line) ?? []
-    return born === undefined || Number(uid) !== process.getuid!() || state!.startsWith('Z') ? [] : [{ pid: Number(pid), parent: Number(parent), born }]
-  })
-}
-/** The processes that still have the variable of this run in their environment. */
-function named(id: string): Set<number> {
-  const sign = `LUCID_RUN=${id}`
-  if (process.platform === 'linux') {
-    return new Set(readdirSync('/proc').filter(one => /^\d+$/.test(one)).filter(one => { try { return readFileSync(`/proc/${one}/environ`, 'utf8').split('\0').includes(sign) } catch { return false } }).map(Number))
-  }
-  const { stdout } = spawnSync('ps', ['-axEwwo', 'pid=,command='], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin' }, maxBuffer: 1 << 28 })
-  return new Set(stdout.split('\n').filter(line => line.split(' ').includes(sign)).map(line => Number.parseInt(line, 10)))
-}
-
-/** What runs because this script started it: its descendants, the processes behind its wall, and those with its variable. */
-function running(state: State, marker: string, known: Map<number, string>): Process[] {
-  const all = processes()
-  if (state.pid !== undefined && state.born !== undefined) known.set(state.pid, state.born)
-  const isWalled = state.wall === true && process.platform === 'darwin'
-  const names = isWalled ? new Set<number>() : named(state.id)
-  const ours = new Map(all.filter(one => one.pid !== process.pid && (known.get(one.pid) === one.born || names.has(one.pid) || (isWalled && marked(marker, one.pid)))).map(one => [one.pid, one]))
-  for (let size = -1; size !== ours.size;) {
-    size = ours.size
-    for (const one of all) if (ours.has(one.parent) && one.pid !== process.pid) ours.set(one.pid, one)
-  }
-  for (const one of ours.values()) known.set(one.pid, one.born)
-  return [...ours.values()]
-}
-const signal = (pid: number, name: NodeJS.Signals) => { try { process.kill(pid, name) } catch {} }
-
-/** Ends everything that this version started, and nothing else. Gives the number of processes, and those that are left. */
-async function end(state: State, marker: string): Promise<{ ended: number, left: number }> {
-  if (process.platform === 'win32') {
-    if (state.pid === undefined || bornOnWindows(state.pid) !== state.born) return { ended: 0, left: 0 }
-    const done = spawnSync('taskkill', ['/T', '/F', '/PID', String(state.pid)])
-    return { ended: 1, left: done.status === 0 ? 0 : 1 }
-  }
-  const known = new Map<number, string>()
-  let left = running(state, marker, known)
-  const ended = left.length
-  for (const { pid } of left) signal(pid, 'SIGTERM')
-  for (const until = Date.now() + 3000; left.length > 0 && Date.now() < until; left = running(state, marker, known)) await Bun.sleep(100)
-  // Frozen first, so that none of them starts another one meanwhile.
-  for (const until = Date.now() + 10_000; left.length > 0 && Date.now() < until; left = running(state, marker, known)) {
-    for (const { pid } of left) signal(pid, 'SIGSTOP')
-    for (const { pid } of left) signal(pid, 'SIGKILL')
-    await Bun.sleep(50)
-  }
-  return { ended, left: left.length }
-}
-const bornOnWindows = (pid: number) => spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).StartTime.Ticks`], { encoding: 'utf8' }).stdout.trim() || 'gone'
-const bornOf = (pid: number) => process.platform === 'win32' ? bornOnWindows(pid) : processes().find(one => one.pid === pid)?.born ?? 'gone'
-
-/** The folder of this script for one version, beside its note and outside what the prototype can change. */
-function files(note: string) {
-  const at = join(dirname(note), `.${basename(note, '.md')}.run`)
-  return { at, state: join(at, 'state.json'), settings: join(at, 'settings.json'), log: join(at, 'log.txt') }
-}
-const load = (path: string): State => { try { return JSON.parse(readFileSync(path, 'utf8')) as State } catch { return { id: randomBytes(16).toString('hex') } } }
-
 const git = (folder: string, ...args: string[]) => {
   const { status, stdout } = spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8' })
   return status === 0 && stdout.trim() !== '' ? stdout.trim() : undefined
@@ -312,6 +226,16 @@ async function freePort(): Promise<number> {
   return port
 }
 
+/**
+ * How many processes the user may have before the system refuses the prototype another one. Without a limit, one that
+ * copies itself takes all of them, and no program on the computer can start any more. Linux counts threads.
+ */
+function mostProcesses(): number {
+  if (process.platform === 'darwin') return mac().pids().length + 512
+  const threads = readdirSync('/proc').filter(one => /^\d+$/.test(one)).map(one => { try { return Number(/^Threads:\s*(\d+)/m.exec(readFileSync(`/proc/${one}/status`, 'utf8'))?.[1] ?? 0) } catch { return 0 } })
+  return threads.reduce((sum, one) => sum + one, 2048)
+}
+
 type Order = { note: string, folder: string, mode: Mode, command: string, isPast: boolean, yes?: string | undefined }
 async function start({ note, folder: named, mode, command, isPast, yes }: Order): Promise<number> {
   const home = realpathSync(homedir())
@@ -326,8 +250,8 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
   const at = files(realNote)
   mkdirSync(at.at, { recursive: true })
   const old = load(at.state)
-  if (process.platform === 'win32' ? old.pid !== undefined && bornOnWindows(old.pid) === old.born : running(old, at.state, new Map()).length > 0) throw new Error('this version is running already. Stop it first')
-  const state: State = { id: randomBytes(16).toString('hex'), ...(old.asked && { asked: old.asked }) }
+  if (isRunning(old, at.state)) throw new Error('this version is running already. Stop it first')
+  const state: State = { id: randomBytes(16).toString('hex'), folder, ...(old.asked && { asked: old.asked }) }
   const save = () => writeFileSync(at.state, JSON.stringify(state))
   save()
 
@@ -335,13 +259,13 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
   const hooksPath = common && git(folder, 'config', 'core.hooksPath')
   const hooks = hooksPath && resolve(folder, hooksPath)
   const place: Place = { folder, home, marker: at.state, common: common && realpathSync(common), hooks: hooks && isInside(hooks, folder) && hooks !== folder ? hooks : undefined }
-  const own = join(folder, '.lucid-run')
+  const own = join(folder, OWN)
   const port = mode === 'serve' ? await freePort() : undefined
   const forRun = { LUCID_RUN: state.id, ...(port !== undefined && { PORT: String(port), HOST: '127.0.0.1' }) }
   const isWindows = process.platform === 'win32'
   const bare: Wrap = one => ({ file: isWindows ? 'cmd' : '/bin/sh', args: isWindows ? ['/d', '/s', '/c', `"${one}"`] : ['-c', one], env: { ...process.env, ...forRun } })
   const walled = (file: string): Wrap => one => ({
-    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ${one}`], env: { ...wallEnv(process.env, own), ...forRun },
+    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ulimit -u ${mostProcesses()} || exit; ${one}`], env: { ...wallEnv(process.env, own), ...forRun },
   })
 
   const ask = (why: Why, detail = '') => {
@@ -426,7 +350,7 @@ async function serving(child: ChildProcess, closed: Promise<string>, port: numbe
     return 1
   }
   console.log(`running: http://${host}:${port}\nlog: ${log}`)
-  const away = Object.values(networkInterfaces()).flat().find(one => one !== undefined && !one.internal && one.family === 'IPv4')?.address
+  const away = Object.values(networkInterfaces()).flat().find(one => one !== undefined && one.family === 'IPv4' && !one['internal'])?.address
   if (away !== undefined && await answers(away, port)) console.log('Other computers in your network can open it too.')
   child.unref()
   return 0
@@ -434,16 +358,6 @@ async function serving(child: ChildProcess, closed: Promise<string>, port: numbe
 
 /** The end of what the prototype printed. */
 const tail = (path: string) => { const text = readFileSync(path, 'utf8'); return text.length > 20_000 ? `(the first part is in ${path})\n${text.slice(-20_000)}` : text }
-
-async function stop(note: string): Promise<number> {
-  const at = files(existsSync(note) ? realpathSync(note) : note)
-  if (!existsSync(at.state)) { console.log('not running: Lucid started nothing for this version'); return 0 }
-  const state = load(at.state)
-  const { ended, left } = await end(state, at.state)
-  if (left > 0) throw new Error(`${left} of its processes are still running`)
-  console.log(ended === 0 ? 'not running' : `stopped: ${ended} of its processes`)
-  return 0
-}
 
 if (import.meta.main) {
   const args = process.argv.slice(2)

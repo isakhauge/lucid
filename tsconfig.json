@@ -13,5 +13,5 @@
     "jsxFragmentFactory": "Fragment",
     "types": ["bun"]
   },
-  "include": ["plugins/*/skills/*/scripts"]
+  "include": ["plugins/*/skills/*/scripts", "shared/scripts"]
 }

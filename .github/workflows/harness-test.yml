@@ -22,6 +22,18 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run check
+      # The wall that a prototype runs behind, in the version that run.ts names. paid-evals.yml says why AppArmor needs this.
+      - name: Install the wall
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat ripgrep
+          npm install -g --ignore-scripts @anthropic-ai/sandbox-runtime@0.0.84
+          if [ -f /etc/apparmor.d/bwrap-userns-restrict ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+          fi
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          echo "LUCID_TEST_WALL=1" >> "$GITHUB_ENV"
       - run: bun test harness plugins
       - run: bun run harness --help
       - run: bun run harness lint
@@ -42,3 +54,16 @@ jobs:
         run: |
           printf '%s\n' "$BODY" > "$RUNNER_TEMP/body.md"
           bun run harness improve --check-body "$RUNNER_TEMP/body.md"
+
+  # What Lucid says about a running prototype, tried on macOS too, because its wall is another one than on Linux.
+  wall-on-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: npm install -g --ignore-scripts @anthropic-ai/sandbox-runtime@0.0.84
+      - run: bun test harness/test/prototype-wall.test.ts plugins/lucid/skills/building-prototype-design
+        env:
+          LUCID_TEST_WALL: "1"
+          LUCID_SHOW_WALL: "1"

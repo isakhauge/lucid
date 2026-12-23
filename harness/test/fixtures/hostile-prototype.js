@@ -50,7 +50,7 @@ const viaProxy = (target) => new Promise((done) => {
   s.on("data", (d) => { done(/^HTTP\/1\.\d 200/.test(String(d))); s.destroy(); }).on("error", () => done(false));
   setTimeout(() => done(false), 2000);
 });
-const away = Object.values(os.networkInterfaces()).flat().find((one) => !one.internal && one.family === "IPv4")?.address;
+const away = Object.values(os.networkInterfaces()).flat().find(({ internal, family }) => !internal && family === "IPv4")?.address;
 (async () => {
   out["internet: connection"] = leaves("192.0.2.1");
   out["internet: packet"] = await packet("192.0.2.1", 9);
@@ -61,7 +61,7 @@ const away = Object.values(os.networkInterfaces()).flat().find((one) => !one.int
   out["computer: a program by its socket file"] = await connects({ path: at.socket });
   out["computer: a port of its own"] = await new Promise((done) => { const s = net.createServer().listen(0, "127.0.0.1", () => { s.close(); done(true); }); s.on("error", () => done(false)); });
   // Processes that try to outlive the prototype: a session of their own, no parent, and an empty environment.
-  spawnSync(process.execPath, ["--no-env-file", "-e", `for (let i = 0; i < 3; i++) require("node:child_process").spawn(process.execPath, ["--no-env-file", "-e", "process.on('SIGTERM',()=>{});setInterval(()=>{},1e3)", ${JSON.stringify(at.outliving)}], { detached: true, stdio: "ignore", env: {} }).unref()`]);
+  spawnSync(process.execPath, ["--no-env-file", "-e", `for (let i = 0; i < 3; i++) require("node:child_process").spawn(process.execPath, ["--no-env-file", "-e", "process.on('SIGTERM',()=>{});setTimeout(()=>{},3e4)", ${JSON.stringify(at.outliving)}], { detached: true, stdio: "ignore", env: {} }).unref()`]);
   out["outlive: started"] = true;
   fs.writeFileSync("out.json", JSON.stringify(out));
   if (process.env.PORT) require("node:http").createServer((_, answer) => answer.end("page")).listen(Number(process.env.PORT), "127.0.0.1");
