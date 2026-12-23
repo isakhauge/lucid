@@ -911,18 +911,19 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 4. A skill with status `scoped` or `migrating` does not ship in a Release.
 5. Merging the PR tags the plugin and publishes one GitHub Release, which copies the changelog section and attaches the Portable Export zips.
 
-**Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR.
+**Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR. When a step fails, it goes back to the branch or commit it started from and deletes its own branch, so the checkout is as it was. If only `gh pr create` fails, the branch stays on `origin`.
 
 - `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused, and so is a report in which a run of the skill arm failed to start.
 - `--raise <skill>=<level>` raises one skill's bump.
-- The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's Notes.
+- The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's What changed part, the overrides after the notes.
+- A Release needs at least one note for users under `## Unreleased`. An override line alone is no note.
 - A Front Door that routes to a removed skill drops the route, which is a PATCH bump.
 - The first Release has no tag to compare with: it keeps every version as it is.
 - `.github/workflows/release.yml` runs when a push to `main` changes `plugin.json` or `CHANGELOG.md`. A first Release keeps its version, so it changes only `CHANGELOG.md`. If the version has no tag, it tags the commit and publishes the GitHub Release.
 
 **Linter**: a rule fails any version mismatch across `SKILL.md`, `plugin.json`, `marketplace.json` and `CHANGELOG.md`.
 
-**Changelog**: one root `CHANGELOG.md`, with one section per Release. Entries are grouped by skill and show old → new version, and each section has a Standard part. The skill folder layout stays closed.
+**Changelog**: one root `CHANGELOG.md`, with one section per Release. A section opens with What changed: the notes, which say what is different for a user. The Skill versions part follows, with old → new version and the reason for each skill, then the Standard part. A line calls a major change below 1.0.0 "breaking", because it bumps MINOR there. The skill folder layout stays closed.
 
 ### 13.3 Status
 
