@@ -43,6 +43,7 @@ a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}a:foc
 .mark{font-size:12px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--fill)}
 .close{display:none}
 .v:target{position:fixed;inset:0 0 var(--foot);z-index:1;border:0;border-radius:0}
+:root:has(.v:target){overflow:hidden}
 .v:target iframe{flex:1;height:auto;order:2;border:0}
 .v:target .about{order:1;padding:12px 16px}.v:target .close{display:inline}.v:target .open,.v:target .more{display:none}
 .v.away:not(:target){display:none}
