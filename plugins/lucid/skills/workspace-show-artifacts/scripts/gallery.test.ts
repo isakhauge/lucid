@@ -40,6 +40,17 @@ test('versions with the same question stand together, the question worked on las
   expect(found.problems).toEqual([])
 })
 
+test('a rival that was set aside names the version that won, and a reason of its own or from an older note stays as it is', () => {
+  const line = (text: string) => note('T', { verdict: 'rejected' }, `Text.\n\n- 2026-12-23: ${text}`)
+  const folder = mission({
+    'x-a.md': note('A', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-23: Chosen, because the late orders are at the top'), 'x-a.html': 'a',
+    'x-b.md': line('Rejected: A was chosen, because the late orders are at the top'), 'x-b.html': 'b',
+    'x-c.md': line('Rejected, because it is slow'), 'x-c.html': 'c',
+  })
+  expect(Object.fromEntries(read(folder).aside.map(one => [one.name, one.why]))).toEqual({ 'x-b': 'A was chosen, because the late orders are at the top', 'x-c': 'It is slow' })
+  expect(gallery(folder)).toContain('<br>A was chosen, because the late orders are at the top</p>')
+})
+
 test('two questions of the same day go by the time their files changed, also after the gallery was written', () => {
   const folder = mission({ 'a-a.md': note('A', { question: 'A?' }), 'a-a.html': 'a', 'b-a.md': note('B', { question: 'B?' }), 'b-a.html': 'b' })
   for (const [name, time] of [['a-a', 2000], ['b-a', 1000]] as const) for (const end of ['md', 'html']) utimesSync(join(folder, `${name}.${end}`), time, time)

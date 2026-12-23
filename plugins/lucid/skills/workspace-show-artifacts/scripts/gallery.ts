@@ -58,7 +58,7 @@ const ANCHORS = `<script>addEventListener('click',e=>{const a=e.target.closest&&
 const framed = (prepared: string) => HEAD + ANCHORS + prepared.slice(HEAD.length)
 
 const LINES = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
-const REASON = /^- (\d{4}-\d{2}-\d{2}): (?:Chosen|Rejected|Outdated|Open again)\b(?:, because )?(.*)$/
+const REASON = /^- (\d{4}-\d{2}-\d{2}): (?:Chosen|Rejected|Outdated|Open again)\b(?:, because |: )?(.*)$/
 
 /** The parts of a note, or what is wrong with it. */
 function parse(text: string): Omit<Version, 'name' | 'frame'> | string {
