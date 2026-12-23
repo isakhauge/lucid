@@ -233,6 +233,16 @@ describe("the first judged Baseline", () => {
   });
 });
 
+test("release refuses a report of one kind of case", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "release-report-"));
+  tmp.push(dir);
+  const file = join(dir, "report.json");
+  writeFileSync(file, JSON.stringify({ partial: false, kinds: ["trigger"], skills: [], invocations: [] }));
+  const r = await COMMANDS.find((c) => c.path.join(" ") === "release")!.run(["--dry-run", "--report", file]);
+  expect(r).toMatchObject({ ok: false });
+  expect(r.message).toContain("no quality cases");
+});
+
 describe("blocks", () => {
   test("a confirmed regression blocks until an override line", () => {
     const root = fixtureRepo();

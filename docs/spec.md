@@ -602,11 +602,11 @@ The caps are config values, passed as `--max-cost-usd`.
 `skills/<name>/evals/baseline.json` holds two entries:
 
 - a static entry, gated by content hash, that must match exactly;
-- a judged entry with the mean, the 95% CI and the MDE, over case scores. The MDE is 2.8 × √2 × the standard error (a two-sample comparison at 80% power and α = 0.05).
+- a judged entry with the mean, the 95% CI and the MDE, over case scores, and the same numbers for the trigger cases and the quality cases apart. The MDE is 2.8 × √2 × the standard error (a two-sample comparison at 80% power and α = 0.05).
 
 The case scores behind the judged entry and its Verdicts count Task Graders only; a Format Grader gates the skill arm's pass and is reported apart (section 8.4). An untagged trigger grader is scored as Task.
 
-A judged change gets a Verdict: no regression (no drop), inconclusive (a drop below the MDE) or confirmed (a drop of at least the MDE). A skill without a judged entry gets "no baseline". An MDE of 0, which a Baseline has when all its cases score the same, cannot confirm anything: any drop against it is inconclusive. "No regression" is never reported as a gain: an edit that scored higher counts as one only after a fresh run confirms it.
+A judged change gets a Verdict: no regression (no drop), inconclusive (a drop below the MDE) or confirmed (a drop of at least the MDE). A skill without a judged entry gets "no baseline". A run of one kind (`--kind`) is compared only with the Baseline's numbers for that kind. A Baseline recorded without them stays valid, but such a run gets "no baseline", and the report says that nothing was compared. An MDE of 0, which a Baseline has when all its cases score the same, cannot confirm anything: any drop against it is inconclusive. "No regression" is never reported as a gain: an edit that scored higher counts as one only after a fresh run confirms it.
 
 - A confirmed regression opens an Improvement Proposal. It never blocks a merge.
 - A confirmed regression blocks the Release PR (section 13).
@@ -699,7 +699,7 @@ Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
   - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails. Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
   - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run) fail it.
-  - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger needs a judged Baseline, so without one it stays in the queue and costs nothing. An unused skill needs no Eval.
+  - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger compares trigger rates only, so it needs a judged Baseline with a trigger-only mean. Without one it stays in the queue and costs nothing. An unused skill needs no Eval.
 
 ### 10.1 Thresholds
 
@@ -718,7 +718,7 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 | Finding | Fix | Made by | Gate |
 |---|---|---|---|
 | confirmed regression | refine | `authoring-refine-skill` | the Verdict is back to no regression |
-| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not; it waits for a judged Baseline |
+| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not; it waits for a judged Baseline with a trigger-only mean |
 | weak | refine | `authoring-refine-skill` | lint is clean and the Verdict does not regress; with no Baseline, every case passes |
 | over budget, or prose-metric warnings | compress-then-verify | Harness command | the change is kept only if Evals hold |
 | merge candidate | reshape | `authoring-reshape-skills` | trigger-eval carry-over |
@@ -918,7 +918,7 @@ The invocation mode is set by `disable-model-invocation` and `user-invocable`, s
 
 **Running it**: `harness release --dry-run` prints the plan, its blocks and the new changelog section, and changes nothing. `harness release` needs a clean working tree. It writes the Release on a `release/vX.Y.Z` branch, lints it, commits `release: vX.Y.Z`, pushes and opens the PR. When a step fails, it goes back to the branch or commit it started from and deletes its own branch, so the checkout is as it was. If only `gh pr create` fails, the branch stays on `origin`.
 
-- `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused, and so is a report in which a run of the skill arm failed to start.
+- `--report <file>` reads an Eval report. Its Verdicts decide which judged Baselines are re-recorded and which regressions block. A partial report, cut short by the cost cap, is refused, and so is a report of one kind of case only (`--kind`), or one in which a run of the skill arm failed to start.
 - `--raise <skill>=<level>` raises one skill's bump.
 - The override line for a confirmed regression is `- Override <skill>: <reason>`, under `## Unreleased`. The Release moves the `## Unreleased` lines into the new section's What changed part, the overrides after the notes.
 - A Release needs at least one note for users under `## Unreleased`. An override line alone is no note.

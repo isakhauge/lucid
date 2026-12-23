@@ -203,6 +203,34 @@ describe("runEvals", () => {
     expect(JSON.parse(readFileSync(r.reportFile, "utf8")).skills[0].verdict).toBe("no regression");
   });
 
+  test("a run of one kind compares with the Baseline's numbers for that kind only", () => {
+    const runKind = (baseline: object | undefined, kinds?: ("trigger" | "quality")[]) =>
+      runEvals({ pluginRoot: plugin(baseline), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", kinds, outDir: mkdtempSync(join(tmp, "out-kind-")), claude: FAKE });
+    // The mean over all cases is 0.55, and a run scores 0.8.
+    process.env.FAKE_SCORE = "0.8";
+    try {
+      const base = judgedEntry([1, 0.9, 0.1, 0.2], ["m1"], undefined, { trigger: [1, 0.9], quality: [0.1, 0.2] });
+      expect(runKind({ judged: base }, ["trigger"]).skills[0]).toMatchObject({ verdict: "inconclusive", baseline: { mean: 0.95, n: 2 } });
+      expect(runKind({ judged: base }, ["quality"]).skills[0]!.verdict).toBe("no regression");
+      expect(runKind({ judged: base }).skills[0]).toMatchObject({ verdict: "no regression", baseline: { mean: base.mean, n: 4 } });
+
+      // A Baseline from before the per-kind numbers stays valid for a full run, and says so for a run of one kind.
+      const old = { judged: judgedEntry([1, 0.9, 0.1, 0.2], ["m1"]) };
+      expect(runKind(old).skills[0]!.verdict).toBe("no regression");
+      const lacking = runKind(old, ["trigger"]);
+      expect(lacking.skills[0]).toMatchObject({ verdict: "no baseline", baselineLacks: "trigger" });
+      expect(formatEvalReport(lacking)).toContain("not compared: the Baseline has no trigger-only mean");
+    } finally {
+      delete process.env.FAKE_SCORE;
+    }
+  });
+
+  test("a full run records the numbers of each kind", () => {
+    const r = runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, "out-kinds"), claude: FAKE });
+    expect(r.kinds).toEqual(["trigger", "quality"]);
+    expect(r.skills[0]!.judged).toMatchObject({ n: 3, kinds: { trigger: { n: 2 }, quality: { n: 1 } } });
+  });
+
   test("a low score against the Baseline is a confirmed regression", () => {
     const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
     const prev = process.env.FAKE_SCORE;
@@ -491,7 +519,7 @@ describe("Task and Format Graders", () => {
   });
 
   test("a failing Format grader leaves the score and the Verdict to the Task grader, and fails the gate", () => {
-    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"], undefined, { quality: [1, 1, 1, 0.9, 1, 1] });
     process.env.FAKE_FAIL_GRADERS = "shape";
     try {
       const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-format"), claude: FAKE });
@@ -507,7 +535,7 @@ describe("Task and Format Graders", () => {
   });
 
   test("a failing Task grader lowers the score even when the Format grader passes", () => {
-    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"]);
+    const base = judgedEntry([1, 1, 1, 0.9, 1, 1], ["m1"], undefined, { quality: [1, 1, 1, 0.9, 1, 1] });
     process.env.FAKE_FAIL_GRADERS = "g";
     try {
       const r = runEvals({ ...opts(taggedPlugin({ judged: base })), outDir: join(tmp, "out-task"), claude: FAKE });
