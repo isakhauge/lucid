@@ -2,14 +2,14 @@
 
 ## Intent
 
-A name says which Skill Domain a skill belongs to and which one action it performs. These rules hold every name to the `<sd>-<verb>-<object>` grammar and to the closed verb list in [taxonomy.yaml](../taxonomy.yaml).
+A name says which Front Door a skill sits behind and which one action it performs; the [Layer Registry](layers.md) says which Skill Domain that Front Door belongs to. These rules hold every name to the `<door>-<verb>-<object>` grammar and to the closed verb list in [taxonomy.yaml](../taxonomy.yaml).
 
 ## Rules
 
 <!-- generated:rules NAME -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [NAME-001](#name-001) | error | claude-code | A Front Door's name is its Skill Domain's id; every other name is `<sd>-<verb>-<object>`. |
+| [NAME-001](#name-001) | error | claude-code | A Front Door's name is one word, its Skill Domain's id or a door it lists; every other name is `<door>-<verb>-<object>`. |
 | [NAME-002](#name-002) | error | claude-code | The verb in a name is on the closed verb list in `taxonomy.yaml`. |
 | [NAME-003](#name-003) | error | claude-code | The verb in a name is not a banned synonym from `taxonomy.yaml`. |
 | [NAME-004](#name-004) | error | claude-code | The verb in a name equals the description's main verb, its first word, after a leading `Deprecated: …` sentence. |
@@ -20,9 +20,9 @@ A name says which Skill Domain a skill belongs to and which one action it perfor
 <!-- generated:rationale NAME -->
 ### NAME-001
 
-A Front Door's name is its Skill Domain's id; every other name is `<sd>-<verb>-<object>`.
+A Front Door's name is one word, its Skill Domain's id or a door it lists; every other name is `<door>-<verb>-<object>`.
 
-One grammar makes a skill's Skill Domain, and so its Layer, readable from its name alone, which is what makes Domain Layering checkable; it also keeps the flat skills/ folder sorted by Skill Domain (spec section 5.2).
+One grammar makes a skill's Front Door readable from its name alone, and the Layer Registry leads from there to its Skill Domain and Layer, which is what makes Domain Layering checkable; it also keeps the flat skills/ folder sorted by Front Door (spec section 5.2).
 
 ### NAME-002
 
