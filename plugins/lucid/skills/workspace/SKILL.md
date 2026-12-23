@@ -15,7 +15,7 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save or clear. If it is none of these, no row fits.
+Input: saved work to resume, save or clear. With no words at all, the first row fits. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
@@ -29,7 +29,7 @@ Input: saved work to resume, save or clear. If it is none of these, no row fits.
 
 ## Invariants
 
-- Every saved state of the Plugin goes through here, from a user or from another skill.
+- Every saved state of the Plugin but the text of its Tickets goes through here, from a user or from another skill.
 - This Front Door only routes and composes. It reads, writes and deletes nothing itself.
 
 ## Definition of done
