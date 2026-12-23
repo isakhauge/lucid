@@ -158,7 +158,7 @@ test('the map is of the Plugin this file is part of, by Skill Domain under its F
   expect(live.domains.find(d => d.id === 'ask')!.row).toBe(0)
   expect(live.domains.find(d => d.id === 'language')!.layer).toBe(0)
   expect(live.edges.filter(edge => edge.breaks)).toEqual([])
-  expect(live.nodes.some(node => node.label.includes('skills-harness'))).toBe(false)
+  expect(live.nodes.some(node => node.label.includes('lucid-harness'))).toBe(false)
   expect(live.warnings).toEqual([])
 })
 

@@ -44,7 +44,7 @@ Some files are generated. Edit the source, then run the command:
 
 Leave version numbers alone: a Release sets them. If users will notice your change, add a line about it under `## Unreleased` at the top of [CHANGELOG.md](CHANGELOG.md), and add that heading if it is missing.
 
-To write a new skill, start with `/lucid:authoring` in this checkout, and approve the project MCP server `skills-harness` when Claude Code asks. The [Skill Standard](standard/README.md) holds the rules for skills, and the [Glossary](GLOSSARY.md) the terms.
+To write a new skill, start with `/lucid:authoring` in this checkout, and approve the project MCP server `lucid-harness` when Claude Code asks. The [Skill Standard](standard/README.md) holds the rules for skills, and the [Glossary](GLOSSARY.md) the terms.
 
 ## 4. Run the free checks
 
