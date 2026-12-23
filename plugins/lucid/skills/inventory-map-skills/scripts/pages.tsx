@@ -78,13 +78,15 @@ export function Page({ title, bodyClass, children }: Props & { title: string, bo
 export function Bar({ name, graph = false }: { name: string, graph?: boolean }) {
   return (
     <header className="k-bar">
-      <div className="z"><a className="k-brand" href="/"><img src="/gem-still.webp" alt="" /><b>{name}</b></a></div>
-      <label className="k-field">
-        <Icon d={ICON.search} />
-        <input id="q" type="text" placeholder="Search skills, scripts and tools" aria-label="Search" autocomplete="off" />
-        <span className="kbd">Ctrl K</span>
-        {graph && <div id="qr" className="qr" hidden role="listbox" aria-label="Search results"></div>}
-      </label>
+      <div className="z"><a className="k-brand" href="/" aria-label={name}><img src="/gem-still.webp" alt="" /><b>{name}</b></a></div>
+      <div className="k-field">
+        <label htmlFor="q"><Icon d={ICON.search} /></label>
+        <input id="q" type="text" placeholder="Search skills, scripts and tools" aria-label="Search" autocomplete="off"
+          {...graph ? { role: 'combobox', 'aria-autocomplete': 'list', 'aria-expanded': 'false', 'aria-controls': 'ql' } : {}} />
+        <span className="kbd" aria-hidden="true">Ctrl K</span>
+        {graph && <div id="qr" className="qr" hidden><div id="ql" role="listbox" aria-label="Search results"></div><p id="qn" className="qr-none">Nothing matches.</p></div>}
+        {graph && <span id="qs" className="vh" role="status"></span>}
+      </div>
       <button type="button" className="k-ib" onclick="theme()" aria-label="Switch between light and dark" title="Light or dark">
         <Icon d={ICON.moon} className="moon" /><Icon d={ICON.sun} className="sun" />
       </button>
@@ -181,8 +183,8 @@ export const Loading = ({ text, className = '' }: { text: string, className?: st
 
 export function Guide() {
   return (
-    <div id="guide" className="g-wrap" hidden>
-      <section className="g" role="dialog" aria-modal="true" aria-label="How to navigate the map">
+    <dialog id="guide" className="g-wrap" aria-label="How to navigate the map">
+      <div className="g">
         <div className="g-row"><span className="tile"><Icon d={ICON.move} /></span><span><b>Move</b><small>Drag</small></span></div>
         <div className="g-row"><span className="tile"><Icon d={ICON.zoom} /></span><span><b>Zoom</b><small><span className="kbd">Ctrl</span> + scroll, in for every skill</small></span></div>
         <div className="g-row"><span className="tile"><span className="kbd">Esc</span></span><span><b>Clear</b><small>Show all</small></span></div>
@@ -190,8 +192,8 @@ export function Guide() {
           <label className="cap"><input type="checkbox" id="gno" /> Don't show again</label>
           <button type="button" className="g-go" aria-label="Close the guide, Enter" title="Enter"><Icon d={ICON.enter} /></button>
         </div>
-      </section>
-    </div>
+      </div>
+    </dialog>
   )
 }
 
@@ -199,7 +201,10 @@ export function graph(name: string): string {
   return String(
     <Page title={`${name}: graph`} bodyClass="graph">
       <Bar name={name} graph />
-      <div id="app" className="app none"><Loading text="Reading skills from disk" /></div>
+      <main>
+        <h1 className="vh">{name}: skill graph</h1>
+        <div id="app" className="app none"><Loading text="Reading skills from disk" /></div>
+      </main>
       <Guide />
       <script type="module" src="/client.js"></script>
     </Page>,
