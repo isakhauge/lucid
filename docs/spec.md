@@ -591,7 +591,7 @@ The caps are config values, passed as `--max-cost-usd`.
   - They run `harness eval --budget ci --changed <base>`. The base is `HEAD^`: the skills that the last merge changed, or those of the labeled PR. A run by hand can name an earlier base, such as the last Release tag.
   - The job summary shows the status, the scores and the skills that were not run. A partial run or a low score does not fail the job (section 8.8); a call that fails does.
 - `bun run check` checks the types of the plugin scripts and of the Harness.
-- `bun test`, the type check and the Linter run on Ubuntu, Windows and macOS. The hook test of the Mission pane (section 5.8) runs on Ubuntu. Paid Evals run on Ubuntu.
+- `bun test`, the type check and the Linter run on Ubuntu and Windows. The hook test of the Mission pane (section 5.8) runs on Ubuntu. Paid Evals run on Ubuntu.
 - CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store.
 
 ### 8.8 Baselines and Verdicts
