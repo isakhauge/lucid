@@ -4,7 +4,7 @@ This is the buildable spec for the `lucid` Plugin. It covers the Skill Standard,
 
 It puts the resolved decision tickets from the map [Map: gold-standard skill set: standard, harness, improvement loop](https://github.com/isakhauge/lucid/issues/1) into one document. Each section links its source ticket. When this document and a ticket disagree, the ticket wins; correct this document to match it. Terms are used as [GLOSSARY.md](../GLOSSARY.md) defines them. Decisions that are hard to reverse have ADRs in [docs/adr/](adr/).
 
-Building is a separate effort. This document describes the target, and section 15 gives the bootstrap order.
+The Plugin and its Harness are built. This document describes how they work, and a change to them updates it in the same pull request. Section 15 keeps the order in which they were built, as a record.
 
 ## Contents
 
@@ -56,7 +56,8 @@ GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
 layers.yaml              the Layer Registry: Skill Domains, Layers, concerns (copied to plugins/lucid/)
 taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
 CHANGELOG.md             one section per Release
-README.md                what Lucid is, how to install it, the layout
+README.md                what Lucid is, how to install and use it
+CONTRIBUTING.md          how to make a change, from setup to pull request
 standard/                the Skill Standard (section 7)
 shared/                  Shared Files, vendored into skills by the Harness
 harness/                 Bun package: core library, CLI, MCP stdio server, config.json
@@ -224,21 +225,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
 
 Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is more abstract and orchestrating. A new orchestrating Skill Domain takes the next integer, so nothing else is renumbered. Layers need not be contiguous.
 
-| Layer | Skill Domain | Concern |
-|---|---|---|
-| 7 | `ask` | knowing every Front Door and suggesting which ones fit a request |
-| 6 | `dream` | drawing out what a user cares about and ending in one chosen goal, saved in a Mission ([ADR 0013](adr/0013-expedition-and-dream-are-two-skill-domains.md)) |
-| 5 | `expedition` | pursuing a goal over several legs, offering the next question after each ([ADR 0013](adr/0013-expedition-and-dream-are-two-skill-domains.md)) |
-| 5 | `inventory` | looking at a set of skills from the outside, what it holds and how its parts link |
-| 5 | `authoring` | the skill lifecycle, skills about skills |
-| 5 | `building` | writing and reviewing code in the user's project ([ADR 0009](adr/0009-building-writes-code.md)) |
-| 4 | `planning` | turning goals into decisions, maps, tickets and ADRs |
-| 3 | `thinking` | reasoning tools applied to any problem |
-| 2 | `inquiry` | finding knowledge by asking or searching |
-| 2 | `tracking` | keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing |
-| 1 | `workspace` | the saved state of work: resuming a Mission, saving its results and clearing it |
-| 0 | `language` | words, their meaning and their wording |
-| 0 | `git` | all git work, such as commits, branches, worktrees, merges, history and pull requests ([ADR 0010](adr/0010-git-does-all-git-work.md)) |
+[`layers.yaml`](../layers.yaml) lists every Skill Domain with its Layer and its concern.
 
 **Domain Layering** applies the dependency rule to every `lucid:<name>` a skill names:
 
@@ -258,32 +245,17 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 
 ### 5.4 Skill Domains and seed capabilities
 
-| Skill Domain | Status | Capabilities |
-|---|---|---|
-| `ask` | active | `ask-suggest-skills` |
-| `inventory` | active, `export: false` | `inventory-map-skills` |
-| `authoring` | active, `export: false` | scope, draft, check, refine, reshape, retire (section 12) |
-| `building` | active | `building-implement-change`, `building-cover-code`, `building-deliver-tickets`, `building-prototype-design`, `building-inspect-changes`, `building-survey-architecture` |
-| `planning` | active | `planning-grill-plan`, `planning-chart-map`, `planning-resolve-ticket`, `planning-slice-plan`, `planning-record-decision`, `planning-weigh-options` |
-| `thinking` | active | `thinking-critique-idea`, `thinking-premortem-plan`, `thinking-decompose-problem` |
-| `inquiry` | active | `inquiry-research-question`, `inquiry-research-field`, `inquiry-explore-codebase`, `inquiry-diagnose-bug`, `inquiry-extract-concepts`, `inquiry-elicit-concepts`, `inquiry-elicit-answers` |
-| `git` | active | `git-commit-changes`, `git-open-pull-request`, `git-arrange-checkouts`, `git-merge-branches`, `git-trace-history`, `git-locate-root` |
-| `language` | active | `language-define-term`, `language-compress-prose`, `language-simplify-prose`, `language-explain-concept`, `language-name-concept` |
-| `expedition` | active | `expedition-pursue-goal` |
-| `dream` | active | `dream-elicit-goal` |
-| `tracking` | active | `tracking-file-tickets`, `tracking-list-tickets`, `tracking-move-ticket` |
-| `workspace` | active | `workspace-resume-work`, `workspace-save-result`, `workspace-clear-files` |
-| `handoff` | active | `handoff-pack-session`, `handoff-resume-session`, `handoff-clear-files` |
+[`taxonomy.yaml`](../taxonomy.yaml) lists the capabilities of each Skill Domain, each with its deliverable and its status. [`layers.yaml`](../layers.yaml) holds the status of the Skill Domains and says which have no Portable Export.
 
 `language` went active first because the `authoring` skills and the Improvement Loop rely on define-term and compress-prose.
 
 - **`ask`**: its Front Door Delegates to `ask-suggest-skills`, which names the Front Doors that fit a request, each with why and how to start it. It suggests and does not Delegate to them. When the user wants the task done, it says that it only suggests, and still gives the command that does it. The agent's skill listing can drop rarely used descriptions when it runs over budget, so `ask-suggest-skills` reads its own catalog, `references/front-doors.md`. `harness catalog` generates that file and the skill's `metadata.requires` from every active Front Door but ask's own, and FD-003 fails a stale or hand-edited copy.
-- **`expedition`**: its Front Door Delegates to `expedition-pursue-goal`, which works one leg: it names rival answers before it looks, has `lucid:inquiry` research the question, and logs what it found and what nothing explains. It then offers candidates for the next question from a gap, a conflict, a surprise, an old thread and one taken by lot, recommends one, and the user picks. The log is append-only and names why each rejected candidate lost. Each leg starts from the log, a candidate too near an explored question is dropped, a thread with two legs without a new finding is not recommended again as it stands, and the closing report covers every thread.
-- **`dream`**: its Front Door Delegates to `dream-elicit-goal`, for a user who has no goal yet. It asks what the user cares about, then writes four goals, from modest to wildly ambitious, each with the conditions that would have to be true. The user picks one, and it recommends none. It checks nothing in sources: it saves the picked goal, the rejected goals and the conditions in a Mission through `lucid:workspace`, and ends with an offer to start an expedition from that goal. It starts none itself.
+- **`expedition`** ([ADR 0013](adr/0013-expedition-and-dream-are-two-skill-domains.md)): its Front Door Delegates to `expedition-pursue-goal`, which works one leg: it names rival answers before it looks, has `lucid:inquiry` research the question, and logs what it found and what nothing explains. It then offers candidates for the next question from a gap, a conflict, a surprise, an old thread and one taken by lot, recommends one, and the user picks. The log is append-only and names why each rejected candidate lost. Each leg starts from the log, a candidate too near an explored question is dropped, a thread with two legs without a new finding is not recommended again as it stands, and the closing report covers every thread.
+- **`dream`** ([ADR 0013](adr/0013-expedition-and-dream-are-two-skill-domains.md)): its Front Door Delegates to `dream-elicit-goal`, for a user who has no goal yet. It asks what the user cares about, then writes four goals, from modest to wildly ambitious, each with the conditions that would have to be true. The user picks one, and it recommends none. It checks nothing in sources: it saves the picked goal, the rejected goals and the conditions in a Mission through `lucid:workspace`, and ends with an offer to start an expedition from that goal. It starts none itself.
 - **`inventory`**: its Front Door Delegates to `inventory-map-skills`, which opens a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them. It always maps the Plugin it is part of and takes no arguments. The map opens as an overview, which can be read without zooming: one band per Layer, the highest on top, with a card per Front Door and arrows between Skill Domains. Zooming in, or picking a skill, shows every skill, script and server. A Front Door is shown as the command that starts it. The map marks in red every link that breaks the Layer rule ([ADR 0008](adr/0008-domain-layering.md)). The Layers come from `plugins/lucid/layers.yaml`, a copy of `layers.yaml` that ships with the Plugin; a test fails when the two differ. It reads and never changes. It needs a local Bun server, so it has `export: false`.
 - **`workspace`**: owns the saved state of all work ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). Every skill that resumes or saves a Workflow File Delegates to `lucid:workspace`, which asks `lucid:git` for the repo and branch that a Mission records. When a Mission opens or a repo joins it, `workspace-save-result` saves first, and then asks once whether the work gets a worktree. `lucid:git` makes it inside the Mission, and `mission.md` names it. `workspace-clear-files` lists the saved Missions, asks the user to confirm, and deletes only the ones they chose. It refuses the whole request while a checkout in a chosen Mission holds uncommitted or unmerged work, names the git-ignored files that cannot plainly be rebuilt before it asks, and has `lucid:git` remove the worktrees before it deletes the folder.
 - **`handoff`**: carries one session's work to another ([ADR 0018](adr/0018-handoffs-have-their-own-skill-domain.md)). Without further words, its Front Door writes a handoff in a session that has done work, and offers the saved ones in a session that has not. `handoff-pack-session` writes one file in `~/.lucid/handoffs/`. It copies in what a reader elsewhere cannot open, such as the Mission, and takes the changed files and the last check from git, files and command output, not from memory. `handoff-resume-session` lists the saved handoffs, those of the current repo first and the newest first, and the user picks. It checks the picked one against the project as it stands, marks it `taken`, and starts nothing before the user says so. `handoff-clear-files` deletes the saved handoffs that the user confirms, by full path.
-- **`building`**: the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` has `lucid:git` create branches, commits and worktrees, these in the tickets' Mission, after the user agrees, and never has it push unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-implement-change` saves its progress to the Ticket after each proven step, so that a new session can go on from the file alone. It closes a Ticket that it builds alone. In a set, it leaves the Ticket claimed, and `building-deliver-tickets` closes it once its change is on the integration branch and passes the checks. Only one of the two writes to a Ticket at a time. `building-inspect-changes` and `building-survey-architecture` change no code. `building-cover-code` adds tests and fixes no bug it finds. `building-survey-architecture` also asks `lucid:git` which files in different module folders change together. A pair with no import between them is a place to look, and no proof of bad design.
+- **`building`** ([ADR 0009](adr/0009-building-writes-code.md)): the only Skill Domain that changes the code of the user's project. `building-deliver-tickets` has `lucid:git` create branches, commits and worktrees, these in the tickets' Mission, after the user agrees, and never has it push unasked. Its Front Door is meant for work the size of a Ticket: a small edit that a user asks for in plain words may skip it, and `/lucid:building` still takes one of any size. `building-deliver-tickets` Delegates each Ticket to `building-implement-change` and the final review to `building-inspect-changes`. `building-implement-change` saves its progress to the Ticket after each proven step, so that a new session can go on from the file alone. It closes a Ticket that it builds alone. In a set, it leaves the Ticket claimed, and `building-deliver-tickets` closes it once its change is on the integration branch and passes the checks. Only one of the two writes to a Ticket at a time. `building-inspect-changes` and `building-survey-architecture` change no code. `building-cover-code` adds tests and fixes no bug it finds. `building-survey-architecture` also asks `lucid:git` which files in different module folders change together. A pair with no import between them is a place to look, and no proof of bad design.
 - **`tracking`**: owns every Ticket, in a file or in an issue tracker ([ADR 0011](adr/0011-each-concern-has-one-owner.md)). `planning` decides what the Tickets are, and `building` builds them; both have `lucid:tracking` file, list, claim and close them. `tracking-file-tickets` asks before it creates an issue. A claim records when and where the work goes on, and `tracking-move-ticket` then compares the Ticket with the code, the plan and the Tickets closed since. A claim with no sign for 12 hours is quiet: `tracking-list-tickets` flags it, and only the user can say that its session is gone.
 - **`git`**: does all git work of the Plugin ([ADR 0010](adr/0010-git-does-all-git-work.md)). Every other skill Delegates to `lucid:git` and gives no git command itself (DL-004). `git-commit-changes`, `git-arrange-checkouts` and `git-merge-branches` push nothing. `git-arrange-checkouts` names the git-ignored files in a worktree that cannot plainly be rebuilt, such as `.env`, and asks before it removes the worktree, because git deletes them without a warning. `git-open-pull-request` pushes one branch and never forces it unasked, and `git-trace-history` and `git-locate-root` change nothing.
 
@@ -292,57 +264,6 @@ Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planne
 **Questions to the user**: a skill that needs an answer from the user follows the Shared File `shared/references/questions.md`. It asks in the platform's question dialog, with the recommended option first, what follows from each option, and enough context to answer from the dialog alone. Without a dialog, it asks in plain text in the same form. A new skill that asks gets the Shared File too. `inquiry-elicit-concepts` is the named exception: its open questions stay in plain text, because options would suggest an answer. Evals run without a dialog, so they only show the plain text.
 
 **Domain documents**: the skills that plan, build or read code follow the Shared File `shared/references/domain-docs.md`. They read the project's Glossary and the ADRs of the area first, use the Glossary's terms, and say when a result goes against an ADR. `planning-grill-plan` and `planning-resolve-ticket` offer to keep what outlives the plan, as an ADR or a Glossary entry.
-
-Deliverables of the capabilities:
-
-| Capability | Deliverable |
-|---|---|
-| implement-change | one working change, with tests that failed before it and pass after it |
-| cover-code | tests for code that already works, each shown to fail when that code breaks, with no behavior changed |
-| commit-changes | git commits that each have one purpose, with a message that explains the reason |
-| open-pull-request | a pull request whose text says what changed, why, and how it was checked |
-| file-tickets | Tickets that can each be worked on alone, in files or in an issue tracker, with no duplicate of an open one |
-| list-tickets | the Tickets of one piece of work with their state, and the ones that are ready, in order |
-| move-ticket | one Ticket in its next state, claimed, released, updated or closed, with the reason or the result written on it |
-| locate-root | the full path of the one folder that all worktrees of a repo share, or of the working folder when there is no repo |
-| trace-history | facts about a repo from its status, its diffs and its history, each with the command or commit behind it, and nothing changed |
-| arrange-checkouts | the branches and worktrees that the work needs, made or removed with no work lost |
-| merge-branches | one branch that holds the work of another, with every conflict settled by what both sides intend |
-| deliver-tickets | one integration branch with every ticket built, checked and reviewed |
-| prototype-design | a throwaway prototype that answers one design question, with the verdict |
-| inspect-changes | two separate lists of findings on a diff, one against the standards and one against the spec |
-| survey-architecture | ranked candidates to restructure, each with its evidence, and no code changed |
-| resolve-ticket | one decision ticket closed with its answer, and the map updated |
-| elicit-answers | a questionnaire for a person outside the session, ready to send |
-| pack-session | one saved handoff file that lets a new session or person go on with the work |
-| resume-session | one saved handoff that the user picked, checked against the project as it stands, with the next step |
-| clear-files (`handoff`) | a home of handoffs without the ones the user chose to clear |
-| resume-work | the saved files of one Mission, read and checked, with where the work goes on, or the name of a new one |
-| save-result | one Workflow File that holds a result in full, in a form that a later session can go on from |
-| clear-files | a home of Missions without the ones the user chose to clear |
-| suggest-skills | the Front Doors that fit a request, each with why and how to start it |
-| pursue-goal | the saved log of one leg toward a goal, and candidates for the next question with one recommended |
-| elicit-goal | one goal that the user picked, saved in a Mission with the rejected goals and the conditions for each |
-| map-skills | a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them |
-| grill-plan | an interview of a person, one question round at a time, until the plan is a shared understanding |
-| research-question | findings from high-trust primary sources, with citations |
-| research-field | a map of a research field, and findings from the sources picked from it |
-| explore-codebase | a map of how an area of code works (symbols, call paths, data flow) |
-| diagnose-bug | a root cause with evidence, and no fix |
-| extract-concepts | a list of the concepts that existing material holds, each with its evidence |
-| elicit-concepts | a list of the concepts a person uses in their domain, which they confirmed |
-| chart-map | a map of decision tickets toward a destination, with fog |
-| slice-plan | tickets that can each be verified on their own |
-| record-decision | an ADR for a trade-off that is hard to reverse |
-| weigh-options | options compared against stated criteria, ending in one recommendation |
-| define-term | a settled Glossary entry with `_Avoid_` aliases and flagged conflicts |
-| compress-prose | denser text with no fact lost |
-| simplify-prose | existing text rewritten for second-language readers, with its meaning kept |
-| name-concept | candidate names, checked against the Glossary |
-| critique-idea | the weakest points, hidden assumptions and the strongest counter-argument |
-| premortem-plan | the likely causes of failure, worked back from an assumed failure |
-| decompose-problem | first principles and the smallest independent parts |
-| explain-concept | an explanation in the order a newcomer needs it, with each term defined before use |
 
 How close pairs stay apart:
 
@@ -364,43 +285,7 @@ How close pairs stay apart:
 
 ### 5.5 Closed verb list
 
-| Verb | Meaning | Banned in names |
-|---|---|---|
-| scope | fix what a skill does and how it is tested | plan, spec |
-| draft | write a skill body from a Skill Brief | write, create |
-| check | measure a skill against the Standard | lint, test, validate |
-| refine | improve a skill without changing its deliverable | fix, tune, optimize |
-| reshape | change skill boundaries | refactor, restructure |
-| retire | take a skill out of use | deprecate, delete, remove |
-| grill | interview a person until shared understanding | quiz, interrogate |
-| research | answer a question from primary sources | investigate, study |
-| explore | map how existing code works | scan, browse |
-| diagnose | find a root cause with evidence | debug, troubleshoot |
-| extract | find what existing material holds and list it with evidence | mine, harvest |
-| elicit | draw out what a person knows by asking | interview, probe |
-| chart | lay out the decisions between here and a destination | roadmap |
-| slice | split work into units that verify on their own | split, break |
-| record | write down a decision that was made | log, document |
-| weigh | compare options to reach one recommendation | compare, evaluate |
-| define | settle a term's meaning | gloss |
-| compress | raise density without losing facts | shorten, condense |
-| simplify | make text easy for second-language readers | dumb, plainify |
-| name | propose names for a concept | label, title |
-| critique | find weaknesses in an idea | review, roast |
-| premortem | find failure causes by assuming failure | stress, doom |
-| decompose | break a problem into first principles and parts | breakdown, analyze |
-| explain | build understanding of a concept for a newcomer | teach, describe |
-| map | show what a set of skills holds and how its parts link | draw, visualize |
-| suggest | name the Front Doors that fit a request | recommend |
-| pursue | work one leg toward a goal and offer the next question | chase, follow |
-| clear | delete the saved Missions or handoffs a person chose | clean, wipe |
-| resolve | settle one open decision ticket | settle, close |
-| implement | build one change and prove that it works | code, develop |
-| deliver | build a set of tickets onto one branch | ship, execute |
-| prototype | build throwaway code that answers a question | mock, spike |
-| inspect | read a diff for problems and change nothing | audit, vet |
-| survey | find where the structure of code is weak | assess, inventory |
-| pack | put a session's state into one file that travels | bundle, transfer |
+The list is under `verbs` in [`taxonomy.yaml`](../taxonomy.yaml), each verb with its meaning and the synonyms banned in skill names. Section 5.3 says how the ban works.
 
 ### 5.6 Prior Art
 
@@ -802,15 +687,7 @@ Source: [Decide the authoring Domain's skills](https://github.com/isakhauge/luci
 
 ### 12.1 Skills
 
-| Skill | Deliverable |
-|---|---|
-| `authoring` (Front Door) | the result of the authoring skill that fits the request, and the next step |
-| `authoring-scope-skill` | a Skill Brief, plus `evals/trigger` and `evals/quality` cases |
-| `authoring-draft-skill` | the full skill folder, written from a Skill Brief |
-| `authoring-check-skill` | a check report: Linter findings, the Verdict against the Baseline, and the fix order |
-| `authoring-refine-skill` | a revised skill whose Verdict does not regress |
-| `authoring-reshape-skills` | a new skill set from a split or merge |
-| `authoring-retire-skill` | a deprecated skill with a redirect to its successor |
+The Front Door `authoring` and six Internal Skills. [`taxonomy.yaml`](../taxonomy.yaml) lists the six with their deliverables.
 
 **Propose** is not an authoring skill: it is the intake of the Skill Suggestion pipeline (section 11).
 
@@ -978,7 +855,7 @@ Source: [Decide the migration path for existing and imported skills](https://git
 
 ## 15. Bootstrap order
 
-These steps are decided in [Decide the authoring Domain's skills](https://github.com/isakhauge/lucid/issues/17). Build them in this order:
+These steps are decided in [Decide the authoring Domain's skills](https://github.com/isakhauge/lucid/issues/17). They are done, and this list is kept as a record:
 
 1. Build the Linter and its rule registry with fixtures (section 8.3).
 2. Write `authoring-scope-skill` and `authoring-draft-skill` by hand against the Standard.
@@ -991,9 +868,7 @@ The first Harness PR also deletes `example-skill`.
 
 ## 16. Open details for the build
 
-These details are small. Settle each one in the build, and change no decision to do it:
-
-- **Areas of the Standard**: the list in section 7 is an example. The final area set follows the rule id prefixes in the registry.
+None is open. The areas of the Standard were the last one: they follow the rule id prefixes in the registry, and [standard/README.md](../standard/README.md) lists them.
 
 ## 17. Sources
 
