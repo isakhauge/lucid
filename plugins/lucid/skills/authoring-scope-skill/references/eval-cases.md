@@ -46,7 +46,21 @@ min: 1
 ---
 ```
 
-A `near-miss-<case>` asserts that the Front Door does not load, nor any skill of its Skill Domain. A second grader asserts that nothing is written: `tool: Write` with `min: 0` and `max: 0`.
+A `near-miss-<case>` asserts that the Front Door does not load, nor any skill of its Skill Domain. A second grader asserts that nothing is written: `tool: Write` with `min: 0` and `max: 0`. A run can also write through Bash, so a case that allows Bash needs a third one:
+
+```markdown
+---
+type: regex
+target: files
+pattern: '.'
+flags: m
+match: not_contains
+---
+```
+
+`files` lists the paths of the files created in the run. It holds no contents, and no file that the run only changed: check such a file with the target `{ source: file, path: … }`.
+
+The grader on the Front Door:
 
 ```markdown
 ---
