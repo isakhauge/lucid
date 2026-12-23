@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When you work on Lucid's own skills, `bun run harness lint` now fails on three mistakes that were warnings in 0.9.0: a group's main command that does not lead to its extra one, or another skill of the group that names one of its commands (`FD-004`); a command with fewer than two skills behind it, in a group with several commands (`FD-005`); and a skill that its own command does not name, or that another command of its group names too (`INT-003`). Lucid's own skills already pass.
+
 ## 0.9.0 - 2026-12-23
 
 ### What changed
