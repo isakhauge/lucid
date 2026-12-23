@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { loadConfig, validateConfig } from "../src/core/config";
-import { COMMANDS } from "../src/core/commands";
+import { COMMANDS } from "../src/commands";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../src/core/paths";
 import { changedSkills } from "../src/eval/changed";
 import { type EvalOptions, estimateEvals, formatEstimate, formatEvalReport, formatSummary, runEvals } from "../src/eval/run";

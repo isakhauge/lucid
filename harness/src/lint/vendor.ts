@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { canCarryHeader, partPath, vendoredFrom, vendoredText } from "../lint/shared";
-import { loadSkills } from "../lint/skill";
+import { canCarryHeader, partPath, vendoredFrom, vendoredText } from "./shared";
+import { loadSkills } from "./skill";
 
 export interface VendorResult {
   /** Copies written, as `<skill>/<path>`. */

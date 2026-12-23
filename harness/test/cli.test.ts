@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { COMMANDS, helpText, resolveCommand, VERSION } from "../src/core/commands";
+import { COMMANDS, helpText, resolveCommand, VERSION } from "../src/commands";
 
 const CLI = join(import.meta.dir, "..", "src", "cli.ts");
 const run = (...args: string[]) => Bun.spawnSync(["bun", CLI, ...args]);

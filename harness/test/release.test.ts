@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { COMMANDS } from "../src/core/commands";
+import { COMMANDS } from "../src/commands";
 import { REPO_ROOT } from "../src/core/paths";
 import type { EvalReport } from "../src/eval/run";
 import { parseCapabilities } from "../src/lint/taxonomy";

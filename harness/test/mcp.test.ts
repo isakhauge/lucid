@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { handleMessage } from "../src/mcp/protocol";
-import { VERSION } from "../src/core/commands";
+import { VERSION } from "../src/commands";
 
 const SERVER = join(import.meta.dir, "..", "src", "mcp", "server.ts");
 
