@@ -53,7 +53,7 @@ export function question(why: Why, command: string, yes: string, detail = ''): s
   const canInstall = why === 'missing' || why === 'version'
   return `NOT STARTED. Ask the user this question, word for word. No answer is not a yes.
 
-Question: ${WHY[why]}${detail && ` (${detail})`} Without one, "${command}" can do anything that you can do on this computer. It could change or delete your files, read your keys and passwords, use your databases and the servers that run here, and send data to the internet. What should Lucid do?
+Question: ${WHY[why]}${detail && ` (${detail})`} Without a wall, "${command}" can do anything that you can do on this computer. It could change or delete your files, read your keys and passwords, use your databases and the servers that run here, send data to the internet, or start so many programs that the computer hangs. What should Lucid do?
 ${canInstall ? `
 Option 1, recommended: Install the wall
   Adds the npm package ${PACKAGE} ${SRT}, a beta from Anthropic, for all your projects. The prototype then gets no internet and can change only its own folder.${process.platform === 'linux' ? ' It also needs bubblewrap, socat and ripgrep from your system.' : ''}` : ''}
