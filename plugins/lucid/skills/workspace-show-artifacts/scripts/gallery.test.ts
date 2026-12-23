@@ -2,7 +2,7 @@ import { afterAll, expect, test } from 'bun:test'
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { HEAD, prepare, read, show, type Version } from './gallery.ts'
+import { HEAD, prepare, read, report, show, type Version } from './gallery.ts'
 import { LABEL, page, WARNING } from './look.ts'
 
 const temps: string[] = []
@@ -188,10 +188,14 @@ test('the page never says today, and names only what works in the chat for the v
   expect(gallery(two)).toContain('Two versions, both open.')
   const picked = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-21: Chosen, because it is calm'), 'x-b.html': 'y' })
   expect(gallery(picked)).toContain('<b>Chosen on December 21, 2026</b>It is calm')
-  expect(gallery(picked)).not.toContain('Say in the chat')
+  expect(gallery(picked)).toContain('<dt>/lucid:building use version B in my project</dt><dd>builds the real page, and asks before it merges</dd>')
+  // A version in code has no page, and its branch cannot be brought in yet.
+  const code = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }) })
+  expect(gallery(code)).not.toContain('Say in the chat')
   expect(gallery(two)).toContain('<dt>/lucid:workspace toss version A</dt><dd>sets A aside</dd>')
   for (const html of [one, picked].map(gallery)) expect(html).not.toMatch(/toss|bring version/i)
-  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today|in my project/i)
+  for (const html of [one, two, code].map(gallery)) expect(html).not.toMatch(/in my project/i)
+  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today/i)
 })
 
 test('a version that was set aside keeps its reason, and says how to get it back by a name that only it has', () => {
@@ -216,4 +220,14 @@ test('it opens the page it wrote', () => {
   let opened = ''
   expect(show(folder, path => { opened = path }).path).toBe(join(folder, 'index.html'))
   expect(opened).toBe(join(folder, 'index.html'))
+})
+
+test('the report has the path, what a page can reach, that a mockup is a copy, and each problem', () => {
+  expect(report({ path: '/m/index.html', pages: 1, problems: ['b.html: it has no note'] })).toEqual([
+    '/m/index.html',
+    `each page: ${LABEL.page} ${WARNING}`,
+    'each mockup: It copies the look of the project, so small details can differ from the real page.',
+    'not shown: b.html: it has no note',
+  ])
+  expect(report({ path: '/m/index.html', pages: 0, problems: [] })).toEqual(['/m/index.html'])
 })

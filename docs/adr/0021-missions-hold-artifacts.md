@@ -58,6 +58,7 @@ This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-
 ## Consequences
 
 - A mockup copies the look of the project from its styles, so small details can differ from the real components.
+- A chosen page is a picture of the goal, not code to copy. "Use this in my project" builds it new in a worktree, with the project's own components, data and tests, and asks before a merge.
 - An Artifact shows the project as it was at one commit. When its source files change, it is marked as outdated, and not updated.
 - The gallery needs Bun. Without it, the user gets the plain page, and is told that it was not prepared.
 - Artifacts go when the user clears their Mission, and cannot be restored.

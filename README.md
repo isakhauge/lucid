@@ -198,7 +198,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 
 | Command | What you get |
 |---|---|
-| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared, and a page with its mockups, where you can set one aside and bring it back |
+| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared, and the gallery of its mockups |
 | `/lucid:handoff` | this session's work in one file, picked up in another session, or deleted |
 
 **Lucid itself**
@@ -211,8 +211,31 @@ Each command is an entry point. You say what you want, and it picks the right he
 Three commands need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
-- `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the pages one by one, and nothing blocks their internet requests.
+- `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
 - `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved.
+
+## Try a design before you build it
+
+```
+/lucid:building show me a mockup of the orders page with late orders marked
+```
+
+You get one page that opens with a double click. It copies the look of your project and shows made-up data, so small details can differ from your real components. Your code and your checkout stay as they are.
+
+The page opens in the gallery, a local page with every version you asked for. There you can see two versions side by side, and what to type next:
+
+| You want | You say |
+|---|---|
+| a second version beside the first | "show me another way" |
+| to choose one | "B, because the late orders are at the top" |
+| to set one aside | `/lucid:workspace toss version A` |
+| to get it back | `/lucid:workspace bring version A back` |
+| the gallery again, in any session | `/lucid:workspace show the artifacts` |
+| the real thing | `/lucid:building use version B in my project` |
+
+Only the last one touches your project's code. Lucid builds the page new, with your own components, data and tests, in a worktree. It shows what changed, and asks before it merges.
+
+In the gallery, your browser blocks the internet requests of a mockup. A page made to get around that could still reach the internet.
 
 ## Find a goal, then pursue it
 
@@ -244,7 +267,7 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 ### Where the work is saved
 
-Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder. If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then asks to run that one command outside it. If you want the edits in your own checkout, say so in the request or in your `CLAUDE.md`. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
+Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets, mockups and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder. If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then asks to run that one command outside it. If you want the edits in your own checkout, say so in the request or in your `CLAUDE.md`. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
 
 In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
 
