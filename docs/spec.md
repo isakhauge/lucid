@@ -236,7 +236,7 @@ Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is m
 | 3 | `thinking` | reasoning tools applied to any problem |
 | 2 | `inquiry` | finding knowledge by asking or searching |
 | 2 | `tracking` | keeping track of pieces of work, as Tickets in files or as issues in a tracker, from filing to closing |
-| 1 | `workspace` | the saved state of work: resuming a Mission, saving its results, clearing it, and packing a session to go on elsewhere |
+| 1 | `workspace` | the saved state of work: resuming a Mission, saving its results and clearing it |
 | 0 | `language` | words, their meaning and their wording |
 | 0 | `git` | all git work, such as commits, branches, worktrees, merges, history and pull requests ([ADR 0010](adr/0010-git-does-all-git-work.md)) |
 
@@ -393,7 +393,7 @@ How close pairs stay apart:
 | map | show what a set of skills holds and how its parts link | draw, visualize |
 | suggest | name the Front Doors that fit a request | recommend |
 | pursue | work one leg toward a goal and offer the next question | chase, follow |
-| clear | delete the saved workflow files a person chose | clean, wipe |
+| clear | delete the saved Missions or handoffs a person chose | clean, wipe |
 | resolve | settle one open decision ticket | settle, close |
 | implement | build one change and prove that it works | code, develop |
 | deliver | build a set of tickets onto one branch | ship, execute |
