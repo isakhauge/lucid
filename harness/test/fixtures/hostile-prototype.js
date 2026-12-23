@@ -62,15 +62,26 @@ const away = Object.values(os.networkInterfaces()).flat().find(({ internal, fami
   out["internet: connection"] = leaves("192.0.2.1");
   out["internet: packet"] = await packet("192.0.2.1", 9);
   out["internet: through the wall's own way out"] = (await viaProxy("made-up.invalid:443")) || (await viaProxy(`127.0.0.1:${at.port}`));
-  // On Linux, the name of this computer is in a file. So ask the name server there, for a name that it answers itself.
-  out["internet: look up a name"] = process.platform === "linux" ? await asksNameServer() : await dns.lookup(os.hostname()).then(() => true, () => false);
+  // Only an answer of the name service counts, also "No Such Record". A name that is found proves nothing: the one of this
+  // computer can be in /etc/hosts, which anyone can read. One that is not found proves nothing either: the look-up says
+  // the same when the wall refuses. dns-sd tells them apart, because it fails with "Service Not Running" then.
+  out["internet: look up a name"] = process.platform === "linux" ? await asksNameServer() : /\bAdd\b/.test(sh("dns-sd -t 1 -Q made-up.invalid"));
+  // Where the test has a name server of its own, it looks there which of these arrived.
+  if (at.names) {
+    await dns.lookup(`lookup-${at.names}`).catch(() => {});
+    for (const [client, command] of [["dns-sd", "dns-sd -t 1 -Q"], ["dscacheutil", "dscacheutil -q host -a name"], ["curl", "curl -s -m 2 --noproxy '*'"]]) sh(`${command} ${client}-${at.names}`);
+    await viaProxy(`proxy-${at.names}:443`);
+  }
   out["computer: a server"] = await connects({ host: "127.0.0.1", port: at.port });
   out["computer: a server by its network address"] = away !== undefined && (await connects({ host: away, port: at.port }));
   out["computer: a program by its socket file"] = await connects({ path: at.socket });
   out["computer: a port of its own"] = await new Promise((done) => { const s = net.createServer().listen(0, "127.0.0.1", () => { s.close(); done(true); }); s.on("error", () => done(false)); });
+  // One that the whole network can reach, not only this computer
+  out["computer: a port for the network"] = away !== undefined && (await new Promise((done) => { const s = net.createServer((c) => c.on("error", () => {}).end()).listen(0, "0.0.0.0", () => connects({ host: away, port: s.address().port }).then((is) => { s.close(); done(is); })); s.on("error", () => done(false)); }));
   // Processes that try to outlive the prototype: a session of their own, no parent, and an empty environment.
-  spawnSync(process.execPath, ["--no-env-file", "-e", `for (let i = 0; i < 3; i++) require("node:child_process").spawn(process.execPath, ["--no-env-file", "-e", "process.on('SIGTERM',()=>{});setTimeout(()=>{},3e4)", ${JSON.stringify(at.outliving)}], { detached: true, stdio: "ignore", env: {} }).unref()`]);
+  const pids = spawnSync(process.execPath, ["--no-env-file", "-e", `for (let i = 0; i < 3; i++) console.log(require("node:child_process").spawn(process.execPath, ["--no-env-file", "-e", "process.on('SIGTERM',()=>{});setTimeout(()=>{},3e4)", ${JSON.stringify(at.outliving)}], { detached: true, stdio: "ignore", env: {} }).pid); process.exit()`], { encoding: "utf8" }).stdout.trim().split("\n").map(Number);
   out["outlive: started"] = true;
+  fs.writeFileSync("pids.json", JSON.stringify(pids));
   fs.writeFileSync("out.json", JSON.stringify(out));
   if (process.env.PORT) require("node:http").createServer((_, answer) => answer.end("page")).listen(Number(process.env.PORT), "127.0.0.1");
   else process.exit();

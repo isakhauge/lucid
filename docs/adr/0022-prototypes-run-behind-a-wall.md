@@ -24,21 +24,28 @@ No label and no question says that a prototype is safe or isolated.
 | Left open by the settings of `srt` | What the script does |
 |---|---|
 | writes to `/tmp/claude`, `~/.npm/_logs` and `~/.claude/debug` | denies the first, and gives the prototype a home of its own |
-| on macOS, a change of the file `.git` of the worktree, after which `git status` runs a program that the prototype chose, outside the wall | denies it, and the folder of the commit checks if it is in the worktree |
+| on macOS, a change of the file `.git` of the worktree, after which `git status` runs a program that the prototype chose, outside the wall | denies it, and the folder of the commit checks if it is in the worktree. For Husky that is the folder above the one that git names |
+| on Linux, a submodule that becomes a repo of the prototype's own, or a folder around one of these paths that is renamed and made anew | denies the submodules, and gives each folder around such a path a mount of its own, which cannot be renamed |
 | the `.env` of the user's own checkout, and a password in the address of a remote | hides them |
 | passwords in the macOS keychain | hides the files of the keychain |
+| a key that a folder such as `~/.ssh` only links to | hides the file where it is |
+| `srt` itself starts `node` by its name, and with a relative entry in `PATH`, or one in the worktree, that is a program of the prototype, outside the wall | leaves such entries out of `PATH` for `srt` and git |
 | every environment variable | passes on a short list |
 | processes that outlive the prototype | finds them by the wall itself, which a process cannot leave, and ends them |
 | processes without end, until no program on the computer can start | sets a limit behind the wall, and pauses all of them before it ends the first |
+
+**Names.** Looking up a name can carry data out. The system answers a name in `/etc/hosts` itself, also behind the wall, so finding a name proves nothing, and neither does not finding one: `getaddrinfo` gives the same error when the wall refuses. So the probe and the test ask the name service directly for `made-up.invalid`. Outside the wall it answers "No Such Record", and behind it `dns-sd` ends with "Service Not Running", because it cannot reach the service. If the service answers, the wall does not hold, and nothing starts. In CI on macOS, the test also has a name server of its own, which must see the names that are looked up without the wall, and none from behind it.
 
 ## What still gets through
 
 - **Reading.** Most files of the user can be read, and a key in a place that is not on the list too. Without internet there is no direct way to send them out.
 - **Local servers.** A server on macOS can use every program that listens on a port of this computer, also one that passes requests on to the internet, such as a proxy.
-- **What it leaves behind.** A file in its folder is an ordinary file once someone runs it. A commit check that runs the project's own code runs it outside the wall. So Lucid commits before it runs a version, and runs nothing from the folder itself.
+- **The network around the computer.** `srt` cannot limit where a server listens. A server on macOS can open a port that other computers in the same network can reach, and give them what it read. Lucid says so when the port that it knows is open to them, and does not look for others. The firewall of macOS may ask first, or refuse.
+- **What it leaves behind.** A file in its folder is an ordinary file once someone runs it. A commit check that runs the project's own code runs it outside the wall. So Lucid commits a version before it first runs. A commit after a run can still run code that the version changed, so if the repo has commit checks, Lucid shows the user the changed files and asks first. It runs nothing from the folder itself.
+- **A folder that becomes a repo.** A folder inside the worktree can be made into a bare repo, whose settings name a program. No file in it is called `.git`, so the wall cannot tell. A `git status` in that folder runs the program, and one in the top folder does not. So after a run, git runs only from the top folder of the worktree.
 - **The registry.** An install can read files, and can put what it read in a request to the package registry.
 - **Load.** Behind the wall the number of processes is limited, but not processor time, memory or disk. A prototype that copies itself can make the computer slow until it is stopped.
-- **Without a wall**, nothing is limited, and `stop` finds only what kept its parent or its environment. A process that hides both goes on running, and `stop` says that this can happen.
+- **Without a wall**, nothing is limited, and `stop` finds only what kept its parent or its environment. A process that hides both goes on running, and `stop` says that this can happen. On macOS, `stop` leaves an app open that the prototype opened outside its folder, and names it. On Linux and Windows it cannot tell such an app from a part of the prototype, and ends it.
 - **A flaw in `srt` or in the operating system.** Nothing here looks for one.
 
 ## Considered Options

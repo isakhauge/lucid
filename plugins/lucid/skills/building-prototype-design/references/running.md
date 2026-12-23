@@ -26,6 +26,8 @@ With exit code 3 nothing has started, and the script prints a question with its 
 
 ## Afterwards
 
-- Stop a server when the user has seen it, or before you change what it runs. `stop` ends everything that the version started, and nothing else.
+- Stop a server when the user has seen it, or before you change what it runs. `stop` ends everything that the version started. Without a wall on Linux or Windows, that can include an app that it opened, such as a browser or an editor, so first ask the user to save what they have open there.
 - What a version leaves in its folder is no longer behind the wall. Run no script, test or hook from there yourself.
+- After a run, run git only from the top folder of the worktree, never from a folder inside it: the version could have made that one into a repo whose settings start a program.
+- A commit check runs code from that folder without a wall. Before a commit that follows a run, look whether the repo has such checks. If it has, show the user which files changed since the last commit, and ask whether to commit. No answer is not a yes.
 - When the computer has no Bun, start nothing. Give the user the folder and the command, and say that Lucid has not checked what it can reach.

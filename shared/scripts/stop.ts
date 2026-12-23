@@ -9,8 +9,8 @@
 import { dlopen, ptr } from 'bun:ffi'
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
-import { basename, dirname, join } from 'node:path'
+import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, sep } from 'node:path'
 
 /** The home and the temporary files of a prototype behind the wall, in its folder. It goes when the prototype has ended. */
 export const OWN = '.lucid-run'
@@ -81,12 +81,34 @@ function named(id: string): Set<number> {
   return new Set(stdout.split('\n').filter(line => line.split(' ').includes(sign)).map(line => Number.parseInt(line, 10)))
 }
 
+/**
+ * The apps of the user that a prototype without a wall opened, on macOS, with their descendants. The system starts such
+ * an app and hands on the variable, so it looks like a part of the prototype, and it can hold work that is not saved.
+ * An app in the folder of the prototype, or in a framework such as the one of Python, is no app of the user.
+ */
+function opened(state: State, all: Process[], names: Set<number>, known: Map<number, string>): Map<number, string> {
+  const orphans = process.platform === 'darwin' ? all.filter(one => one.parent === 1 && names.has(one.pid) && known.get(one.pid) !== one.born) : []
+  if (orphans.length === 0) return new Map()
+  const { stdout } = spawnSync('ps', ['-o', 'pid=,comm=', '-p', orphans.map(one => one.pid).join(',')], { encoding: 'utf8', env: { PATH: '/usr/bin:/bin' } })
+  const apps = new Map(stdout.split('\n').flatMap(line => {
+    const [, pid, path] = /^\s*(\d+)\s+(.+)$/.exec(line) ?? [], app = /^(.*?\.app)\/Contents\//.exec(path ?? '')?.[1]
+    return app === undefined || app.includes('.framework/') || (state.folder !== undefined && app.startsWith(state.folder + sep)) ? [] : [[Number(pid), basename(app, '.app')] as const]
+  }))
+  for (let size = -1; size !== apps.size;) {
+    size = apps.size
+    for (const one of all) if (apps.has(one.parent) && !apps.has(one.pid)) apps.set(one.pid, apps.get(one.parent)!)
+  }
+  return apps
+}
+
 /** What runs because this script started it: its descendants, the processes behind its wall, and those with its variable. */
-function running(state: State, marker: string, known: Map<number, string>): Process[] {
+function running(state: State, marker: string, known: Map<number, string>, spared = new Set<string>()): Process[] {
   const all = processes()
   if (state.pid !== undefined && state.born !== undefined) known.set(state.pid, state.born)
   const isWalled = state.wall === true && process.platform === 'darwin'
   const names = isWalled ? new Set(allMarked(marker)) : named(state.id)
+  const apps = isWalled ? new Map<number, string>() : opened(state, all, names, known)
+  for (const [pid, app] of apps) { names.delete(pid); spared.add(app) }
   const ours = new Map(all.filter(one => one.pid !== process.pid && (known.get(one.pid) === one.born || names.has(one.pid))).map(one => [one.pid, one]))
   for (let size = -1; size !== ours.size;) {
     size = ours.size
@@ -101,16 +123,20 @@ export const isRunning = (state: State, marker: string) => process.platform === 
 const signal = (pid: number, name: NodeJS.Signals) => { try { process.kill(pid, name) } catch {} }
 
 /** Ends everything that this version started, and nothing else. Gives the number of processes, and those that are left. */
-export async function end(state: State, marker: string): Promise<{ ended: number, left: number }> {
+export async function end(state: State, marker: string): Promise<{ ended: number, left: number, spared: string[] }> {
   if (process.platform === 'win32') {
-    if (!isRunning(state, marker)) return { ended: 0, left: 0 }
+    if (!isRunning(state, marker)) return { ended: 0, left: 0, spared: [] }
     const done = spawnSync('taskkill', ['/T', '/F', '/PID', String(state.pid)])
-    return { ended: 1, left: done.status === 0 ? 0 : 1 }
+    return { ended: 1, left: done.status === 0 ? 0 : 1, spared: [] }
   }
-  const known = new Map<number, string>()
-  let left = running(state, marker, known)
+  const known = new Map<number, string>(), spared = new Set<string>()
+  let left = running(state, marker, known, spared)
   const ended = left.length
-  if (state.wall && process.platform === 'darwin' && await endMarked(marker) > 0) return { ended, left: allMarked(marker).length }
+  if (state.wall && process.platform === 'darwin') {
+    if (await endMarked(marker) > 0) return { ended, left: allMarked(marker).length, spared: [] }
+    // Looked up again, because another program can have one of the numbers by now.
+    left = running(state, marker, known)
+  }
   for (const { pid } of left) signal(pid, 'SIGTERM')
   for (const until = Date.now() + 3000; left.length > 0 && Date.now() < until; left = running(state, marker, known)) await Bun.sleep(100)
   // Frozen first, so that none of them starts another one meanwhile.
@@ -119,7 +145,7 @@ export async function end(state: State, marker: string): Promise<{ ended: number
     for (const { pid } of left) signal(pid, 'SIGKILL')
     await Bun.sleep(50)
   }
-  return { ended, left: left.length }
+  return { ended, left: left.length, spared: [...spared] }
 }
 const bornOnWindows = (pid: number) => spawnSync('powershell', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).StartTime.Ticks`], { encoding: 'utf8' }).stdout.trim() || undefined
 export const bornOf = (pid: number) => process.platform === 'win32' ? bornOnWindows(pid) : processes().find(one => one.pid === pid)?.born
@@ -129,16 +155,43 @@ export function files(note: string) {
   const at = join(dirname(note), `.${basename(note, '.md')}.run`)
   return { at, state: join(at, 'state.json'), settings: join(at, 'settings.json'), log: join(at, 'log.txt') }
 }
-export const load = (path: string): State => { try { return JSON.parse(readFileSync(path, 'utf8')) as State } catch { return { id: randomBytes(16).toString('hex') } } }
+/** What is known about a version. A damaged file is no new version: something that nobody could stop may still run. */
+export function load(path: string): State {
+  if (!existsSync(path)) return { id: randomBytes(16).toString('hex') }
+  try {
+    const state = JSON.parse(readFileSync(path, 'utf8')) as State | null
+    if (typeof state?.id === 'string') return state
+  } catch {}
+  throw new Error(`Lucid cannot read what it kept about this version, so it cannot tell whether it still runs, and changed nothing. End it yourself if it does, and then delete ${path}`)
+}
+/** Written beside it first, so that a crash cannot cut the file. */
+export function save(path: string, state: State) {
+  writeFileSync(`${path}.new`, JSON.stringify(state))
+  renameSync(`${path}.new`, path)
+}
+
+/** Deletes a folder that a prototype wrote in, also when it took away its own right to change one. Follows no link. */
+export function wipe(path: string) {
+  const open = (at: string) => {
+    if (!lstatSync(at, { throwIfNoEntry: false })?.isDirectory()) return
+    chmodSync(at, 0o700)
+    for (const one of readdirSync(at)) open(join(at, one))
+  }
+  open(path)
+  rmSync(path, { recursive: true, force: true })
+}
+/** On one line, because a name that the prototype chose could write lines of its own. */
+export const plain = (text: string) => text.replaceAll(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' ')
+export const sparedNote = (spared: string[]) => spared.length === 0 ? '' : `. Left open, because it looks like an app of yours that it opened: ${plain(spared.join(', '))}`
 
 export async function stop(note: string): Promise<number> {
   const at = files(existsSync(note) ? realpathSync(note) : note)
   if (!existsSync(at.state)) { console.log('not running: Lucid started nothing for this version'); return 0 }
   const state = load(at.state)
-  const { ended, left } = await end(state, at.state)
+  const { ended, left, spared } = await end(state, at.state)
   if (left > 0) throw new Error(`${left} of its processes are still running`)
-  if (state.wall && state.folder) rmSync(join(state.folder, OWN), { recursive: true, force: true })
-  console.log((ended === 0 ? 'not running' : `stopped: ${ended} of its processes`) + (state.wall || state.pid === undefined ? '' : '. It ran without a wall, so one that hid itself from Lucid could still run'))
+  if (state.wall && state.folder) wipe(join(state.folder, OWN))
+  console.log((ended === 0 ? 'not running' : `stopped: ${ended} of its processes`) + sparedNote(spared) + (state.wall || state.pid === undefined ? '' : '. It ran without a wall, so one that hid itself from Lucid could still run'))
   return 0
 }
 

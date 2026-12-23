@@ -13,11 +13,11 @@
 // Needs Bun 1.3.8 or newer. No packages.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type AddressInfo } from 'node:net'
 import { homedir, networkInterfaces, tmpdir } from 'node:os'
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
-import { bornOf, end, files, isRunning, load, mac, marked, OWN, stop, type State } from './stop.ts'
+import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { bornOf, end, files, isRunning, load, mac, marked, OWN, plain, save as keep, sparedNote, stop, wipe, type State } from './stop.ts'
 
 /** The one version of the wall that Lucid is tested with. It is a beta, so another one may hold less. */
 export const SRT = '0.0.84'
@@ -53,7 +53,7 @@ export function question(why: Why, command: string, yes: string, detail = ''): s
   const canInstall = why === 'missing' || why === 'version'
   return `NOT STARTED. Ask the user this question, word for word. No answer is not a yes.
 
-Question: ${WHY[why]}${detail && ` (${detail})`} Without a wall, "${command}" can do anything that you can do on this computer. It could change or delete your files, read your keys and passwords, use your databases and the servers that run here, send data to the internet, or start so many programs that the computer hangs. What should Lucid do?
+Question: ${WHY[why]}${detail && ` (${plain(detail)})`} Without a wall, ${JSON.stringify(command)} can do anything that you can do on this computer. It could change or delete your files, read your keys and passwords, use your databases and the servers that run here, send data to the internet, or start so many programs that the computer hangs. What should Lucid do?
 ${canInstall ? `
 Option 1, recommended: Install the wall
   Adds the npm package ${PACKAGE} ${SRT}, a beta from Anthropic, for all your projects. The prototype then gets no internet and can change only its own folder.${process.platform === 'linux' ? ' It also needs bubblewrap, socat and ripgrep from your system.' : ''}` : ''}
@@ -73,6 +73,17 @@ export function setReach(note: string, reach: Reach): string {
   return next + note.slice(top.length)
 }
 
+/**
+ * PATH without the places where the prototype could put a program, because `srt`, what it starts and git run before
+ * there is a wall. A relative place would lie in the folder, where they start.
+ */
+export function outsidePath(path: string, folder: string): string {
+  const real = (one: string) => { try { return realpathSync(one) } catch { return one } }
+  return path.split(delimiter).filter(one => isAbsolute(one) && !isInside(resolve(one), folder) && !isInside(real(one), folder)).join(delimiter)
+}
+
+const outside = (folder: string) => ({ ...Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'PATH')), PATH: outsidePath(process.env.PATH ?? '', folder) })
+
 /** Variables that tools need to start. Everything else, such as tokens, stays outside the wall. */
 const HARMLESS = /^(?:PATH|LANG|LC_\w+|TERM|COLORTERM|TZ|USER|LOGNAME|SHELL|JAVA_HOME|GOROOT|RUSTUP_HOME|PYENV_ROOT|VOLTA_HOME|NVM_DIR|DEVELOPER_DIR|SDKROOT)$/
 /** The environment behind the wall, with a new home inside the folder, so that caches and settings land there. */
@@ -84,25 +95,40 @@ export function wallEnv(all: Record<string, string | undefined>, own: string): R
 /** Where keys, passwords and sessions usually are, in the home folder. */
 const KEYS = ['.ssh', '.aws', '.gnupg', '.azure', '.kube', '.docker', '.config/gcloud', '.config/gh', '.config/op', '.config/git/credentials', '.git-credentials', '.netrc', '.npmrc', '.yarnrc.yml', '.pypirc', '.password-store', '.cargo/credentials', '.cargo/credentials.toml', '.gem/credentials', '.terraform.d', '.pgpass', '.my.cnf', '.claude', '.claude.json', '.codex', '.local/share/keyrings', '.mozilla', '.config/google-chrome', '.config/chromium', '.bash_history', '.zsh_history', 'Library/Keychains', 'Library/Cookies', 'Library/Safari', 'Library/Application Support/Google/Chrome', 'Library/Application Support/Firefox', 'Library/Application Support/BraveSoftware', 'Library/Application Support/Microsoft Edge', 'Library/Application Support/Arc']
 
-type Place = { folder: string, home: string, common?: string | undefined, hooks?: string | undefined, marker: string }
+/** Where the links in a folder with keys lead, as tools for dotfiles make them. A link to a folder around it stays out. */
+function ledTo(keys: string, home: string): string[] {
+  try {
+    return readdirSync(keys, { withFileTypes: true }).filter(one => one.isSymbolicLink()).flatMap(one => {
+      try { const to = realpathSync(join(keys, one.name)); return isInside(to, home) && !isInside(keys, to) ? [to] : [] } catch { return [] }
+    })
+  } catch { return [] }
+}
+
+type Place = { folder: string, home: string, common?: string | undefined, hooks?: string | undefined, modules?: string[], marker: string }
 const literal = (path: string) => ({ path, literal: true })
+/** The folders between a path and the folder of the prototype. */
+const above = (path: string, folder: string): string[] => dirname(path) === folder ? [] : [...above(dirname(path), folder), dirname(path)]
 /** The settings of `srt`. */
-export function settings({ folder, home, common, hooks, marker, mode, hosts = [] }: Place & { mode: Mode, hosts?: string[] }) {
+export function settings({ folder, home, common, hooks, modules = [], marker, mode, hosts = [] }: Place & { mode: Mode, hosts?: string[] }) {
+  // Husky keeps its own part in `_`, which calls the checks in the folder above it.
+  const checks = hooks === undefined ? [] : [basename(hooks) === '_' && dirname(hooks) !== folder ? dirname(hooks) : hooks]
+  const held = [join(folder, '.git'), ...checks, ...(process.platform === 'linux' ? modules : [])]
   const checkouts = [folder, ...(common !== undefined && basename(common) === '.git' ? [dirname(common)] : [])]
   return {
     network: { allowedDomains: hosts, deniedDomains: [], allowLocalBinding: mode === 'serve' },
     filesystem: {
       denyRead: [
-        ...KEYS.map(one => literal(join(home, one))), literal(marker),
+        ...KEYS.flatMap(one => [join(home, one), ...ledTo(join(home, one), home)]).map(literal), literal(marker),
         // The address of a remote can hold a password.
         ...(common === undefined ? [] : [literal(join(common, 'config'))]),
         ...checkouts.flatMap(one => [`${one}/**/.env`, `${one}/**/.env.*`]),
       ],
       allowRead: [literal(folder)],
-      allowWrite: [literal(folder)],
+      // On Linux, a folder that holds one of these could be renamed and made anew. One with a mount of its own cannot.
+      allowWrite: [literal(folder), ...(process.platform === 'linux' ? [...new Set(held.flatMap(one => above(one, folder)))].filter(existsSync).map(literal) : [])],
       denyWrite: [
         // Whoever changes these has git run a program outside the wall, at the next commit or even at `git status`.
-        literal(join(folder, '.git')), ...(process.platform === 'linux' ? [] : [`${folder}/**/.git`]), ...(hooks === undefined ? [] : [literal(hooks)]),
+        ...held.map(literal), ...(process.platform === 'linux' ? [] : [`${folder}/**/.git`]),
         // Open by default in srt.
         ...(process.platform !== 'linux' || existsSync('/tmp/claude') ? [literal('/tmp/claude'), literal('/private/tmp/claude')] : []),
       ],
@@ -134,13 +160,23 @@ const udp=new Promise(done=>{const s=require('dgram').createSocket('udp4');s.on(
 const proxy=new Promise(done=>{if(!t.wall||!process.env.HTTPS_PROXY)return done('none');const u=new URL(process.env.HTTPS_PROXY)
   const s=net.connect(+u.port,u.hostname==='localhost'?'127.0.0.1':u.hostname,()=>s.write('CONNECT made-up.invalid:443 HTTP/1.1\\r\\nHost: made-up.invalid:443\\r\\nProxy-Authorization: Basic '+btoa(decodeURIComponent(u.username)+':'+decodeURIComponent(u.password))+'\\r\\n\\r\\n'))
   s.on('data',d=>{done(/^HTTP\\/1\\.\\d 403/.test(String(d))?'refused':'unknown');s.destroy()});s.on('error',()=>done('none'));setTimeout(()=>done('unknown'),3000)})
+// A name can carry data out. Asks the name service itself for a name of no one, because looking one up does not tell a
+// refusal from a name that does not exist, and a name in /etc/hosts is found without asking anyone.
+const names=new Promise(done=>{
+  if(process.platform==='darwin'){const r=spawnSync('/usr/bin/dns-sd',['-t','1','-Q','made-up.invalid'],{timeout:3000,encoding:'utf8'}),o=r.stdout+r.stderr
+    return done(/\\bAdd\\b/.test(o)?'open':/failed -65563\\b/.test(o)?'closed':'unknown')}
+  let to='127.0.0.53';try{to=/^nameserver\\s+(\\S+)/m.exec(fs.readFileSync('/etc/resolv.conf','utf8'))?.[1]??to}catch{}
+  const s=require('dgram').createSocket(net.isIPv6(to)?'udp6':'udp4'),quiet=lonely?'closed':'unknown'
+  s.on('error',()=>done(quiet)).on('message',()=>done('open'))
+  s.send(Buffer.from('000101000001000000000000076d6164652d757007696e76616c69640000010001','hex'),53,to,e=>e&&done(quiet));setTimeout(()=>done(quiet),1000)})
 const code={EPERM:'not permitted',EACCES:'not permitted',ENETUNREACH:'unreachable'}
-Promise.all([udp,proxy,reach({host:'127.0.0.1',port:t.port}),reach({path:t.socket})]).then(([u,proxy,ports,sockets])=>{
-  console.log(t.id+JSON.stringify({pid:process.pid,inside:wrote.includes(t.inside),wrote:wrote.filter(p=>p!==t.inside),read,proxy,ports,sockets,
+Promise.all([udp,proxy,reach({host:'127.0.0.1',port:t.port}),reach({path:t.socket}),names]).then(([u,proxy,ports,sockets,names])=>{
+  console.log(t.id+JSON.stringify({pid:process.pid,inside:wrote.includes(t.inside),wrote:wrote.filter(p=>p!==t.inside),read,proxy,ports,sockets,names,
     net:[said(tcp.error?'':tcp.status===0?'':tcp.stderr||'?'),said(u===''?'':code[u]||'?')]}))
   process.stdin.on('end',()=>process.exit()).resume();setTimeout(()=>process.exit(),5000)})
 `
-type Found = { pid: number, inside: boolean, wrote: string[], read: string[], proxy: 'none' | 'refused' | 'unknown', ports: boolean, sockets: boolean, net: ('closed' | 'open' | 'unknown')[] }
+type Tried = 'closed' | 'open' | 'unknown'
+type Found = { pid: number, inside: boolean, wrote: string[], read: string[], proxy: 'none' | 'refused' | 'unknown', ports: boolean, sockets: boolean, names: Tried, net: Tried[] }
 type Wrap = (command: string) => { file: string, args: string[], env: Record<string, string | undefined> }
 
 /** Runs the probe the way the prototype would run. Undefined when it gave no answer. */
@@ -191,6 +227,7 @@ function gap({ found, isMarked, error }: Awaited<ReturnType<typeof measure>>): s
   if (found.wrote.length > 0) return `it could write to ${found.wrote[0]}`
   if (found.read.length > 0) return `it could read ${found.read[0]}`
   if (found.net.some(one => one !== 'closed') || found.proxy === 'unknown') return 'Lucid could not tell that the internet is closed'
+  if (found.names !== 'closed') return found.names === 'open' ? 'it could look up names on the internet' : 'Lucid could not tell that looking up names is closed'
   if (found.sockets) return 'it could reach programs on this computer'
   return isMarked ? '' : 'Lucid could not tell which processes belong to it, so it could not stop it'
 }
@@ -199,7 +236,7 @@ const isOpen = ({ found }: Awaited<ReturnType<typeof measure>>, home: string) =>
   found !== undefined && found.inside && found.wrote.includes(home) && found.net.includes('open') && found.ports && found.sockets
 
 const git = (folder: string, ...args: string[]) => {
-  const { status, stdout } = spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8' })
+  const { status, stdout } = spawnSync('git', ['-c', 'safe.bareRepository=explicit', '-C', folder, ...args], { encoding: 'utf8', env: outside(folder), maxBuffer: 1 << 28 })
   return status === 0 && stdout.trim() !== '' ? stdout.trim() : undefined
 }
 
@@ -207,10 +244,11 @@ const git = (folder: string, ...args: string[]) => {
 function findWall(folder: string, mode: Mode): { file: string } | { why: Why } {
   if (process.platform === 'win32') return { why: 'windows' }
   if (process.platform === 'linux' && mode === 'serve') return { why: 'linux-server' }
-  const file = Bun.which('srt')
+  const env = outside(folder)
+  const file = Bun.which('srt', { PATH: env.PATH })
   // One that the prototype brought itself is no wall.
   if (file === null || isInside(realpathSync(file), folder)) return { why: 'missing' }
-  const { stdout } = spawnSync(file, ['--version'], { cwd: '/', encoding: 'utf8' })
+  const { stdout } = spawnSync(file, ['--version'], { cwd: '/', env, encoding: 'utf8' })
   return stdout?.trim() === SRT ? { file } : { why: 'version' }
 }
 
@@ -237,9 +275,33 @@ function mostProcesses(): number {
 }
 
 type Order = { note: string, folder: string, mode: Mode, command: string, isPast: boolean, yes?: string | undefined }
-async function start({ note, folder: named, mode, command, isPast, yes }: Order): Promise<number> {
+async function start(order: Order): Promise<number> {
+  if (!order.note.endsWith('.md') || !existsSync(order.note)) throw new Error(`${order.note} is not the note of a version`)
+  // It goes into the question, where it could write lines of its own.
+  if (plain(order.command) !== order.command) throw new Error('the command holds a line break or another character that nobody can see. Put it in a file, and start that')
+  const { at } = files(realpathSync(order.note)), lock = join(at, 'lock')
+  mkdirSync(at, { recursive: true })
+  const busy = new Error(`another start of this version is under way. If there is none, delete ${lock}`)
+  const read = (path: string) => { try { return readFileSync(path, 'utf8') } catch { return '' } }
+  for (let isAgain = false; ; isAgain = true) {
+    try { writeFileSync(lock, JSON.stringify([process.pid, bornOf(process.pid)]), { flag: 'wx' }); break } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+    const found = read(lock), [, pid, born] = /^\[(\d+),"(.*)"\]$/.exec(found) ?? []
+    if (isAgain || pid === undefined || bornOf(Number(pid)) === born) throw busy
+    // The start that made it was ended before it could give it back. Moved away first, because yet another one can be doing the same.
+    const old = `${lock}.${process.pid}`
+    try { renameSync(lock, old) } catch { throw busy }
+    if (read(old) !== found) { renameSync(old, lock); throw busy }
+    rmSync(old)
+  }
+  let isMine = true
+  // Once, because after that it can be the one of another start.
+  const release = () => { if (isMine) rmSync(lock, { force: true }); isMine = false }
+  try { return await begin(order, release) } finally { release() }
+}
+
+/** Starts a version, and calls `isKnown` as soon as another start would see that it runs. */
+async function begin({ note, folder: named, mode, command, isPast, yes }: Order, isKnown: () => void): Promise<number> {
   const home = realpathSync(homedir())
-  if (!note.endsWith('.md') || !existsSync(note)) throw new Error(`${note} is not the note of a version`)
   if (!existsSync(named) || !statSync(named).isDirectory()) throw new Error(`${named} is not a folder`)
   const folder = realpathSync(named), realNote = realpathSync(note)
   if (isInside(realNote, folder) || isInside(home, folder)) throw new Error(`${folder} holds the note or the home folder, so a prototype may not change it`)
@@ -248,24 +310,25 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
   if (hosts === undefined) throw new Error(`Lucid knows no package registry for "${command}", only for ${Object.keys(REGISTRY).join(', ')}`)
 
   const at = files(realNote)
-  mkdirSync(at.at, { recursive: true })
   const old = load(at.state)
   if (isRunning(old, at.state)) throw new Error('this version is running already. Stop it first')
   const state: State = { id: randomBytes(16).toString('hex'), folder, ...(old.asked && { asked: old.asked }) }
-  const save = () => writeFileSync(at.state, JSON.stringify(state))
+  const save = () => keep(at.state, state)
   save()
 
   const common = git(folder, 'rev-parse', '--path-format=absolute', '--git-common-dir')
   const hooksPath = common && git(folder, 'config', 'core.hooksPath')
   const hooks = hooksPath && resolve(folder, hooksPath)
-  const place: Place = { folder, home, marker: at.state, common: common && realpathSync(common), hooks: hooks && isInside(hooks, folder) && hooks !== folder ? hooks : undefined }
+  // Git looks into a submodule at each `git status`, also into one that has no files yet.
+  const modules = (common && process.platform === 'linux' && git(folder, 'ls-files', '-s', '-z') || '').split('\0').flatMap(one => /^160000 [^\t]*\t(.+)$/s.exec(one)?.[1] ?? []).map(one => join(folder, one))
+  const place: Place = { folder, home, marker: at.state, modules, common: common && realpathSync(common), hooks: hooks && isInside(hooks, folder) && hooks !== folder ? hooks : undefined }
   const own = join(folder, OWN)
   const port = mode === 'serve' ? await freePort() : undefined
   const forRun = { LUCID_RUN: state.id, ...(port !== undefined && { PORT: String(port), HOST: '127.0.0.1' }) }
   const isWindows = process.platform === 'win32'
   const bare: Wrap = one => ({ file: isWindows ? 'cmd' : '/bin/sh', args: isWindows ? ['/d', '/s', '/c', `"${one}"`] : ['-c', one], env: { ...process.env, ...forRun } })
   const walled = (file: string): Wrap => one => ({
-    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ulimit -u ${mostProcesses()} || exit; ${one}`], env: { ...wallEnv(process.env, own), ...forRun },
+    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ulimit -u ${mostProcesses()} || exit; ${one}`], env: { ...wallEnv(outside(folder), own), ...forRun },
   })
 
   const ask = (why: Why, detail = '') => {
@@ -278,7 +341,7 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
   }
   /** The folder for the home and the temporary files of the prototype. Made anew, because an earlier run could have put a link there. */
   const makeOwn = () => {
-    rmSync(own, { recursive: true, force: true })
+    wipe(own)
     for (const one of [own, join(own, 'home'), join(own, 'tmp')]) mkdirSync(one)
     writeFileSync(join(own, '.gitignore'), '*\n')
   }
@@ -295,7 +358,7 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
     wrap = walled(wall.file)
     const result = await measure(place, wrap, true)
     const hole = gap(result)
-    if (hole !== '') { rmSync(own, { recursive: true, force: true }); ask('broken', hole); return 3 }
+    if (hole !== '') { wipe(own); ask('broken', hole); return 3 }
     reach = result.found!.ports ? 'ports' : 'folder'
     state.wall = true
   }
@@ -306,7 +369,7 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
 
   const envFiles = state.wall ? readdirSync(folder).filter(one => /^\.env(?:\.|$)/.test(one)) : []
   // Bun ends without a word when it cannot read one.
-  if (envFiles.length > 0) console.log(`hidden from it: ${envFiles.join(', ')}. A program that has to read them can fail. Bun does, unless it runs with --no-env-file`)
+  if (envFiles.length > 0) console.log(`hidden from it: ${plain(envFiles.join(', '))}. A program that has to read them can fail. Bun does, unless it runs with --no-env-file`)
 
   const { file, args, env } = wrap(command.replaceAll('{port}', String(port ?? '')))
   const log = openSync(at.log, 'w')
@@ -315,22 +378,23 @@ async function start({ note, folder: named, mode, command, isPast, yes }: Order)
   closeSync(log)
   const closed = new Promise<string>(done => { child.on('error', problem => done(problem.message)).on('exit', (code, name) => done(code === null ? String(name) : `exit code ${code}`)) })
   if (child.pid !== undefined) { state.pid = child.pid; state.born = bornOf(child.pid); state.port = port; save() }
+  isKnown()
   const finish = async () => {
     const { left } = await end(state, at.state)
     if (left > 0) throw new Error(`${left} of its processes are still running`)
-    if (state.wall) rmSync(own, { recursive: true, force: true })
+    if (state.wall) wipe(own)
   }
   const interrupt = () => { void finish().finally(() => process.exit(130)) }
   process.on('SIGINT', interrupt).on('SIGTERM', interrupt)
 
   if (port === undefined) {
     const how = await closed
-    const { ended, left } = await end(state, at.state)
+    const { ended, left, spared } = await end(state, at.state)
     process.stdout.write(tail(at.log))
     if (ended > 0) console.log(`stopped ${ended} of its processes that went on running`)
     if (left > 0) throw new Error(`${left} of its processes are still running`)
-    if (state.wall) rmSync(own, { recursive: true, force: true })
-    console.log(`ended: ${how}`)
+    if (state.wall) wipe(own)
+    console.log(`ended: ${how}${sparedNote(spared)}`)
     return how === 'exit code 0' ? 0 : 1
   }
   return await serving(child, closed, port, at.log, finish)

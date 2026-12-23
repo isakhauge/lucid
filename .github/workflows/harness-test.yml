@@ -63,7 +63,12 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: npm install -g --ignore-scripts @anthropic-ai/sandbox-runtime@0.0.84
+      # Names that end in lucid.test go to the name server of the test, which sees whether one gets through the wall.
+      - run: |
+          sudo mkdir -p /etc/resolver
+          printf 'nameserver 127.0.0.1\nport 5399\n' | sudo tee /etc/resolver/lucid.test
       - run: bun test harness/test/prototype-wall.test.ts plugins/lucid/skills/building-prototype-design
         env:
           LUCID_TEST_WALL: "1"
+          LUCID_TEST_NAMES: "1"
           LUCID_SHOW_WALL: "1"
