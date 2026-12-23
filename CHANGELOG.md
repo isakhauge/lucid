@@ -3,6 +3,7 @@
 ## Unreleased
 
 - `/lucid:workspace show the artifacts` opens one local page with the mockups and demos of a Mission: the question you worked on last on top, its versions side by side, and the ones you rejected at the bottom. Your browser blocks the internet requests of these pages, and none of them can change the gallery or read your files. A page that is written to get around the block could still reach the internet, and the gallery says so. It needs [Bun](https://bun.sh).
+- When you work on Lucid's own skills, `bun run harness lint` now fails on three mistakes that were warnings in 0.9.0: a group's main command that does not lead to its extra one, or another skill of the group that names one of its commands (`FD-004`); a command with fewer than two skills behind it, in a group with several commands (`FD-005`); and a skill that its own command does not name, or that another command of its group names too (`INT-003`). Lucid's own skills already pass.
 
 ## 0.9.0 - 2026-12-23
 

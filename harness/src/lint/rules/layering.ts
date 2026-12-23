@@ -155,8 +155,7 @@ export const FD_002 = defineRule({
 
 export const FD_004 = defineRule({
   id: "FD-004",
-  severity: "warning",
-  promotesIn: "0.10.0",
+  severity: "error",
   profiles: ["claude-code"],
   statement: "In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors.",
   rationale:
@@ -195,8 +194,7 @@ const MIN_DOOR_SKILLS = 2;
 
 export const FD_005 = defineRule({
   id: "FD-005",
-  severity: "warning",
-  promotesIn: "0.10.0",
+  severity: "error",
   profiles: ["claude-code"],
   statement: `In a Skill Domain with an active extra Front Door, each active Front Door has at least ${MIN_DOOR_SKILLS} active Internal Skills whose names start with it.`,
   rationale: "A Front Door costs room in the skill listing and one more command to choose from; one with a single skill behind it does not earn that, and its skill fits behind another Front Door.",
@@ -272,8 +270,7 @@ export const INT_002 = defineRule({
 
 export const INT_003 = defineRule({
   id: "INT-003",
-  severity: "warning",
-  promotesIn: "0.10.0",
+  severity: "error",
   profiles: ["claude-code"],
   statement: "An active Internal Skill is in the `metadata.requires` of exactly one Front Door of its Skill Domain, the one its name starts with.",
   rationale: "One home for each Internal Skill lets its name and description tell where users reach it, and keeps two Front Doors from claiming one job.",

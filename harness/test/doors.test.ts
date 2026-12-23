@@ -85,6 +85,16 @@ describe("the Linter on a Plugin with two doors in one Skill Domain", () => {
     for (const one of expected) expect(found).toContain(one);
   });
 
+  test.each<[string, Record<string, string>]>([
+    ["FD-004", twoDoors({ notes: skillText("notes", ["notes-draft-page", "notes-check-page"], { description: NOTES }) })],
+    ["FD-005", twoDoors({ "memo-check-letter": undefined, memo: skillText("memo", ["memo-draft-letter"], { description: "Courier that carries letters. Use when a letter goes to somebody else." }) })],
+    ["INT-003", twoDoors({ notes: skillText("notes", ["notes-draft-page", "notes-check-page", "memo", "memo-check-letter"], { description: NOTES }) })],
+  ])("reports %s as an error since 0.10.0, after one Release as a warning (spec section 7, Rollout)", (id, files) => {
+    const found = lint(corpusFromFiles(files), RULES).findings.filter((f) => f.ruleId === id);
+    expect(found.map((f) => f.severity)).toEqual(["error"]);
+    expect(RULES.find((r) => r.id === id)!.promotesIn).toBeUndefined();
+  });
+
   test("leaves the names of doors out of the trigger words, as it does with ids", () => {
     const say = (name: string, text: string) => SKILLS[name]!.replace(/Use when [^."]*\./, `Use when a memo needs notes, or ${text}.`);
     expect(findings(twoDoors({ memo: say("memo", "sending"), notes: say("notes", "keeping") })).filter((f) => f.startsWith("COLL"))).toEqual([]);
