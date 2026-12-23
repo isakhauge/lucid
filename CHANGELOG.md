@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.1 - 2026-12-23
+
+### What changed
+- The README has two new feature cards. "Try it first" shows that you can see two versions side by side, pick one, and have Lucid build it. "Main stays clean" shows that Lucid works in its own copy of your project, and that you decide what goes in.
+- The skills are the same as in 0.10.0.
+
+### Skill versions
+- No skill changed.
+
+### Standard
+- 0.6.0 (unchanged)
+
 ## 0.10.0 - 2026-12-23
 
 ### What changed
