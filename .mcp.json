@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "skills-harness": {
+    "lucid-harness": {
       "command": "bun",
       "args": ["harness/src/mcp/server.ts"]
     }

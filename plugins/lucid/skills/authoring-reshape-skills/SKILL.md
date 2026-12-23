@@ -31,7 +31,7 @@ Confirm first, and write nothing until the user agrees to the Design. Verify and
 - **Deprecate** each parent. Set `metadata.status` to `deprecated` and `metadata.successor` to the new skill that takes most of its jobs. Put the redirect in front of the old description, and quote the whole value, since it holds a colon: `description: "Deprecated: use lucid:<successor>. <old description>"`. The old description keeps its what-clause and, for an Internal Skill, its closing "Internal to …" sentence. Keep the parent folder: the next Release PR after one plugin Release deletes it.
 - **Re-point** the references in the same change. In the Front Door's routing table, replace each parent's row with the rows of the new skills that take its jobs, each Delegating to `lucid:<name>`. In its `metadata.requires`, replace each parent with the new skills. Change every body reference that names a parent. Add each new skill to `taxonomy.yaml` as an `active` capability, and leave the parents' capabilities there: the Release marks them retired.
 - **Record** the lineage under `## Unreleased` in `CHANGELOG.md`, one line for each parent with its new skills. Create the file and the section when they are missing.
-- **Verify**: run `bun run harness catalog` if the Front Door's description changed. Then run the Harness MCP tool `skills-harness:lint` (or `bun run harness lint`), then `bun run harness collisions`.
+- **Verify**: run `bun run harness catalog` if the Front Door's description changed. Then run the Harness MCP tool `lucid-harness:lint` (or `bun run harness lint`), then `bun run harness collisions`.
 - **Report** the new set, the version of each skill, where each old eval case went, and the lint result.
 
 ## Invariants

@@ -15,7 +15,7 @@ export interface RpcResponse {
   error?: { code: number; message: string };
 }
 
-export const SERVER_NAME = "skills-harness";
+export const SERVER_NAME = "lucid-harness";
 export const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
 const ARGS_SCHEMA = {
