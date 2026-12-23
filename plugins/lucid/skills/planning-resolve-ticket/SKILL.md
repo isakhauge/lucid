@@ -1,6 +1,6 @@
 ---
 name: planning-resolve-ticket
-description: Resolves one decision ticket of a map. Internal to lucid:planning.
+description: Resolves a decision ticket. Internal to lucid:planning.
 user-invocable: false
 metadata:
   task-type: judgment

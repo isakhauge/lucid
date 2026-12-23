@@ -1,6 +1,6 @@
 ---
 name: inventory-map-skills
-description: Maps Lucid's skills on a local page. Internal to lucid:inventory.
+description: Maps Lucid's skills. Internal to lucid:inventory.
 user-invocable: false
 allowed-tools: Bash(bun *browse.ts* open*)
 metadata:

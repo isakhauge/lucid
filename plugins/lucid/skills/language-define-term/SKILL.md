@@ -1,6 +1,6 @@
 ---
 name: language-define-term
-description: Defines a term as a Glossary entry. Internal to lucid:language.
+description: Defines a term. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: judgment

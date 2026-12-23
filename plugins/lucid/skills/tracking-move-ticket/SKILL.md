@@ -1,6 +1,6 @@
 ---
 name: tracking-move-ticket
-description: Moves one Ticket to its next state. Internal to lucid:tracking.
+description: Moves a Ticket. Internal to lucid:tracking.
 user-invocable: false
 metadata:
   task-type: mixed

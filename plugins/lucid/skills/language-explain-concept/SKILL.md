@@ -1,6 +1,6 @@
 ---
 name: language-explain-concept
-description: Explains a concept to a newcomer. Internal to lucid:language.
+description: Explains a concept. Internal to lucid:language.
 user-invocable: false
 metadata:
   task-type: judgment

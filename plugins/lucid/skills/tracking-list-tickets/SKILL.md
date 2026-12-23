@@ -1,6 +1,6 @@
 ---
 name: tracking-list-tickets
-description: Lists Tickets and their state. Internal to lucid:tracking.
+description: Lists Tickets. Internal to lucid:tracking.
 user-invocable: false
 metadata:
   task-type: mixed

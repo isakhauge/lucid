@@ -1,6 +1,6 @@
 ---
 name: inquiry-research-field
-description: Researches a field, broad then deep. Internal to lucid:inquiry.
+description: Researches a field. Internal to lucid:inquiry.
 user-invocable: false
 metadata:
   task-type: mixed

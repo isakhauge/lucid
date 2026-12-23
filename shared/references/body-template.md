@@ -29,7 +29,7 @@ An Internal Skill's Moves first check the input. When it fits another skill's jo
 
 ## Front Doors
 
-A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Its Boundaries end with "decline as in Match". The body stays under 1,000 tokens (`SIZE-006`).
+A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Match says what to do when no row fits: say in one line that this command does not cover the request, then, when it came from the user, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Its Boundaries name the neighbors' jobs, and end by saying that these fit no row. The body stays under 1,200 tokens (`SIZE-006`).
 
 Its description follows `FM-006`:
 
@@ -47,8 +47,9 @@ Aim for about 240 characters, at most 300 (`FM-010`). Do not open with a `taxono
 
 ## Size
 
+- Say each rule once: an invariant or the Definition of done points to a step instead of repeating it.
 - A rewrite grows to about 1.5× the old body's tokens or less, unless the old body was too thin to steer. Trim the optional sections first.
-- Move detail to `references/` before the body passes 2,000 tokens (`SIZE-001`).
+- Move detail to `references/` before the body passes 2,500 tokens (`SIZE-001`).
 
 ## Rewriting a body that predates the template
 

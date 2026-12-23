@@ -83,7 +83,7 @@ An Internal Skill's description is a verb-first what-clause, then `Internal to l
 
 A Front Door's description is at most 300 characters.
 
-About 240 characters per Front Door keeps all descriptions under SIZE-005 (spec sections 3.5 and 4); 300 is the warning line.
+About 240 characters per Front Door keeps the skill listing under SIZE-005 (spec sections 3.5 and 4); 300 is the warning line.
 
 ### FM-011
 

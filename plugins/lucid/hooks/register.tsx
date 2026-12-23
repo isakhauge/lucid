@@ -17,12 +17,16 @@ let isInteractive = false
 async function refresh($: any) {
   const from = folder
   if (from === undefined) return
-  const files = (await $.fs.list(from).catch(() => []))
-    .filter((f: any) => f.kind === 'file' && f.name.endsWith('.md'))
+  const files: any[] = []
+  for (const at of ['', 'decisions/', 'tickets/'])
+    for (const f of await $.fs.list(at === '' ? from : `${from}/${at.slice(0, -1)}`).catch(() => []))
+      if (f.name.endsWith('.claim') ? at !== '' : f.kind === 'file' && f.name.endsWith('.md'))
+        files.push({ ...f, name: `${at}${f.name}` })
   const mark = files.map((f: any) => `${f.name}:${f.mtimeMs}:${f.size}`).join('|')
   if (from !== folder || mark === seen) return
   const texts = []
-  for (const f of files) texts.push({ name: f.name, text: await $.fs.read(`${from}/${f.name}`) })
+  for (const f of files)
+    texts.push({ name: f.name, text: f.name.endsWith('.claim') ? '' : await $.fs.read(`${from}/${f.name}`) })
   // The Mission can change while its files are read.
   if (from !== folder) return
   seen = mark

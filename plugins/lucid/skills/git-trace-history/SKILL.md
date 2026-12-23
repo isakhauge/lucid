@@ -1,6 +1,6 @@
 ---
 name: git-trace-history
-description: Traces facts in git state and history. Internal to lucid:git.
+description: Traces git history. Internal to lucid:git.
 user-invocable: false
 metadata:
   task-type: mixed

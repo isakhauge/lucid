@@ -1,6 +1,6 @@
 ---
 name: building-implement-change
-description: Implements one change test-first. Internal to lucid:building.
+description: Implements a change. Internal to lucid:building.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -41,17 +41,16 @@ Input: one change in behavior to build: a ticket, a description, or a bug whose 
 7. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when all pass, or each failure is shown to exist without your change.
 8. Read every change you made. Remove debug output, leftovers and anything the change did not ask for. Done when every line serves the change.
 9. If the user asked for a commit, a push or a pull request, or if the workflow that builds a set of tickets asked for a commit on its branch, Delegate it to `lucid:git`. Then settle the ticket, if any, through `lucid:tracking`. If you build it alone, close it, with what changed, its evidence and where the change is as the result. If you build it for a set of tickets, leave it open and claimed, and save the merge into the integration branch as its next step: that workflow closes it after the merge. Done when the ticket is closed or stays open with its next step.
-10. Report what changed in behavior, the assumptions, the seams, the new tests with their output before and after, and what is left. Name each test at risk with its result before your first edit and at the end. For each failure that was not expected, say which side was wrong and what showed it. Done when the report is given.
+10. Report what changed in behavior, the assumptions, the seams, the new tests with their output before and after, and what is left. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
 - Never skip, weaken or delete a test only to make it pass.
-- Compare what a test expects with the request, the ticket, the project's documents and its worked examples, not with what the code returns.
 - Commit only when asked.
-- Save the progress of a ticket after each proven step, and before you stop or ask a question.
+- Save the progress of a ticket after each proven step, and before you stop or ask.
 - Leave wider cleanup for a separate change, and name it in the report.
 
 ## Definition of done
 
-One working change, with tests that failed before it and pass after it, or another proof where a test cannot see it, and a report of the behavior, the assumptions, the seams, the tests and what is left. Stop when the report is given.
+One working change, with tests that failed before it and pass after it, or another proof where a test cannot see it, and the report of step 10. Stop when the report is given.

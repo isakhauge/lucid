@@ -1,6 +1,6 @@
 ---
 name: tracking-file-tickets
-description: Files Tickets or issues. Internal to lucid:tracking.
+description: Files Tickets. Internal to lucid:tracking.
 user-invocable: false
 metadata:
   task-type: mixed
@@ -27,7 +27,7 @@ Input: bugs, ideas or pieces of work to write down as Tickets, with the place: f
    - a piece of work: its change in behavior, its "Done when" and how to verify it.
 
    Write in full, plain sentences for someone who was not in this conversation. Done when someone else could start on each Ticket.
-6. For files, write each Ticket in the reference's form and number, and go to step 9 unless a tracker is wanted too. Done when each Ticket has its file.
+6. For files, write each Ticket in the reference's form and number. Then have `lucid:workspace` save in the Mission that these Tickets were filed, with the goal and the repo: it opens a Mission that has no `mission.md` yet. Go to step 9 unless a tracker is wanted too. Done when each Ticket has its file, and `mission.md` names them.
 7. For a tracker, show the user the tracker, the issues with their labels, and the duplicates, and ask whether to create them. Done when the user agreed, or wants only the text.
 8. Create the issues, the ones that block others first, so that each can name its blockers by number. Use the tracker's own blocking links if it has them, otherwise a line "Blocked by #<number>". If one fails, stop, and say which exist now, so that none is created twice. When a Ticket has a file too, add the line "Issue: <link>" under its title, and keep its `status`. Done when each agreed issue has its link.
 9. Give back each Ticket with its path or link and its blockers, the duplicates with theirs, and what was not created. Done when the report is given.

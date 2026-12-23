@@ -13,7 +13,7 @@ const setup = (on: any, opened: string[]) => {
   on('clock.every', () => ({ value: undefined }))
   on('env.get', () => ({ value: '/h' }))
   on('fs.exists', (_: any, e: any) => ({ value: e.path === '/h/river/mission.md' }))
-  on('fs.list', () => ({ value: [
+  on('fs.list', (_: any, e: any) => ({ value: e.path !== '/h/river' ? [] : [
     { name: 'mission.md', kind: 'file', size: main.length, mtimeMs: 1, isLink: false },
     { name: 'expedition-river.md', kind: 'file', size: log.length, mtimeMs: 1, isLink: false }] }))
   on('fs.read', (_: any, e: any) => ({ value: e.path.endsWith('mission.md') ? main : log }))
@@ -46,7 +46,7 @@ const world = (on: any, missions: Record<string, Record<string, string>>) => {
   on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/h' : undefined }))
   on('fs.exists', (_: any, e: any) => ({ value: texts.has(e.path) }))
   on('fs.list', (_: any, e: any) => ({ value: Object.entries(missions[e.path] ?? {}).map(([name, text]) =>
-    ({ name, kind: 'file', size: text.length, mtimeMs: 1, isLink: false })) }))
+    ({ name, kind: name.endsWith('.claim') ? 'dir' : 'file', size: text.length, mtimeMs: 1, isLink: false })) }))
   on('fs.read', (_: any, e: any) => ({ value: texts.get(e.path) }))
   return opened
 }
@@ -167,4 +167,19 @@ test('opens nothing in a run without a person', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: false })
   await $.tool.call({ tool: 'Read', file_path: '/h/river/mission.md' })
   expect(opened.length).toBe(0)
+})
+
+test('shows the ready Ticket from the folder of the Tickets, and moves on when it is claimed', async ($, on) => {
+  const ticket = (title: string, status: string) => `---\nstatus: ${status}\nblocked-by: none\n---\n# ${title}\n`
+  const missions: Record<string, Record<string, string>> = {
+    [A]: { 'mission.md': mission('Goal A') },
+    [`${A}/tickets`]: { '01-a.md': ticket('01: First', 'done'), '02-b.md': ticket('02: Second', 'open') },
+  }
+  world(on, missions)
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  expect(await shows($, /Ready: 02: Second/)).toBe(true)
+  missions[`${A}/tickets`]!['02-b.claim'] = ''
+  await $.tool.call({ tool: 'Read', file_path: `${A}/tickets/02-b.md` })
+  expect(await shows($, /In work: 02: Second/)).toBe(true)
 })
