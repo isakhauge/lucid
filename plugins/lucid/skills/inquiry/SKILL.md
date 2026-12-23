@@ -28,21 +28,20 @@ Input: something the user wants to find out, from sources, code, material or a p
 | answers that another person holds, outside this session | `lucid:inquiry-elicit-answers` | a questionnaire to send, or what its answers settle |
 
 1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say that this Skill Domain finds knowledge and does not cover the request, and stop. Done when one row is chosen.
-2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If that row has already stopped once, ask the user which result they want. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.
+2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
+3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row, once; after that, ask the user which result they want. If the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- This Front Door routes each request to the inquiry skill that does the work, and composes its result. It does no inquiry itself.
+- This Front Door only routes and composes. It does no inquiry itself.
 
 ## Definition of done
 
-The user holds the result of the inquiry skill that fits the request, in the shape its row expects back, with any missing part named. Stop when the result is given or the request is declined.
+The user holds the result that the row expects back. Stop when the result is given or the request is declined.
 
 ## Boundaries
 
 - Asking a person for facts and concepts they already hold stays here. Questioning them on a plan until its decisions are settled does not: its output is decisions.
-- Going on from one answer to the next question, over several rounds toward a goal, is not inquiry: this Skill Domain answers the question it is given.
-- Writing the Glossary entry for a concept that was found is not inquiry either.
-- Decline each as in Match: this Front Door Delegates only to its own rows.
+- Going on from one answer to the next question toward a goal is not inquiry, and neither is writing the Glossary entry for a concept that was found.
+- Decline each as in Match.

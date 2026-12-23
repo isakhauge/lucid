@@ -24,13 +24,13 @@ Input: work to pass on, a saved handoff to pick up, saved handoffs to delete, or
 | saved handoffs to delete, one or more or all | `lucid:handoff-clear-files` | what was deleted and what is left, or that there was nothing to clear | none |
 
 1. Match the request to one row. If it says nothing more, let the session decide. A session that has done work before this request, such as a changed file, a finding or a decision, takes the first row. A fresh session takes the second. If no row fits, say that this Skill Domain passes work between sessions and does not cover the request, and stop. Done when one row is chosen.
-2. Delegate: load the row's skill with the Skill tool, by the name in the row, and follow it with the request as its input. Done when that skill reaches its own end.
+2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when that skill reaches its own end.
 3. Compose: give the user what the skill reported. After a handoff was written, add that `/lucid:handoff` in a new session on this computer offers it. If the skill stopped because the request fits another row, go back to step 1 with that row, once. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- This Front Door routes each request to the handoff skill that does the work, and composes its result. It reads, writes and deletes no handoff itself.
+- This Front Door only routes and composes. It reads, writes and deletes no handoff itself.
 - Say whether it writes a handoff or picks one up when the request did not say.
 
 ## Definition of done
@@ -41,4 +41,4 @@ The user holds the path of a saved handoff and how to go on from it, the handoff
 
 - Going on with a goal from its saved Mission, or saving one result for later, is not a handoff: that state is kept while the work goes on.
 - Deleting any other saved file, such as a Mission, is not either.
-- Decline either as in Match: this Front Door Delegates only to its own rows.
+- Decline either as in Match.
