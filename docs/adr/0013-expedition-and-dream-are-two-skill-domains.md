@@ -17,3 +17,4 @@ No skill chooses the next question or helps a user find a goal worth the effort:
 - An expedition needs the user after every leg, so it does not run unattended.
 - 2026-12-21: the comparison is done, and `expedition` won 1 of 3 topics. Both Skill Domains were merged into `main` all the same, with [#120](https://github.com/isakhauge/lucid/pull/120), so an install from `main` holds them. The README and the CHANGELOG say that the design is not proven.
 - 2026-12-23: the text above says that both use `planning`, `thinking` and `inquiry`. As built, `expedition` Delegates to `workspace` and `inquiry`. `dream` Delegates only to `workspace`, and names `expedition` in the offer it ends with. The Layers still hold, and [`layers.yaml`](../../layers.yaml) has them.
+- 2026-12-23: the reason given above against a skill inside `inquiry`, that it may not Delegate to `planning` or `thinking`, is out of date, because `expedition` as built uses neither. The decision stands.

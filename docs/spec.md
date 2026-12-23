@@ -30,7 +30,7 @@ The Plugin and its Harness are built. This document describes how they work, and
 
 - **Portable core, Claude Code source.** Skills are valid Agent Skills (open standard). Source skills may use an allowlisted set of Claude Code keys, and the Harness generates a Portable Export for other surfaces.
 - **One verb, one deliverable.** Every skill does one job and belongs to exactly one Skill Domain.
-- **One Front Door per Skill Domain.** Users see only Front Doors. A Front Door Delegates the work to the Internal Skills of its own Skill Domain, or to Front Doors of lower Layers ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)).
+- **Users see only Front Doors.** Each Skill Domain has a main one, and may have extra ones ([ADR 0020](adr/0020-a-skill-domain-can-have-several-front-doors.md)). A Front Door Delegates the work to the Internal Skills of its own Skill Domain, or to Front Doors of lower Layers ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)).
 - **Dependencies point downward.** Every Skill Domain has a Layer, and a skill names only its own Skill Domain and Front Doors of lower Layers ([ADR 0008](adr/0008-domain-layering.md)).
 - **Rules are code.** Every rule in the Skill Standard has an id, a severity and fixtures in a code registry. The Standard's rule tables are generated from that registry.
 - **Measure, then change.** Evals come before a skill's body. Every change is measured against a per-skill Baseline.
@@ -53,7 +53,7 @@ plugins/lucid/
 .mcp.json                dev-only project MCP config that starts the Harness
 package.json, bun.lock   Bun workspace root (`bun run harness`, `bun test harness plugins`)
 GLOSSARY.md              terms and _Avoid_ aliases (Linter source)
-layers.yaml              the Layer Registry: Skill Domains, Layers, concerns (copied to plugins/lucid/)
+layers.yaml              the Layer Registry: Skill Domains, Layers, concerns, extra Front Doors (copied to plugins/lucid/)
 taxonomy.yaml            the Taxonomy: capabilities and the closed verb list
 CHANGELOG.md             one section per Release
 README.md                what Lucid is, how to install and use it
@@ -94,7 +94,7 @@ Banned: `when_to_use` (it repeats the description and spends the listing budget)
 
 ### 3.3 `metadata` keys (closed set)
 
-All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Linter error. There is no `domain` key: a skill's Skill Domain is the prefix of its name (section 5.2). Every value is a string, because the open standard defines `metadata` as a map from strings to strings.
+All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Linter error. There is no `domain` key: the first word of a skill's name is its Front Door, and `layers.yaml` says which Skill Domain that belongs to (section 5.2). Every value is a string, because the open standard defines `metadata` as a map from strings to strings.
 
 | Key | Required | Value | Source |
 |---|---|---|---|
@@ -117,12 +117,12 @@ All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Li
 Every description is one line, in the third person. Its form depends on the kind of skill:
 
 - **Front Door** (FM-006, FM-010, FM-011, [ADR 0016](adr/0016-front-door-descriptions-open-with-an-identity-hook.md)):
-  1. The Skill Domain's Identity Hook, then a definition of intent in terms of art.
-  2. `Use when …`, within the first 300 characters, naming every branch of the Skill Domain.
+  1. Its own Identity Hook, then a definition of intent in terms of art.
+  2. `Use when …`, within the first 300 characters, naming every branch of its own routing table. The main Front Door need not name the jobs of an extra one.
   3. `Not for …, see lucid:<sibling>.`, only when the collision rule (section 8.9) flags a sibling.
 
   About 240 characters on average, and a warning above 300.
-- **Internal Skill** (FM-009): a verb-first what-clause, then `Internal to lucid:<sd>.`, where `<sd>` is its Skill Domain. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
+- **Internal Skill** (FM-009): a verb-first what-clause, then `Internal to lucid:<door>.`, where `<door>` is its home Front Door. It has no `Use when …` clause and claims no trigger: its Front Door carries them.
 
 Limits: at most 1,024 characters for one description, and at most 8,000 characters for the skill listing of all skills together (section 4). The Linter checks shape, person, length, emphasis words and disambiguation. Review checks the hook. Evals judge the wording.
 
@@ -163,7 +163,7 @@ Scripts are Bun TypeScript: every file in `scripts/` ends in `.ts`, or `.tsx` fo
 
 Every skill is either a Front Door or an Internal Skill ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)):
 
-- A **Front Door** can be started by a user (`/lucid:<sd>`) and by the agent. It sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork` (FD-002).
+- A **Front Door** can be started by a user (`/lucid:<door>`) and by the agent. It sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork` (FD-002).
 - An **Internal Skill** sets `user-invocable: false` and never `disable-model-invocation: true`, because that setting blocks the Skill tool and with it Delegation (INT-001).
 
 Isolation is soft. `user-invocable: false` only hides a skill from the slash-command menu, so the agent still sees its description and can load it unasked. The Internal Skill description form lowers that risk, and the `direct-request` Eval of each Internal Skill measures it (EVAL-003).
@@ -191,26 +191,50 @@ Tokens are counted with the local estimate (section 8.10). The limits for the bo
 
 ## 5. Skill Domains, Layers, Taxonomy and naming
 
-Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/lucid/issues/11), [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lucid/issues/10), [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/lucid/issues/21), [ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](adr/0008-domain-layering.md).
+Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge/lucid/issues/11), [Decide size, atomicity and reuse rules](https://github.com/isakhauge/lucid/issues/10), [Decide the seed capabilities of the planned Domains](https://github.com/isakhauge/lucid/issues/21), [ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](adr/0008-domain-layering.md), [ADR 0020](adr/0020-a-skill-domain-can-have-several-front-doors.md).
 
 ### 5.1 Skill Domains, Front Doors and Internal Skills
 
-- Every skill belongs to exactly one Skill Domain: the one its name starts with.
+- Every skill belongs to exactly one Skill Domain. The first word of its name is a Front Door, and `layers.yaml` says which Skill Domain that Front Door belongs to.
 - A Skill Domain id is one lowercase word, at most 12 letters. Every Skill Domain id is also a Glossary term.
-- Every Skill Domain that is not planned or retired has exactly one Front Door, named with the bare Skill Domain id (for example `/lucid:authoring`) (FD-001). Every other skill of the Skill Domain is an Internal Skill.
+- Every Skill Domain that is not planned or retired has one main Front Door, named with the bare Skill Domain id (for example `/lucid:authoring`), and one extra Front Door for each name in its `doors` (FD-001). Every other skill of the Skill Domain is an Internal Skill.
 - A Front Door:
   - routes each request to the Internal Skills of its own Skill Domain, or Delegates to Front Doors of lower Layers, through the Skill tool by Qualified Name;
   - states, for each route, what it expects back, and composes the result for the user;
   - when a request fits no row, says so in one line, and the agent then handles it with the Front Door whose description fits, or without a skill. It names no Front Door in its body, so the Layer rule holds. Two stops stay: a request that deletes something is not acted on, and the reply names the command that fits; a request from another skill goes back to that skill;
   - does no domain work itself, and its body stays under 1,200 tokens.
 - An Internal Skill is reached only when a skill of its own Skill Domain Delegates to it (INT-002). One that nothing Delegates to is retired.
+- Each Internal Skill has one home Front Door, the one its name starts with. No other Front Door has it in `metadata.requires` (INT-003).
+- In a Skill Domain with extra Front Doors:
+  - the main one Delegates to each extra one, with one row for each, and no other skill of the Skill Domain names one of its Front Doors (FD-004). So no cycle can form;
+  - Internal Skills Delegate to each other directly, also when their homes differ;
+  - every Front Door has at least 2 Internal Skills (FD-005);
+  - each Front Door has its own Identity Hook. All of them share the Layer of the Skill Domain, so a skill of a higher Layer may Delegate to any of them.
 - **Boundary rule**: when the output is knowledge, the skill goes in `inquiry`. Decisions go in `planning`, insight goes in `thinking`, and words and their meaning go in `language`. Code, and findings about a diff or a structure, go in `building`. All git work goes in `git`, and work on Tickets and issues in `tracking`. Skills about skills go in `authoring`. A view of a set of skills from the outside goes in `inventory`, and suggesting which Front Doors fit a request goes in `ask`. Work on the Missions themselves, and on a session's state, goes in `workspace`.
+
+**Where a new skill goes**: take these questions in order, and stop at the first answer.
+
+1. Does its output fit the `concern` of a Skill Domain? If not, it belongs to another one, or to a new one.
+2. Does the Front Door whose concern fits have room for one more row, after trimming? Then add an Internal Skill there. This is the normal case.
+3. Otherwise, open an extra Front Door, if all four conditions hold:
+
+| Condition | Checked by |
+|---|---|
+| **Need**: the body or the description of the main Front Door is full after trimming, and a new skill waits for the room | review |
+| **Size**: each Front Door of the Skill Domain has at least 2 Internal Skills | FD-005 |
+| **Own words**: its triggers collide with no other Front Door | COLL-001 |
+| **Room**: the skill listing stays within its limit | SIZE-005 |
+
+Two Skill Domains merge when they do one job by question 1, one Layer fits all their links, and Size holds. Each keeps its command: the one that merges into the other becomes an extra Front Door there. That one needs no Need, because it exists already.
 
 ### 5.2 Naming grammar
 
-- A name is `<sd>-<verb>-<object>`, imperative (for example `authoring-draft-skill`), where `<sd>` is the Skill Domain id. The only exception is the Front Door, which is the bare Skill Domain id.
+- An Internal Skill's name is `<door>-<verb>-<object>`, imperative (for example `authoring-draft-skill`), where `<door>` is its home Front Door.
+- The main Front Door is named with the bare Skill Domain id.
+- An extra Front Door is one lowercase word of at most 12 letters that a user would say for the job. It is no Skill Domain id, no other Front Door and no verb of the closed list. A synonym that the list bans, such as "review", is allowed.
+- A skill that moves to another home is renamed after it.
 - Skill folders stay flat: `skills/<name>/`.
-- The verb comes from the closed verb list. The Linter checks that the prefix is a Skill Domain in `layers.yaml` (REG-003), and that the name's verb equals the description's main verb.
+- The verb comes from the closed verb list. The Linter checks that the first word is a Skill Domain or an extra Front Door in `layers.yaml` (REG-003), and that the name's verb equals the description's main verb.
 - Objects use Glossary terms where one exists.
 
 ### 5.3 Layer Registry, Domain Layering and Taxonomy
@@ -220,6 +244,7 @@ Source: [Decide naming grammar and domain taxonomy](https://github.com/isakhauge
 - `id`: the Skill Domain id;
 - `layer`: an integer, 0 or higher;
 - `concern`: one sentence;
+- `doors`: optional, the extra Front Doors, each with a `name` and a one-sentence `concern`;
 - `status`: `planned` | `active` | `retired`;
 - `export`: optional, `false` for Skill Domains with no Portable Export.
 
@@ -229,7 +254,7 @@ Layer 0 is the foundation and the highest Layer is the apex. A higher Layer is m
 
 **Domain Layering** applies the dependency rule to every `lucid:<name>` a skill names:
 
-- A skill never References or Delegates to an Internal Skill of another Skill Domain. Work in another Skill Domain enters through its Front Door (DL-001).
+- A skill never References or Delegates to an Internal Skill of another Skill Domain. Work in another Skill Domain enters through one of its Front Doors (DL-001).
 - A skill References or Delegates to another Skill Domain only when that Skill Domain's Layer is lower than its own (DL-002). With no same-Layer or upward link, no cycle can form.
 - A skill names another skill of the Plugin by its Qualified Name, never by the bare name (DL-003).
 - Only the `git` Skill Domain gives git commands; every other skill Delegates to `lucid:git` (DL-004).
@@ -238,7 +263,7 @@ When one Skill Domain needs another on the same Layer, one of them moves to a di
 
 **Taxonomy**: `taxonomy.yaml` sits at the repo root too. It holds:
 
-- **Capabilities**, keyed by Skill Domain id: name, a one-line deliverable, and status (`planned` while it is a Gap, `active` once a skill covers it, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
+- **Capabilities**, keyed by Skill Domain id, those of an extra Front Door too: name, a one-line deliverable, and status (`planned` while it is a Gap, `active` once a skill covers it, or `retired` with its `successor`). A capability may also carry `prior-art: <public URL>`.
 - **The closed verb list**: for each verb, a one-line meaning and the synonyms banned in skill names. Banned synonyms apply only to the verb of a skill name, so words like "lint" stay valid in prose, and a banned word may be an object (`planning-grill-plan`).
 
 Neither `layers.yaml` nor `taxonomy.yaml` repeats a field of the other. A planned capability that no skill covers is a Gap. Adding a verb needs an edit to the list.
@@ -302,7 +327,7 @@ When a public skill outside the Plugin already does a planned capability:
 
 One skill per Skill Domain ([ADR 0002](adr/0002-domain-is-the-export-unit.md)):
 
-- The Front Door becomes `SKILL.md`, and the Skill Domain's Internal Skills fold into its `references/`.
+- The main Front Door becomes `SKILL.md`, and the Skill Domain's other skills fold into its `references/`, the extra Front Doors too. The description joins those of all its Front Doors.
 - Frontmatter is stripped to the six open-standard keys, and Claude Code variables and Qualified Names are rewritten.
 - Skill Domains with `export: false` in `layers.yaml` (`authoring` and `inventory`) get no export.
 
@@ -438,7 +463,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 - `claude plugin eval` refuses an eval directory inside the plugin's `skills/`, so the Eval Runner stages each skill's `evals/trigger/` and `evals/quality/` cases into a directory outside `skills/` before each run. It grants `Write` and `Edit` with `--allow-tools`, and `Bash` and the web tools only when a case lists them. A shell grant needs a sandbox, and on a machine without one (Windows) Claude Code refuses every run of the invocation.
 - It adds per-skill tags (`skill:<name>`), Baselines, Verdicts, the Plugin-wide trigger matrix and Store writes.
 - Trigger cases sit where a request lands ([ADR 0007](adr/0007-front-doors-delegate-to-internal-skills.md)):
-  - A Front Door holds the positive trigger cases of its Skill Domain: at least 3, with at least one `near-miss-…` folder that must not reach it (EVAL-002).
+  - A Front Door holds the positive trigger cases of the Internal Skills it is home to: at least 3, with at least one `near-miss-…` folder that must not reach it (EVAL-002).
   - Each Internal Skill has `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill (EVAL-003). It measures how soft the isolation is.
 - Evals use a 3-run majority vote ([Research: methods and tools for evaluating skills](https://github.com/isakhauge/lucid/issues/5)): a case passes when most of its runs pass.
   - K=5 step-up (decision #102): a case starts at 3 runs. When those 3 are mixed (some pass, none ended in an error, some fail), the Runner runs 2 more of that case, `--case <name> --runs 2`, from the same cap, so it ends at 5 and passes by a majority of 5. A case with 3 equal results stays at 3. `--runs 1` and `--runs 5` never step up. A case's score is the mean over all its runs, so a stepped-up case weighs the same as any other in the skill's mean, and the Verdict's and Uplift's case-clustered math is unchanged. The step-up applies to the Control's cases too. When the cap is spent, a mixed case stays at 3 and the report names it; so is a mixed case of a first call that already stopped at the cap. Each step-up call has its own tool folder, `…/_tool/stepup-<case>/`, so it does not overwrite the first call's files.
@@ -510,9 +535,9 @@ A judged change gets a Verdict: no regression (no drop), inconclusive (a drop be
 
 ### 8.9 Collision rule
 
-- A pair of skills is flagged by shared trigger terms (2 or more content words of the `Use when …` clause, Skill Domain ids removed), or by near-duplicate names (2 edits or fewer).
-- An Internal Skill's description claims no trigger (section 3.5), so it gives no trigger terms. In practice, trigger terms are shared only between Front Doors.
-- Different closed-list verbs veto the flag. A Front Door paired with a skill of its own Skill Domain is also vetoed: it names its skills' situations by design, and it holds no verb.
+- A pair of skills is flagged by shared trigger terms (2 or more content words of the `Use when …` clause, the names of Front Doors removed), or by near-duplicate names (2 edits or fewer).
+- An Internal Skill's description claims no trigger (section 3.5), so it gives no trigger terms. In practice, trigger terms are shared only between Front Doors, also between two of one Skill Domain.
+- Different closed-list verbs veto the flag. A Front Door paired with an Internal Skill of its own Skill Domain is also vetoed: it names its skills' situations by design, and it holds no verb.
 - A pinned local embedding model adds a similarity score. It is cached and offline, and it runs after Skill Domain terms are removed. `harness collisions --similarity` reports it. The model id and revision are pinned in config. The package is an opt-in install (`bun add --cwd harness --no-save @huggingface/transformers@3`), because it adds about 400 MB, and `--download` fills the cache once.
 - A flagged pair needs a "Not for" clause, both ways (`COLL-001`). A "Not for" clause on a pair that is not flagged is a warning (`COLL-002`).
 
@@ -670,7 +695,7 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 
 - Review is private and local, in `harness suggest`.
 - Each candidate shows its source, its evidence counts, the proposed Skill Domain and name from the Taxonomy, and the collision result.
-- The actions are `harness suggest accept <id> --name <sd-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>]`, `reject <id> --reason "<why>"` and `defer <id> [--days n]` (14 days by default).
+- The actions are `harness suggest accept <id> --name <door-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>]`, `reject <id> --reason "<why>"` and `defer <id> [--days n]` (14 days by default).
 - `harness suggest` also lists open Gaps, ranked by Store evidence.
 - Only text the user approves leaves the Store.
 
@@ -678,7 +703,7 @@ Every source writes to `suggestion_candidates`. Taxonomy Gaps are the pipeline's
 
 - Accepting checks the scope bar in code first (section 11.5; the third reason checks the local denylist). Then it writes a planned capability with the approved one-line paraphrase to `taxonomy.yaml`, which creates a Gap.
 - `authoring-scope-skill` starts from that Gap.
-- A candidate whose name starts with no known Skill Domain adds a planned Skill Domain to `layers.yaml`, with the `--concern` and `--layer` given, and its Glossary term.
+- A candidate whose name starts with no known Skill Domain or extra Front Door adds a planned Skill Domain to `layers.yaml`, with the `--concern` and `--layer` given, and its Glossary term.
 
 ### 11.5 Scope bar
 
@@ -713,7 +738,8 @@ The Front Door `authoring` and six Internal Skills. [`taxonomy.yaml`](../taxonom
 ### 12.3 Behavior
 
 - **scope**:
-  - Runs the collision check first, against the Situation of every row of the Front Door.
+  - Runs the collision check first, against the Situation of every row of each Front Door of the Skill Domain.
+  - Chooses the home Front Door, by its concern. When that one has no room for a row, also after trimming, it stops: a reshape opens an extra one first (section 5.1).
   - Checks the room in the skill listing (section 4) before it writes. When the new skill does not fit, it stops with the choices: shorten descriptions, merge or retire a skill, or wait.
   - Writes `skills/<name>/` with the Skill Brief and the evals before any body exists (eval-first). The positive trigger cases and a near-miss case go on the Front Door, and the new skill gets its `direct-request` case (section 8.4).
   - Scopes a new skill as an Internal Skill. Its Skill Brief records the planned routing row. Scope does not add the row to the Front Door, and it does not add the `metadata.requires` entry.
@@ -727,12 +753,12 @@ The Front Door `authoring` and six Internal Skills. [`taxonomy.yaml`](../taxonom
   - The form is in the Shared File `shared/references/skill-brief.md`.
 - **draft**:
   - Writes the body from the Skill Brief, and adds any new terms to GLOSSARY.md in the same change.
-  - Writes the body in the template (section 3.7), with Moves shaped by Task Type and Definition of done from `metadata.deliverable`. For a Front Door, writes the description by FM-006 with the hook from the Skill Domain's Glossary entry.
+  - Writes the body in the template (section 3.7), with Moves shaped by Task Type and Definition of done from `metadata.deliverable`. For a Front Door, writes the description by FM-006 with the hook from its own Glossary entry.
   - When an Internal Skill goes `active`, it adds the planned row to its Front Door's routing table and the skill to the Front Door's `metadata.requires`.
-  - For a Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
+  - For a main Front Door, it writes the routing table from the planned rows, sets the Skill Domain's `status` in `layers.yaml` to `active`, and runs `harness catalog`. An Internal Skill and its Front Door Brief are drafted in one change, the Front Door last.
 - **check**:
   - Always runs the free Linter.
-  - Review adds: the hook is the Skill Domain's; `Use when` names every branch; Definition of done agrees with `metadata.deliverable`; each Principle has its reason; Boundaries name no skill and hand back; no "You are…"; for a rewrite, every invariant of the old body is present and growth is about 1.5× or the old body was too thin.
+  - Review adds: the hook is the one in the Front Door's Glossary entry; `Use when` names every branch but the jobs of an extra Front Door; Definition of done agrees with `metadata.deliverable`; each Principle has its reason; Boundaries name no skill and hand back; no "You are…"; for a rewrite, every invariant of the old body is present and growth is about 1.5× or the old body was too thin.
   - Runs paid Evals only when lint is clean, and only after it shows the cost estimate (`harness eval <name> --estimate`) and the user agrees (local cap: $1).
   - Never edits the skill.
 - **refine**:
@@ -746,12 +772,13 @@ The Front Door `authoring` and six Internal Skills. [`taxonomy.yaml`](../taxonom
   - The union of the old skills' trigger evals must route correctly on the new set.
   - The Front Door's routing table and the `metadata.requires` references update in the same change.
   - The new skills' capabilities are added as `active`. The parents' capabilities stay until the Release marks them retired.
+  - Opens an extra Front Door when the conditions of section 5.1 hold and the user agrees. The Internal Skills that move there are renamed after it, and the old ones are deprecated like the parents of a split. The main Front Door gets one row for the new one in place of theirs, and the changelog says that a permission rule for the old command does not cover the new one.
   - Versions carry forward as section 13 describes.
 - **retire**:
   - Carries out the lifecycle rules (section 13). If the successor already has a row, it folds the retired skill's Situation into that row; otherwise it points the row to the successor. With `successor: none`, it removes the row.
   - Re-points the Front Door's trigger cases to the successor, or removes them with `successor: none`.
   - Leaves the capability for the Release to mark retired.
-- Splitting, merging or retiring a Front Door, or removing a whole Skill Domain, is out of scope for reshape and retire.
+- Making a new Skill Domain out of a Front Door, merging or retiring Front Doors, and removing a whole Skill Domain are out of scope for reshape and retire.
 
 ### 12.4 Front Door routing
 
@@ -848,7 +875,7 @@ Source: [Decide the migration path for existing and imported skills](https://git
 
 - **`example-skill`**: deleted in the first Harness PR. Its role as a template passes to `authoring-scope-skill` and to the Standard's generated examples.
 - **The user's own skills**: `harness import <path>` copies the folder in with `metadata.status: migrating` at 0.1.0. `authoring-refine-skill` brings it to the Standard and sets it to `active`.
-  - `--name <name>` renames the skill. The name's prefix is its Skill Domain, so there is no Skill Domain flag. Other frontmatter keys and `metadata` values are kept, as strings, for the refine step to sort out.
+  - `--name <name>` renames the skill. The first word of the name is its Front Door, which gives the Skill Domain, so there is no flag for either. Other frontmatter keys and `metadata` values are kept, as strings, for the refine step to sort out.
   - Dot folders such as `.git` are not copied. A binary file is refused, because the privacy rules cannot read it.
   - `--dry-run` runs every check and copies nothing.
 - **Outside skills**: their text is never copied. `authoring-scope-skill` starts from the Gap and links the outside skill as Prior Art.

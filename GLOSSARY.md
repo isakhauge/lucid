@@ -23,15 +23,15 @@ A scoped skill before its body is written: a `SKILL.md` with full frontmatter an
 _Avoid_: skill spec, skill stub
 
 **Skill Domain**:
-A named, cohesive group of skills that share one concern. Every skill belongs to exactly one Skill Domain, the one its name starts with, and each Skill Domain has one Front Door and one Layer.
+A named, cohesive group of skills that share one concern. Every skill belongs to exactly one Skill Domain, and each Skill Domain has one Layer, one main Front Door named after it, and any extra Front Doors that the **Layer Registry** lists for it.
 _Avoid_: skill category, skill bucket
 
 **Front Door**:
-The one skill of a Skill Domain that a user can invoke. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself.
+A skill that a user can invoke, named with one word. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself. The main one of a Skill Domain also routes to the extra ones there.
 _Avoid_: index skill, hub skill
 
 **Internal Skill**:
-A skill that a user cannot invoke. It is reached only when a skill of its own Skill Domain Delegates to it.
+A skill that a user cannot invoke. It is reached only when a skill of its own Skill Domain Delegates to it. Its home is the one Front Door that its name starts with.
 _Avoid_: private skill, hidden skill
 
 **Delegate**:
@@ -48,14 +48,14 @@ _Avoid_: full name, namespaced name
 The integer rank of a Skill Domain. A higher Layer is more abstract and orchestrating; a skill may Delegate to or Reference only Front Doors of lower Layers, besides its own Skill Domain.
 
 **Layer Registry**:
-The file that lists every Skill Domain with its Layer and its concern.
+The file that lists every Skill Domain with its Layer, its concern and its extra Front Doors.
 
 **Shared File**:
 A reference, script or asset written once in `/shared` and vendored by the Harness as a committed copy into every skill that needs it.
 _Avoid_: common file
 
 **Portable Export**:
-The copy of a Skill Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the Front Door and whose references hold the Skill Domain's other skills, stripped to the six open-standard frontmatter keys.
+The copy of a Skill Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the main Front Door and whose references hold the Skill Domain's other skills, stripped to the six open-standard frontmatter keys.
 _Avoid_: compiled skill, skill build
 
 ## Skill Domains
@@ -139,7 +139,7 @@ _Avoid_: freedom level
 A compact concept the model already knows from pretraining (such as _fog of war_ or _tight_) that a skill repeats to anchor a behavior in few tokens. A skill marks it in italics. A leading word that two or more skills use is a Glossary term.
 
 **Identity Hook**:
-The Leading Word that opens a Front Door's description and names what its Skill Domain is, as the Domain's metaphor.
+The Leading Word that opens a Front Door's description and names what it is, as a metaphor. Each Front Door has its own.
 _Avoid_: persona
 
 **Terms**:
