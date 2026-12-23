@@ -26,11 +26,14 @@ const FULL_RULE = [
   "workspace-clear-files",
 ];
 
-const skills = loadSkills(SKILLS_DIR).map((s) => ({ name: s.name, body: readFileSync(join(SKILLS_DIR, s.name, "SKILL.md"), "utf8"), copy: s.files.has(COPY) }));
+/** A CRLF checkout, as on Windows, counts as LF. */
+const read = (...path: string[]) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
+
+const skills = loadSkills(SKILLS_DIR).map((s) => ({ name: s.name, body: read(SKILLS_DIR, s.name, "SKILL.md"), copy: s.files.has(COPY) }));
 
 /** The first of the short question lines, from their source in the body template. */
 const shortLine = () => {
-  const template = readFileSync(join(REPO_ROOT, "shared", "references", "body-template.md"), "utf8");
+  const template = read(REPO_ROOT, "shared", "references", "body-template.md");
   return template.split("## Questions to the user")[1]?.match(/^- Ask in .*$/m)?.[0] ?? "";
 };
 
