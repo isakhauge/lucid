@@ -29,10 +29,20 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
 
 ## Features
 
-<picture>
-  <source srcset="docs/assets/pillars-dark.svg" media="(prefers-color-scheme: dark)">
-  <img src="docs/assets/pillars-light.svg" width="100%" alt="Front Doors. Just knock. Say what you want. The right skill answers. Missions. Pick up where you left off. Every goal keeps its own folder. Any session can go on from it.">
-</picture>
+<p align="center">
+  <picture>
+    <source srcset="docs/assets/card-front-doors-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-front-doors-light.svg" width="49%" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-domain-layering-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-domain-layering-light.svg" width="49%" alt="Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Pick up where you left off. Every goal keeps its own folder. Any session can go on from it.">
+  </picture>
+</p>
 
 ## Install
 
