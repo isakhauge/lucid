@@ -111,6 +111,9 @@ const letter = (version: Version) => /-([a-z]+)$/.exec(version.name)?.[1]?.toUpp
 const title = (version: Version) => version.title || version.name
 const short = (version: Version) => [letter(version), title(version)].filter(Boolean).join(', ')
 const called = (version: Version) => `Version ${letter(version)}`.trim()
+/** What a command calls a version: by its letter, or by its file name when another one in the list has that letter too. */
+const byName = (version: Version, list: Version[]) =>
+  letter(version) !== '' && list.filter(one => letter(one) === letter(version)).length === 1 ? letter(version) : version.name
 /** Text with the file names in it set as code. */
 const files = (text: string) => text.split(/([\w./-]*\w\.[a-z]\w{0,4}\b)/).map((part, i) => i % 2 ? html`<code>${part}</code>` : html`${part}`)
 
@@ -135,12 +138,12 @@ function Origin(source: string, who = '') {
 }
 
 const COUNTS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six']
-function Intro(versions: Version[]) {
+function Intro(versions: Version[], hasTossed: boolean) {
   const open = versions.filter(one => one.verdict === 'none').length
   const picked = versions.filter(one => one.verdict === 'chosen')
   const count = COUNTS[versions.length] ?? String(versions.length)
   const state = picked.length > 0 ? `You picked version ${picked.map(letter).join(' and ')}.`
-    : versions.length === 1 ? (open === 1 ? 'One version so far.' : 'One version, out of date.')
+    : versions.length === 1 ? (open === 1 ? (hasTossed ? 'One version open.' : 'One version so far.') : 'One version, out of date.')
       : open === versions.length ? `${count} versions, ${versions.length === 2 ? 'both' : 'all'} open.` : `${count} versions, ${open} open.`
   const sources = new Set(versions.map(one => one.source))
   return html`<p>${state}${sources.size === 1 ? Origin(versions[0]!.source) : versions.map(one => html`${Origin(one.source, called(one))}`)}</p>`
@@ -180,9 +183,11 @@ function Say(versions: Version[]) {
   const open = versions.filter(one => one.verdict === 'none')
   if (open.length === 0 || versions.some(one => one.verdict === 'chosen')) return false
   const at = letter(open.at(-1)!)
-  const [say, does] = open.length === 1 ? ['“show me another way”', 'puts a second version beside this one'] : [`“${at}, because …”`, `picks ${at} and keeps your reason`]
+  const out = byName(open[0]!, versions)
+  const lines = open.length === 1 ? [['“show me another way”', 'puts a second version beside this one']]
+    : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace toss version ${out}`, `sets ${out} aside`]]
   return html`
-  <section class="say" aria-labelledby="say"><h2 id="say">Say in the chat</h2><dl><div><dt>${say}</dt><dd>${does}</dd></div></dl></section>`
+  <section class="say" aria-labelledby="say"><h2 id="say">Say in the chat</h2><dl>${lines.map(([say, does]) => html`<div><dt>${say!}</dt><dd>${does!}</dd></div>`)}</dl></section>`
 }
 
 export function page({ mission, questions, aside, problems }: Gallery): string {
@@ -205,13 +210,13 @@ ${others.length > 0 && html`<a class="skip" href="#older">Skip the previews</a>`
 <header class="bar">${new Html(GEM)}<b>Lucid</b><span>${mission}</span></header>
 <main>${isEmpty && html`
   <div class="top"><h1>Nothing here yet</h1></div>`}${first !== undefined && html`
-  <div class="top"><h1>${first.question}</h1>${Intro(first.versions)}</div>
+  <div class="top"><h1>${first.question}</h1>${Intro(first.versions, aside.some(one => one.question === first.question))}</div>
   <div class="versions${first.versions.length === 1 && ' one'}">${first.versions.map(Card)}
   </div>${Say(first.versions)}`}${others.length > 0 && html`
   <section class="list older" aria-labelledby="older"><h2 id="older" tabindex="-1">Earlier questions</h2><ul>${others.map(one => Earlier(one, year))}
   </ul></section>`}${aside.length > 0 && html`
   <section class="list" aria-labelledby="aside"><h2 id="aside">Set aside</h2><ul>${aside.map(one => html`
-    <li><h3>${Name(one)}</h3><p>${one.question}${one.why !== '' && html`<br>${one.why}`}</p>${Time(one.decided || one.updated, year)}</li>`)}
+    <li><h3>${Name(one)}</h3><p>${one.question}${one.why !== '' && html`<br>${one.why}`}<br>To get it back, say <code>/lucid:workspace bring version ${byName(one, aside)} back</code></p>${Time(one.decided || one.updated, year)}</li>`)}
   </ul></section>`}${problems.length > 0 && html`
   <section class="list" aria-labelledby="problems"><h2 id="problems">Not shown</h2><ul>${problems.map(one => html`
     <li><p>${one}</p></li>`)}

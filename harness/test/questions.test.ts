@@ -32,6 +32,7 @@ const FULL_RULE = [
   "planning-resolve-ticket",
   "tracking-file-tickets",
   "workspace-clear-files",
+  "workspace-toss-version",
 ];
 
 /** A CRLF checkout, as on Windows, counts as LF. */

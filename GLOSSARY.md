@@ -133,7 +133,7 @@ One version of an answer to a question that needs something to look at or to try
 The local page that shows the **Artifacts** of one Mission, with the question that was worked on last on top. A script writes it from the notes.
 
 **Toss**:
-To reject one version of an **Artifact** and set it aside with the reason. Nothing of it is deleted, and it can come back.
+To reject one version of an **Artifact** and set it aside with the reason. Its page and its note stay, and code stays on its branch, so it can come back. Only the user tosses a version, by name.
 
 **Ticket**:
 One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
