@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-23
 
+### What changed
 - `/lucid:workspace` also takes handoffs: ask it to write one, pick one up or delete one, and it hands the request to `/lucid:handoff`. That command and your saved handoffs stay as they are.
 - Lucid leaves your checkout alone. When a skill edits files in a git repo, such as code, tests, a prototype, an ADR, a Glossary entry or a text file, it works in a worktree inside the Mission and commits there. Then it asks whether to merge, open a pull request or leave it. A prototype is deleted or kept on its own branch instead. To have Lucid edit your own checkout, say so in the request or in your `CLAUDE.md`. In a folder without git, it asks before it edits.
 - A set of tickets is built in one shared worktree inside the Mission, not in your checkout. New tickets say "Checkout: shared". "Checkout: current" in older tickets means the same.
@@ -12,6 +13,73 @@
 - When you work on Lucid's own skills, `/lucid:authoring` can now open an extra command in a group of skills whose first one is full, after you agree. It no longer proposes a new group for that.
 - When you have a ticket built and give its path, Lucid no longer searches for its Mission.
 - Building one saved ticket and committing it loads somewhat more skill text than in 0.8.1: about 20,600 tokens instead of 18,900, if every linked file is read. New rules, mostly for saved tickets and for working in a worktree, add about 6,500. Skills that only ask ordinary questions no longer load the full question rule, which takes off about 4,800. Skills that delete, pay, publish or send still load it. If you give the ticket by its path and its worktree exists already, the job loads about 15,100. Making a new worktree adds at least 6,000 to either figure.
+
+### Skill versions
+- ask: 0.3.1 → 0.4.0 (breaking: a required input (argument-hint) changed)
+- ask-suggest-skills: 0.4.1 → 0.4.2 (patch: wording)
+- authoring: 0.4.1 → 0.5.0 (minor: wording; feature)
+- authoring-check-skill: 0.4.0 → 0.5.0 (minor: wording; feature)
+- authoring-draft-skill: 0.4.1 → 0.5.0 (minor: new references/front-door.md, references/questions.md, references/worktrees.md)
+- authoring-refine-skill: 0.5.1 → 0.6.0 (minor: new references/migrating.md, references/paid-evals.md, references/worktrees.md)
+- authoring-reshape-skills: 0.4.0 → 0.5.0 (minor: new references/open-front-door.md, references/worktrees.md)
+- authoring-retire-skill: 0.4.0 → 0.5.0 (minor: new references/worktrees.md)
+- authoring-scope-skill: 0.6.0 → 0.7.0 (minor: new references/new-domain.md, references/worktrees.md)
+- building: 0.2.1 → 0.2.2 (patch: wording)
+- building-cover-code: 0.1.1 → 0.2.0 (minor: new references/worktrees.md)
+- building-deliver-tickets: 0.2.1 → 0.3.0 (minor: new references/worktrees.md)
+- building-implement-change: 0.2.0 → 0.3.0 (minor: new references/tickets.md, references/worktrees.md)
+- building-inspect-changes: 0.2.1 → 0.2.2 (patch: wording)
+- building-prototype-design: 0.2.1 → 0.3.0 (minor: new references/worktrees.md)
+- building-survey-architecture: 0.2.1 → 0.2.2 (patch: wording)
+- dream: 0.1.1 → 0.1.2 (patch: wording)
+- dream-elicit-goal: 0.1.1 → 0.1.2 (patch: wording)
+- expedition: 0.1.1 → 0.1.2 (patch: wording)
+- expedition-pursue-goal: 0.1.1 → 0.2.0 (minor: wording; feature)
+- git: 0.1.1 → 0.2.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.1.1 → 0.2.0 (minor: wording; feature)
+- git-commit-changes: 0.1.1 → 0.1.2 (patch: wording)
+- git-locate-root: 0.1.1 → 0.1.2 (patch: wording)
+- git-merge-branches: 0.1.1 → 0.1.2 (patch: wording)
+- git-open-pull-request: 0.1.1 → 0.1.2 (patch: wording)
+- git-trace-history: 0.1.1 → 0.1.2 (patch: wording)
+- handoff: 0.1.0 → 0.1.1 (patch: wording)
+- handoff-pack-session: 0.2.0 → 0.3.0 (minor: wording; feature)
+- handoff-resume-session: 0.1.0 → 0.2.0 (minor: wording; feature)
+- inquiry: 0.4.1 → 0.4.2 (patch: wording)
+- inquiry-diagnose-bug: 0.4.1 → 0.4.2 (patch: wording)
+- inquiry-elicit-answers: 0.2.1 → 0.2.2 (patch: wording)
+- inquiry-elicit-concepts: 0.2.1 → 0.2.2 (patch: wording)
+- inquiry-explore-codebase: 0.4.1 → 0.4.2 (patch: wording)
+- inquiry-extract-concepts: 0.2.1 → 0.2.2 (patch: wording)
+- inquiry-research-field: 0.2.1 → 0.2.2 (patch: wording)
+- inquiry-research-question: 0.4.1 → 0.4.2 (patch: wording)
+- inventory: 0.3.1 → 0.3.2 (patch: wording)
+- inventory-map-skills: 0.3.1 → 0.4.0 (minor: new scripts/doors.test.ts, scripts/search.ts)
+- language: 0.4.1 → 0.4.2 (patch: wording)
+- language-compress-prose: 0.4.1 → 0.5.0 (minor: new references/questions.md, references/worktrees.md)
+- language-define-term: 0.4.1 → 0.5.0 (minor: new references/worktrees.md)
+- language-explain-concept: 0.4.1 → 0.4.2 (patch: wording)
+- language-simplify-prose: 0.5.1 → 0.6.0 (minor: new references/questions.md, references/worktrees.md)
+- planning: 0.4.1 → 0.4.2 (patch: wording)
+- planning-chart-map: 0.4.1 → 0.4.2 (patch: wording)
+- planning-grill-plan: 0.5.1 → 0.5.2 (patch: wording)
+- planning-record-decision: 0.4.1 → 0.5.0 (minor: new references/worktrees.md)
+- planning-resolve-ticket: 0.2.1 → 0.2.2 (patch: wording)
+- planning-slice-plan: 0.4.1 → 0.5.0 (minor: wording; feature)
+- planning-weigh-options: 0.4.1 → 0.4.2 (patch: wording)
+- thinking: 0.4.1 → 0.4.2 (patch: wording)
+- thinking-premortem-plan: 0.4.1 → 0.4.2 (patch: wording)
+- tracking: 0.1.1 → 0.1.2 (patch: wording)
+- tracking-file-tickets: 0.1.1 → 0.2.0 (minor: wording; feature)
+- tracking-list-tickets: 0.1.1 → 0.2.0 (minor: wording; feature)
+- tracking-move-ticket: 0.1.1 → 0.2.0 (minor: wording; feature)
+- workspace: 0.3.0 → 0.4.0 (minor: wording; feature)
+- workspace-clear-files: 0.2.1 → 0.3.0 (minor: wording; feature)
+- workspace-resume-work: 0.1.1 → 0.2.0 (minor: new references/ticket-files.md)
+- workspace-save-result: 0.1.1 → 0.2.0 (minor: wording; feature)
+
+### Standard
+- 0.4.0 → 0.5.0
 
 ## 0.8.1 - 2026-12-22
 

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a questionnaire for a person outside the session, ready to send
-  version: 0.2.1
+  version: 0.2.2
   status: active
   requires: lucid:workspace
 ---
