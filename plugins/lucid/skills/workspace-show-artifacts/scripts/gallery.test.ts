@@ -33,10 +33,10 @@ test('versions with the same question stand together, the question worked on las
     'new-a.md': note('A', { question: 'A new one?', updated: '2026-12-20' }), 'new-a.html': 'a',
     'new-c.md': note('C', { question: 'A new one?', verdict: 'rejected' }, 'Text.\n\n- 2026-12-22: Rejected, because it is slow'), 'new-c.html': 'c',
   }))
-  expect(found.goal).toBe('Late orders are easy to spot')
+  expect(found.mission).toMatch(/^gallery-/)
   expect(found.questions.map(one => [one.question, names(one.versions)])).toEqual([['A new one?', ['new-a', 'new-b']], ['An old one?', ['old-a']]])
   expect(names(found.aside)).toEqual(['new-c'])
-  expect(found.aside[0]!.reason).toBe('Rejected, because it is slow')
+  expect([found.aside[0]!.decided, found.aside[0]!.why]).toEqual(['2026-12-22', 'It is slow'])
   expect(found.problems).toEqual([])
 })
 
@@ -128,7 +128,7 @@ test('a version without a page says that it is not checked, also when its note c
 })
 
 test('no label says safe or isolated, or promises that nothing gets out, and the page always has the warning', () => {
-  expect(page({ goal: '', questions: [], aside: [], problems: [] })).toContain(WARNING)
+  expect(page({ mission: 'x', questions: [], aside: [], problems: [] })).toContain(WARNING)
   for (const label of Object.values(LABEL)) expect(label).not.toMatch(/\bsafe|isolated|\bno internet|cannot get out|sealed/i)
 })
 
@@ -141,13 +141,37 @@ test('a note is shown as text: no tag of it becomes markup, in any field', () =>
 })
 
 test('the gallery shows the commit and the files a version was made from, without the path of the repo', () => {
-  const html = gallery(mission({ 's-a.md': note('S', { source: '/Users/me/my work/shop at 1a2b3c4, from orders.html and app.css' }), 's-a.html': 's' }))
-  expect(html).toContain('shop at 1a2b3c4, from orders.html and app.css')
+  const html = gallery(mission({ 's-a.md': note('S', { source: '/Users/me/my work/shop at 1a2b3c4, from orders.html and app.css, with invented orders' }), 's-a.html': 's' }))
+  expect(html).toContain('Drawn from <code>orders.html</code> and <code>app.css</code>, at commit <code>1a2b3c4</code>, with invented orders.')
   expect(html).not.toContain('/Users/me')
 })
 
 test('an empty folder still gives a page', () => {
-  expect(page({ goal: '', questions: [], aside: [], problems: [] })).toContain('Nothing here yet')
+  expect(page({ mission: 'x', questions: [], aside: [], problems: [] })).toContain('Nothing here yet')
+})
+
+test('a date in a list shows its year only when that is not the year of the newest note', () => {
+  const html = gallery(mission({ 'n-a.md': note('N'), 'n-a.html': 'n', 'o-a.md': note('O', { question: 'Old?', updated: '2026-12-01' }), 'o-a.html': 'o', 'p-a.md': note('P', { question: 'Older?', updated: '2025-12-31' }), 'p-a.html': 'p' }))
+  expect(html).toContain('<time datetime="2026-12-01">December 1</time>')
+  expect(html).toContain('<time datetime="2025-12-31">December 31, 2025</time>')
+})
+
+test('the page never says today, and names only what works in the chat for the versions on top', () => {
+  const one = mission({ 'x-a.md': note('X'), 'x-a.html': 'x' })
+  expect(gallery(one)).toContain('show me another way')
+  const two = mission({ 'x-a.md': note('X'), 'x-a.html': 'x', 'x-b.md': note('Y'), 'x-b.html': 'y' })
+  expect(gallery(two)).toContain('“B, because …”')
+  expect(gallery(two)).toContain('Two versions, both open.')
+  const picked = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-21: Chosen, because it is calm'), 'x-b.html': 'y' })
+  expect(gallery(picked)).toContain('<b>Chosen on December 21, 2026</b>It is calm')
+  expect(gallery(picked)).not.toContain('Say in the chat')
+  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today|toss|bring version|in my project/i)
+})
+
+test('an earlier version opens inside the gallery, never as a link to its file', () => {
+  const html = gallery(mission({ 'n-a.md': note('N'), 'n-a.html': 'n', 'o-a.md': note('O', { question: 'Old?', updated: '2026-12-01' }), 'o-a.html': 'o' }))
+  expect(html).toContain('href="#full-o-a"')
+  expect(html).not.toMatch(/<a [^>]*href="[^#]/)
 })
 
 test('it opens the page it wrote', () => {

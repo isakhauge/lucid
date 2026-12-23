@@ -20,14 +20,21 @@ export type Version = {
   text: string
   question: string
   verdict: (typeof VERDICTS)[number]
-  /** The last dated line on a verdict, without its date. */
-  reason: string
+  /** The date and the reason in the last dated line on a verdict. */
+  decided: string
+  why: string
   updated: string
   source: string
   /** What the frame shows. Undefined for a version that is running code. */
   frame?: string
 }
-export type Gallery = { goal: string, questions: { question: string, versions: Version[] }[], aside: Version[], problems: string[] }
+export type Gallery = {
+  /** The name of the Mission's folder. */
+  mission: string
+  questions: { question: string, versions: Version[] }[]
+  aside: Version[]
+  problems: string[]
+}
 
 /** What a page may do: run its own scripts and styles, and show pictures and fonts that it holds itself. */
 export const RULE = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'"
@@ -51,7 +58,7 @@ const ANCHORS = `<script>addEventListener('click',e=>{const a=e.target.closest&&
 const framed = (prepared: string) => HEAD + ANCHORS + prepared.slice(HEAD.length)
 
 const LINES = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/
-const REASON = /^- \d{4}-\d{2}-\d{2}: ((?:Chosen|Rejected|Outdated|Open again)\b.*)$/
+const REASON = /^- (\d{4}-\d{2}-\d{2}): (?:Chosen|Rejected|Outdated|Open again)\b(?:, because )?(.*)$/
 
 /** The parts of a note, or what is wrong with it. */
 function parse(text: string): Omit<Version, 'name' | 'frame'> | string {
@@ -65,9 +72,10 @@ function parse(text: string): Omit<Version, 'name' | 'frame'> | string {
   const lines = text.slice(top[0].length).split(/\r?\n/)
   const title = lines.find(line => line.startsWith('# '))?.slice(2).trim() ?? ''
   const said = lines.filter(line => !line.startsWith('# ') && !REASON.test(line)).join('\n').trim()
+  const [, decided = '', why = ''] = lines.map(line => REASON.exec(line)).filter(one => one !== null).at(-1) ?? []
   return {
+    decided, why: why.charAt(0).toUpperCase() + why.slice(1),
     question, verdict, title, text: said.split(/\n\s*\n/)[0]!, updated: field('updated'),
-    reason: lines.map(line => REASON.exec(line)?.[1]).filter(one => one !== undefined).at(-1) ?? '',
     // The path of the repo is only for the agent.
     source: field('source').replace(/^.*[\\/]([^\\/]+ at [0-9a-f]{7,40}\b)/, '$1'),
   }
@@ -112,7 +120,7 @@ export function read(folder: string): Gallery {
   const open = newest.filter(one => one.verdict !== 'rejected')
   const strip = ({ at: _, ...version }: Version & { at: string }): Version => version
   return {
-    goal: /^# (.*)$/m.exec(readFileSync(join(folder, '..', 'mission.md'), 'utf8'))?.[1]?.trim() ?? '',
+    mission: basename(dirname(folder)),
     questions: [...new Set(open.map(one => one.question))].map(question => ({
       question, versions: found.filter(one => one.question === question && one.verdict !== 'rejected').map(strip),
     })),
