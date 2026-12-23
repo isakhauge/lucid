@@ -7,6 +7,7 @@ import { bodyProblems, renderBody } from "../src/improve/body";
 import { byPriority, detectFindings, type Finding, queueFindings } from "../src/improve/findings";
 import { skillHash } from "../src/improve/local";
 import { improve, type Runners } from "../src/improve/loop";
+import { defaultRunners } from "../src/improve/runners";
 import { loadConfig } from "../src/core/config";
 import { openStore } from "../src/store/db";
 import type { QueryConfig } from "../src/store/queries";
@@ -44,7 +45,7 @@ const finding = (over: Partial<Finding> = {}): Finding => ({
 });
 
 /** Fake runners: the fix edits SKILL.md; lint is clean; eval gives `verdict`; gh answers `prState`. */
-function fakes(state: { verdict?: string; prState?: string; bodies?: string[]; ghCalls?: string[][] } = {}): Runners {
+function fakes(state: { verdict?: string; passed?: boolean; prState?: string; bodies?: string[]; ghCalls?: string[][] } = {}): Runners {
   return {
     async claude(_prompt, worktree) {
       appendFileSync(join(worktree, SKILLS, "drafting-notes", "SKILL.md"), "2. Check the draft. Done when checked.\n");
@@ -63,7 +64,7 @@ function fakes(state: { verdict?: string; prState?: string; bodies?: string[]; g
       return { errors: 0, warnings: 0 };
     },
     async eval() {
-      return { verdict: state.verdict ?? "no regression", mean: 0.9, spentUsd: 0.2 };
+      return { verdict: state.verdict ?? "no regression", passed: state.passed ?? true, mean: 0.9, spentUsd: 0.2 };
     },
     async collisions() {
       return 0;
@@ -139,6 +140,131 @@ describe("Improvement Loop", () => {
     expect(r.stoppedAtCap).toBe(true);
     expect(r.left).toBe(1);
     db.close();
+  }, SLOW);
+});
+
+describe("the gate", () => {
+  const skillMd = (name: string, status = "active") => `---\nname: ${name}\nmetadata:\n  status: ${status}\n---\n1. Draft. Done when drafted.\n`;
+  /** Runs one Finding with a fix that writes `files`, and records what the gate looked at. */
+  async function run(over: Partial<Finding>, o: { files?: Record<string, string>; skills?: string[]; verdicts?: Record<string, string>; passed?: boolean } = {}) {
+    const { root, skillsDir } = repo();
+    for (const s of o.skills ?? []) {
+      mkdirSync(join(skillsDir, s), { recursive: true });
+      writeFileSync(join(skillsDir, s, "SKILL.md"), skillMd(s));
+    }
+    sh(root, "add", "-A");
+    if (o.skills) sh(root, "commit", "-qm", "more skills");
+    const db = openStore(":memory:");
+    queueFindings(db, [finding(over)], (s) => skillHash(skillsDir, s), 0.5);
+    const seen = { fixes: 0, linted: [] as string[], untracked: "", evaluated: [] as string[] };
+    const bodies: string[] = [];
+    const base = fakes({ bodies, passed: o.passed });
+    const report = await improve(db, opts(root, {
+      ...base,
+      async claude(prompt, worktree, cap) {
+        seen.fixes++;
+        if (!o.files) return base.claude(prompt, worktree, cap);
+        for (const [path, text] of Object.entries(o.files)) {
+          mkdirSync(join(worktree, SKILLS, path, ".."), { recursive: true });
+          writeFileSync(join(worktree, SKILLS, path), text);
+        }
+        return { ok: true, costUsd: 0.1 };
+      },
+      async lint(worktree, skills) {
+        seen.linted = [...skills].sort();
+        seen.untracked = sh(worktree, "ls-files", "--others", "--exclude-standard");
+        return { errors: 0, warnings: 0 };
+      },
+      async eval(_worktree, skill) {
+        seen.evaluated.push(skill);
+        return { verdict: o.verdicts?.[skill] ?? "no regression", passed: o.passed ?? true, mean: 0.9, spentUsd: 0.1 };
+      },
+    }));
+    const result = { report, attempt: report.attempts[0]!, seen, bodies, status: status(db) };
+    db.close();
+    return result;
+  }
+
+  for (const verdict of ["not run", "partial"])
+    test(`a fix whose Verdict is "${verdict}" opens no PR`, async () => {
+      const r = await run({}, { verdicts: { "drafting-notes": verdict } });
+      expect(r.attempt).toMatchObject({ outcome: "failed" });
+      expect(r.attempt.reason).toContain(`drafting-notes: ${verdict}`);
+      expect(r.bodies).toEqual([]);
+    }, SLOW);
+
+  test("with no Baseline, a fix that passes every case opens a PR that claims no comparison", async () => {
+    const r = await run({}, { verdicts: { "drafting-notes": "no baseline" } });
+    expect(r.attempt).toMatchObject({ outcome: "proposed" });
+    expect(bodyProblems(r.bodies[0]!)).toEqual([]);
+    expect(r.bodies[0]).toContain("- Verdict before: no baseline\n- Verdict after: no baseline\n");
+    expect(r.bodies[0]).toContain("no judged Baseline for drafting-notes, so a drop was not measured");
+    expect(r.bodies[0]).not.toContain("regress");
+  }, SLOW);
+
+  test("with no Baseline, a fix with a failed case opens no PR", async () => {
+    const r = await run({}, { verdicts: { "drafting-notes": "no baseline" }, passed: false });
+    expect(r.attempt).toMatchObject({ outcome: "failed" });
+    expect(r.bodies).toEqual([]);
+  }, SLOW);
+
+  test("a missed trigger waits in the queue, unpaid, until its skill has a Baseline", async () => {
+    const r = await run({ kind: "missed-trigger" });
+    expect(r.attempt).toMatchObject({ outcome: "skipped", costUsd: 0 });
+    expect(r.attempt.reason).toContain("no judged Baseline");
+    expect(r.seen.fixes).toBe(0);
+    expect(r.status).toEqual(["queued"]);
+  }, SLOW);
+
+  test("every skill the fix changed is linted and evaluated, the first one too", async () => {
+    const changed = { "a-first/SKILL.md": `${skillMd("a-first")}2. More.\n`, "b-second/SKILL.md": `${skillMd("b-second")}2. More.\n` };
+    const r = await run({ skill: "a-first+b-second", kind: "merge" }, { skills: ["a-first", "b-second"], files: changed, verdicts: { "a-first": "confirmed" } });
+    expect(r.seen.linted).toEqual(["a-first", "b-second"]);
+    expect(r.seen.evaluated.sort()).toEqual(["a-first", "b-second"]);
+    expect(r.attempt).toMatchObject({ outcome: "failed" });
+    expect(r.bodies).toEqual([]);
+  }, SLOW);
+
+  test("a fix for one skill that also changes another is gated on both", async () => {
+    const files = { "a-first/SKILL.md": `${skillMd("a-first")}2. More.\n`, "drafting-notes/SKILL.md": skillMd("drafting-notes") };
+    const r = await run({}, { skills: ["a-first"], files, verdicts: { "a-first": "confirmed" } });
+    expect(r.seen.linted).toEqual(["a-first", "drafting-notes"]);
+    expect(r.attempt).toMatchObject({ outcome: "failed" });
+  }, SLOW);
+
+  test("a merge is gated on its new skill, and its deprecated parents are only linted", async () => {
+    const files = { "a-first/SKILL.md": skillMd("a-first", "deprecated"), "b-second/SKILL.md": skillMd("b-second", "deprecated"), "c-merged/SKILL.md": skillMd("c-merged") };
+    const r = await run({ skill: "a-first+b-second", kind: "merge" }, { skills: ["a-first", "b-second"], files, verdicts: { "c-merged": "no baseline" } });
+    expect(r.seen.linted).toEqual(["a-first", "b-second", "c-merged"]);
+    // The Linter and the Eval Runner read tracked files only.
+    expect(r.seen.untracked).toBe("");
+    expect(r.seen.evaluated).toEqual(["c-merged"]);
+    expect(r.attempt).toMatchObject({ outcome: "proposed" });
+    expect(r.bodies[0]).toMatch(/c-merged\/SKILL\.md \(new\)/);
+  }, SLOW);
+
+  test("a merge that changes no skill opens no PR", async () => {
+    const r = await run({ skill: "a-first+b-second", kind: "merge" }, { skills: ["a-first", "b-second"], files: { "../notes.md": "x\n" } });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: "gate failed: no Eval ran" });
+  }, SLOW);
+});
+
+describe("the Eval runner of the loop", () => {
+  const evalWith = async (report: unknown) => {
+    const dir = mkdtempSync(join(tmp, "worktree-"));
+    mkdirSync(join(dir, "harness", "src"), { recursive: true });
+    writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(${JSON.stringify(JSON.stringify(report))});\n`);
+    return defaultRunners().eval(dir, "a", 1);
+  };
+  const skill = (over: object = {}) => ({ skill: "a", verdict: "no regression", mean: 0.9, cases: [{ passed: true }], ...over });
+
+  test("a Verdict counts only when cases ran, to the end", async () => {
+    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill()] })).toEqual({ verdict: "no regression", passed: true, mean: 0.9, spentUsd: 0.2 });
+    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill({ cases: [{ passed: true }, { passed: false }] })] })).toMatchObject({ passed: false });
+    expect(await evalWith({ spentUsd: 0, partial: true, invocations: [], skills: [skill({ verdict: "no baseline", cases: [] })] })).toMatchObject({ verdict: "not run", passed: false });
+    expect(await evalWith({ spentUsd: 1, partial: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", spentUsd: 1 });
+    expect(await evalWith({ spentUsd: 1, partial: false, invocations: [{ status: "failed" }], skills: [skill()] })).toMatchObject({ verdict: "partial" });
+    expect(await evalWith("no report")).toMatchObject({ verdict: "not run", passed: false });
   }, SLOW);
 });
 

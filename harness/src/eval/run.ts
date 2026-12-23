@@ -2,7 +2,7 @@ import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync,
 import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
-import { type GraderTag, gradersOf, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
+import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
 
 /** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
 export const STEP_UP_FROM = 3;
@@ -26,6 +26,12 @@ export interface EvalOptions {
   kinds?: readonly Kind[];
   /** Only the cases with these folder names. */
   cases?: readonly string[];
+  /** The Smoke Set, as `<skill>/<trigger case>`: run once each on the first target model, after everything else. The skills in `skills` are left out of it. */
+  smoke?: readonly string[];
+  /** The share of the cap that trigger cases may not spend while there are quality cases to run (default 0). */
+  qualityShare?: number;
+  /** The skills that the report's coverage counts (default: `skills`). */
+  scope?: readonly string[];
   /** Runs per case (default 3). A mixed case of 3 goes on to 5; no other count steps up. */
   runs?: number;
   /** Also run the Control, and give each Internal Skill its Uplift. */
@@ -43,6 +49,8 @@ export interface Invocation {
   resolvedModels?: string[];
   kind: Kind;
   arm: Arm;
+  /** Set on the call that runs the Smoke Set. */
+  smoke?: true;
   /** "ran", "partial" (the cap stopped it inside) or "skipped" (the cap was spent before it started). */
   status: "ran" | "partial" | "skipped" | "failed";
   costUsd: number;
@@ -79,6 +87,8 @@ export interface CaseResult {
 export interface SkillResult {
   skill: string;
   cases: CaseResult[];
+  /** The case results a full run would give: each trigger case on each target model, and each quality case once. */
+  planned: number;
   mean: number;
   judged: JudgedEntry;
   baseline?: JudgedEntry;
@@ -96,6 +106,11 @@ export interface EvalReport {
   partial: boolean;
   invocations: Invocation[];
   skills: SkillResult[];
+  /** The Smoke Set's results. They stay out of `skills`, because one case run once says too little for a Verdict. */
+  smoke?: { planned: string[]; cases: CaseResult[] };
+  /** How many skills the coverage counts, and which of them had no case run. */
+  scope: number;
+  notRun: string[];
   reportFile: string;
 }
 
@@ -202,7 +217,9 @@ export interface Estimate {
   capUsd: number;
   /** Runs per case. */
   runs: number;
-  invocations: { model: string; kind: Kind; arm: Arm; cases: number; agentRuns: number; stepUpRuns: number; graders: GraderCounts }[];
+  /** Dollars of the cap that trigger cases leave for quality cases. */
+  keptForQualityUsd: number;
+  invocations: { model: string; kind: Kind; arm: Arm; smoke?: true; cases: number; agentRuns: number; stepUpRuns: number; graders: GraderCounts }[];
   /** Agent runs in all, worst case: every case mixed, so every case steps up. Each llm grader adds a judge call per run. */
   agentRuns: number;
   /** The part of `agentRuns` that is step-up. */
@@ -236,14 +253,15 @@ const countRecorded = (graders: GraderCounts, dir: string, tags: Record<string, 
 export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "repoRoot">): Estimate {
   const kinds = opts.kinds ?? KINDS;
   const runs = opts.runs ?? 3;
-  const count = (kind: Kind) => {
+  const smoke = smokeCases(opts);
+  const count = (kind: Kind, skills: readonly string[], only: readonly string[] | undefined) => {
     const graders: GraderCounts = { Task: 0, Format: 0, untagged: 0 };
     let cases = 0;
-    for (const skill of opts.skills) {
+    for (const skill of skills) {
       const dir = join(opts.pluginRoot, "skills", skill, "evals", kind);
       if (!existsSync(dir)) continue;
       for (const c of readdirSync(dir)) {
-        if (!statSync(join(dir, c)).isDirectory() || (opts.cases && !opts.cases.includes(c))) continue;
+        if (!statSync(join(dir, c)).isDirectory() || !isChosen(only, skill, c)) continue;
         cases++;
         countGraders(graders, join(dir, c));
       }
@@ -257,69 +275,97 @@ export function estimateEvals(opts: Omit<EvalOptions, "outDir" | "claude" | "rep
     rmSync(s.root, { recursive: true, force: true });
     return { cases: s.cases.length, graders };
   };
-  const invocations = plan(opts.config, kinds, opts.control)
-    .map(({ model, kind, arm }) => {
-      const { cases, graders } = arm === "control" ? controlCases() : count(kind);
-      const stepUpRuns = cases * stepUpRunsOf(runs);
-      return { model, kind, arm, cases, agentRuns: cases * runs + stepUpRuns, stepUpRuns, graders };
+  const invocations = plan(opts.config, kinds, opts.control, smoke.length > 0)
+    .map(({ model, kind, arm, smoke: isSmoke }) => {
+      const { cases, graders } = isSmoke ? count(kind, smoke.map(skillOf), smoke) : arm === "control" ? controlCases() : count(kind, opts.skills, opts.cases);
+      const each = isSmoke ? SMOKE_RUNS : runs;
+      const stepUpRuns = cases * stepUpRunsOf(each);
+      return { model, kind, arm, ...(isSmoke ? { smoke: isSmoke } : {}), cases, agentRuns: cases * each + stepUpRuns, stepUpRuns, graders };
     })
     .filter((i) => i.cases > 0);
   const agentRuns = invocations.reduce((n, i) => n + i.agentRuns, 0);
   const stepUpRuns = invocations.reduce((n, i) => n + i.stepUpRuns, 0);
-  return { budget: opts.budget, capUsd: opts.config.budgetUsd[opts.budget], runs, invocations, agentRuns, stepUpRuns };
+  const capUsd = opts.config.budgetUsd[opts.budget];
+  const keptForQualityUsd = invocations.some((i) => i.kind === "quality") ? capUsd * (opts.qualityShare ?? 0) : 0;
+  return { budget: opts.budget, capUsd, runs, keptForQualityUsd, invocations, agentRuns, stepUpRuns };
 }
 
 export function formatEstimate(e: Estimate): string {
   const upTo = e.runs + stepUpRunsOf(e.runs);
   const lines = e.invocations.map((i) => {
-    const runs = i.stepUpRuns > 0 ? `${e.runs} run(s), up to ${upTo} on a mixed case = ${i.agentRuns} agent run(s) at most` : `${e.runs} run(s) = ${i.agentRuns} agent run(s)`;
+    const runs = i.stepUpRuns > 0 ? `${e.runs} run(s), up to ${upTo} on a mixed case = ${i.agentRuns} agent run(s) at most` : `${i.smoke ? SMOKE_RUNS : e.runs} run(s) = ${i.agentRuns} agent run(s)`;
     return `${label(i)} on ${i.model}: ${i.cases} case(s) x ${runs}; ${formatCounts(i.graders)}`;
   });
   lines.push(`${e.agentRuns} agent run(s) in all${e.stepUpRuns > 0 ? `, ${e.stepUpRuns} of them step-up` : ""}. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
+  if (e.keptForQualityUsd > 0) lines.push(`Trigger cases leave $${e.keptForQualityUsd.toFixed(2)} of the cap for quality cases.`);
   return lines.join("\n");
 }
 
 const formatCounts = (g: GraderCounts) => `${g.Task} Task, ${g.Format} Format grader(s)${g.untagged ? `, ${g.untagged} untagged (scored as Task)` : ""}`;
 
-const label = (i: { kind: Kind; arm: Arm }) => (i.arm === "control" ? `${i.kind} Control` : i.kind);
+const label = (i: { kind: Kind; arm: Arm; smoke?: true }) => (i.smoke ? "Smoke Set" : i.arm === "control" ? `${i.kind} Control` : i.kind);
 
-/** Trigger cases on every target model, then quality cases on the first, then their Control when asked. */
-function plan(config: HarnessConfig, kinds: readonly Kind[], control = false): { model: string; kind: Kind; arm: Arm }[] {
-  const out: { model: string; kind: Kind; arm: Arm }[] = [];
+/** Each case of the Smoke Set runs once: it looks for a Front Door that broke, and measures no score. */
+const SMOKE_RUNS = 1;
+const skillOf = (smokeCase: string) => smokeCase.split("/")[0]!;
+/** The Smoke Set without the skills that run their own trigger cases. */
+const smokeCases = (o: Pick<EvalOptions, "smoke" | "skills" | "kinds">) =>
+  (o.kinds ?? KINDS).includes("trigger") ? (o.smoke ?? []).filter((c) => !o.skills.includes(skillOf(c))) : [];
+
+interface Step {
+  model: string;
+  kind: Kind;
+  arm: Arm;
+  smoke?: true;
+}
+
+/** Trigger cases on every target model, then quality cases on the first, then their Control when asked, then the Smoke Set. */
+function plan(config: HarnessConfig, kinds: readonly Kind[], control = false, smoke = false): Step[] {
+  const out: Step[] = [];
   if (kinds.includes("trigger")) for (const model of config.targetModels) out.push({ model, kind: "trigger", arm: "skill" });
   if (kinds.includes("quality")) {
     out.push({ model: config.targetModels[0]!, kind: "quality", arm: "skill" });
     if (control) out.push({ model: config.targetModels[0]!, kind: "quality", arm: "control" });
   }
+  if (smoke) out.push({ model: config.targetModels[0]!, kind: "trigger", arm: "skill", smoke: true });
   return out;
 }
 
 /** Runs the skills' Evals within the budget cap, and gives each skill a Verdict against its Baseline. */
 export function runEvals(opts: EvalOptions): EvalReport {
   const kinds = opts.kinds ?? KINDS;
-  const runs = opts.runs ?? 3;
+  const smoke = smokeCases(opts);
   const claude = opts.claude ?? ["claude"];
   const capUsd = opts.config.budgetUsd[opts.budget];
   const startedAt = new Date().toISOString();
   mkdirSync(opts.outDir, { recursive: true });
 
-  const stages: Partial<Record<Arm, Stage>> = {};
+  const stages: Partial<Record<Arm | "smoke", Stage>> = {};
   const invocations: Invocation[] = [];
   const cases: CaseResult[] = [];
   const controls: CaseResult[] = [];
+  const smokeResults: CaseResult[] = [];
+  const planned = new Map<string, number>();
   let spent = 0;
   try {
     stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
     if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
-    for (const { model, kind, arm } of plan(opts.config, kinds, opts.control)) {
-      const staged = stages[arm]!;
+    if (smoke.length > 0) stages.smoke = stage(opts.pluginRoot, smoke.map(skillOf), ["trigger"], opts.repoRoot, smoke);
+    for (const c of stages.skill.cases) planned.set(c.skill, (planned.get(c.skill) ?? 0) + (c.kind === "trigger" ? opts.config.targetModels.length : 1));
+    const hasQuality = stages.skill.cases.some((c) => c.kind === "quality");
+    for (const step of plan(opts.config, kinds, opts.control, smoke.length > 0)) {
+      const { model, kind, arm } = step;
+      const staged = stages[step.smoke ? "smoke" : arm]!;
       if (!staged.cases.some((c) => c.kind === kind)) continue;
-      const remaining = capUsd - spent;
+      const runs = step.smoke ? SMOKE_RUNS : (opts.runs ?? 3);
+      // Trigger cases come first, so without a limit of their own they could leave nothing for the quality cases.
+      const limit = kind === "trigger" && !step.smoke && hasQuality ? capUsd * (1 - (opts.qualityShare ?? 0)) : capUsd;
+      const remaining = limit - spent;
       if (remaining <= 0) {
-        invocations.push({ model, kind, arm, status: "skipped", costUsd: 0 });
+        invocations.push({ ...step, status: "skipped", costUsd: 0 });
         continue;
       }
-      const invName = `${kind}-${model}${arm === "control" ? "-control" : ""}`;
+      const invName = step.smoke ? `smoke-${model}` : `${kind}-${model}${arm === "control" ? "-control" : ""}`;
       const resultFile = join(opts.outDir, `${invName}.json`);
       const args = [
         "plugin", "eval", staged.root,
@@ -344,13 +390,13 @@ export function runEvals(opts: EvalOptions): EvalReport {
       ];
       const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env: { ...process.env } });
       if (!existsSync(resultFile)) {
-        invocations.push({ model, kind, arm, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
+        invocations.push({ ...step, status: "failed", costUsd: 0, exitCode: r.exitCode, error: r.stderr.toString().trim().slice(-2000) });
         continue;
       }
       const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
       const cost = json.costUsd ?? 0;
       spent += cost;
-      const invocation: Invocation = { model, kind, arm, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0, tracesMissing: 0 };
+      const invocation: Invocation = { ...step, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0, tracesMissing: 0 };
       invocations.push(invocation);
       const tagsOf = (name: string) => staged.cases.find((x) => x.name === name)?.graders ?? {};
       /** A run passes by its Task Graders alone; the Format gate is separate. */
@@ -375,7 +421,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
           return rs.length === runs && rs.every((run) => !run.error) && passes > 0 && passes < rs.length;
         });
         for (const [name, rs] of mixed) {
-          const left = capUsd - spent;
+          const left = limit - spent;
           // A first call that stopped at the cap already spent it: every mixed case stays at 3 and the report names it.
           if (json.partial || left <= 0) {
             (invocation.stepUpSkipped ??= []).push(name);
@@ -416,7 +462,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         const passedRuns = withRuns.filter((run, i) => (hasFormat ? taskScores[i]! >= 1 : run.passed) && !formatFailed(run, tags)).length;
         // The score is the mean over all of a case's runs, so a stepped-up case weighs the same as any other in its skill's mean.
         const mean = withRuns.length > 0 && (hasFormat || stepped.has(name)) ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (aggregate.get(name) ?? 0);
-        (arm === "control" ? controls : cases).push({
+        (step.smoke ? smokeResults : arm === "control" ? controls : cases).push({
           name,
           kind: parseCaseName(name)!.kind,
           model,
@@ -448,7 +494,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
     });
     const gain = uplift(pairs);
     return {
-      skill, cases: own, mean: judged.mean, judged, baseline,
+      skill, cases: own, planned: planned.get(skill) ?? 0, mean: judged.mean, judged, baseline,
       verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean),
       ...(gain ? { uplift: gain } : {}),
     };
@@ -456,7 +502,13 @@ export function runEvals(opts: EvalOptions): EvalReport {
 
   const reportFile = join(opts.outDir, "report.json");
   const partial = invocations.some((i) => i.status === "partial" || i.status === "skipped");
-  const report: EvalReport = { startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, invocations, skills, reportFile };
+  const scope = opts.scope ?? opts.skills;
+  const reached = new Set([...cases, ...smokeResults].filter((c) => c.runs > 0).map((c) => parseCaseName(c.name)!.skill));
+  const report: EvalReport = {
+    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, invocations, skills,
+    ...(smoke.length > 0 ? { smoke: { planned: smoke, cases: smokeResults } } : {}),
+    scope: scope.length, notRun: scope.filter((s) => !reached.has(s)), reportFile,
+  };
   writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`);
   return report;
 }
@@ -468,13 +520,56 @@ const formatUplift = (u: Uplift) =>
 /** A Baseline from another model version mixes the change of model with the change of the skill. */
 const sameModels = (a: JudgedEntry, b: JudgedEntry) => [...a.models].sort().join() === [...b.models].sort().join();
 
+const ranOf = (cases: CaseResult[]) => cases.filter((c) => c.runs > 0);
+
+/** "3/4 cases pass by majority", with the cases that did not run, or "not run". */
+function formatCases(cases: CaseResult[], planned: number): string {
+  const ran = ranOf(cases);
+  if (ran.length === 0) return planned === 0 ? "not run (it has no such cases)" : `not run (0 of ${planned} cases)`;
+  const missing = planned - ran.length;
+  return `${ran.filter((c) => c.passed).length}/${ran.length} cases pass by majority${missing > 0 ? ` (${missing} of ${planned} not run)` : ""}`;
+}
+
+const smokeLine = (s: NonNullable<EvalReport["smoke"]>) => {
+  const failed = ranOf(s.cases).filter((c) => !c.passed).map((c) => c.name);
+  const text = `Smoke Set, one run per case: ${formatCases(s.cases, s.planned.length)}`;
+  return failed.length > 0 ? `${text}. Failed: ${failed.join(", ")}` : text;
+};
+
+const coverageLine = (r: EvalReport) => `Coverage: ${r.scope - r.notRun.length} of ${r.scope} skills had at least one case run.`;
+
+/** Calls that did not run to their end, and why. */
+const unfinished = (r: EvalReport) =>
+  r.invocations.filter((x) => x.status !== "ran").map((i) => `${label(i)} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
+
+/** The report as Markdown for a CI job summary: the status, a row per skill, the Smoke Set and the skills that were not run. */
+export function formatSummary(r: EvalReport): string {
+  const cell = (text: string) => text.replace(/\|/g, "\\|");
+  const failed = r.invocations.some((i) => i.status === "failed");
+  const status = failed ? "Incomplete: a call failed" : r.partial ? "Partial: the cap stopped the run" : "Complete: every chosen case ran";
+  const lines = ["## Paid Evals", "", `**${status}.** $${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap spent. ${coverageLine(r)}`, ""];
+  if (r.skills.length > 0) {
+    lines.push("| Skill | Cases | Mean | Verdict |", "|---|---|---|---|");
+    for (const s of r.skills) {
+      const ran = ranOf(s.cases).length > 0;
+      lines.push(`| ${s.skill} | ${formatCases(s.cases, s.planned)} | ${ran ? s.mean.toFixed(2) : "-"} | ${ran ? s.verdict : "-"} |`);
+    }
+  } else lines.push("No skill was chosen for its own cases.");
+  if (r.smoke) lines.push("", `${smokeLine(r.smoke)}.`);
+  const open = unfinished(r);
+  if (open.length > 0) lines.push("", ...open.map((l) => `- ${cell(l)}`));
+  if (r.notRun.length > 0) lines.push("", `<details><summary>${r.notRun.length} skill(s) not run</summary>`, "", r.notRun.join(", "), "", "</details>");
+  return `${lines.join("\n")}\n`;
+}
+
 /** One line per skill, then the spend. */
 export function formatEvalReport(r: EvalReport): string {
   const lines = r.skills.map((s) => {
-    const passed = s.cases.filter((c) => c.passed).length;
+    if (ranOf(s.cases).length === 0) return `${s.skill}: ${formatCases(s.cases, s.planned)}`;
     const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)}${sameModels(s.baseline, s.judged) ? "" : `, recorded on ${s.baseline.models.join(", ")}`})` : "";
-    return `${s.skill}: ${passed}/${s.cases.length} cases pass by majority, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
+    return `${s.skill}: ${formatCases(s.cases, s.planned)}, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });
+  if (r.smoke) lines.push(smokeLine(r.smoke));
   const gated = r.skills.flatMap((s) => s.cases).filter((c) => c.formatFailedRuns > 0);
   if (gated.length > 0) lines.push(`Format gate failed in ${gated.length} case(s): ${gated.map((c) => c.name).join(", ")}. Scores count Task Graders only.`);
   const up = r.skills.flatMap((s) => s.cases).filter((c) => c.steppedUp);
@@ -483,15 +578,15 @@ export function formatEvalReport(r: EvalReport): string {
   if (left.length > 0) lines.push(`the cap left ${left.length} mixed case(s) at ${STEP_UP_FROM} runs: ${left.join(", ")}.`);
   const noTrace = r.invocations.reduce((n, i) => n + (i.tracesMissing ?? 0), 0);
   if (noTrace > 0) lines.push(`${noTrace} run(s) have no trace file to keep (no \`tracePath\`, or the file is gone).`);
-  const errored = r.skills.flatMap((s) => s.cases).filter((c) => c.errors > 0);
+  const errored = [...r.skills.flatMap((s) => s.cases), ...(r.smoke?.cases ?? [])].filter((c) => c.errors > 0);
   if (errored.length > 0) {
     const runs = errored.reduce((n, c) => n + c.errors, 0);
     lines.push(`${runs} run(s) in ${errored.length} case(s) ended in an error, so their scores do not measure the skill: ${errored[0]!.error!.split("\n")[0]!.slice(0, 200)}`);
   }
   const resolved = [...new Set(r.invocations.flatMap((i) => i.resolvedModels ?? []))];
   if (resolved.length > 0) lines.push(`Models: ${resolved.join(", ")}.`);
-  for (const i of r.invocations.filter((x) => x.status !== "ran"))
-    lines.push(`${label(i)} on ${i.model}: ${i.status}${i.error ? `: ${i.error.split("\n").pop()}` : ""}`);
+  lines.push(...unfinished(r));
+  if (r.notRun.length > 0) lines.push(coverageLine(r));
   lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.partial ? ", stopped at the cap: results are partial" : ""}. Report: ${r.reportFile}`);
   return lines.join("\n");
 }

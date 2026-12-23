@@ -94,6 +94,9 @@ function caseYaml(name: string, scaffold: boolean): string {
   return [`schema_version: "1.1"`, `name: ${JSON.stringify(name)}`, ...(scaffold ? ["context:", "  scaffold_script: scaffold.sh"] : []), ""].join("\n");
 }
 
+/** True when `only` names the case: by folder name in any skill, or as `<skill>/<case>` in one. */
+export const isChosen = (only: readonly string[] | undefined, skill: string, name: string) => !only || only.includes(name) || only.includes(`${skill}/${name}`);
+
 export const caseName = (skill: string, kind: Kind, name: string) => `${skill}--${kind}--${name}`;
 
 export function parseCaseName(name: string): Omit<StagedCase, "tools" | "graders"> | undefined {
@@ -116,7 +119,7 @@ export function withTags(promptMd: string, add: string[]): string {
 /**
  * Copies the plugin to a temp folder and stages the skills' cases outside its skills/, because
  * `claude plugin eval` refuses an eval directory inside skills/. Each case gets the tags `skill:<name>` and its kind.
- * `only` keeps the cases with those folder names.
+ * `only` keeps the cases it names, see `isChosen`.
  */
 export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind[] = KINDS, repoRoot?: string, only?: readonly string[]): Stage {
   const root = mkdtempSync(join(tmpdir(), "harness-eval-"));
@@ -130,7 +133,7 @@ export function stage(pluginRoot: string, skills: string[], kinds: readonly Kind
       if (!existsSync(dir)) continue;
       for (const c of readdirSync(dir).sort()) {
         const src = join(dir, c);
-        if (!statSync(src).isDirectory() || (only && !only.includes(c))) continue;
+        if (!statSync(src).isDirectory() || !isChosen(only, skill, c)) continue;
         const name = caseName(skill, kind, c);
         const dest = join(root, STAGED_DIR, name);
         cpSync(src, dest, { recursive: true });

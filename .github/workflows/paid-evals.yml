@@ -1,15 +1,19 @@
 name: paid-evals
 
-# Paid Evals run after a merge to main, or when a maintainer labels a same-repo PR `run-evals`.
+# Paid Evals run only when a maintainer starts them by hand, or labels a same-repo PR `run-evals`.
+# A merge to main does not start them.
 # Same-repo PRs get secrets on a plain pull_request event, so this needs no pull_request_target;
 # fork PRs never reach the job, and they run the free checks in harness-test.yml instead.
+# A run takes the skills that changed first, then the Smoke Set, and stops at the CI cap. The job summary
+# says what it covered.
 on:
-  push:
-    branches: [main]
-    paths: ["plugins/**", "shared/**", "harness/**"]
   pull_request:
     types: [labeled]
   workflow_dispatch:
+    inputs:
+      base:
+        description: Evaluate the skills changed since this commit, tag or branch. The default is the last merge.
+        default: HEAD^
 
 permissions:
   contents: read
@@ -40,6 +44,9 @@ jobs:
           fi
       - if: steps.key.outputs.ok == 'true'
         uses: actions/checkout@v5
+        with:
+          # The comparison with the base needs the history.
+          fetch-depth: 0
       - if: steps.key.outputs.ok == 'true'
         uses: oven-sh/setup-bun@v2
       - if: steps.key.outputs.ok == 'true'
@@ -71,7 +78,10 @@ jobs:
         run: test "$(srt echo sandbox-ok)" = sandbox-ok
       - name: Run Evals within the CI cap
         if: steps.key.outputs.ok == 'true'
-        run: bun run harness eval --budget ci
+        env:
+          # On a PR, HEAD is its merge into main, so HEAD^ is main without the PR.
+          BASE: ${{ inputs.base || 'HEAD^' }}
+        run: bun run harness eval --budget ci --changed "$BASE" --summary "$GITHUB_STEP_SUMMARY"
       - if: always() && steps.key.outputs.ok == 'true'
         uses: actions/upload-artifact@v4
         with:

@@ -121,7 +121,7 @@ The Skill Domain of passing work from one session or agent to another: writing o
 One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.
 
 **Mission pane**:
-The pane beside the chat that shows the goal of the open **Mission**, its current leg, its open questions and its latest evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+The pane beside the chat that shows the goal of the open **Mission**, its next step or current leg, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
 
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.
@@ -195,6 +195,10 @@ _Avoid_: eval harness
 **Baseline**:
 The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect.
 _Avoid_: score snapshot
+
+**Smoke Set**:
+The fixed list of one plain request per Front Door that a run of changed skills adds, each run once, to notice a Front Door that broke.
+_Avoid_: smoke test, sanity check
 
 **Verdict**:
 The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.

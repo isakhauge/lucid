@@ -27,7 +27,7 @@ export interface SkillPlan {
   /** Deprecated before the last Release: this Release deletes the folder. */
   remove: boolean;
   successor?: string;
-  /** "judged" when the report's run re-records the judged Baseline. */
+  /** "judged" when the report's run records the judged Baseline: its Verdict is "no regression", or it is the first one and every case passed. */
   baseline: "judged" | "static";
 }
 
@@ -156,14 +156,18 @@ export function planRelease(o: PlanOptions): ReleasePlan {
     }
     const result = o.report?.skills.find((s) => s.skill === skill);
     // A skill below 1.0.0 reaches it in the first Release after its Evals pass and its first Baseline is recorded.
-    const first = !!result && result.cases.length > 0 && result.cases.every((c) => c.passed) && version.startsWith("0.");
+    const passed = !!result && result.cases.length > 0 && result.cases.every((c) => c.passed);
+    const first = passed && version.startsWith("0.");
+    // With no judged Baseline there is no drop to look for, so a first report counts when every case passed.
+    const firstBaseline = passed && result.verdict === "no baseline";
+    const baseline = firstBaseline || result?.verdict === "no regression" ? "judged" : "static";
     if (!old.ok) {
-      plans.push({ skill, status, next: first ? "1.0.0" : version, level: first ? "major" : "none", reasons: first ? ["Evals pass: first Baseline"] : ["new"], isNew: true, remove: false, baseline: first ? "judged" : "static" });
+      plans.push({ skill, status, next: first ? "1.0.0" : version, level: first ? "major" : "none", reasons: first ? ["Evals pass: first Baseline"] : ["new"], isNew: true, remove: false, baseline });
       continue;
     }
     // Tree to tree, so a moved folder diffs against itself; paths come relative to the skill folder.
     const names = git(root, "diff", "--name-status", `${since}:${oldDir}`, `HEAD:${dir}`).out.split("\n").filter(Boolean);
-    if (names.length === 0 && !first) continue;
+    if (names.length === 0 && !first && !firstBaseline) continue;
     const added = names.filter((l) => l.startsWith("A")).map((l) => l.split("\t").at(-1)!);
     const d = diffLevel(old.out, md, added);
     const commits = git(root, "log", `${since}..HEAD`, "--format=%s%x1f%b%x1e", "--", dir, oldDir!).out.split("\x1e").map((c) => c.trim()).filter(Boolean);
@@ -174,6 +178,7 @@ export function planRelease(o: PlanOptions): ReleasePlan {
       level = "major";
       reasons.push("Evals pass: first Baseline");
     }
+    if (firstBaseline && !first) reasons.push("first Baseline");
     if (cLevel !== "none" && ORDER.indexOf(cLevel) > ORDER.indexOf(d.level)) reasons.push(`${cLevel} by Conventional Commit`);
     const raised = o.raise?.[skill];
     if (raised && ORDER.indexOf(raised) > ORDER.indexOf(level)) {
@@ -185,8 +190,7 @@ export function planRelease(o: PlanOptions): ReleasePlan {
     // Below 1.0.0 a breaking change bumps MINOR (Semantic Versioning, item 4): a skill reaches 1.0.0 only by its first Baseline.
     const effective: Level = level === "major" && !first && version.startsWith("0.") ? "minor" : level;
     plans.push({
-      skill, status, old: version, next: bump(version, effective), level, reasons, isNew: false, remove: false,
-      baseline: result?.verdict === "no regression" ? "judged" : "static",
+      skill, status, old: version, next: bump(version, effective), level, reasons, isNew: false, remove: false, baseline,
     });
   }
   // A Front Door (a name with no hyphen) that routes to a removed skill drops the route: a patch.
@@ -226,6 +230,7 @@ export function changelogSection(p: ReleasePlan): string {
   for (const s of p.skills) {
     if (s.remove) lines.push(`- ${s.skill}: removed (deprecated; successor ${s.successor})`);
     else if (s.isNew) lines.push(`- ${s.skill}: new at ${s.next}${s.level !== "none" ? " (Evals pass: first Baseline)" : ""}`);
+    else if (s.level === "none") lines.push(`- ${s.skill}: ${s.next} (unchanged; ${s.reasons.join("; ")})`);
     else lines.push(`- ${s.skill}: ${s.old} → ${s.next} (${s.level}: ${s.reasons.join("; ")})`);
   }
   const std = p.standard;

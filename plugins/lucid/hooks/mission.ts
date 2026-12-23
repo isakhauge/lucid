@@ -1,46 +1,110 @@
-// Reads the files of a Mission into the four parts that the Mission pane shows.
+// Reads the files of a Mission into the parts that the Mission pane shows, and finds the Mission files that a tool call names.
 // Pure: no calls to Claude Code, so Bun can test it. It reads text and changes nothing.
 
 export type File = { name: string; text: string }
-export type View = { goal: string; leg: string; open: string[]; evidence: string }
+export type Part = { title: string; body: string[] }
+export type Named = { folder: string; name: string }
+
+const HOME = /\$(?:HOME\b|\{HOME\})/g
+
+// The words of a shell command whose value is known without running it: a glob or another variable is left out.
+function words(command: string, home?: string): string[] {
+  const found: string[] = []
+  let word = ''
+  let isKnown = true
+  const add = (text: string) => {
+    if (/[*?[\]{}$`]/.test(home === undefined ? text : text.replace(HOME, ''))) isKnown = false
+    word += text.replace(HOME, () => home ?? '')
+  }
+  const end = () => {
+    if (word !== '' && isKnown) found.push(word)
+    word = ''
+    isKnown = true
+  }
+  // What follows the line of a heredoc is content.
+  const line = command.replace(/((?<!<)<<(?!<)[^\n]*)\n[\s\S]*$/, '$1')
+  for (const [, single, double, escaped, gap, bare] of line.matchAll(
+    /'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"|\\([\s\S])|([\s;|&()<>]+)|([^\s;|&()<>'"\\]+)/g,
+  )) {
+    if (single !== undefined) word += single
+    else if (double !== undefined) add(double.replace(/\\(["\\])/g, '$1'))
+    else if (escaped !== undefined) word += escaped
+    else if (gap !== undefined) end()
+    else if (bare !== undefined) add(word === '' ? bare.replace(/^~(?=\/)/, '$HOME') : bare)
+  }
+  end()
+  return found
+}
+
+// The `.md` files that a tool call names by a full path, each with the folder that is a Mission if it holds a mission.md.
+export function missionFiles(input: { file_path?: unknown; command?: unknown }, home?: string): Named[] {
+  const at = home?.replaceAll('\\', '/')
+  const paths = typeof input.file_path === 'string'
+    ? [/^[A-Za-z]:\\/.test(input.file_path) ? input.file_path.replaceAll('\\', '/') : input.file_path]
+    : typeof input.command === 'string' ? words(input.command, at) : []
+  return paths.flatMap(path => {
+    const [, folder, name] = path.match(/^((?:\/|[A-Za-z]:\/).*)\/([^/]+\.md)$/) ?? []
+    if (folder === undefined || name === undefined) return []
+    return [{ folder: folder.replace(/\/(?:tickets|decisions|sources|reports)$/, ''), name }]
+  })
+}
 
 const lines = (text: string) => text.split('\n').map(line => line.trim())
 
 const field = (text: string, name: string) =>
-  text.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1]?.trim() ?? ''
+  text.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1]?.trim()
 
 const tagged = (text: string, tag: string) =>
   lines(text).filter(line => line.startsWith(`${tag}: `)).map(line => line.slice(tag.length + 2).trim())
 
-// A closing line names its candidate first: `Rejected: <q>, because ...`.
-const closes = (closing: string[], candidate: string) =>
-  closing.some(line => line === candidate || line.startsWith(`${candidate},`))
+// A closing line names its candidate first: `Rejected: <q>, because ...`. A later leg can offer the same candidate again.
+function candidates(log: string): string[] {
+  let open: string[] = []
+  for (const line of lines(log)) {
+    const [, tag, rest = ''] = line.match(/^(Candidate|Picked|Rejected|Dropped): (.*)$/) ?? []
+    if (tag === undefined) continue
+    if (tag !== 'Candidate') open = open.filter(c => rest !== c && !rest.startsWith(`${c},`))
+    else if (!open.includes(rest)) open.push(rest)
+  }
+  return open
+}
 
-export function readMission(files: File[]): View | undefined {
+// `- <date>: Open: <question>`, until the entry, or an indented line under it, says that it is superseded.
+const questions = (plan: string) =>
+  [...plan.matchAll(/^ *- (?:\d{4}-\d{2}-\d{2}: )?Open: (.*(?:\n[ \t]+(?!- \d{4})\S.*)*)/gm)]
+    .map(entry => entry[1] ?? '')
+    .filter(entry => !/Superseded on \d{4}/.test(entry))
+    .map(entry => entry.replace(/\s*\n\s*/g, ' ').trim())
+
+const conditions = (dream: string) => lines(dream)
+  .filter(line => /^\d+\. .*Unchecked\.?$/.test(line))
+  .map(line => line.replace(/^\d+\. /, '').replace(/\s*Unchecked\.?$/, ''))
+
+// A part that has no source in the files is left out.
+export function readMission(files: File[]): Part[] | undefined {
   const main = files.find(f => f.name === 'mission.md')
   if (main === undefined) return undefined
   const log = files.find(f => f.name.startsWith('expedition-') && field(f.text, 'status') === 'open')
     ?? files.find(f => f.name.startsWith('expedition-'))
-  const dream = files.find(f => f.name.startsWith('dream-'))
-  const heading = main.text.match(/^# (.*)$/m)?.[1]?.trim() ?? ''
+  const dream = files.find(f => f.name.startsWith('dream-') && /^\s*## What would have to be true/m.test(f.text))
+  const plan = files.find(f => f.name === 'plan.md')
 
-  if (log !== undefined) {
-    const closing = ['Picked', 'Rejected', 'Dropped'].flatMap(tag => tagged(log.text, tag))
-    const legs = tagged(log.text, 'Leg')
-    return {
-      goal: tagged(log.text, 'Goal')[0] ?? heading,
-      leg: legs.at(-1) ?? `no leg yet, next: ${field(log.text, 'next')}`,
-      open: tagged(log.text, 'Candidate').filter(c => !closes(closing, c)),
-      evidence: tagged(log.text, 'Evidence').at(-1) ?? 'none yet',
-    }
+  const parts: Part[] = []
+  const add = (title: string, text?: string) => { if (text) parts.push({ title, body: [text] }) }
+  const heading = main.text.match(/^# (.*)$/m)?.[1]?.trim()
+  const leg = log && tagged(log.text, 'Leg').at(-1)
+
+  add('Goal', (log && tagged(log.text, 'Goal')[0]) ?? heading)
+  if (leg !== undefined) add('Leg', leg)
+  else add('Next step', field((log ?? main).text, 'next'))
+  if (log ?? dream ?? plan) {
+    const open = [
+      ...(log ? candidates(log.text) : dream ? conditions(dream.text) : []),
+      ...(plan ? questions(plan.text) : []),
+    ]
+    parts.push({ title: `Open questions (${open.length})`, body: open })
   }
-  const unchecked = dream === undefined ? [] : lines(dream.text)
-    .filter(line => /^\d+\. .*Unchecked\.?$/.test(line))
-    .map(line => line.replace(/^\d+\. /, '').replace(/\s*Unchecked\.?$/, ''))
-  return {
-    goal: heading,
-    leg: `no leg yet, next: ${field(main.text, 'next')}`,
-    open: unchecked,
-    evidence: main.text.split('## Log')[1]?.match(/^- .*$/gm)?.at(-1)?.slice(2) ?? 'none yet',
-  }
+  if (log) add('Latest evidence', tagged(log.text, 'Evidence').at(-1))
+  else add('Latest log entry', main.text.split('## Log')[1]?.match(/^- .*$/gm)?.at(-1)?.slice(2).trim())
+  return parts
 }

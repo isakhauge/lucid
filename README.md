@@ -17,10 +17,10 @@
 
 </div>
 
-Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You say what you want in your own words, and Lucid hands the work to the skill made for it.
+Lucid is a Claude Code plugin that helps you think, plan, investigate and write. You start a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
 
-```bash
-/lucid:ask Let’s explore uncharted territories
+```
+/lucid:thinking is it a good idea to move our weekly meeting to Friday?
 ```
 
 <br>
@@ -103,7 +103,7 @@ Both are new, and the design of the expedition is not proven. In a blind compari
 
 ## Pick up where you left off
 
-Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When a Mission opens in a git repo, or a second repo joins it, Lucid asks once whether the work there gets a worktree of its own, which then lies inside the Mission. To work in one, start Claude Code in its folder. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file, and a session claims it before it starts, so several worktrees can share the work.
+Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When a Mission opens in a git repo, or a second repo joins it, Lucid asks once whether the work there gets a worktree of its own, which then lies inside the Mission. To work in one, start Claude Code in its folder. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
 
 In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
 
@@ -121,7 +121,7 @@ When a decision or a term should outlive the plan, `/lucid:planning` offers to r
 
 ### The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, the current leg, the open questions and the latest evidence. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It only reads the `.md` files of that Mission's folder every two seconds, changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, the next step or the current leg of an expedition, the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
 
 ## See the whole map
 

@@ -1,28 +1,60 @@
 import type { Register } from 'claude-code'
 
-import { readMission, type View } from './mission'
+import { missionFiles, readMission, type Part } from './mission'
 
 // The Mission pane. It reads the files of a Mission, changes none, and sends nothing.
 const PANE = 'mission'
 
-// The folder of a Mission is known once a tool call names its mission.md.
+const NONE = 'No Mission is open in this session. To open one, ask /lucid:workspace to resume it.'
+
+// The folder of the open Mission. `follow` says which tool calls set it.
 let folder: string | undefined
-let seen = ''
-let view: View | undefined
+let seen: string | undefined
+let view: Part[] | undefined
 let isTicking = false
 let isInteractive = false
 
 async function refresh($: any) {
-  if (folder === undefined) return
-  const files = (await $.fs.list(folder).catch(() => []))
+  const from = folder
+  if (from === undefined) return
+  const files = (await $.fs.list(from).catch(() => []))
     .filter((f: any) => f.kind === 'file' && f.name.endsWith('.md'))
   const mark = files.map((f: any) => `${f.name}:${f.mtimeMs}:${f.size}`).join('|')
-  if (mark === seen) return
-  seen = mark
+  if (from !== folder || mark === seen) return
   const texts = []
-  for (const f of files) texts.push({ name: f.name, text: await $.fs.read(`${folder}/${f.name}`) })
+  for (const f of files) texts.push({ name: f.name, text: await $.fs.read(`${from}/${f.name}`) })
+  // The Mission can change while its files are read.
+  if (from !== folder) return
+  seen = mark
   view = readMission(texts)
+  // Without its mission.md, the Mission is gone.
+  if (view === undefined) folder = undefined
   $.ui.invalidate('ui.render')
+}
+
+// Reading a mission.md fills an empty pane, and does not replace a Mission on show: a search for the right
+// Mission reads several. Work in a Mission does: a call that names another of its files, or writes its mission.md.
+async function follow($: any, tool: string, input: object) {
+  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const named = missionFiles(input, home)
+  const missions = []
+  for (const at of new Set(named.map(f => f.folder)))
+    if (at === folder || await $.fs.exists(`${at}/mission.md`).catch(() => false)) missions.push(at)
+  const [at] = missions
+  if (at === undefined || missions.length > 1) return
+  if (at === folder) return refresh($)
+  const isWork = 'file_path' in input && tool !== 'Read'
+    || named.some(f => f.folder === at && f.name !== 'mission.md')
+  if (folder !== undefined && !isWork) return
+  folder = at
+  seen = undefined
+  view = undefined
+  await refresh($)
+  void open($)
+  if (!isTicking) {
+    isTicking = true
+    $.clock.every(2000, () => refresh($))
+  }
 }
 
 async function open($: any) {
@@ -37,41 +69,27 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'mission' }, async $ => {
-    if (folder === undefined) return { text: 'No Mission is open in this session.' }
+    if (folder === undefined) return { text: NONE }
     await refresh($)
     await open($)
-    return { text: view === undefined ? 'No Mission is open in this session.' : 'Mission pane opened.' }
+    return { text: view === undefined ? NONE : 'Mission pane opened.' }
   })
 
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
-    const input = e as any
-    const path = String(input.file_path ?? input.command ?? '')
-      .match(/(\/[^\s'"]+)\/mission\.md/)?.[1]
-    if (path !== undefined && isInteractive) {
-      if (path !== folder) { folder = path; seen = '' }
-      await refresh($)
-      void open($)
-      if (!isTicking) {
-        isTicking = true
-        $.clock.every(2000, () => refresh($))
-      }
-    }
+    // The pane never fails a tool call.
+    if (isInteractive) await follow($, e.tool, e).catch(() => {})
     return ran
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
-    if (view === undefined) return <Box><Text dimColor>No Mission.</Text></Box>
-    const part = (title: string, ...body: string[]) => (
-      <Box flexDirection="column"><Text bold>{title}</Text>{body.map(b => <Text>{b}</Text>)}</Box>
-    )
+    if (view === undefined) return <Box><Text dimColor>{NONE}</Text></Box>
     return (
       <Box flexDirection="column" gap={1}>
-        {part('Goal', view.goal)}
-        {part('Leg', view.leg)}
-        {part(`Open questions (${view.open.length})`, ...view.open)}
-        {part('Latest evidence', view.evidence)}
+        {view.map(part => (
+          <Box flexDirection="column"><Text bold>{part.title}</Text>{part.body.map(b => <Text>{b}</Text>)}</Box>
+        ))}
       </Box>
     )
   })

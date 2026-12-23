@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
-import { readMission } from '../../plugins/lucid/hooks/mission'
+import { readFileSync } from 'node:fs'
+import { missionFiles, readMission } from '../../plugins/lucid/hooks/mission'
 
 const main = { name: 'mission.md', text: '---\nstatus: open\nnext: start an expedition\n---\n# Heading goal\n\n## Log\n\n- 2026-12-20: old\n- 2026-12-21: dream ended\n' }
 const log = {
@@ -7,13 +8,110 @@ const log = {
   text: '---\nstatus: open\nupdated: 2026-12-21\nnext: pick\n---\nGoal: Real goal\n\n## Free heading\nLeg: 1, why?\nEvidence: a, src1\nEvidence: b, src2\nCandidate: q1\nCandidate: q2\nCandidate: q3\nPicked: q1\nRejected: q2, because less\nLeg: 2, q1?\n',
 }
 const dream = { name: 'dream-x.md', text: '---\nstatus: done\n---\n## What would have to be true\n\n1. Cause is shared. Unchecked.\n2. Counting works. Checked.\n' }
+const plan = (text: string) => ({ name: 'plan.md', text: `---\nstatus: open\n---\n${text}` })
+const open = (...files: { name: string; text: string }[]) =>
+  readMission([main, ...files])?.find(part => part.title.startsWith('Open questions'))
 
 test('nothing without mission.md', () => expect(readMission([log])).toBeUndefined())
 
 test('reads an expedition log by its fixed line starts', () => {
-  expect(readMission([main, log])).toEqual({ goal: 'Real goal', leg: '2, q1?', open: ['q3'], evidence: 'b, src2' })
+  expect(readMission([main, log])).toEqual([
+    { title: 'Goal', body: ['Real goal'] },
+    { title: 'Leg', body: ['2, q1?'] },
+    { title: 'Open questions (1)', body: ['q3'] },
+    { title: 'Latest evidence', body: ['b, src2'] },
+  ])
 })
 
-test('a Mission from a dream has no leg', () => {
-  expect(readMission([main, dream])).toEqual({ goal: 'Heading goal', leg: 'no leg yet, next: start an expedition', open: ['Cause is shared.'], evidence: '2026-12-21: dream ended' })
+test('a candidate that a later leg offers again is open again, and shows once', () => {
+  const again = { ...log, text: `${log.text}Candidate: q2\nCandidate: q3\n` }
+  expect(open(again)?.body).toEqual(['q3', 'q2'])
+})
+
+test('an expedition without a leg shows its next step', () => {
+  const fresh = { name: 'expedition-x.md', text: '---\nstatus: open\nnext: leg one\n---\nGoal: Real goal\n' }
+  expect(readMission([main, fresh])).toEqual([
+    { title: 'Goal', body: ['Real goal'] },
+    { title: 'Next step', body: ['leg one'] },
+    { title: 'Open questions (0)', body: [] },
+  ])
+})
+
+test('a Mission from a dream has a next step and a log entry, not a leg and evidence', () => {
+  expect(readMission([main, dream])).toEqual([
+    { title: 'Goal', body: ['Heading goal'] },
+    { title: 'Next step', body: ['start an expedition'] },
+    { title: 'Open questions (1)', body: ['Cause is shared.'] },
+    { title: 'Latest log entry', body: ['2026-12-21: dream ended'] },
+  ])
+})
+
+test('leaves out the open questions when no file holds any kind of them', () => {
+  expect(open()).toBeUndefined()
+  expect(open({ name: 'research-x.md', text: 'Open: not a plan' })).toBeUndefined()
+})
+
+test('counts the open entries of a plan, without the superseded ones', () => {
+  expect(open(plan([
+    '- 2026-12-20: Decided: Bun. Why: fast. Rejected: Node, because slow.',
+    '- 2026-12-20: Open: who pays?',
+    '- 2026-12-20: Open: which region? Superseded on 2026-12-21: Norway.',
+    '- 2026-12-20: Open: which day?',
+    '  Superseded on 2026-12-21: Friday.',
+    '- 2026-12-20: Deferred: the logo, until May.',
+  ].join('\n')))).toEqual({ title: 'Open questions (1)', body: ['who pays?'] })
+})
+
+test('shows the open questions of a plan beside those of an expedition', () => {
+  expect(open(log, plan('- 2026-12-20: Open: who pays?\n'))?.body).toEqual(['q3', 'who pays?'])
+})
+
+// The line formats as the skills give them, with each <placeholder> filled in.
+const skill = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
+const written = (text: string, format: RegExp) => {
+  const line = text.match(format)?.[0]
+  if (line === undefined) throw new Error(`no skill writes ${format}`)
+  return line.trim().replaceAll('<YYYY-MM-DD>', '2026-12-20').replace(/<([^>]*)>/g, '$1')
+}
+
+test('reads the lines that planning-grill-plan and the workflow file rule write', () => {
+  const entry = written(skill('plugins/lucid/skills/planning-grill-plan/SKILL.md'), /^ *- .*Open: .*$/m)
+  const mark = written(skill('shared/references/workflow-files.md'), /Superseded on <[^>]*>: <[^>]*>/)
+  expect(open(plan(entry))?.body).toEqual(['a question that is still to ask'])
+  expect(open(plan(`${entry} ${mark}`))?.body).toEqual([])
+})
+
+test('reads the lines that expedition-pursue-goal writes', () => {
+  const text = skill('plugins/lucid/skills/expedition-pursue-goal/SKILL.md')
+  const line = (tag: string) => written(text, new RegExp(`(?<=\`)${tag}: <[^\`]*(?=\`)`))
+  const candidate = line('Candidate').slice('Candidate: '.length)
+  const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
+  expect(readMission([main, file(line('Goal'), line('Leg'), line('Evidence'), line('Candidate'))])).toEqual([
+    { title: 'Goal', body: ['the goal in one sentence'] },
+    { title: 'Leg', body: ['number, the question of the leg'] },
+    { title: 'Open questions (1)', body: [candidate] },
+    { title: 'Latest evidence', body: ['claim, source'] },
+  ])
+  for (const tag of ['Picked', 'Rejected', 'Dropped'])
+    expect(open(file(line('Candidate'), line(tag).replace(': candidate', `: ${candidate}`)))?.body).toEqual([])
+})
+
+test('reads the conditions that dream-elicit-goal writes', () => {
+  const text = skill('plugins/lucid/skills/dream-elicit-goal/SKILL.md')
+  const lines = [written(text, /^ *## What would have to be true$/m), written(text, /^ *2\. .*Unchecked\.$/m)]
+  expect(open({ name: 'dream-x.md', text: lines.join('\n\n') })?.body).toEqual(['condition.'])
+})
+
+test('finds the Mission files that a tool call names', () => {
+  const files = (input: object) => missionFiles(input, '/h').map(f => `${f.folder}|${f.name}`)
+  expect(files({ file_path: '/h/my missions/x/mission.md' })).toEqual(['/h/my missions/x|mission.md'])
+  expect(files({ file_path: 'C:\\Users\\k\\missions\\x\\plan.md' })).toEqual(['C:/Users/k/missions/x|plan.md'])
+  expect(files({ file_path: '/h/x/tickets/01-a.md' })).toEqual(['/h/x|01-a.md'])
+  expect(files({ command: `cat ~/a/mission.md "$HOME/b c/plan.md" '/d e/mission.md' \${HOME}/f\\ g/map.md>/dev/null` }))
+    .toEqual(['/h/a|mission.md', '/h/b c|plan.md', '/d e|mission.md', '/h/f g|map.md'])
+  // Not known without running the command: globs, other variables, a tilde in quotes, relative paths.
+  expect(files({ command: `cat ~/*/mission.md $M/mission.md "~/a/mission.md" a/mission.md ~/{a,b}/mission.md` })).toEqual([])
+  // The text of a heredoc is content, not a path.
+  expect(files({ command: `cat > ~/a/plan.md <<'EOF'\nsee /h/b/plan.md, it's old\nEOF` })).toEqual(['/h/a|plan.md'])
+  expect(missionFiles({ command: 'cat $HOME/a/mission.md ~/a/mission.md' }, undefined)).toEqual([])
 })

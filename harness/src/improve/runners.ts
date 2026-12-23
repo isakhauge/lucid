@@ -44,11 +44,15 @@ export function defaultRunners(claude: string[] = ["claude"]): Runners {
     async eval(worktree, skill, capUsd, kind) {
       const r = await run([...cli(worktree), "eval", skill, "--json", "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree);
       try {
-        const j = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as { spentUsd: number; skills: { skill: string; verdict: string; mean: number }[] };
+        const j = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as {
+          spentUsd: number; partial: boolean; invocations: { status: string }[]; skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean }[] }[];
+        };
         const s = j.skills.find((x) => x.skill === skill);
-        return { verdict: s?.verdict ?? "not run", mean: s?.mean, spentUsd: j.spentUsd };
+        if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
+        const partial = j.partial || j.invocations.some((i) => i.status === "failed");
+        return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd };
       } catch {
-        return { verdict: "not run", spentUsd: 0 };
+        return { verdict: "not run", passed: false, spentUsd: 0 };
       }
     },
     async collisions(worktree) {
