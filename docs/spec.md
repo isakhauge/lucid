@@ -550,6 +550,7 @@ MCP tools expose lint, eval and store, plus `suggest_add` and `standard_rule`. T
 - `harness eval --static` runs only the free static Baseline check.
 - `harness eval --estimate` is free too. It shows each run's cases and agent runs, counting the step-up at its worst case (every case mixed), and the cap that bounds the cost. A Baseline holds no cost, so the cap is the only dollar figure it gives.
 - A case tagged `repo` runs in a copy of this repo. The Runner gives the staged case a `case.yaml` whose `scaffold_script` clones the repo at its working state (`git stash create`, or HEAD when the tree is clean; untracked files are left out, so stage new files first), and passes `--scaffold`. `prompt.md` frontmatter has no scaffold key, so the scaffold must sit in `case.yaml`.
+- A case without the `repo` tag can hold its own `scaffold.sh`, which builds its fixture in the empty workspace before the run. The Runner names it in the staged `case.yaml` and passes `--scaffold`. A fixture with a git repo needs one: the shell sandbox of a run can refuse the writes that `git init` makes in `.git/`. The script runs outside that sandbox, with the rights of the person who starts the Evals.
 
 ### 8.5 Models
 

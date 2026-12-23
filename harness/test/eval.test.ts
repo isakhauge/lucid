@@ -90,6 +90,20 @@ describe("stage", () => {
     rmSync(s.root, { recursive: true, force: true });
   });
 
+  test("a case with its own scaffold.sh runs it, and a repo case may not have one", () => {
+    const root = plugin();
+    const own = join(root, "skills/a-skill/evals/trigger/one");
+    writeFileSync(join(own, "scaffold.sh"), "echo fixture > f.txt\n");
+    const s = stage(root, ["a-skill"], ["trigger"]);
+    const dir = join(s.root, "eval-staged", "a-skill--trigger--one");
+    expect(s.scaffold).toBe(true);
+    expect(readFileSync(join(dir, "scaffold.sh"), "utf8")).toBe("echo fixture > f.txt\n");
+    expect(readFileSync(join(dir, "case.yaml"), "utf8")).toContain("scaffold_script: scaffold.sh");
+    rmSync(s.root, { recursive: true, force: true });
+    writeFileSync(join(own, "prompt.md"), "---\ntags: [repo]\n---\n/p:a-skill go\n");
+    expect(() => stage(root, ["a-skill"], ["trigger"], root)).toThrow("scaffold.sh");
+  });
+
   test("a repo case's skills/ folder replaces the same-name skill folders of the copy, outside the staged case", () => {
     const root = plugin();
     writeFileSync(join(root, "skills/a-skill/evals/trigger/one/prompt.md"), "---\ntags: [repo]\n---\n/p:a-skill go\n");
