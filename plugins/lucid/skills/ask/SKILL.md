@@ -1,7 +1,7 @@
 ---
 name: ask
 description: Lucid concierge that points each request to the Front Doors that fit it, and starts none of them. Use when the user asks which skill to use or which one fits, what Lucid can do, or where to start.
-argument-hint: "[what you want to do]"
+argument-hint: "[what you need a skill for]"
 metadata:
   task-type: judgment
   deliverable: the result of the ask skill that fits the request

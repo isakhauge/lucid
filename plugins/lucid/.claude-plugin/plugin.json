@@ -2,7 +2,7 @@
   "name": "lucid",
   "displayName": "Lucid",
   "version": "0.8.1",
-  "description": "Ambitious Harness For Any Intellectual Expedition",
+  "description": "Skills for Claude Code that help you think, plan, investigate, build and write.",
   "license": "MIT",
   "author": {
     "name": "Isak Hauge"
