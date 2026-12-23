@@ -52,7 +52,7 @@ export const exportCommand: Command = {
 
 export const importCommand: Command = {
   path: ["import"],
-  summary: "Bring one of your own skills into the Plugin as migrating at 0.1.0: import <folder> [--name <sd-verb-object>] [--dry-run] [--json]. The name's prefix is its Skill Domain. The privacy rules run first, and any hit refuses the import.",
+  summary: "Bring one of your own skills into the Plugin as migrating at 0.1.0: import <folder> [--name <door-verb-object>] [--dry-run] [--json]. The name's first word is its Front Door. The privacy rules run first, and any hit refuses the import.",
   async run(args) {
     const json = args.includes("--json");
     const opt = (flag: string) => {
@@ -61,7 +61,7 @@ export const importCommand: Command = {
     };
     const values = new Set(["--name"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
     const from = args.find((a, i) => !a.startsWith("--") && !values.has(i));
-    if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <sd-verb-object>]" };
+    if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <door-verb-object>]" };
     const denylist = loadDenylist();
     const note = denylistNote(denylist?.length);
     const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), denylist, dryRun: args.includes("--dry-run") });

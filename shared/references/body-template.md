@@ -52,8 +52,8 @@ A Front Door uses a slim body: North star, Moves, Invariants, Definition of done
 
 Its description follows `FM-006`:
 
-1. The Skill Domain's Identity Hook, from the Domain's entry in `GLOSSARY.md`, written plain, then a definition of intent in terms of art.
-2. One `Use when …` clause, within the first 300 characters, that names every branch of the Skill Domain.
+1. Its Identity Hook, from its own entry in `GLOSSARY.md`, written plain, then a definition of intent in terms of art.
+2. One `Use when …` clause, within the first 300 characters, that names every branch of its routing table. The main Front Door need not name the jobs of an extra one.
 3. `Not for …, see lucid:<sibling>.`, only when `bun run harness collisions` flags a sibling and rewording the trigger does not clear it.
 
 Aim for about 240 characters, at most 300 (`FM-010`). Do not open with a `taxonomy.yaml` verb (`FM-011`). The hook is the only image: nothing in the sentence starts a second one.

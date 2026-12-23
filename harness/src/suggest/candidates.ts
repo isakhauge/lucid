@@ -217,7 +217,7 @@ export function scopeBar(i: ScopeBarInput): string[] {
   if (hit) out.push(`2. The own skill \`${hit}\` already covers it.`);
   const tied = (i.denylist ?? []).find((t) => `${i.name} ${i.deliverable}`.toLowerCase().includes(t.toLowerCase()));
   if (tied) out.push("3. It is tied to one employer, product or private system (a denylist term matches).");
-  if (!verb || !object || !i.taxonomy.verbs.has(verb) || !/^[a-z]+(-[a-z]+)*$/.test(i.name)) out.push("4. It cannot be named `<sd>-<verb>-<object>` with a verb from the closed list.");
+  if (!verb || !object || !i.taxonomy.verbs.has(verb) || !/^[a-z]+(-[a-z]+)*$/.test(i.name)) out.push("4. It cannot be named `<door>-<verb>-<object>` with a verb from the closed list.");
   if (!i.deliverable.trim() || i.deliverable.includes("\n")) out.push("4. It needs one deliverable on one line.");
   return out;
 }

@@ -20,8 +20,8 @@ Input: the name of a skill in `plugins/lucid/skills/`.
 1. Find the skill folder `plugins/lucid/skills/<name>/`. If there is no such folder, or its `metadata.status` is `scoped`, say so and stop: the Front Door routes the request. Done when the skill has a body to check.
 2. Run the Harness MCP tool `lucid-harness:lint` with the skill's name (or `bun run harness lint <name>`). Keep each finding with its rule ID, file, severity and message. Done when you have the full list of findings.
 3. Run the Harness MCP tool `lucid-harness:eval` with `<name> --static` (or `bun run harness eval <name> --static`). Note the static Baseline result: `match`, `mismatch`, `stale` or `none`. Done when you have the result.
-4. Review what the Linter cannot judge. Read [the body template](references/body-template.md), the skill's `metadata.deliverable`, and for a Front Door its Skill Domain's entry in `GLOSSARY.md`. Check that:
-   - a Front Door's description opens with the Identity Hook of that entry, and its `Use when …` names every branch of the routing table;
+4. Review what the Linter cannot judge. Read [the body template](references/body-template.md), the skill's `metadata.deliverable`, and for a Front Door its own entry in `GLOSSARY.md`. Check that:
+   - a Front Door's description opens with the Identity Hook of that entry, and its `Use when …` names every branch of the routing table, except the jobs of an extra Front Door;
    - Definition of done agrees with `metadata.deliverable`;
    - each Principle gives its reason;
    - Boundaries name no skill and hand back to the Front Door;
