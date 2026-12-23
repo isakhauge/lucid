@@ -29,8 +29,8 @@ Input: a set of tickets with what blocks what, as Workflow Files or in an issue 
 6. Delegate each merge of a finished branch into the integration branch to `lucid:git`, one at a time, with the paths of the tickets behind both sides, and run the checks after each merge. If the intents of two tickets conflict, stop that ticket and ask the user. Done when the merged branch passes every check that passed in step 4, and the ticket is closed.
 7. Ask `lucid:tracking` which tickets are ready now, and repeat steps 5 and 6. If a ticket fails twice, leave it open with what went wrong, and go on with those that do not wait for it. Done when no ticket is ready.
 8. Delegate the review of the whole branch, from its start, to `lucid:building-inspect-changes`. Fix each finding that breaks a documented rule or the spec, and run the checks again. Done when each such finding is fixed or explained.
-9. Delegate to `lucid:git` the removal of the worktrees made in step 5 whose branch is merged, and have `lucid:workspace` record each removal. Done when only worktrees with unmerged work are left.
-10. Report the integration branch, each ticket with its state, the checks, the open findings, and any worktree that is left. If the user asks for a push or a pull request, Delegate it to `lucid:git`. Done when the report is given.
+9. Delegate to `lucid:git` the removal of the worktrees made in step 5 whose branch is merged, and have `lucid:workspace` record each removal. `lucid:git` asks before it deletes git-ignored files that cannot plainly be rebuilt, such as `.env`: the yes from step 3 does not cover them, and without a new one that worktree stays. Done when only worktrees with unmerged work or with such files are left.
+10. Report the integration branch, each ticket with its state, the checks, the open findings, and any worktree that is left, with the reason. If the user asks for a push or a pull request, Delegate it to `lucid:git`. Done when the report is given.
 
 ## Invariants
 
