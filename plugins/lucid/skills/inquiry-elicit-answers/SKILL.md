@@ -37,7 +37,8 @@ Resume first. For a filled-in questionnaire, go straight to Read the answers. Ot
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Each of the four facts about the reader is known or noted as missing, and each need is one line.
 - Each need has a question, each question has a need, and one answer settles each question.
 - Leave out everything you can find yourself.

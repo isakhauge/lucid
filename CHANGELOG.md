@@ -5,6 +5,8 @@
 - When `/lucid:building` implements a change in a git repo, it leaves your checkout alone. It works in a worktree inside the Mission, commits there, and then asks whether to merge, open a pull request or leave it. To have it edit your own checkout, say so in the request or in your `CLAUDE.md`. Its other skills still work as before.
 - Saving a result in a Mission no longer asks whether the work gets a worktree.
 - Releases no longer attach a zip per Skill Domain for use outside Claude Code. Most of them named skills they did not include, so some of their steps could not be carried out. `bun run harness export` still writes them from a checkout of the repo.
+- The plugin's description now opens with "Ambitious Gear For Any Intellectual Expedition." The start page of `/lucid:inventory` shows it on its own line, with what Lucid does below it.
+- Small jobs load less text. Building one saved ticket and committing it takes about 4,800 fewer tokens, because skills that only ask ordinary questions no longer load the full question rule. Skills that delete, pay, publish or send still do.
 
 ## 0.8.1 - 2026-12-22
 

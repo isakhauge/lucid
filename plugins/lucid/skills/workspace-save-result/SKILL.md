@@ -32,7 +32,8 @@ Input: a result to save, with the name of its file, such as `plan.md`, and wheth
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Leave every earlier entry as it is: none is gone or reworded.
 - Write the result in full, not a summary of it.
 - Saving a result makes no worktree and asks nothing about one.

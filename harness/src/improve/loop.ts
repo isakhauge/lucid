@@ -283,7 +283,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       });
       const problems = bodyProblems(body);
       if (problems.length) throw new Error(`PR body: ${problems.join("; ")}`);
-      const commit = git(wt, "-c", "user.name=skills-harness", "-c", "user.email=skills-harness@users.noreply.github.com", "commit", "-q", "-m", `fix(${row.skill}): ${row.kind} Finding from the Improvement Loop`);
+      const commit = git(wt, "-c", "user.name=lucid-harness", "-c", "user.email=lucid-harness@users.noreply.github.com", "commit", "-q", "-m", `fix(${row.skill}): ${row.kind} Finding from the Improvement Loop`);
       if (!commit.ok) throw new Error(`git commit: ${commit.err}`);
       const push = git(wt, "push", "-q", "-u", opts.remote ?? "origin", branch);
       if (!push.ok) throw new Error(`git push: ${push.err}`);

@@ -42,7 +42,8 @@ Input: an approved plan, spec or design, as text or as a file.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again.
 - Each ticket fits in one pull request, and delivers one change in behavior end to end. Only the two cases of step 3 take another shape: a ticket that reshapes the code first, and the tickets of expand and contract.
 - The checkout is a decision only: create no worktree or branch.

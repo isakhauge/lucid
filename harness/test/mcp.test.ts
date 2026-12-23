@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { handleMessage } from "../src/mcp/protocol";
+import { handleMessage, SERVER_NAME } from "../src/mcp/protocol";
 import { VERSION } from "../src/commands";
 
 const SERVER = join(import.meta.dir, "..", "src", "mcp", "server.ts");
+const REPO = join(import.meta.dir, "..", "..");
 
 describe("mcp protocol", () => {
   test("initialize echoes the client protocol version and names the server", async () => {
@@ -11,8 +13,17 @@ describe("mcp protocol", () => {
     expect(r?.result).toMatchObject({
       protocolVersion: "2025-03-26",
       capabilities: { tools: {} },
-      serverInfo: { name: "skills-harness", version: VERSION },
+      serverInfo: { name: "lucid-harness", version: VERSION },
     });
+  });
+
+  test("initialize says what the server is, and that a paid Eval needs the user's yes", async () => {
+    const r = await handleMessage({ jsonrpc: "2.0", id: 11, method: "initialize" });
+    const { serverInfo, instructions } = r?.result as { serverInfo: { title: string }; instructions: string };
+    expect(serverInfo.title).toBe("Lucid Harness");
+    expect(instructions).toContain("only in a checkout of the Lucid repo");
+    expect(instructions).toContain("`--paid` costs money: ask the user first");
+    expect(instructions.length).toBeLessThan(4096); // Claude Code cuts the rest.
   });
 
   test("notifications get no response", async () => {
@@ -23,6 +34,21 @@ describe("mcp protocol", () => {
     const r = await handleMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" });
     const names = (r?.result as { tools: { name: string }[] }).tools.map((t) => t.name).sort();
     expect(names).toEqual(["eval", "lint", "standard_rule", "store_import", "suggest_add", "version"]);
+  });
+
+  test(".mcp.json and the authoring skills call the server by its name", async () => {
+    const config = JSON.parse(readFileSync(join(REPO, ".mcp.json"), "utf8")) as { mcpServers: object };
+    expect(Object.keys(config.mcpServers)).toEqual([SERVER_NAME]);
+
+    const r = await handleMessage({ jsonrpc: "2.0", id: 10, method: "tools/list" });
+    const tools = (r?.result as { tools: { name: string }[] }).tools.map((t) => t.name);
+    const reference = new RegExp(`\\b([\\w-]+):(?:${tools.join("|")})\\b`, "g");
+    const skills = join(REPO, "plugins", "lucid", "skills");
+    const found = [...new Bun.Glob("authoring*/**/*.md").scanSync(skills)].flatMap((file) =>
+      [...readFileSync(join(skills, file), "utf8").matchAll(reference)].map((m) => ({ file, server: m[1] })),
+    );
+    expect(found.length).toBeGreaterThan(0); // Else the next line checks nothing.
+    expect(found.filter((f) => f.server !== SERVER_NAME)).toEqual([]);
   });
 
   test("tools/call runs the command", async () => {

@@ -15,7 +15,16 @@ export interface RpcResponse {
   error?: { code: number; message: string };
 }
 
-export const SERVER_NAME = "skills-harness";
+export const SERVER_NAME = "lucid-harness";
+/** The name that people read. */
+export const SERVER_TITLE = "Lucid Harness";
+/** Claude Code gives this to Claude at the start of a session, so that it knows when to use the tools. */
+export const INSTRUCTIONS = [
+  "The Lucid Harness checks and evaluates the skills of the Lucid plugin. It works only in a checkout of the Lucid repo.",
+  "Use its tools to lint a skill against the Skill Standard, read a rule of the Standard, run Evals, import transcripts into the Store, or save an idea for a new skill.",
+  'Put every argument in `args`, as on the CLI, such as {"args": ["<skill>", "--static"]}.',
+  "`eval` with `--paid` costs money: ask the user first. `--static` and `--estimate` are free.",
+].join("\n");
 export const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
 const ARGS_SCHEMA = {
@@ -45,7 +54,8 @@ export async function handleMessage(msg: RpcMessage): Promise<RpcResponse | null
       return reply({
         protocolVersion: (msg.params?.protocolVersion as string | undefined) ?? DEFAULT_PROTOCOL_VERSION,
         capabilities: { tools: {} },
-        serverInfo: { name: SERVER_NAME, version: VERSION },
+        serverInfo: { name: SERVER_NAME, title: SERVER_TITLE, version: VERSION },
+        instructions: INSTRUCTIONS,
       });
     case "ping":
       return reply({});

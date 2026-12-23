@@ -52,7 +52,7 @@ async function gh<T>(path: string, init: RequestInit = {}): Promise<T> {
     headers: {
       Accept: "application/vnd.github+json",
       Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-      "User-Agent": "skills-harness-spec-drift",
+      "User-Agent": "lucid-spec-drift",
       ...(init.headers ?? {}),
     },
   });

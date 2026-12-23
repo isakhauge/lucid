@@ -6,6 +6,7 @@ import type { EvalReport } from "../eval/run";
 import { KINDS } from "../eval/stage";
 import { loadCorpus } from "../lint/corpus";
 import { formatReport, lint } from "../lint/lint";
+import { denylistNote } from "../lint/privacy";
 import { RULES } from "../lint/rules";
 import { applyRelease, startBranch } from "../release/apply";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
@@ -73,7 +74,7 @@ export const releaseCommand: Command = {
       const after = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES);
       if (after.errors > 0) return fail(`The Release ${tag} fails lint.\n${formatReport(after)}`);
       if (!sh("commit", "-m", `release: ${tag}`).ok) return fail(`Could not commit ${tag}.`);
-      const done = `Committed ${tag} on ${branch}: ${changed.length} file(s).`;
+      const done = `Committed ${tag} on ${branch}: ${changed.length} file(s).\n${denylistNote(after.denylist)}`;
       if (args.includes("--no-pr")) return { ok: true, message: `${done}\n\n${section}`, data: { plan, changed } };
       if (!sh("push", "-u", "origin", branch).ok) return fail(`The push failed, so there is no Release PR for ${tag}.`);
       const pr = Bun.spawnSync(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", `release: ${tag}`, "--body", section], { cwd: REPO_ROOT, stdout: "pipe", stderr: "pipe" });

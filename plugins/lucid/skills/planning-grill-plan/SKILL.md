@@ -61,7 +61,7 @@ Resume and read first, and confirm the summary last. Record each round before yo
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Ask at most four questions in a round, most important first, with one thing asked in each.
 - An approach that the plan does not name is never an assumption: it is a question.
 - Before you list the open questions, be able to say the plan back in three sentences, and know which questions are already answered.

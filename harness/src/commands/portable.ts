@@ -5,7 +5,7 @@ import { exportDomain } from "../export/portable";
 import { importSkill } from "../import/skill";
 import { corpusFromSkillsDir, loadCorpus } from "../lint/corpus";
 import { formatReport, lint } from "../lint/lint";
-import { loadDenylist } from "../lint/privacy";
+import { denylistNote, loadDenylist } from "../lint/privacy";
 import { RULES } from "../lint/rules";
 import type { Command } from "./command";
 
@@ -62,16 +62,19 @@ export const importCommand: Command = {
     const values = new Set(["--name"].map((f) => args.indexOf(f) + 1).filter((i) => i > 0));
     const from = args.find((a, i) => !a.startsWith("--") && !values.has(i));
     if (!from) return { ok: false, message: "import needs a skill folder: import <folder> [--name <sd-verb-object>]" };
-    const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), denylist: loadDenylist(), dryRun: args.includes("--dry-run") });
+    const denylist = loadDenylist();
+    const note = denylistNote(denylist?.length);
+    const r = importSkill({ from, skillsDir: SKILLS_DIR, name: opt("--name"), denylist, dryRun: args.includes("--dry-run") });
     if (!r.ok) {
       const lines = [`Refused: ${r.reason}.`, ...(r.privacy ?? []).map((h) => `${h.file}: ${h.rule} ${h.message}`)];
       return { ok: false, message: json ? JSON.stringify(r) : lines.join("\n"), data: r };
     }
-    if (args.includes("--dry-run")) return { ok: true, message: json ? JSON.stringify(r) : `Would import ${r.files.length} file(s) as ${r.name}, migrating at 0.1.0.`, data: r };
+    if (args.includes("--dry-run")) return { ok: true, message: json ? JSON.stringify(r) : `Would import ${r.files.length} file(s) as ${r.name}, migrating at 0.1.0.\n${note}`, data: r };
     const report = lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES, "claude-code", [r.name]);
     const message = [
       `Imported ${r.files.length} file(s) to ${r.to}, as migrating at 0.1.0.`,
       `Lint: ${report.errors} error(s), ${report.warnings} warning(s). Body and size rules only warn while the skill is migrating.`,
+      note,
       `Next: stage it with git add, then run /lucid:authoring refine ${r.name} to bring it to the Standard and set it to active.`,
     ].join("\n");
     return { ok: true, message: json ? JSON.stringify({ ...r, lint: report }) : message, data: { ...r, lint: report } };

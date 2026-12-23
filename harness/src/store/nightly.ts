@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
+import { NO_HOOK_ENV } from "../core/home";
 import { type AuditReport, auditMissedTriggers, claudeJudge, type Judge } from "./audit";
 import { getMeta, setMeta } from "./db";
 import { transcriptsRoot } from "./import";
@@ -142,7 +143,7 @@ export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMe
 
 /** Starts `harness store nightly` in the background, detached, so the hook returns at once. */
 export function startNightlyInBackground(cliPath: string): void {
-  const child = spawn("bun", [cliPath, "store", "nightly"], { detached: true, stdio: "ignore", env: { ...process.env, SKILLS_HARNESS_NO_HOOK: "1" } });
+  const child = spawn("bun", [cliPath, "store", "nightly"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });
   child.unref();
 }
 

@@ -26,7 +26,8 @@ Restate before Match, because a request names a task and the catalog is matched 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Suggest at most three Front Doors, best fit first, or in step order when the request spans steps.
 - Start none of them.
 - Keep a Front Door only when its description covers the outcome.

@@ -44,7 +44,7 @@ Some files are generated. Edit the source, then run the command:
 
 Leave version numbers alone: a Release sets them. If users will notice your change, add a line about it under `## Unreleased` at the top of [CHANGELOG.md](CHANGELOG.md), and add that heading if it is missing.
 
-To write a new skill, start with `/lucid:authoring` in this checkout, and approve the project MCP server `skills-harness` when Claude Code asks. The [Skill Standard](standard/README.md) holds the rules for skills, and the [Glossary](GLOSSARY.md) the terms.
+To write a new skill, start with `/lucid:authoring` in this checkout, and approve the project MCP server `lucid-harness` when Claude Code asks. The [Skill Standard](standard/README.md) holds the rules for skills, and the [Glossary](GLOSSARY.md) the terms.
 
 ## 4. Run the free checks
 
@@ -59,6 +59,8 @@ bun run harness export --repo-bound
 ```
 
 - `harness lint` checks every skill against the Standard. It must end with 0 errors, and each finding links to its rule.
+- Without a denylist of private names, `harness lint` says "No denylist: PRIV-001 did not run". That is normal.
+- If you have used the Harness before, its data may still be in `~/.skills-harness`. `bun run harness store move` moves it to `~/.lucid/harness`. Run no lint or commit in an older checkout while it moves.
 - `harness eval --static` may say "static Baseline stale" for a skill. That is a note, not a failure.
 
 If you change the Mission pane, in `plugins/lucid/hooks/`, run these two as well:

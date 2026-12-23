@@ -71,7 +71,7 @@ Take the moves in this order. The four goals stand in a message before anything 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Each question stands in a message of yours. When the request already holds the answer to a question, still write the question in a message before you go on, and then take that answer: the user sees which question their words answered. When nobody is there to answer, take the reading that you would recommend, record it as an assumption, and go on to the save.
 - Check nothing in sources: whether a goal can be reached is found out later, from the saved goal.
 - The four goals differ in reach and not only in wording.

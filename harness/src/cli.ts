@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { HomeError } from "./core/home";
 import { helpText, resolveCommand } from "./commands";
 
 /** Runs the CLI and returns the exit code: 0 ok, 1 command failed, 2 usage error. */
@@ -18,7 +19,10 @@ export async function main(argv: string[]): Promise<number> {
     console.log(resolved.command.summary);
     return 0;
   }
-  const result = await resolved.command.run(resolved.args);
+  const result = await resolved.command.run(resolved.args).catch((err: unknown) => {
+    if (err instanceof HomeError) return { ok: false, message: err.message };
+    throw err;
+  });
   (result.ok ? console.log : console.error)(result.message);
   return result.ok ? 0 : 1;
 }

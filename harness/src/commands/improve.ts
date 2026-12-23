@@ -5,6 +5,7 @@ import { bodyProblems } from "../improve/body";
 import { detectAndQueue } from "../improve/local";
 import { formatImprove, improve } from "../improve/loop";
 import { defaultRunners } from "../improve/runners";
+import { denylistNote, loadDenylist } from "../lint/privacy";
 import { closeStore, openStore } from "../store/db";
 import type { Command } from "./command";
 
@@ -33,7 +34,7 @@ export const improveCommand: Command = {
         runners: defaultRunners(claude),
         dryRun: args.includes("--dry-run"),
       });
-      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatImprove(report), data: report };
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : `${formatImprove(report)}\n${denylistNote(loadDenylist()?.length)}`, data: report };
     } finally {
       closeStore(db);
     }

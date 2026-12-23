@@ -3,7 +3,7 @@
 /** @jsxFrag Fragment */
 // The two pages of the inventory map as HTML strings, written as JSX: h() builds the string and escapes every text and
 // attribute value. The landing page is all here; the graph page is its frame, which client.ts fills in.
-import type { Domain as Group, Node, suite } from './suite.ts'
+import { firstSentence, type Domain as Group, type Node, type suite } from './suite.ts'
 
 export class Html {
   constructor(readonly html: string) {}
@@ -112,12 +112,14 @@ export const Gem = () => (
 )
 
 export function Hero({ name, description, counts }: { name: string, description: string, counts: string }) {
+  // A description of several sentences opens with a tagline: that one stands on its own line, the rest below it.
+  const first = firstSentence(description), rest = description.slice(first.length).trim()
   return (
     <div className="d-hero">
       <Gem />
       <h1>{name}</h1>
       <p className="tag">{TAGLINE}</p>
-      {description && <p className="lead">{description}</p>}
+      {description && <p className="lead">{rest ? <b>{first}</b> : first}{rest && ` ${rest}`}</p>}
       <a className="k-pri" href="/graph">Open the skill graph</a>
       <p className="e-count">{counts}</p>
     </div>
