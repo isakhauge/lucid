@@ -142,7 +142,8 @@ Install Bun first, then run `bun install`. These are the commands you need:
 |---|---|
 | `bun run harness --help` | lists the Harness commands |
 | `bun run test` | runs every test |
-| `bun run check` | checks the types of the plugin scripts |
+| `bun run check` | checks the types of the plugin scripts and the Harness |
+| `bun run test:pane` | runs the hook test of the Mission pane; it needs Claude Code, and no login |
 | `bunx tsc -p plugins/lucid/tsconfig.json --noEmit` | checks the types of the Mission pane; it needs `plugins/lucid/.claude-plugin/types/`, which Claude Code writes when it loads the plugin from this folder |
 
 ### Layout
