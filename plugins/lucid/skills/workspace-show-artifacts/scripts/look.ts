@@ -181,10 +181,13 @@ function Earlier({ question, versions }: Gallery['questions'][number], year: str
 /** What works in the chat for the question on top. */
 function Say(versions: Version[]) {
   const open = versions.filter(one => one.verdict === 'none')
-  if (open.length === 0 || versions.some(one => one.verdict === 'chosen')) return false
-  const at = letter(open.at(-1)!)
-  const out = byName(open[0]!, versions)
-  const lines = open.length === 1 ? [['“show me another way”', 'puts a second version beside this one']]
+  const [picked, second] = versions.filter(one => one.verdict === 'chosen')
+  // A chosen version in code has no page, and nothing in the chat brings its branch into the project yet.
+  if (picked ? second || picked.frame === undefined : open.length === 0) return false
+  const at = letter(open.at(-1) ?? picked!)
+  const out = byName(open[0] ?? picked!, versions)
+  const lines = picked ? [[`/lucid:building use version ${byName(picked, versions)} in my project`, 'builds the real page, and asks before it merges']]
+    : open.length === 1 ? [['“show me another way”', 'puts a second version beside this one']]
     : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace toss version ${out}`, `sets ${out} aside`]]
   return html`
   <section class="say" aria-labelledby="say"><h2 id="say">Say in the chat</h2><dl>${lines.map(([say, does]) => html`<div><dt>${say!}</dt><dd>${does!}</dd></div>`)}</dl></section>`

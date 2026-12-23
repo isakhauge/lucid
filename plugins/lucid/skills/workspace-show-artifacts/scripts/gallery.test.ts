@@ -188,10 +188,14 @@ test('the page never says today, and names only what works in the chat for the v
   expect(gallery(two)).toContain('Two versions, both open.')
   const picked = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-21: Chosen, because it is calm'), 'x-b.html': 'y' })
   expect(gallery(picked)).toContain('<b>Chosen on December 21, 2026</b>It is calm')
-  expect(gallery(picked)).not.toContain('Say in the chat')
+  expect(gallery(picked)).toContain('<dt>/lucid:building use version B in my project</dt><dd>builds the real page, and asks before it merges</dd>')
+  // A version in code has no page, and its branch cannot be brought in yet.
+  const code = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }) })
+  expect(gallery(code)).not.toContain('Say in the chat')
   expect(gallery(two)).toContain('<dt>/lucid:workspace toss version A</dt><dd>sets A aside</dd>')
   for (const html of [one, picked].map(gallery)) expect(html).not.toMatch(/toss|bring version/i)
-  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today|in my project/i)
+  for (const html of [one, two, code].map(gallery)) expect(html).not.toMatch(/in my project/i)
+  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today/i)
 })
 
 test('a version that was set aside keeps its reason, and says how to get it back by a name that only it has', () => {
