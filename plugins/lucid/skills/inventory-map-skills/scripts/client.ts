@@ -291,9 +291,7 @@ const link = (e: Edge, way: 'out' | 'in') => `<path class="e-ln ${way}${e.breaks
 
 /** The frame of the page, once: the map, the details panel and the handle between them. */
 function frame() {
-  $('#app').innerHTML = `<div class="vp" id="vp"><div class="world" id="world"></div><div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><details class="legend k-card cap${banded() ? ' right' : ''}" id="legend"><summary>Legend</summary><div>${
-    (Object.keys(KIND) as Kind[]).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
-  }<span>${sample('out')}goes out</span><span>${sample('in')}comes in</span>${arcs.length ? `<span>${sample('dom', 'e-dm')}domain link</span><span>${sample('bad', 'e-dm')}breaks the Layer rule</span>` : ''}</div></details>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div><section class="panel" id="panel" aria-labelledby="p-title" hidden></section><div class="rz" id="rz" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel" aria-label="Resize the details panel" title="Drag or use the arrow keys to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>`
+  $('#app').innerHTML = `<div class="vp" id="vp"><div class="world" id="world"></div><div class="zoom"><button type="button" class="k-sec" data-zoom="out" aria-label="Zoom out">−</button><button type="button" class="k-sec" data-zoom="in" aria-label="Zoom in">+</button><button type="button" class="k-sec" data-zoom="fit" title="Reset the zoom to show the whole map">Reset</button></div><details class="legend k-card cap${banded() ? ' right' : ''}" id="legend"><summary>Legend</summary><div id="keys"></div></details>${warnings.length ? `<div class="notes">${warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>` : ''}<div class="tip k-card" id="tip" hidden></div></div><section class="panel" id="panel" aria-labelledby="p-title" hidden></section><div class="rz" id="rz" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="panel" aria-label="Resize the details panel" title="Drag or use the arrow keys to resize, double-click to reset"><span class="grip"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01"/></svg></span></div>`
   const width = Number(localStorage.getItem('sb-pw'))
   if (width) $('#app').style.setProperty('--pw', `${width}px`)
   panAndZoom()
@@ -307,6 +305,16 @@ function frame() {
     if (far && size !== `${r.width} ${r.height}`) overview()
     size = `${r.width} ${r.height}`
   }).observe($('#vp'))
+}
+/** What the legend explains: only the cards and the lines that the level shown holds. */
+function keys() {
+  const shown = Object.keys(P).map(id => N[id]!), lines = !(far && wraps), rows: [string, string][] = []
+  const bad = far ? arcs.some(arc => arc.bad) : edges.some(e => e.breaks)
+  if (lines && (far ? arcs : edges).length) rows.push([sample('out'), 'goes out'], [sample('in'), 'comes in'])
+  if (lines && arcs.length) rows.push([sample('dom', 'e-dm'), 'domain link'])
+  if (lines && bad) rows.push([sample('bad', 'e-dm'), 'breaks the Layer rule'])
+  return (Object.keys(KIND) as Kind[]).filter(k => shown.some(n => n.kind === k)).map(k => `<span${FAMILY[k] === 'code' || FAMILY[k] === 'data' ? ' class="mono"' : ''}>${ico(k)}${KIND[k]}</span>`).join('')
+    + rows.map(([line, says]) => `<span>${line}${says}</span>`).join('')
 }
 /** Lays the map out and draws its bands, groups and cards; what depends on the selection is in mark(). */
 function draw() {
@@ -326,6 +334,7 @@ function draw() {
     // In the order they are laid out, so Tab goes through them as they are read.
     Object.keys(P).map(id => card(N[id]!)).join('')
   }`
+  $('#keys').innerHTML = keys()
   focusCard(held)
   mark()
 }
@@ -336,7 +345,7 @@ function mark() {
     const id = one.dataset.id!
     one.classList.toggle('sel', id === sel)
     if (id === sel) one.setAttribute('aria-current', 'true'); else one.removeAttribute('aria-current')
-    one.classList.toggle('dim', !!sel && !far && !near.has(id) && N[id]!.kind !== 'door')
+    one.classList.toggle('dim', !!sel && !far && !near.has(id))
   })
   $('#edges').innerHTML = `${markers('ar')}${arcPaths()}${far ? '' : out.map(e => link(e, 'out')).join('') + inn.map(e => link(e, 'in')).join('')}`
   lit = ''

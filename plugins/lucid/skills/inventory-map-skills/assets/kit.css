@@ -5,7 +5,7 @@
 :root{color-scheme:light dark;
  --k-ground:light-dark(#FBFBFD,#16181D);--k-card:light-dark(#FFFFFF,#1F2228);--k-fill:light-dark(#F0F0F3,#2B2F36);
  --k-ink:light-dark(#1D1D1F,#F5F5F7);--k-muted:light-dark(#5E5E63,#A1A1A6);--k-dim:light-dark(#6E6E73,#8E929A);
- --k-line:light-dark(#D2D2D7,#363A42);--k-hair:light-dark(#E8E8ED,#2B2F36);--k-blue:light-dark(#0A66D8,#4C9BFF);
+ --k-line:light-dark(#D2D2D7,#4B515C);--k-hair:light-dark(#E8E8ED,#2B2F36);--k-blue:light-dark(#0A66D8,#4C9BFF);
  --k-data:light-dark(#EDEDF0,#262A31);--k-data-line:light-dark(#C9C9D0,#3A3F48);--k-warn:#F5A04C;
  --k-dot:light-dark(#CFCFD6,#2B2F36);--k-dimbg:light-dark(#FBFBFD,#1A1C21);--k-dimline:light-dark(#DCDCE2,#2B2F36);
  --k-shadow:light-dark(rgba(40,52,76,0.10),rgba(0,0,0,0.35));--k-shadow2:light-dark(rgba(40,52,76,0.08),rgba(0,0,0,0.35));
@@ -124,6 +124,8 @@ code,.mono{font-family:var(--k-mono)}
 .world.wraps .band span{bottom:auto;left:8px;width:auto;height:28px}.world.slim .tile{display:none}
 .node.none{background:none;border-style:dashed;box-shadow:none;cursor:inherit;color:var(--k-muted)}
 .world>.node.dim{background:var(--k-dimbg);border-color:var(--k-dimline);box-shadow:none;color:var(--k-muted)}
+/* a Front Door fades to about half its strength, as far as its text can still be read */
+.world>.node.answer.dim{background:light-dark(#747476,#8B8D92);border-color:transparent;color:light-dark(#FFFFFF,#16181D)}.world>.node.answer.dim small{color:inherit}.world>.node.answer.dim .tile{background:light-dark(#8A8A8D,#A6A8AC)}
 .world>.node:focus-visible{outline:3px solid var(--k-blue);outline-offset:3px;z-index:3}
 .gh h2{margin:0 0 6px;font-size:22px;line-height:28px;font-weight:600;letter-spacing:-0.02em;color:var(--k-ink)}
 .gh p{margin:0;font-size:15px;line-height:22px;color:var(--k-muted)}
