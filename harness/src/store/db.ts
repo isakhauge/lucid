@@ -290,6 +290,10 @@ const MIGRATIONS: string[] = [
   CREATE INDEX idx_subagent_links_source ON subagent_links(source);
   DELETE FROM transcript_ingest_state;
   `,
+  // 7: the skills that an own skill declares it Delegates to, so a hand-on to another Front Door can be told apart (ADR 0015).
+  `
+  ALTER TABLE skill_registry ADD COLUMN requires TEXT;   -- metadata.requires; NULL when not known
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -96,8 +96,10 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
 
 /**
  * Routing Misses per Front Door since `since`: a Front Door span followed in the same session, within 2
- * user turns, by an anchor of a different Front Door, with no child span in between (ADR 0015). User turns
- * are the prompts after the span up to that anchor, plus the anchor itself when it is a typed command,
+ * user turns, by an anchor of a different Front Door, with no Delegation in between (ADR 0015). A child span is
+ * a Delegation, except that other Front Door itself when neither this span's skill nor a caller above it in the
+ * turn declares it in `metadata.requires`: then the Front Door did not fit and handed the request on. A skill
+ * whose `requires` is not known counts as declaring it. User turns are the prompts after the span up to that anchor, plus the anchor itself when it is a typed command,
  * since a typed command records no prompt.
  */
 function routingMisses(db: Database, doors: Set<string>, since: number): Map<string, number> {
@@ -109,7 +111,13 @@ function routingMisses(db: Database, doors: Set<string>, since: number): Map<str
       `SELECT d.skill_name AS skill,
               (SELECT COUNT(*) FROM prompt_fingerprints p WHERE p.session_id = d.session_id AND p.at > d.started_at AND p.at <= e.started_at)
                 + (e.anchor_kind = 'typed_command') AS turns,
-              EXISTS (SELECT 1 FROM skill_invocations c WHERE c.parent_invocation_id = d.invocation_id AND c.started_at <= e.started_at) AS delegated
+              EXISTS (SELECT 1 FROM skill_invocations c WHERE c.parent_invocation_id = d.invocation_id AND c.started_at <= e.started_at AND c.invocation_id != e.invocation_id)
+                OR (e.parent_invocation_id = d.invocation_id AND EXISTS (
+                  WITH RECURSIVE up(skill, parent) AS (
+                    SELECT d.skill_name, d.parent_invocation_id
+                    UNION SELECT p.skill_name, p.parent_invocation_id FROM up JOIN skill_invocations p ON p.invocation_id = up.parent)
+                  SELECT 1 FROM up LEFT JOIN skill_registry r ON r.skill_name = up.skill
+                  WHERE r.requires IS NULL OR instr(' ' || r.requires || ' ', ' ' || e.skill_name || ' ') > 0)) AS delegated
        FROM skill_invocations d
        JOIN skill_invocations e ON e.invocation_id = (
          SELECT n.invocation_id FROM skill_invocations n

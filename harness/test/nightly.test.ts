@@ -6,8 +6,10 @@ import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { auditMissedTriggers, claudeJudge, type Judge } from "../src/store/audit";
 import { closeStore, openStore } from "../src/store/db";
+import { importFiles } from "../src/store/import";
 import { mineWorkflows } from "../src/store/mining";
 import { newestModel, nightlyDue, runNightly } from "../src/store/nightly";
+import { syncRegistry } from "../src/store/registry";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, runQuery, toPublic } from "../src/store/queries";
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-nightly-test-"));
@@ -194,6 +196,71 @@ describe("weak-skills", () => {
     const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; rates: Record<string, number>; flags: string[] }[];
     expect(weak.map(({ skill, rates, flags }) => ({ skill, rates, flags }))).toEqual([{ skill: `${OWN}:planning`, rates: { routingMiss: 0.6 }, flags: ["routingMiss"] }]);
     db.close();
+  });
+});
+
+describe("a Front Door that starts another Front Door in the same turn", () => {
+  const door = "Routes a request. Use when a request needs a skill.";
+  const QUIET = ["git", "language", "handoff", "dream", "ask"];
+  const SKILLS: Record<string, { description: string; requires?: string }> = {
+    planning: { description: door, requires: "lucid:planning-grill-plan" },
+    "planning-grill-plan": { description: "Does the work. Internal to lucid:planning.", requires: "lucid:tracking lucid:building" },
+    building: { description: door, requires: "lucid:inquiry" },
+    inquiry: { description: door },
+    tracking: { description: door },
+    thinking: { description: door },
+    ...Object.fromEntries(QUIET.map((s) => [s, { description: door }])),
+  };
+
+  /** Imports 10 sessions, each one turn that starts these skills in order, and returns the Routing Miss rate of each flagged Front Door. Quiet sessions of five other Front Doors keep the median at 0. */
+  function flagged(chain: string[]): Record<string, number | undefined> {
+    const dir = mkdtempSync(join(tmp, "hand-on-"));
+    for (const [name, s] of Object.entries(SKILLS)) {
+      mkdirSync(join(dir, "skills", name), { recursive: true });
+      writeFileSync(join(dir, "skills", name, "SKILL.md"), `---\nname: ${name}\ndescription: "${s.description}"\n${s.requires ? `metadata:\n  requires: ${s.requires}\n` : ""}---\nBody.\n`);
+    }
+    const files = [chain, ...QUIET.map((s) => [s])].flatMap((skills, n) => Array.from({ length: 10 }, (_, i) => {
+      let at = NOW - (i + 1) * DAY;
+      const record = (type: string, content: unknown, extra: object = {}) =>
+        JSON.stringify({ type, sessionId: `s${n}-${i}`, uuid: crypto.randomUUID(), timestamp: new Date((at += 1000)).toISOString(), message: { role: type, content }, ...extra });
+      const [first, ...rest] = skills;
+      const file = join(dir, `s${n}-${i}.jsonl`);
+      writeFileSync(
+        file,
+        [
+          record("user", `<command-name>/${OWN}:${first}</command-name>`),
+          record("assistant", [{ type: "text", text: "on it" }], { attributionSkill: `${OWN}:${first}` }),
+          ...rest.flatMap((s, k) => [
+            record("assistant", [{ type: "tool_use", id: `t${k}`, name: "Skill", input: { skill: `${OWN}:${s}` } }]),
+            record("user", [{ type: "tool_result", tool_use_id: `t${k}`, content: "ok" }]),
+          ]),
+        ].join("\n"),
+      );
+      return file;
+    }));
+    const db = openStore(":memory:");
+    syncRegistry(db, [{ source: OWN, namespace: OWN, skillsDir: join(dir, "skills") }]);
+    importFiles(db, files);
+    const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; rates: { routingMiss?: number } }[];
+    db.close();
+    return Object.fromEntries(weak.map((w) => [w.skill, w.rates.routingMiss]));
+  }
+
+  test("handing on to a Front Door it does not declare is a Routing Miss", () => {
+    expect(flagged(["planning", "building"])).toEqual({ [`${OWN}:planning`]: 1 });
+  });
+
+  test("a Delegation that it declares is none", () => {
+    expect(flagged(["building", "inquiry"])).toEqual({});
+  });
+
+  test("the declared Delegations of a skill that called it are none, also when it hands the request back", () => {
+    // planning-grill-plan starts tracking, which goes back to it, and then starts building.
+    expect(flagged(["planning", "planning-grill-plan", "tracking", "building"])).toEqual({});
+  });
+
+  test("a hand-on after its own Internal Skill worked is none", () => {
+    expect(flagged(["planning", "planning-grill-plan", "thinking"])).toEqual({});
   });
 });
 
