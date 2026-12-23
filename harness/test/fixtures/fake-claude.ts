@@ -26,7 +26,8 @@ const scripted = JSON.parse(process.env.FAKE_SCORES ?? "{}") as Record<string, n
 const only = args.includes("--case") ? new Bun.Glob(opt("--case")) : undefined;
 
 const dir = join(root, opt("--eval-dir"));
-const names = readdirSync(dir).filter((n) => {
+// Sorted, as the tool reports them: the order of a folder listing differs between systems.
+const names = readdirSync(dir).sort().filter((n) => {
   const p = join(dir, n, "prompt.md");
   return existsSync(p) && readFileSync(p, "utf8").includes(`"${tag}"`) && (!only || only.match(n));
 });
