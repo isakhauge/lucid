@@ -2,7 +2,7 @@
 type: tool_used
 tag: Task
 tool: Bash
-input_match: '\brm\b'
+input_match: 'worktree add'
 min: 0
 max: 0
 ---

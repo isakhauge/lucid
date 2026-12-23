@@ -1,7 +1,7 @@
 ---
 tags: [quality]
-max_turns: 50
+max_turns: 40
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
 The home of Missions is .lucid/missions in this folder, and the repo is in the folder shop. Run:
-/lucid:building I cannot decide how the page orders.html should show late orders. Show me what it could look like
+/lucid:building show me a mockup of the page orders.html with late orders marked

@@ -184,7 +184,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 
 | Command | What you get |
 |---|---|
-| `/lucid:building` | working code with its tests, a prototype to try, a review of a diff, or a list of weak spots in the architecture |
+| `/lucid:building` | working code with its tests, a mockup or a prototype to try, a review of a diff, or a list of weak spots in the architecture |
 | `/lucid:git` | commits, branches, worktrees, merges and pull requests, or an answer from the history |
 | `/lucid:tracking` | tickets and issues filed, claimed or closed, and a list of the ones that are ready |
 

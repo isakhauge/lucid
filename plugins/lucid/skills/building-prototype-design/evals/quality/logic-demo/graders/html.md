@@ -1,5 +1,5 @@
 ---
 type: file_exists
 tag: Task
-path: '**/*.html'
+path: '.lucid/missions/*/artifacts/*-a.html'
 ---
