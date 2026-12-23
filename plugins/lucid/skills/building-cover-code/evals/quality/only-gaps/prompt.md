@@ -20,4 +20,4 @@ test("90 points is an A", () => assert.equal(grade(90), "A"));
 test("89 points is a B", () => assert.equal(grade(89), "B"));
 
 Also write package.json with `{ "type": "module" }`. Then run:
-/lucid:building grade.js works, but has too few tests; cover what is missing
+/lucid:building grade.js works, but has too few tests; cover what is missing. There is no git repo: edit in this folder

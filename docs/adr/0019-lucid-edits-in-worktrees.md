@@ -4,12 +4,15 @@ Lucid asked once per Mission whether the work gets a worktree, and edited the us
 
 This supersedes the choice in [ADR 0012](0012-missions-hold-all-saved-work.md) to ask about a worktree when a Mission opens, and the place beside the repo for a worktree without a Mission. The rest of ADR 0012 stands. `workspace` opens the Mission and records the worktree, and `git` still makes it ([ADR 0010](0010-git-does-all-git-work.md)). The Shared File `shared/references/worktrees.md` holds the rule for every skill that edits files.
 
+The `language` skills edit files too, so they need `workspace` and `git`. Both sat on the same Layer as `language` or above it, and a skill may only Delegate downward ([ADR 0008](0008-domain-layering.md)). `language` therefore moves from Layer 0 to Layer 2. Only `authoring`, `planning` and `ask` name it, and all three sit higher.
+
 ## Considered Options
 
 - **Ask each time, as before**: rejected by the owner. The question costs a step, and one wrong answer puts edits in the user's checkout.
 - **A worktree for every Mission, as soon as it opens**: rejected. Research and plans need no checkout. The first edit is the moment that does.
 - **Worktrees for code only**: rejected. An ADR or a Glossary entry changes the user's checkout just as code does.
 - **Never edit in the checkout, also when the user asks for it**: rejected. The checkout is the user's. An explicit request or a line in `CLAUDE.md` is followed, and Lucid never suggests it.
+- **`language` hands its text back, and the skill above it writes the file**: rejected. A user can start `/lucid:language` directly, and then no skill sits above it.
 - **A hook that blocks edits in the checkout**: deferred. A hook is code that runs on every edit of every user. It comes only if Evals show that the skill text is not enough.
 
 ## Consequences
@@ -19,4 +22,7 @@ This supersedes the choice in [ADR 0012](0012-missions-hold-all-saved-work.md) t
 - A worktree starts without the uncommitted changes of the checkout. Lucid asks about them only when they touch the work.
 - Git commands that the user asks for on their own checkout, such as a commit or a rebase, still act there. So does a merge they agree to, when its target branch is checked out there.
 - `git` puts a worktree without a named path at `~/.lucid/missions/<branch>/<repo>/`. It sits on a lower Layer than `workspace`, so it writes no `mission.md` there.
+- `inquiry`, `tracking`, `handoff`, `workspace` and `git` can no longer Delegate to `language`. None of them does.
+- A set of tickets is built in one shared worktree with its integration branch, not in the user's checkout. "Checkout: current" in older tickets now means that worktree.
+- A file in a folder without git is edited only after a question, also for a small rewrite.
 - A Mission that recorded a no to a worktree gets one at its next edit, and the old answer is marked as superseded.

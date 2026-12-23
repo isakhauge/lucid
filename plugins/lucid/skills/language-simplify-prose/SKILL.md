@@ -7,6 +7,7 @@ metadata:
   deliverable: existing text rewritten for second-language readers, with its meaning kept
   version: 0.5.1
   status: active
+  requires: lucid:git lucid:workspace
 ---
 ## North star
 
@@ -26,10 +27,12 @@ Input: a text, or the path of a file that holds it.
 3. Read [the plain English rules](references/plain-english.md), and read the project's Glossary if it has one. Done when you know the rules and the terms to keep.
 4. Rewrite the text by those rules. Split long sentences, use the active voice and common words, and turn parallel items into lists. Give a long text short subheadings. Explain each term that is new to the reader where it first appears, in the same sentence or the next one, and not in a list at the end. Done when every sentence follows the rules.
 5. Check every fact of the list against the result. Put back any fact that is missing, and restore any condition, negation, strength, tense or scope that changed. Then read each sentence that holds a condition (`if`, `only if`, `unless`, `when`). Where an action comes first, as in "You can do this, but only if that is true", turn the sentence around. Done when every fact is present with the same meaning, and every condition opens its sentence.
-6. Deliver. If the input was a file, rewrite that file. Otherwise reply with the simplified text. Done when the text is delivered, followed by the closing line.
+6. Deliver. If the input was a file, settle its checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. Rewrite the file there, commit as that reference says, through `lucid:git`, and give the full path and the branch. In a worktree of a Mission, end with the question what happens to the branch, as the reference says. Otherwise reply with the simplified text. Done when the text is delivered, followed by the closing line.
 
 ## Invariants
 
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Open every sentence that has a condition with that condition: "If A, do B." A limit on a permission is a condition too: "only if", "only after" and "as long as" all become an "If" at the start.
 - Keep each term itself as it is written.
 - A finding does not become a general rule or advice.

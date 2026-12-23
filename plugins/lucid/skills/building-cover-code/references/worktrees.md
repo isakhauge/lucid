@@ -1,0 +1,44 @@
+<!-- generated-from: shared/references/worktrees.md by `harness vendor`. Edit the source, then run `harness vendor`. -->
+# Where to edit
+
+Lucid edits the files of a repo in a worktree inside a Mission, so that the user's own checkout stays as they left it: its files, its branch and its uncommitted changes. This holds for every file of the repo, such as code, tests, documents and prototypes. The files of the Mission itself are not part of the repo.
+
+## Choose the place
+
+Settle the place before the first edit. Take the first line that fits:
+
+1. The workflow that sent the request named a checkout: edit there.
+2. The user asked for edits in their own checkout, in the request or in instructions such as `CLAUDE.md`: edit there. Leave this idea to the user, and never suggest it. The line "Checkout: shared" in a ticket, or "Checkout: current" in an older one, is not such a request.
+3. The folder has no git repo, or the repo has no commit: ask whether to edit in place or to set up git first. Delegate the setup to `lucid:git`.
+4. The Mission has a worktree of this repo for this work, and its folder still exists: edit there.
+5. The session runs in a linked worktree: edit there.
+6. Otherwise: get a new worktree, as the next part says. Say that you do, and do not ask whether to.
+
+Work that edits no file of the repo, such as research or a plan, gets no worktree.
+
+## Get a new worktree
+
+Ask `lucid:git` for the main branch, the current branch and the uncommitted changes of the checkout. Then settle two things:
+
+- **The start.** Take the start that the request, the ticket or the Mission names. Otherwise take the current commit when the checkout is on the main branch. On any other branch, ask whether to start from that branch or from the main branch.
+- **The uncommitted changes.** A worktree starts without them. If they touch the files or the behavior that this work changes, ask whether to copy them into the worktree. Otherwise mention them in the report. In both cases the originals stay where they are.
+
+Delegate the worktree to `lucid:workspace`, with the goal, the repo, the start and the branch that a ticket names, if any. It opens a Mission if there is none, also for a single small edit, and gives back the full path and the branch.
+
+If the worktree cannot be made, show the error and ask how to go on. Until the user answers, edit nothing in their checkout.
+
+## Work in it
+
+- Use the full path of the worktree in every edit, and run every command in its folder. The working folder of the session may still be the user's checkout.
+- When the work needs packages, install them there with the project's own command, from its lockfile.
+- When the work needs an ignored file that may hold a secret, such as `.env`, name it and ask before you copy it.
+
+## Finish
+
+In a worktree of a Mission:
+
+1. Delegate the commit to `lucid:git`, on the branch of the worktree. It needs no question.
+2. Ask whether to merge the branch, to open a pull request or to leave it as it is. Name the branch, the one it would go into, and any checkout whose files the merge would change. Skip the question when the request already answers it. Without a yes, merge nothing and push nothing.
+3. After a merge, have `lucid:git` remove the worktree and keep the branch, and have `lucid:workspace` record the removal, with the Mission as `done` if its goal is reached. After any other answer, the worktree stays.
+
+When a workflow named the checkout, commit as it says and leave the rest to it. Anywhere else, commit only when the user asks.

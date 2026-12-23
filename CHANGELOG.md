@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- When `/lucid:building` implements a change in a git repo, it leaves your checkout alone. It works in a worktree inside the Mission, commits there, and then asks whether to merge, open a pull request or leave it. To have it edit your own checkout, say so in the request or in your `CLAUDE.md`. Its other skills still work as before.
+- Lucid leaves your checkout alone. When a skill edits files in a git repo, such as code, tests, a prototype, an ADR, a Glossary entry or a text file, it works in a worktree inside the Mission and commits there. Then it asks whether to merge, open a pull request or leave it. A prototype is deleted or kept on its own branch instead. To have Lucid edit your own checkout, say so in the request or in your `CLAUDE.md`. In a folder without git, it asks before it edits.
+- A set of tickets is built in one shared worktree inside the Mission, not in your checkout. New tickets say "Checkout: shared". "Checkout: current" in older tickets means the same.
 - Saving a result in a Mission no longer asks whether the work gets a worktree.
 - Releases no longer attach a zip per Skill Domain for use outside Claude Code. Most of them named skills they did not include, so some of their steps could not be carried out. `bun run harness export` still writes them from a checkout of the repo.
 - The plugin's description now opens with "Ambitious Gear For Any Intellectual Expedition." The start page of `/lucid:inventory` shows it on its own line, with what Lucid does below it.

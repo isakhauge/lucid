@@ -7,6 +7,7 @@ metadata:
   deliverable: an ADR for a trade-off that is hard to reverse
   version: 0.4.1
   status: active
+  requires: lucid:git lucid:workspace
 ---
 ## North star
 
@@ -20,19 +21,19 @@ Input: a decision that is made, with what the user knows of why.
 2. Test whether it needs an ADR. It does when all three hold: it is hard to reverse, a future reader would find it surprising without its context, and it chose one real option over another. If one test fails, say which one, suggest a code comment or a commit message instead, and stop. Done when all three tests pass.
 3. Find the project's ADR folder, such as `docs/adr/`, and read two ADRs to learn its form and numbering. If there is none, ask the user where ADRs go, and offer `docs/adr/` with the form below. Done when you know the folder, the form and the next number.
 4. Collect the parts: the decision, the context that forced it, the options it rejected with the reason for each, and the consequences, good and bad. Ask the user for any part the input lacks. Done when each part is known.
-5. Write the ADR as the next number in that folder. Without a project form, use this one:
+5. Settle the checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. Write the ADR there, as the next number in its ADR folder. Without a project form, use this one:
    - A title that states the decision as a sentence.
    - One paragraph with the context and the decision.
    - `## Considered Options`: each rejected option, with why it lost.
    - `## Consequences`: what follows, the costs included.
 
-   Done when the file exists in the project's form.
-6. Report the path, the decision, and the documents that should link to the ADR. Done when the report is given.
+   Commit as the worktree reference says, through `lucid:git`. Done when the file exists in the project's form, and the commit is settled.
+6. Report the full path, the branch, the decision, and the documents that should link to the ADR. In a worktree of a Mission, end with the question what happens to the branch, as the reference says. Done when the report is given, and an answer, if any, is carried out.
 
 ## Invariants
 
-- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
-- Say what each question is about and what each option leads to. Ask an open question in plain text.
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Write an ADR only when all three tests hold: hard to reverse, surprising without its context, and one real option chosen over another.
 - Change the documents that should link to the ADR only when the user asks.
 

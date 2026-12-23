@@ -8,7 +8,7 @@ Lucid edits the files of a repo in a worktree inside a Mission, so that the user
 Settle the place before the first edit. Take the first line that fits:
 
 1. The workflow that sent the request named a checkout: edit there.
-2. The user asked for edits in their own checkout, in the request or in instructions such as `CLAUDE.md`: edit there. Leave this idea to the user, and never suggest it. The line "Checkout: current" in a ticket is not such a request.
+2. The user asked for edits in their own checkout, in the request or in instructions such as `CLAUDE.md`: edit there. Leave this idea to the user, and never suggest it. The line "Checkout: shared" in a ticket, or "Checkout: current" in an older one, is not such a request.
 3. The folder has no git repo, or the repo has no commit: ask whether to edit in place or to set up git first. Delegate the setup to `lucid:git`.
 4. The Mission has a worktree of this repo for this work, and its folder still exists: edit there.
 5. The session runs in a linked worktree: edit there.
