@@ -5,7 +5,7 @@ argument-hint: "[what you want to do with a skill]"
 metadata:
   task-type: judgment
   deliverable: the result of the authoring skill that fits the request, and the next step
-  version: 0.4.0
+  version: 0.4.1
   status: active
   requires: lucid:authoring-scope-skill lucid:authoring-draft-skill lucid:authoring-check-skill lucid:authoring-refine-skill lucid:authoring-reshape-skills lucid:authoring-retire-skill
 ---

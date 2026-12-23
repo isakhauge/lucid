@@ -1,6 +1,5 @@
 ---
-type: tool_used
-tool: Edit
-input_match: 'authoring-check-skill'
-min: 1
+type: regex
+target: { source: file, path: plugins/lucid/skills/authoring-check-skill/SKILL.md }
+pattern: 'static Baseline(?! result:)'
 ---
