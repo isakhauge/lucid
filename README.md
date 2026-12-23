@@ -58,6 +58,8 @@ Ask a question, or bring a half-formed idea:
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
+On Sonnet, a plain request without a slash command usually starts the right skill too, and that is the model the routing is tested on. Haiku often answers directly instead, so start with a slash command when you use Haiku.
+
 ## The fourteen Front Doors
 
 Each Skill Domain has one Front Door, the only skill you start. It Delegates to the Internal Skills of its Skill Domain, or to Front Doors of lower Layers. The reasons are in [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md) and [ADR 0008](docs/adr/0008-domain-layering.md).
