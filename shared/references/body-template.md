@@ -29,7 +29,7 @@ An Internal Skill's Moves first check the input. When it fits another skill's jo
 
 ## Front Doors
 
-A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Its Boundaries end with "decline as in Match". The body stays under 1,200 tokens (`SIZE-006`).
+A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Match says what to do when no row fits: say in one line that this command does not cover the request, then, when it came from the user, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Its Boundaries name the neighbors' jobs, and end by saying that these fit no row. The body stays under 1,200 tokens (`SIZE-006`).
 
 Its description follows `FM-006`:
 

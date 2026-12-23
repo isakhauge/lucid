@@ -15,7 +15,7 @@ The user gets the one reasoning result their request calls for, from the skill t
 
 ## Moves
 
-Input: a request to reason about an idea, a plan or a problem. If it is none of these, decline as in Match.
+Input: a request to reason about an idea, a plan or a problem. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
@@ -23,9 +23,9 @@ Input: a request to reason about an idea, a plan or a problem. If it is none of 
 | a plan whose likely causes of failure need finding before it starts | `lucid:thinking-premortem-plan` | the ranked causes of failure, with warning signs and preventions |
 | a problem that needs first principles and independent parts | `lucid:thinking-decompose-problem` | the first principles, the parts with their dependencies, and the part to start with |
 
-1. Match the request to one row. If two rows fit, also when the request names both jobs, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say that this Skill Domain reasons about ideas, plans and problems and does not cover the request, and stop. Done when one row is chosen.
+1. Match the request to one row. If two rows fit, also when the request names both jobs, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If it stopped because the request is outside this Skill Domain, decline as in step 1. If a part is missing, say which. Done when the user has the result.
+3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1. If it fits none, do as step 1 says. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
@@ -35,10 +35,10 @@ Input: a request to reason about an idea, a plan or a problem. If it is none of 
 
 ## Definition of done
 
-The user holds the result that the row expects back. Stop when the result is given or the request is declined.
+The user holds the result that the row expects back. Stop when the result is given or the request is settled.
 
 ## Boundaries
 
 - Settling a plan, choosing between options or recording a decision is not thinking: its output is decisions someone acts on. Critiquing or pre-morteming a plan stays here.
 - Drawing out what a person already knows is not thinking either.
-- Decline either as in Match.
+- These fit no row: do as Match says.

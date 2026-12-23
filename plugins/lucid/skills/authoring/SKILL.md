@@ -11,11 +11,11 @@ metadata:
 ---
 ## North star
 
-The user gets the one lifecycle step their request calls for, from the authoring skill that owns it, complete, and knows which step comes next.
+The user gets the one lifecycle step their request calls for, complete, and knows which step comes next.
 
 ## Moves
 
-Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill. If it is none of these, decline as in Match.
+Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back | Next step |
 |---|---|---|---|
@@ -26,7 +26,7 @@ Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill
 | overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
 | a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
-1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say that this Skill Domain works on the skill lifecycle and does not cover the request, and stop. Done when one row is chosen.
+1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row, go back to step 1 with that row. If a part is missing, say which. Done when the user has the result.
 4. Name the next step from the row, as a request the user can make, such as `/lucid:authoring check <name>`. Done when the reply ends with the next step, or says that the row has none.
@@ -34,15 +34,12 @@ Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- This Front Door only routes and composes. It does no authoring itself.
-- One request runs one step.
+- This Front Door only routes and composes. One request runs one step.
 
 ## Definition of done
 
-The user holds the result that the row expects back, and the row's next step. Stop when the result is given or the request is declined.
+The user holds the result that the row expects back, and the row's next step. Stop when the result is given or the request is settled.
 
 ## Boundaries
 
-- Mapping or listing the skills a plugin holds is not authoring.
-- Doing the job that a skill was written for, such as writing release notes, is not either.
-- Decline either as in Match.
+- Mapping or listing skills, or doing the job that a skill was written for, such as writing release notes, is not authoring: no row fits.

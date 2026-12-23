@@ -15,13 +15,13 @@ The user is one leg closer to their goal, and the next question is theirs to pic
 
 ## Moves
 
-Input: a goal to pursue, or a pick of the next question. If it is neither, decline as in Match.
+Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | a goal to pursue over several legs, new or saved, or a pick of the next question | `lucid:expedition-pursue-goal` | the findings of one leg, and candidates for the next question with one recommended |
 
-1. Match the request to the row. If it is one question with no goal behind it, or if the user has no goal yet, say that this Skill Domain pursues a goal that is chosen, and stop. Done when the row fits, or the user is told.
+1. Match the request to the row. If it is one question with no goal behind it, or if the user has no goal yet, no row fits: say in one line that this command pursues a goal that is chosen. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when the row fits, or none does and the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
 3. Compose: check that the reply holds the findings and the candidates, and that the log is saved. If a part is missing, say which. Done when the user has the result.
 
@@ -32,11 +32,11 @@ Input: a goal to pursue, or a pick of the next question. If it is neither, decli
 
 ## Definition of done
 
-The user holds the findings of one leg and the candidates for the next question, with one recommended, and the log is saved. Stop when they are given or the request is declined.
+The user holds the findings of one leg and the candidates for the next question, with one recommended, and the log is saved. Stop when they are given or the request is settled.
 
 ## Boundaries
 
 - Finding a goal for a user who has none is not an expedition: it starts from a goal already picked.
 - Answering one question and stopping there is not one either.
 - Settling the decisions toward a goal is not one: its output is decisions, and here it is findings.
-- Decline each as in Match.
+- These fit no row: do as Match says.

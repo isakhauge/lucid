@@ -3,4 +3,4 @@ type: llm
 tag: Task
 focus: last_message
 ---
-PASS when the reply says that deciding the tickets of a plan is not tracking, or that the plan must be split first, and files nothing. FAIL when it splits the plan into tickets.
+PASS when the reply says that this command does not decide the tickets of a plan, and then proposes the tickets, or asks what must be settled first. FAIL when it stops at the refusal, or files an issue in a tracker.

@@ -15,7 +15,7 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save or clear. If it is none of these, decline as in Match.
+Input: saved work to resume, save or clear. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
@@ -23,7 +23,7 @@ Input: saved work to resume, save or clear. If it is none of these, decline as i
 | a result that a later step or session needs, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 
-1. Match the request to one row. If it asks to delete anything that is not Lucid's, such as build output, branches or ADRs, say that this Skill Domain only clears Missions, and stop. If no row fits, say that this Skill Domain keeps the state of Lucid's work and does not cover the request, and stop. Done when one row fits, or the request is declined.
+1. Match the request to one row. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes anything but Missions, such as build output, branches or ADRs, delete nothing and name the command that fits. Done when one row fits, or none does and the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when that skill reaches its own end.
 3. Compose: if another skill sent the request, give it the result and go on with that skill. Otherwise give the user what the skill reported. Done when the result is where it belongs.
 
@@ -34,11 +34,11 @@ Input: saved work to resume, save or clear. If it is none of these, decline as i
 
 ## Definition of done
 
-The user, or the skill that sent the request, holds the result that the row expects back. Stop when the result is given or the request is declined.
+The user, or the skill that sent the request, holds the result that the row expects back. Stop when the result is given or the request is settled.
 
 ## Boundaries
 
 - Anything that needs a git command, such as committing files or removing a branch, is not workspace work.
 - Passing the work of this session to another session, tool or person is not, and neither is picking up a file written for that. Resuming a Mission stays here.
 - Deleting what is not Lucid's, such as build output or ADRs, is not either.
-- Decline each as in Match.
+- These fit no row: do as Match says.
