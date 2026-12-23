@@ -4,7 +4,8 @@
 // Like the tool, it writes `aggregate-result.json` into `--output-dir`, and deletes each run's temp folder before it exits unless `--keep-temp` is given.
 // FAKE_MODEL: the concrete model that each trace names in its `init` line, as the real tool does.
 // FAKE_COST: cost per invocation (default 0.5). FAKE_SCORE: every run's score (default 1). FAKE_ERROR: every run's error.
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+// FAKE_GIT_LOG: a file that gets, for each invocation, the staged plugin and the path of the `git` it finds.
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -24,6 +25,8 @@ const failing = (process.env.FAKE_FAIL_GRADERS ?? "").split(",").filter(Boolean)
 // FAKE_SCORES: JSON map of case name to the scores of its runs in order, across the calls on one staged copy (a step-up call goes on where the first stopped).
 const scripted = JSON.parse(process.env.FAKE_SCORES ?? "{}") as Record<string, number[]>;
 const only = args.includes("--case") ? new Bun.Glob(opt("--case")) : undefined;
+
+if (process.env.FAKE_GIT_LOG) appendFileSync(process.env.FAKE_GIT_LOG, `${root}\t${Bun.which("git")}\n`);
 
 const dir = join(root, opt("--eval-dir"));
 // Sorted, as the tool reports them: the order of a folder listing differs between systems.

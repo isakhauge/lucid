@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
 import { loadConfig } from "../src/core/config";
 import { checkStatic, contentHash, judgedEntry, uplift, verdict } from "../src/eval/baseline";
+import { GIT_DIR, gitEnv } from "../src/eval/mac-git";
 import { estimateEvals, formatEstimate, formatEvalReport, grants, runEvals, tracedModel } from "../src/eval/run";
 import { GRADER_TAGS, gradersOf, plainRequest, stage, stageControl, tagsOf, withTags } from "../src/eval/stage";
 import { runRule } from "../src/lint/registry";
@@ -57,6 +58,49 @@ describe("tool grants", () => {
   test("Write and Edit always, and Bash and the web tools only when a case lists them", () => {
     expect(grants([{ tools: ["Read"] }])).toEqual(["Write", "Edit"]);
     expect(grants([{ tools: ["Read"] }, { tools: ["WebFetch", "Bash"] }])).toEqual(["Write", "Edit", "Bash", "WebFetch"]);
+  });
+});
+
+describe("git in a run's sandbox on macOS", () => {
+  const mac = test.if(process.platform === "darwin");
+
+  test("other systems get no wrapper", () => {
+    const root = mkdtempSync(join(tmp, "staged-"));
+    expect(gitEnv(root, "linux")).toEqual({ ...process.env });
+    expect(readdirSync(root)).toEqual([]);
+  });
+
+  mac("a worktree can be made where the sandbox hides the real git and the temp folder", () => {
+    const root = realpathSync(mkdtempSync(join(tmp, "staged-")));
+    const work = realpathSync(mkdtempSync(join(tmp, "work-")));
+    const env = gitEnv(root);
+    const real = readFileSync(join(root, GIT_DIR, "git"), "utf8").match(/exec '(.+)' "\$@"/)![1]!;
+    const temp = realpathSync(tmpdir());
+    // As in a real run: the plugin and the workspace are readable, the rest of the temp folder is not, and only the workspace takes writes.
+    const profile = `(version 1)(allow default)
+      (deny file-read* file-write* (subpath "${temp}"))
+      (allow file-read-metadata (subpath "${temp}"))
+      (deny file-read* (literal "${realpathSync(real)}"))
+      (allow file-read* (subpath "${root}"))
+      (allow file-read* file-write* (subpath "${work}"))`;
+    const script = "git init -q -b main shop && git -C shop -c user.name=F -c user.email=f@example.com commit -q --allow-empty -m x && git -C shop worktree add -q -b b ../made";
+    const r = Bun.spawnSync(["sandbox-exec", "-p", profile, "/bin/zsh", "-fc", script], { cwd: work, env, stdout: "pipe", stderr: "pipe" });
+    expect(r.stderr.toString()).toBe("");
+    expect(existsSync(join(work, "made", ".git"))).toBe(true);
+  });
+
+  mac("the Eval Runner puts the wrapper in the staged plugin, first on PATH, and removes it with the stage", () => {
+    const log = join(tmp, "which-git.txt");
+    process.env.FAKE_GIT_LOG = log;
+    try {
+      runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], 10), budget: "local", outDir: join(tmp, "out-git"), claude: FAKE });
+    } finally {
+      delete process.env.FAKE_GIT_LOG;
+    }
+    const seen = readFileSync(log, "utf8").trim().split("\n").map((l) => l.split("\t") as [string, string]);
+    expect(seen.length).toBeGreaterThan(0);
+    for (const [root, git] of seen) expect(git).toBe(join(root, GIT_DIR, "git"));
+    expect(seen.some(([, git]) => existsSync(git))).toBe(false);
   });
 });
 
