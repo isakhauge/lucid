@@ -122,12 +122,18 @@ export function Hero({ name, description, counts }: { name: string, description:
   )
 }
 
-/** A skill's description cut to its first clause. */
-export const short = (hint: string) => hint.split(/,\s*by |\. /)[0]!.replace(/\.$/, '')
+/** A skill's description, without its first sentence when the group above it already says that. */
+export const said = (skill: Node, group: Group) => {
+  const about = skill.about ?? skill.hint
+  return about.startsWith(group.text) ? about.slice(group.text.length).trim() : about
+}
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`
 
-/** One group: its name and size on the left; its head's description, its invocable skills as links, each with its description unless that repeats the group's, and its internal skills on one line. */
+/** What a user types to start a skill. */
+const command = (skill: Node) => `/${skill.full ?? skill.label}`
+
+/** One group: its name and size on the left; what it is, the commands that start it, each with when to use it, and its internal skills folded away, since a user cannot start those. */
 export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
   const typed = skills.filter(node => node.kind !== 'internal')
   const internal = skills.filter(node => node.kind === 'internal')
@@ -137,9 +143,9 @@ export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
       <div className="e-r">
         <p className="e-more">{group.text}</p>
         {typed.length > 0 && <dl className="e-doors">{typed.map(skill => (
-          <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>/{skill.label}</a></dt>{short(skill.hint) !== short(group.text) && <dd>{short(skill.hint)}</dd>}</div>
+          <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>{command(skill)}</a></dt>{said(skill, group) && <dd>{said(skill, group)}</dd>}</div>
         ))}</dl>}
-        {internal.length > 0 && <p className="e-base">{internal.map(node => <span>{node.label}</span>)}</p>}
+        {internal.length > 0 && <details className="e-base"><summary>{plural(internal.length, 'internal skill')}</summary><p>{internal.map(node => <span>{node.label}</span>)}</p></details>}
       </div>
     </section>
   )
@@ -148,9 +154,9 @@ export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
 export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): string {
   const skills = nodes.filter(node => node.kind === 'door' || node.kind === 'typed' || node.kind === 'internal')
   const count = (kind: Node['kind']) => nodes.filter(node => node.kind === kind).length
-  // Largest first, whatever rows the graph puts them on; a registered group with no skills is only on the graph.
+  // The one that helps to choose first, then the largest, whatever rows the graph puts them on; a registered group with no skills is only on the graph.
   const size = (group: Group) => skills.filter(node => node.domain === group.id).length
-  const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => size(b) - size(a) || a.id.localeCompare(b.id))
+  const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => Number(b.id === 'ask') - Number(a.id === 'ask') || size(b) - size(a) || a.id.localeCompare(b.id))
   const counts = [plural(skills.length, 'skill'), plural(count('script'), 'script'), count('server') > 0 && plural(count('server'), 'MCP server')].filter(Boolean).join(' · ')
   const byName = (a: Node, b: Node) => Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
   return String(
@@ -178,7 +184,7 @@ export function Guide() {
     <div id="guide" className="g-wrap" hidden>
       <section className="g" role="dialog" aria-modal="true" aria-label="How to navigate the map">
         <div className="g-row"><span className="tile"><Icon d={ICON.move} /></span><span><b>Move</b><small>Drag</small></span></div>
-        <div className="g-row"><span className="tile"><Icon d={ICON.zoom} /></span><span><b>Zoom</b><small><span className="kbd">Ctrl</span> + scroll</small></span></div>
+        <div className="g-row"><span className="tile"><Icon d={ICON.zoom} /></span><span><b>Zoom</b><small><span className="kbd">Ctrl</span> + scroll, in for every skill</small></span></div>
         <div className="g-row"><span className="tile"><span className="kbd">Esc</span></span><span><b>Clear</b><small>Show all</small></span></div>
         <div className="g-foot">
           <label className="cap"><input type="checkbox" id="gno" /> Don't show again</label>

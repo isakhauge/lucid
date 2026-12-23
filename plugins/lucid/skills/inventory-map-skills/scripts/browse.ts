@@ -72,8 +72,9 @@ export function serve(root: string, dataDir: string, deps: Partial<Deps> = {}) {
         const body = doc(root, url.searchParams.get('path') ?? '')
         return body === null ? notFound() : html(body)
       }
-      if (path === '/client.js') {
-        const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(join(HERE, 'client.ts'), 'utf8'))
+      // client.ts imports search.ts by that name, so it is served under it.
+      if (path === '/client.js' || path === '/search.ts') {
+        const code = new Bun.Transpiler({ loader: 'ts' }).transformSync(readFileSync(join(HERE, path === '/search.ts' ? 'search.ts' : 'client.ts'), 'utf8'))
         return new Response(code, { headers: { 'content-type': 'text/javascript; charset=utf-8' } })
       }
       if (['/kit.css', '/logo.svg', '/gem.webp', '/gem-still.webp'].includes(path)) return file(join(ASSETS, path.slice(1)))

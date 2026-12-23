@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, PLUGIN, portFileOf, serve } from './browse.ts'
 import { escape, h } from './pages.tsx'
-import { named, suite } from './suite.ts'
+import { search } from './search.ts'
+import { named, situations, suite } from './suite.ts'
 
 const temps: string[] = []
 const temp = () => { const at = mkdtempSync(join(tmpdir(), 'inventory-')); temps.push(at); return at }
@@ -84,6 +85,42 @@ test('a skill node carries its intent, its whole description and its front matte
   expect(x.hint).toBe('a thing, made.')
   expect(x.about).toBe('Makes a thing, by asking first. More.')
   expect(x.fields).toEqual([['Invocable', ['yes']], ['Argument hint', ['[thing]']], ['Metadata', ['domain: alpha', 'requires: fixture-kit:beta-help-x fixture-kit:gone']]])
+})
+
+test('a skill carries the name a user starts it by, and a Front Door the situations of its Match table', () => {
+  expect(of('alpha').full).toBe('fixture-kit:alpha')
+  expect(situations('| Situation | Delegate to |\n|---|---|\n| a bug to fix | `lucid:x`, then `lucid:y` |\n| see `x` | none |\n')).toEqual(['a bug to fix'])
+  const { nodes, domains } = suite(PLUGIN), doors = nodes.filter(node => node.kind === 'door')
+  expect(doors.find(node => node.id === 'inquiry')!.full).toBe('lucid:inquiry')
+  // Those of ask and dream have no table to choose from.
+  for (const door of doors) expect(door.asks!.length, door.id).toBeGreaterThan(door.id === 'ask' || door.id === 'dream' ? -1 : 0)
+  expect(domains).not.toEqual([])
+})
+
+test('every command the README teaches is the one the map shows, and the landing page starts with ask', async () => {
+  const { server, stop } = serve(PLUGIN, temp(), { exit: () => {} })
+  const home = await (await fetch(`http://127.0.0.1:${server.port}/`)).text()
+  stop()
+  const readme = readFileSync(join(PLUGIN, '..', '..', 'README.md'), 'utf8')
+  const taught = [...readme.matchAll(/^\| `(\/lucid:[\w-]+)` \|/gm)].map(match => match[1]!)
+  const shown = [...home.matchAll(/<dt><a href="[^"]+">([^<]+)<\/a>/g)].map(match => match[1]!)
+  expect(shown[0]).toBe('/lucid:ask')
+  expect(shown.sort()).toEqual(taught.sort())
+})
+
+test('the search finds the Front Door by what a user wants, by its name with the prefix, and by its command', () => {
+  const { nodes, domains } = suite(PLUGIN), first = (query: string) => search(nodes, domains, query)[0]?.id
+  expect(first('write code')).toBe('building')
+  expect(first('fix a bug')).toBe('building')
+  expect(first('lucid:git')).toBe('git')
+  expect(first('/lucid:git')).toBe('git')
+  expect(first('git')).toBe('git')
+  expect(first('pull request')).toBe('git')
+  expect(first('Use when')).toBeDefined()
+  // An exact name comes before the Front Door it belongs to.
+  expect(first('planning-chart-map')).toBe('planning-chart-map')
+  expect(first('browse.ts')).toBe('skills/inventory-map-skills/scripts/browse.ts')
+  for (const nothing of ['', ' ', '/', 'zzzz', 'git zzzz']) expect(search(nodes, domains, nothing)).toEqual([])
 })
 
 test('skills listed one by one in plugin.json group by their category folder, not by a name prefix', () => {
@@ -196,15 +233,26 @@ test('serve answers health, the script and both pages with the plugin name, and 
   expect(await (await at('/health')).json()).toEqual({ app: 'inventory', root: plugin })
   const script = await at('/client.js')
   expect(script.headers.get('content-type')).toStartWith('text/javascript')
-  expect(await script.text()).not.toContain(': Node[]')
+  const code = await script.text()
+  expect(code).not.toContain(': Node[]')
+  // What the script imports is served under the name it is imported by.
+  for (const [, name] of code.matchAll(/from ['"]\.(\/[^'"]+)['"]/g)) {
+    const part = await at(name!)
+    expect(part.headers.get('content-type')).toStartWith('text/javascript')
+    expect(await part.text()).not.toContain(': Node[]')
+  }
   const home = await (await at('/')).text()
   expect(home).toContain('<title>fixture-kit</title>')
   expect(home).toContain('A kit of fixture skills.')
   expect(home).toContain('Dream beyond the horizon')
   expect(home).toContain('src="/gem.webp"')
   expect(home).toContain('5 skills · 2 scripts · 1 MCP server')
-  expect(home).toContain('href="/graph#/skill/alpha-make-thing">/alpha-make-thing</a>')
-  expect(home).toContain('<p class="e-base"><span>beta-read-y</span></p>')
+  expect(home).toContain('href="/graph#/skill/alpha-make-thing">/fixture-kit:alpha-make-thing</a>')
+  // Internal skills are folded away: a user cannot start them.
+  expect(home).toContain('<details class="e-base"><summary>1 internal skill</summary><p><span>beta-read-y</span></p></details>')
+  // What the group says already is not said again beside the command; when to use it is.
+  expect(home).toContain('<p class="e-more">Routes alpha work.</p>')
+  expect(home).toContain('>/fixture-kit:alpha</a></dt><dd>Use when starting.</dd>')
   for (const old of ['Developer Plugin', 'By the team']) expect(home).not.toContain(old)
   expect(home).not.toContain('/api/team')
   const graphPage = await (await at('/graph')).text()
