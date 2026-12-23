@@ -94,6 +94,7 @@ body:has(.frame:target){visibility:hidden;overflow:hidden}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* not in the design: a version without a preview, one that is out of date, and an earlier version, which is hidden until its link is followed */
 .reach.q{padding:10px 12px;border:1px dashed var(--v-muted);border-radius:10px}
+.run{flex:1 1 100%}.run a{display:block;width:fit-content;margin-bottom:2px;font-weight:600;font-size:15px}
 .one .v.bare{grid-template-columns:minmax(0,1fr)}
 .away:not(:target){display:none}
 `
@@ -163,12 +164,20 @@ const Verdict = (version: Version) => {
 const Frame = (version: Version, isAway = false) => version.frame !== undefined && html`
       <div class="frame${isAway && ' away'}" id="full-${version.name}"><p class="full"><b>${called(version)}: ${title(version)}</b><span>${LABEL.page}</span><a href="#v-${version.name}">Close</a></p><iframe title="Preview of ${called(version)}, ${title(version)}" sandbox="allow-scripts" srcdoc="${version.frame}"></iframe></div>`
 
-const Card = (version: Version) => html`
+/** How to try a version in code. The page cannot notice when it stops, so the way to start it is there in any case. */
+const Run = (version: Version, list: Version[]) => {
+  const start = html`<code>/lucid:building start version ${byName(version, list)}</code>`
+  return html`<p class="run">${version.address
+    ? html`<a href="${version.address}" target="_blank" rel="noopener noreferrer">Open the running version<span class="vh"> ${letter(version)}</span></a> It was running when this page was written. If the link does not open, say ${start}`
+    : html`${version.address === '' ? 'It may be running, but it did not answer when this page was written. To start it again' : 'Lucid did not find it running when this page was written. To try it'}, say ${start}`}</p>`
+}
+
+const Card = (version: Version, _: number, list: Version[]) => html`
     <article class="v${version.frame === undefined && ' bare'}" aria-labelledby="v-${version.name}">
       <div class="name"><i aria-hidden="true">${letter(version)}</i><h2 id="v-${version.name}" tabindex="-1"><span class="vh">${called(version)}: </span>${title(version)}</h2><p>${version.text}</p></div>
       ${Verdict(version)}${Frame(version)}
       <div class="foot">${version.frame === undefined
-        ? html`<p class="reach q">${Icon(ICON.question)}<span>${LABEL[version.reach]}</span></p>`
+        ? html`<p class="reach q">${Icon(ICON.question)}<span>${LABEL[version.reach]}</span></p>${Run(version, list)}`
         : html`<p class="reach">${Icon(ICON.folder)}<span>${LABEL.page}</span></p><a href="#full-${version.name}">Fill the window<span class="vh"> with ${called(version)}</span></a>`}</div>
     </article>`
 
@@ -187,13 +196,12 @@ function Earlier({ question, versions }: Gallery['questions'][number], year: str
 function Say(versions: Version[]) {
   const open = versions.filter(one => one.verdict === 'none')
   const [picked, second] = versions.filter(one => one.verdict === 'chosen')
-  // A chosen version in code has no page, and nothing in the chat brings its branch into the project yet.
-  if (picked ? second || picked.frame === undefined : open.length === 0) return false
+  if (picked ? second : open.length === 0) return false
   const at = letter(open.at(-1) ?? picked!)
   const out = byName(open[0] ?? picked!, versions)
-  const lines = picked ? [[`/lucid:building use version ${byName(picked, versions)} in my project`, 'builds the real page, and asks before it merges']]
+  const lines = picked ? [[`/lucid:building use version ${byName(picked, versions)} in my project`, `builds ${picked.frame === undefined ? 'it new in your project' : 'the real page'}, and asks before it merges`]]
     : open.length === 1 ? [['“show me another way”', 'puts a second version beside this one']]
-    : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace toss version ${out}`, `sets ${out} aside`]]
+    : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace toss version ${out}`, `sets ${out} aside${open.every(one => one.frame === undefined) ? ', and makes room for another one' : ''}`]]
   return html`
   <section class="say" aria-labelledby="say"><h2 id="say">Say in the chat</h2><dl>${lines.map(([say, does]) => html`<div><dt>${say!}</dt><dd>${does!}</dd></div>`)}</dl></section>`
 }
