@@ -39,7 +39,8 @@ source: <full path of the repo> at <short commit>, from <the files it was made f
 ## Changing one
 
 - A new idea is a new version beside the others. Change a version itself only when the user asks for a change to that one.
-- When the user gives a verdict, set `verdict`, `status: done`, `updated` and `next`, and add one line at the end of the text: `- <YYYY-MM-DD>: Chosen, because <the user's reason>`, or `- <YYYY-MM-DD>: Rejected, because <the user's reason>`.
-- When they choose one, its open rivals are rejected too. The reason is why the chosen one won, so the line of a rival names it: `- <YYYY-MM-DD>: Rejected: <letter of the chosen one, such as A> was chosen, because <the user's reason>`. A rival that the user gave a reason against gets that reason instead, in the line above.
+- When the user gives a verdict, set `verdict`, `status: done`, `updated` and `next`, and add one line at the end of the text: `- <YYYY-MM-DD>: Chosen, because <the user's reason>`, or `- <YYYY-MM-DD>: Rejected, because <the user's reason>`. Without a reason, the line ends after the first word.
+- When they choose one, its rivals that are open or chosen are rejected too. The reason is why the chosen one won, so the line of a rival names it: `- <YYYY-MM-DD>: Rejected: <letter of the chosen one, such as A> was chosen, because <the user's reason>`. A rival that the user gave a reason against gets that reason instead, in the line above. This changes notes only: a version in code keeps its worktree until the user tosses that version by name.
+- When a version in code is tossed, add where its work is: `- <YYYY-MM-DD>: Branch <branch> at <short commit>, worktree removed`, or `worktree kept, because <what stopped it>`.
 - When the files in `source` changed after that commit, the version is `outdated`. Add `- <YYYY-MM-DD>: Outdated, because <what changed>`.
 - Delete no version. A rejected one stays, and is open again when the user wants it back: set `verdict: none` and `status: open`, and add `- <YYYY-MM-DD>: Open again, because <the reason>`.
