@@ -210,7 +210,7 @@ export function parseCapabilities(text: string, domains: Pick<Domain, "id" | "do
         for (const key of Object.keys(c))
           if (!["name", "deliverable", "status", "successor", "prior-art"].includes(key)) errors.push(`${cat}: unknown key \`${key}\``);
         const parts = splitName(c.name);
-        if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <sd>-<verb>-<object>`);
+        if (!NAME.test(c.name) || parts.object === undefined) errors.push(`${cat}: a name is <door>-<verb>-<object>`);
         else {
           // A retired capability keeps its name when the door it had is removed.
           const former = c.status === "retired" && !listed.has(parts.domain);

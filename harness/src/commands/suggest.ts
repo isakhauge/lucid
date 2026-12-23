@@ -41,7 +41,7 @@ export const suggestCommand: Command = {
       const toImprove = allCandidates(db).filter((c) => c.status === "improvement");
       if (toImprove.length) lines.push(`Ideas an own skill already covers (for /lucid:authoring refine): ${toImprove.map((c) => `#${c.id} ${c.collision}`).join(", ")}`);
       lines.push("Open Gaps (by Store evidence):", ...gaps.map((g) => `  ${g.name}: ${g.deliverable} (evidence ${g.evidence})`));
-      lines.push('Act: suggest accept <id> --name <sd-verb-object> --text "<one-line deliverable>" [--concern "<new Skill Domain concern>" --layer <n>] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
+      lines.push('Act: suggest accept <id> --name <door-verb-object> --text "<one-line deliverable>" [--concern "<new Skill Domain concern>" --layer <n>] | suggest reject <id> --reason "<why>" | suggest defer <id> [--days n]');
       return { ok: true, message: lines.join("\n"), data: { candidates: ranked, gaps } };
     } finally {
       closeStore(db);
@@ -75,13 +75,13 @@ export const suggestAddCommand: Command = {
 
 export const suggestAcceptCommand: Command = {
   path: ["suggest", "accept"],
-  summary: 'Accept a candidate as a Gap: suggest accept <id> --name <sd-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>].',
+  summary: 'Accept a candidate as a Gap: suggest accept <id> --name <door-verb-object> --text "<deliverable>" [--concern "<new Skill Domain concern>" --layer <n>].',
   async run(args) {
     const flag = (f: string) => (args.indexOf(f) >= 0 ? args[args.indexOf(f) + 1] : undefined);
     const id = Number(args[0]);
     const name = flag("--name");
     const text = flag("--text");
-    if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <sd-verb-object> --text "<deliverable>"' };
+    if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <door-verb-object> --text "<deliverable>"' };
     const denylist = loadDenylist();
     const { db, own } = suggestContext();
     try {

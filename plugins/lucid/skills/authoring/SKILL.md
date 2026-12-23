@@ -23,7 +23,7 @@ Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill
 | a Skill Brief (`status: scoped`) that is ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
 | a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
 | a check report, an Improvement Proposal or feedback on a skill, or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress, or the reason to leave it as it is | check the skill again, if it changed |
-| overlap or bloat: a split or merge trigger | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
+| overlap or bloat: a split or merge trigger, or a full Front Door | `lucid:authoring-reshape-skills` | a new skill set, with the old skills deprecated | check each new skill |
 | a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
 
 1. Match the request to one row. If two rows fit, ask the user which result they want, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
@@ -38,7 +38,7 @@ Input: a request about a skill's lifecycle: a new idea, a Skill Brief or a skill
 
 ## Definition of done
 
-The user holds the result that the row expects back, and the row's next step. Stop when the result is given or the request is settled.
+The user holds the result that the row expects back, and the row's next step. Stop then, or when the request is settled.
 
 ## Boundaries
 

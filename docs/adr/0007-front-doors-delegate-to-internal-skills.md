@@ -1,5 +1,7 @@
 # Front Doors Delegate to Internal Skills
 
+Partly superseded by [ADR 0020](0020-a-skill-domain-can-have-several-front-doors.md): a Skill Domain has one main Front Door, and may have extra ones.
+
 Every skill used to be User-invoked: a Front Door named a slash command and stopped, and no skill loaded another. That made users learn every skill name, and it kept Skill Domains from building on each other's work. So users now see only Front Doors, one per Skill Domain. A Front Door can be started by a user and by the agent, and it Delegates each request through the Skill tool to the Internal Skills of its own Skill Domain or to Front Doors of lower Layers ([ADR 0008](0008-domain-layering.md)). It then composes their results. Internal Skills set `user-invocable: false` and never `disable-model-invocation: true`, because that setting blocks the Skill tool and with it Delegation. This replaces the principle "User-invoked by default" from [ADR 0001](0001-source-skills-with-portable-export.md) and the Front Door's routing-only role from [ADR 0002](0002-domain-is-the-export-unit.md). The Skill Domain stays the export unit.
 
 ## Considered Options
