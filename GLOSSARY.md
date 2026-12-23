@@ -193,7 +193,7 @@ The part of the Harness that runs Evals by wrapping `claude plugin eval`, and ad
 _Avoid_: eval harness
 
 **Baseline**:
-The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect.
+The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect, over all cases and for each kind of case.
 _Avoid_: score snapshot
 
 **Smoke Set**:
@@ -226,7 +226,7 @@ One run of a skill as the Store counts it: from its anchor (a Skill tool call or
 _Avoid_: skill span, skill call record
 
 **Routing Miss**:
-A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no child Invocation in between. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt that started no skill at all.
+A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no Delegation in between. A Front Door that hands a request on, in the same turn, to a Front Door it does not declare in `metadata.requires` is one too. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt that started no skill at all.
 _Avoid_: misroute
 
 **Fingerprint**:

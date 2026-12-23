@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { comparable, type JudgedEntry } from "../eval/baseline";
 import { bodyProblems, renderBody } from "./body";
 import { byPriority, type FindingKind, remember, suppressionKey } from "./findings";
 
@@ -97,16 +98,19 @@ const git = (cwd: string, ...args: string[]) => {
   return { ok: r.exitCode === 0, out: r.stdout.toString().trim(), err: r.stderr.toString().trim() };
 };
 
-/** The judged Baseline mean in a skill's evals/baseline.json, if any. */
-function baselineMean(worktree: string, skill: string): number | undefined {
+/** The judged Baseline in a skill's evals/baseline.json, if any. */
+function judgedBaseline(worktree: string, skill: string): JudgedEntry | undefined {
   const f = join(worktree, PLUGIN, "skills", skill, "evals", "baseline.json");
   if (!existsSync(f)) return undefined;
   try {
-    return (JSON.parse(readFileSync(f, "utf8")) as { judged?: { mean?: number } }).judged?.mean;
+    return (JSON.parse(readFileSync(f, "utf8")) as { judged?: JudgedEntry }).judged;
   } catch {
     return undefined;
   }
 }
+
+/** Its trigger-only mean: the one number that a trigger rate compares with. */
+const triggerMean = (worktree: string, skill: string) => comparable(judgedBaseline(worktree, skill), ["trigger"])?.mean;
 
 interface GateResult {
   pass: boolean;
@@ -130,11 +134,13 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   const own = row.kind === "merge" ? [] : [row.skill];
   const skills = [...new Set([...own, ...changedSkills])];
   const l = await r.lint(worktree, skills);
-  const base = skills.map((s) => baselineMean(worktree, s));
+  // A missed trigger evaluates only the trigger cases of its own skill, so that is the mean it compares with.
+  const triggerOnly = (s: string) => row.kind === "missed-trigger" && own.includes(s);
+  const base = skills.map((s) => (triggerOnly(s) ? triggerMean(worktree, s) : judgedBaseline(worktree, s)?.mean));
   const noBaseline = base.every((b) => b === undefined);
   const g: GateResult = {
     pass: false, reason: "", lint: `${l.errors} error(s), ${l.warnings} warning(s)`,
-    baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}`).join("; "),
+    baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}${triggerOnly(skills[i]!) ? " (trigger cases only)" : ""}`).join("; "),
     // Only a regression Finding comes from a measured Verdict.
     verdictBefore: row.kind === "regression" ? "confirmed" : noBaseline ? "no baseline" : "not run", verdictAfter: "not run", spentUsd: 0,
   };
@@ -146,7 +152,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   }
   const evals: { skill: string; verdict: string; passed: boolean; mean?: number }[] = [];
   for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
-    const e = await r.eval(worktree, s, capUsd - g.spentUsd, row.kind === "missed-trigger" && own.includes(s) ? "trigger" : undefined);
+    const e = await r.eval(worktree, s, capUsd - g.spentUsd, triggerOnly(s) ? "trigger" : undefined);
     g.spentUsd += e.spentUsd;
     evals.push({ skill: s, ...e });
   }
@@ -166,7 +172,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
       const after = await r.collisions(worktree);
       const mean = evals[0]!.mean;
       if (base[0] === undefined || mean === undefined) {
-        g.reason = "no Baseline to compare the trigger rate with";
+        g.reason = "the trigger rate was not compared: the Baseline has no trigger-only mean";
         break;
       }
       g.pass = mean > base[0] && after <= collisionsBefore;
@@ -234,9 +240,10 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       report.left++;
       continue;
     }
-    // Its gate compares with the Baseline, so without one a fix would cost money and then fail. It waits for the Release that records one.
-    if (row.kind === "missed-trigger" && baselineMean(opts.repoRoot, row.skill) === undefined) {
-      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: "the skill has no judged Baseline to compare the trigger rate with", costUsd: 0 });
+    // Its gate compares with the Baseline's trigger mean, so without one a fix would cost money and then fail. It waits for the Release that records one.
+    if (row.kind === "missed-trigger" && triggerMean(opts.repoRoot, row.skill) === undefined) {
+      const lacks = judgedBaseline(opts.repoRoot, row.skill) ? "the skill's judged Baseline has no trigger-only mean" : "the skill has no judged Baseline";
+      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `${lacks}, so the trigger rate was not compared`, costUsd: 0 });
       report.left++;
       continue;
     }

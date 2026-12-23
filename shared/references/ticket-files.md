@@ -42,6 +42,12 @@ The claim on a ticket is an empty folder `<NN>-<slug>.claim` next to its file. W
 
 A claim is quiet when its last sign is over 12 hours old by the system's clock. The last sign is the newer of `updated` and `claimed`. Without a `claimed` line, the time of the claim folder takes its place. A date without a time counts to the end of that day. Quiet does not mean abandoned: only the user can say that the session is gone.
 
+## Which one is next
+
+A ticket is ready when it is `open`, nobody has claimed it, it waits for no person, and every ticket in its `blocked-by` is `done` or `dropped`. The ready one with the lowest number comes next, a decision ticket before a build ticket. A claimed one is in work: name it with its claim and its own `next`, because its session may be gone.
+
+Closing a ticket changes no other file, so take this from the tickets and their claims, and not from the `next` of `mission.md`.
+
 ## In an issue tracker
 
 A ticket that lives in an issue tracker uses the tracker's own parts instead: its assignee is the claim, its blocking links are `blocked-by`, and its closing comment is the result.

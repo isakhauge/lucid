@@ -80,6 +80,36 @@ const conditions = (dream: string) => lines(dream)
   .filter(line => /^\d+\. .*Unchecked\.?$/.test(line))
   .map(line => line.replace(/^\d+\. /, '').replace(/\s*Unchecked\.?$/, ''))
 
+const CLOSED = 'Every Ticket is closed.'
+
+const numbers = (text = '') => (text.match(/\d+/g) ?? []).map(Number)
+
+// What comes next by the Tickets, as the ticket file rule says: closing one does not change mission.md.
+// A Ticket is named by its path in the Mission, and its claim is an entry beside it that ends in `.claim`.
+function nextTickets(files: File[]): string[] {
+  const claimed = new Set(files.map(f => f.name).filter(name => name.endsWith('.claim')))
+  const all = files.flatMap(f => {
+    const [, folder, slug, digits] = f.name.match(/^(decisions|tickets)\/((\d+)[^/]*)\.md$/) ?? []
+    if (folder === undefined || digits === undefined) return []
+    const title = f.text.match(/^# (.*)$/m)?.[1]?.trim() ?? slug ?? ''
+    return [{
+      folder, number: Number(digits),
+      title: /^\d/.test(title) ? title : `${digits}: ${title}`,
+      isOpen: !/^(?:done|dropped)$/.test(field(f.text, 'status') ?? ''),
+      isClaimed: claimed.has(`${folder}/${slug}.claim`),
+      blockers: numbers(field(f.text, 'blocked-by')),
+    }]
+  }).sort((a, b) => a.folder.localeCompare(b.folder) || a.number - b.number)
+  if (all.length === 0) return []
+  const open = all.filter(t => t.isOpen)
+  if (open.length === 0) return [CLOSED]
+  const work = open.filter(t => t.isClaimed).map(t => `In work: ${t.title}`)
+  const ready = open.find(t => !t.isClaimed
+    && t.blockers.every(n => all.some(b => b.folder === t.folder && b.number === n && !b.isOpen)))
+  if (ready !== undefined) return [...work, `Ready: ${ready.title}`]
+  return work.length > 0 ? work : ['No open Ticket is ready.']
+}
+
 // A part that has no source in the files is left out.
 export function readMission(files: File[]): Part[] | undefined {
   const main = files.find(f => f.name === 'mission.md')
@@ -96,7 +126,13 @@ export function readMission(files: File[]): Part[] | undefined {
 
   add('Goal', (log && tagged(log.text, 'Goal')[0]) ?? heading)
   if (leg !== undefined) add('Leg', leg)
-  else add('Next step', field((log ?? main).text, 'next'))
+  else {
+    const next = field((log ?? main).text, 'next')
+    const tickets = log ? [] : nextTickets(files)
+    const isOver = tickets.length === 0 || tickets[0] === CLOSED
+    const body = [...tickets, ...(isOver && next ? [next] : [])]
+    if (body.length > 0) parts.push({ title: 'Next step', body })
+  }
   if (log ?? dream ?? plan) {
     const open = [
       ...(log ? candidates(log.text) : dream ? conditions(dream.text) : []),

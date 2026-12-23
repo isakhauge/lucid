@@ -46,11 +46,14 @@ export function skillSources(ownPluginRoot?: string): SkillSource[] {
   return out;
 }
 
-function description(skillMd: string): string | undefined {
+/** The description, and `metadata.requires` as single-spaced names. */
+function frontmatter(skillMd: string): { description: string; requires: string } | undefined {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(skillMd);
   try {
-    const d = m ? (Bun.YAML.parse(m[1]!) as { description?: unknown } | null)?.description : undefined;
-    return typeof d === "string" && d.trim() ? d.trim() : undefined;
+    const fm = m ? (Bun.YAML.parse(m[1]!) as { description?: unknown; metadata?: { requires?: unknown } | null } | null) : undefined;
+    const d = fm?.description;
+    const r = fm?.metadata?.requires;
+    return typeof d === "string" && d.trim() ? { description: d.trim(), requires: typeof r === "string" ? r.trim().split(/\s+/).join(" ") : "" } : undefined;
   } catch {
     return undefined;
   }
@@ -58,21 +61,22 @@ function description(skillMd: string): string | undefined {
 
 /** Replaces the registry with the skills found now. Descriptions are public, so the Store may keep them. */
 export function syncRegistry(db: Database, sources: SkillSource[]): number {
-  const rows = new Map<string, { description: string; source: string }>();
+  const rows = new Map<string, { description: string; requires: string | null; source: string }>();
   for (const s of sources) {
     if (!existsSync(s.skillsDir)) continue;
     for (const dir of readdirSync(s.skillsDir)) {
       const file = join(s.skillsDir, dir, "SKILL.md");
       if (!existsSync(file)) continue;
-      const d = description(readFileSync(file, "utf8"));
-      if (d) rows.set(s.namespace ? `${s.namespace}:${dir}` : dir, { description: d, source: s.source });
+      const fm = frontmatter(readFileSync(file, "utf8"));
+      // Only the Plugin's Linter makes sure that `requires` is complete (REQ-003), so another source's is not known.
+      if (fm) rows.set(s.namespace ? `${s.namespace}:${dir}` : dir, { description: fm.description, requires: s.source === OWN_PLUGIN ? fm.requires : null, source: s.source });
     }
   }
   db.transaction(() => {
     db.run("DELETE FROM skill_registry");
-    const ins = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, ?)");
+    const ins = db.query("INSERT INTO skill_registry (skill_name, description, requires, source, registered_at) VALUES (?, ?, ?, ?, ?)");
     const now = Date.now();
-    for (const [name, r] of rows) ins.run(name, r.description, r.source, now);
+    for (const [name, r] of rows) ins.run(name, r.description, r.requires, r.source, now);
   })();
   return rows.size;
 }

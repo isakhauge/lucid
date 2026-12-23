@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Skill } from "../lint/skill";
+import type { Kind } from "./stage";
 
 export const BASELINE_FILE = "evals/baseline.json";
 
@@ -10,13 +11,19 @@ export interface StaticEntry {
   warnings: number;
 }
 
-/** A judged entry: the mean Eval score with its 95% confidence interval and minimum detectable effect. */
-export interface JudgedEntry {
+/** A mean Eval score with its 95% confidence interval and minimum detectable effect. */
+export interface ScoreEntry {
   mean: number;
   ci95: [number, number];
   mde: number;
   /** Case scores the mean is over. */
   n: number;
+}
+
+/** A judged entry: the score over all of a skill's cases. */
+export interface JudgedEntry extends ScoreEntry {
+  /** The same over the cases of one kind, for a run of that kind only. A Baseline recorded before this field has none. */
+  kinds?: Partial<Record<Kind, ScoreEntry>>;
   models: string[];
   recordedAt: string;
 }
@@ -70,12 +77,26 @@ export function stats(scores: number[]): Stats {
 const Z95 = 1.96;
 const Z_MDE = 2.8;
 
-/** A judged entry from case scores. The MDE compares two samples of this size and spread. */
-export function judgedEntry(scores: number[], models: string[], recordedAt = new Date().toISOString()): JudgedEntry {
+/** The MDE compares two samples of this size and spread. */
+function scoreEntry(scores: number[]): ScoreEntry {
   const { mean, sd, n } = stats(scores);
   const se = n > 0 ? sd / Math.sqrt(n) : 0;
   const clamp = (x: number) => Math.min(1, Math.max(0, x));
-  return { mean, ci95: [clamp(mean - Z95 * se), clamp(mean + Z95 * se)], mde: Z_MDE * Math.SQRT2 * se, n, models, recordedAt };
+  return { mean, ci95: [clamp(mean - Z95 * se), clamp(mean + Z95 * se)], mde: Z_MDE * Math.SQRT2 * se, n };
+}
+
+/** A judged entry from case scores, and from the scores of each kind when they are given. */
+export function judgedEntry(scores: number[], models: string[], recordedAt = new Date().toISOString(), byKind: Partial<Record<Kind, number[]>> = {}): JudgedEntry {
+  const kinds = Object.fromEntries(Object.entries(byKind).filter(([, s]) => s.length > 0).map(([k, s]) => [k, scoreEntry(s)]));
+  return { ...scoreEntry(scores), ...(Object.keys(kinds).length > 0 ? { kinds } : {}), models, recordedAt };
+}
+
+/** The part of a Baseline that a run of these kinds compares with: its own kind's entry for one kind, else the whole. Undefined when it was not recorded. */
+export function comparable(base: JudgedEntry | undefined, kinds: readonly Kind[]): JudgedEntry | undefined {
+  const [kind, ...others] = new Set(kinds);
+  if (!base || !kind || others.length > 0) return base;
+  const own = base.kinds?.[kind];
+  return own && { ...own, models: base.models, recordedAt: base.recordedAt };
 }
 
 /** Uplift needs at least this many paired cases; with fewer, the skill is unmeasured. */

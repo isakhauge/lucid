@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import type { Baseline, JudgedEntry, StaticEntry } from "../eval/baseline";
 import { BASELINE_FILE } from "../eval/baseline";
 import type { EvalReport } from "../eval/run";
-import { changelogSection, type ReleasePlan } from "./plan";
+import { changelogSection, git, type ReleasePlan } from "./plan";
 
 /** Sets `metadata.version` in a SKILL.md's frontmatter, and nothing else. */
 export function setSkillVersion(md: string, version: string): string {
@@ -42,14 +42,34 @@ export function retireCapability(taxonomy: string, skill: string, successor: str
   const lines = taxonomy.replace(/\r\n/g, "\n").split("\n");
   const i = lines.findIndex((l) => l.trim() === `- name: ${skill}`);
   if (i < 0) return taxonomy;
+  // The entry's fields line up with its `name`, two characters after the dash.
+  const pad = " ".repeat(lines[i]!.indexOf("-") + 2);
   let j = i + 1;
-  while (j < lines.length && /^\s{8}\S/.test(lines[j]!)) {
-    if (/^\s+status:/.test(lines[j]!)) lines[j] = lines[j]!.replace(/status:.*/, "status: retired");
-    if (/^\s+successor:/.test(lines[j]!)) lines.splice(j--, 1);
+  while (j < lines.length && lines[j]!.startsWith(pad)) {
+    if (lines[j]!.startsWith(`${pad}status:`)) lines[j] = `${pad}status: retired`;
+    if (lines[j]!.startsWith(`${pad}successor:`)) lines.splice(j--, 1);
     j++;
   }
-  lines.splice(j, 0, `        successor: ${successor}`);
+  lines.splice(j, 0, `${pad}successor: ${successor}`);
   return lines.join("\n");
+}
+
+/**
+ * Starts the Release's branch in a clean checkout. `undo` drops everything the Release did there and goes back to
+ * the branch or commit it started from; it returns what git refused, if anything.
+ */
+export function startBranch(repoRoot: string, branch: string): { undo(): string | undefined } | undefined {
+  const from = git(repoRoot, "symbolic-ref", "--short", "-q", "HEAD").out;
+  const start = from ? [from, "--"] : ["--detach", git(repoRoot, "rev-parse", "HEAD").out];
+  if (!git(repoRoot, "checkout", "-b", branch).ok) return undefined;
+  return {
+    undo() {
+      // Staged first, so the reset also removes the files the Release created.
+      for (const args of [["add", "-A"], ["reset", "--hard"], ["checkout", ...start], ["branch", "-D", branch]])
+        if (!git(repoRoot, ...args).ok) return `git ${args.join(" ")}`;
+      return undefined;
+    },
+  };
 }
 
 export interface ApplyOptions {
