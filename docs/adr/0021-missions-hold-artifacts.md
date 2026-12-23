@@ -6,6 +6,15 @@ A Mission now has a folder `artifacts/`. Each version of an answer is an **Artif
 
 A version ends with a verdict: chosen, rejected or still open. To **toss** a version is to reject it and set it aside. Its files stay, with the reason, and it can come back. A version that is running code is stopped, its last work is committed on its branch, its worktree is removed and the branch is kept. Git deletes ignored files such as `.env` with the worktree, so Lucid names them and asks first.
 
+Four rules protect work in a toss:
+
+- Only a version that the user names is tossed. When the user chooses one version, the notes of its rivals change, and no worktree goes.
+- A yes to toss is no yes to delete an ignored file. That takes a yes for the file by name.
+- A commit check that refuses the unfinished work is never skipped. The version is then rejected, its worktree stays, and Lucid says why.
+- The branch stays until the user deletes it. `git-arrange-checkouts` removes a worktree with an unmerged branch only for a version that was tossed by name. It also leaves a worktree that holds something git would delete without a warning: a commit on no branch, a repo of its own, or a change in a file that git was told to overlook.
+
+`harness/test/toss.test.ts` tries on real repos what these rules rely on.
+
 The Artifacts of a Mission are shown on one page, the gallery. A script writes it from the notes, as a plain file.
 
 ## How a page is held back
@@ -35,6 +44,8 @@ This adds `artifacts/` to the contents of a Mission in [ADR 0012](0012-missions-
 
 - **Mockups in the project's own page, in a worktree, as before**: rejected as the default. They use the real components, but each look costs a worktree and an install, and two of them are hard to see side by side. It stays for a question that needs the real code.
 - **Delete a version that lost**: rejected. The reason that it lost is worth keeping, and people change their mind.
+- **Merge or delete the branch of a tossed version**: rejected. A merge brings in code that lost, and without its branch the version cannot come back.
+- **Commit unfinished work past a failing check**: rejected. The check is the project's own rule, and the worktree can wait.
 - **A local server for the gallery, as `/lucid:inventory` has**: not now. A plain file opens tomorrow with no program running. A server is the right step once the user can react on the page.
 - **The gallery in the Mission pane**: rejected. The pane shows text beside the chat, not pages.
 - **Artifacts in the repo**: rejected. They would need a worktree and a commit, and would end up on the main line.

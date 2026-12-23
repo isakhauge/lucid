@@ -48,7 +48,20 @@ test('a rival that was set aside names the version that won, and a reason of its
     'x-c.md': line('Rejected, because it is slow'), 'x-c.html': 'c',
   })
   expect(Object.fromEntries(read(folder).aside.map(one => [one.name, one.why]))).toEqual({ 'x-b': 'A was chosen, because the late orders are at the top', 'x-c': 'It is slow' })
-  expect(gallery(folder)).toContain('<br>A was chosen, because the late orders are at the top</p>')
+  expect(gallery(folder)).toContain('<br>A was chosen, because the late orders are at the top<br>')
+})
+
+test('a version whose rival was tossed is not called the only one so far', () => {
+  const left = { 'x-b.md': note('B'), 'x-b.html': 'b' }
+  expect(gallery(mission(left))).toContain('One version so far.')
+  expect(gallery(mission({ ...left, 'x-a.md': note('A', { verdict: 'rejected' }) }))).toContain('One version open.')
+})
+
+test('a version that was brought back is open again beside its rivals', () => {
+  const back = note('A', {}, 'Text.\n\n- 2026-12-22: Rejected, because it is slow\n- 2026-12-23: Open again')
+  const found = read(mission({ 'x-a.md': back, 'x-a.html': 'a', 'x-b.md': note('B', { verdict: 'chosen' }), 'x-b.html': 'b' }))
+  expect(found.questions.map(one => names(one.versions))).toEqual([['x-a', 'x-b']])
+  expect([found.aside, found.questions[0]!.versions[0]!.why]).toEqual([[], ''])
 })
 
 test('two questions of the same day go by the time their files changed, also after the gallery was written', () => {
@@ -176,7 +189,20 @@ test('the page never says today, and names only what works in the chat for the v
   const picked = mission({ 'x-b.md': note('Y', { verdict: 'chosen' }, 'Text.\n\n- 2026-12-21: Chosen, because it is calm'), 'x-b.html': 'y' })
   expect(gallery(picked)).toContain('<b>Chosen on December 21, 2026</b>It is calm')
   expect(gallery(picked)).not.toContain('Say in the chat')
-  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today|toss|bring version|in my project/i)
+  expect(gallery(two)).toContain('<dt>/lucid:workspace toss version A</dt><dd>sets A aside</dd>')
+  for (const html of [one, picked].map(gallery)) expect(html).not.toMatch(/toss|bring version/i)
+  for (const html of [one, two, picked].map(gallery)) expect(html).not.toMatch(/today|in my project/i)
+})
+
+test('a version that was set aside keeps its reason, and says how to get it back by a name that only it has', () => {
+  const gone = (question: string, line: string) => note('T', { question, verdict: 'rejected' }, `Text.\n\n- 2026-12-23: ${line}`)
+  const files = { 'x-a.md': gone('X?', 'Rejected, because it is slow'), 'x-b.md': gone('X?', 'Rejected\n- 2026-12-23: Branch x-b at 1a2b3c4, worktree removed') }
+  const html = gallery(mission(files))
+  expect(html).toContain('<p>X?<br>It is slow<br>To get it back, say <code>/lucid:workspace bring version A back</code></p>')
+  expect(html).toContain('<p>X?<br>To get it back, say <code>/lucid:workspace bring version B back</code></p>')
+  const twice = gallery(mission({ ...files, 'y-a.md': gone('Y?', 'Rejected') }))
+  for (const name of ['x-a', 'y-a', 'B']) expect(twice).toContain(`bring version ${name} back`)
+  expect(twice).not.toContain('bring version A back')
 })
 
 test('an earlier version opens inside the gallery, never as a link to its file', () => {

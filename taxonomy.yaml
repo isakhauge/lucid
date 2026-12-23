@@ -155,6 +155,9 @@ capabilities:
     - name: workspace-show-artifacts
       deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
       status: active
+    - name: workspace-toss-version
+      deliverable: one version of an Artifact set aside with its reason and no work lost, or back beside its rivals
+      status: active
     - name: workspace-clear-files
       deliverable: a home of Missions without the ones the user chose to clear
       status: active
@@ -243,5 +246,6 @@ verbs:
   resume: { meaning: find saved work and where it goes on, banned: [restore, reopen] }
   save: { meaning: write a result to a Workflow File, banned: [store, persist] }
   show: { meaning: open the Artifacts of a Mission for a person to look at, banned: [display, present] }
+  toss: { meaning: "set one version aside so that it can come back", banned: [discard, reject] }
   list: { meaning: show the Tickets of a piece of work with their state, banned: [enumerate] }
   move: { meaning: bring one Ticket to its next state, banned: [transition, advance] }

@@ -198,7 +198,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 
 | Command | What you get |
 |---|---|
-| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared, and a page with its mockups |
+| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared, and a page with its mockups, where you can set one aside and bring it back |
 | `/lucid:handoff` | this session's work in one file, picked up in another session, or deleted |
 
 **Lucid itself**
