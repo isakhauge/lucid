@@ -55,6 +55,14 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
     <img src="docs/assets/card-building-light.svg" width="49%" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
   </picture>
   <picture>
+    <source srcset="docs/assets/card-prototypes-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-prototypes-light.svg" width="49%" alt="Prototypes. Try it first. See two ways side by side. Pick one, and Lucid makes it real.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-worktrees-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-worktrees-light.svg" width="49%" alt="Worktrees. Main stays clean. Lucid works in its own copy. You decide what goes in.">
+  </picture>
+  <picture>
     <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
     <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
   </picture>
