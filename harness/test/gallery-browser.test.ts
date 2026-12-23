@@ -94,7 +94,7 @@ const knocked: Record<Mode, Set<string>> = { bare: new Set(), alone: new Set(), 
 /** What the test page told its own window from inside the gallery, and what the gallery looked like afterwards. */
 let said: string[] = [];
 let after = { address: "", tabs: 0, title: "", pwned: true, pictures: 0, frames: 0, warning: "", labels: [] as string[] };
-let large = { width: 0, height: 0, label: "", starts: 0 };
+let large = { width: 0, height: 0, label: "", labelWidth: 0, starts: 0 };
 
 const secret = join(home, "secret.txt");
 const REPORTER = `<button id=b>b</button><a id=a href="#far">x</a><p id=far style="margin-top:3000px">far</p>${js(`
@@ -156,7 +156,7 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
     mkdirSync(folder, { recursive: true });
     writeFileSync(secret, "SECRET");
     writeFileSync(join(folder, "..", "mission.md"), `# ${HOSTILE}\n`);
-    writeFileSync(join(folder, "reporter-a.md"), note("Which?", HOSTILE));
+    writeFileSync(join(folder, "reporter-a.md"), note("Which?", `${HOSTILE}${" and a long title".repeat(8)}`));
     writeFileSync(join(folder, "reporter-a.html"), REPORTER);
     for (const [name, html] of built("gallery")) {
       writeFileSync(join(folder, `${name}.md`), note("Which?"));
@@ -178,7 +178,7 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
     await view.evaluate(`(location.hash='full-reporter-a',0)`);
     await settle(400);
     large = await view.evaluate<typeof large>(`(()=>{const f=document.querySelector('#full-reporter-a iframe').getBoundingClientRect();
-      return {width:f.width,height:f.height,label:document.querySelector('#full-reporter-a .full').textContent,starts:heard.starts.size}})()`);
+      return {width:f.width,height:f.height,label:document.querySelector('#full-reporter-a .full').textContent,labelWidth:document.querySelector('#full-reporter-a .full span').getBoundingClientRect().width,starts:heard.starts.size}})()`);
 
     await Promise.race([view.cdp("Browser.close").catch(() => {}), settle(2000)]);
     // Chrome writes the end of its network log while it closes.
@@ -227,6 +227,8 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
     expect(large.width).toBe(1200);
     expect(large.height).toBeGreaterThan(650);
     expect(large.label).toContain(LABEL.page);
+    // A long title once squeezed the label to nothing, and its letters pushed the page out of the window.
+    expect(large.labelWidth).toBeGreaterThan(200);
     expect(large.starts).toBe(1);
   });
 });
