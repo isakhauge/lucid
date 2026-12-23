@@ -51,7 +51,7 @@ A leg runs from Set the rivals to Reply, in this order. Close only when the user
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Save every file through `lucid:workspace`, as [the workflow file rule](references/workflow-files.md) says, and follow [the secrets rule](references/secrets.md).
 - Keep earlier entries as they are.
 - "Not picked" is no reason for a rejected candidate.

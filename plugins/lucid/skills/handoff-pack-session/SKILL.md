@@ -39,7 +39,8 @@ Input: the session so far, and optionally who goes on with it and what they will
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Take the evidence from git, from files and from command output, not from memory.
 - Remove every secret and all personal data, as [the secrets rule](references/secrets.md) says. It holds for your reply too, and for output that you quote. A value that the user wrote in the request is still a secret.
 - Save each handoff as a new file in the home of handoffs, `~/.lucid/handoffs/` unless the user names another, or where the user says.

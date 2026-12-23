@@ -33,7 +33,7 @@ Input: code to build, test, prototype, review or restructure. If it is none of t
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - This Front Door only routes and composes. It writes no code itself.
 
 ## Definition of done

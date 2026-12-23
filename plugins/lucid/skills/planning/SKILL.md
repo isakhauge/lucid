@@ -32,7 +32,7 @@ Input: a goal, a plan or a decision. If it is none of these, no row fits.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - This Front Door only routes and composes. It does no planning itself.
 
 ## Definition of done

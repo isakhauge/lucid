@@ -41,7 +41,8 @@ Take the moves in this order, because a candidate without a tested suspect behin
 
 ## Invariants
 
-- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Change no code, and design no interface yet.
 - Survey at most three areas, and name at most five candidates.
 - Each note has its `file:line`, and each pair has its explanation.

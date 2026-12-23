@@ -12,7 +12,7 @@ Exact H2 headings, in this order. A section that appears is in this order, and t
 | `## Terms` | no | Only words this skill uses with a local meaning, each with a short definition. Leading Words are in italics. A word that two or more skills use goes to the Glossary (`GLOS-002`). |
 | `## Principles` | no | Declarative stances, each with its reason, for cases no step foresaw. |
 | `## Moves` | yes | Opens with the `Input: …` line and its check. Shaped by `metadata.task-type`, as the next part says. |
-| `## Invariants` | yes | Hard constraints, kept verbatim: file paths, tool names, output formats, schemas, naming, never and always rules, safety limits, and pointers to shared rules such as the question rule and the secrets rule. When in doubt, it is an invariant. |
+| `## Invariants` | yes | Hard constraints, kept verbatim: file paths, tool names, output formats, schemas, naming, never and always rules, safety limits, the question lines, and pointers to shared rules such as the secrets rule. When in doubt, it is an invariant. |
 | `## Definition of done` | yes | Expands `metadata.deliverable` and agrees with it. Gives the output's shape, contents and quality bar, then the stop signal. |
 | `## Failure modes` | no | 3 to 6 named failures, each with its fix. |
 | `## Boundaries` | no | Each adjacent case, described by the neighbor's job and never by its name. The move is always to stop and hand back to the Front Door. |
@@ -26,6 +26,25 @@ There is no `## Identity` section, no role line and no "You are…". No H1 resta
 - `mixed`: the ordered part as numbered steps, each ending in "Done when …", and the rest as a toolkit, in full sentences.
 
 An Internal Skill's Moves first check the input. When it fits another skill's job, they say so and stop: the Front Door routes the request.
+
+## Questions to the user
+
+A skill that asks the user something has one of these two under Invariants.
+
+When an answer can lead to something deleted, paid, published or sent, or to a change that is hard to undo, vendor the Shared File `shared/references/questions.md` into the skill and link it:
+
+```markdown
+- Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+```
+
+Otherwise, use these lines word for word, and do not link the file, because each skill that links it loads it again:
+
+```markdown
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
+```
+
+A Front Door takes only the first line. So does a body near its size limit whose moves already say what each question holds.
 
 ## Front Doors
 
