@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -344,11 +344,11 @@ describe("applyRelease", () => {
 });
 
 describe("the release command, in a copy of this repo", () => {
-  /** This repo's tracked files at their version tag, then a commit that a Release can ship. */
+  /** This repo's tracked files at their version tag, then a commit that a Release can ship. Quality cases stay out: they are half of the files, which are slow to copy on Windows, and the Linter does not need them. */
   function copyOfRepo(): { root: string; release: (...args: string[]) => { ok: boolean; out: string }; edit: (path: string, change: (text: string) => string) => void; commit: (msg: string) => void } {
     const root = mkdtempSync(join(tmpdir(), "release-repo-"));
     tmp.push(root);
-    for (const f of git(REPO_ROOT, "ls-files", "-z").out.split("\0").filter(Boolean)) {
+    for (const f of git(REPO_ROOT, "ls-files", "-z").out.split("\0").filter((f) => f && !f.includes("/evals/quality/"))) {
       if (!existsSync(join(REPO_ROOT, f))) continue;
       mkdirSync(dirname(join(root, f)), { recursive: true });
       cpSync(join(REPO_ROOT, f), join(root, f));
@@ -378,36 +378,45 @@ describe("the release command, in a copy of this repo", () => {
   const SKILL = "plugins/lucid/skills/thinking-premortem-plan/SKILL.md";
   const state = (root: string) => ["HEAD", "--abbrev-ref HEAD"].map((a) => git(root, "rev-parse", ...a.split(" ")).out).concat(git(root, "status", "--porcelain").out, git(root, "branch", "--list").out);
 
-  test("retiring a skill passes lint and commits the Release", () => {
-    const { root, release } = copyOfRepo();
+  // One copy for the three tests, in this order: each failed Release must leave it fit for the next one.
+  let repo: ReturnType<typeof copyOfRepo>;
+  beforeAll(() => {
+    repo = copyOfRepo();
+  }, SLOW);
+
+  test("a Release that fails lint leaves the checkout as it was", () => {
+    const { root, release, edit, commit } = repo;
+    // A lint error that the Release does not repair.
+    edit("layers.yaml", (t) => `${t}- id: broken\n`);
+    commit("chore: break the Layer Registry");
+    const before = state(root);
+    const r = release("--no-pr");
+    expect(r.ok).toBe(false);
+    expect(r.out).toContain("fails lint");
+    expect(r.out).toContain("`broken`");
+    expect(state(root)).toEqual(before);
+    git(root, "reset", "--hard", "HEAD~1");
+  }, SLOW);
+
+  test("a Release whose push fails leaves a detached HEAD as it was", () => {
+    const { root, release } = repo;
+    git(root, "checkout", "-q", "--detach");
+    const before = state(root);
+    // The copy has no remote.
+    const r = release();
+    expect(r.ok).toBe(false);
+    expect(r.out).toContain("push failed");
+    expect(state(root)).toEqual(before);
+    git(root, "checkout", "-q", "main");
+  }, SLOW);
+
+  test("after them, a Release that retires a skill passes lint and is committed", () => {
+    const { root, release } = repo;
     const r = release("--no-pr");
     expect(r.out).toContain("Committed v");
     expect(r.ok).toBe(true);
     expect(git(root, "status", "--porcelain").out).toBe("");
     expect(existsSync(join(root, SKILL))).toBe(false);
     expect(readFileSync(join(root, "taxonomy.yaml"), "utf8")).toMatch(/- name: thinking-premortem-plan\n(      .*\n)*      status: retired\n      successor: thinking-critique-idea\n/);
-  }, SLOW);
-
-  test("a Release that fails leaves the checkout as it was, and a retry can pass", () => {
-    const { root, release, edit, commit } = copyOfRepo();
-    // A lint error that the Release does not repair.
-    edit("layers.yaml", (t) => `${t}- id: broken\n`);
-    commit("chore: break the Layer Registry");
-    const before = state(root);
-    const failed = release("--no-pr");
-    expect(failed.ok).toBe(false);
-    expect(failed.out).toContain("fails lint");
-    expect(state(root)).toEqual(before);
-
-    git(root, "revert", "--no-edit", "HEAD");
-    // The same from a detached HEAD, when the push fails: there is no remote.
-    git(root, "checkout", "-q", "--detach");
-    const detached = state(root);
-    const unpushed = release();
-    expect(unpushed.ok).toBe(false);
-    expect(unpushed.out).toContain("push failed");
-    expect(state(root)).toEqual(detached);
-
-    expect(release("--no-pr").ok).toBe(true);
   }, SLOW);
 });
