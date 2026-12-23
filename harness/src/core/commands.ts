@@ -6,11 +6,12 @@ import { corpusFromSkillsDir, loadCorpus } from "../lint/corpus";
 import { dirname, join, relative, sep } from "node:path";
 import { exportDomain } from "../export/portable";
 import { importSkill } from "../import/skill";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { type Level, changelogSection, git, planRelease } from "../release/plan";
 import { applyRelease } from "../release/apply";
 import { BASELINE_FILE, checkStatic, contentHash, parseBaseline } from "../eval/baseline";
-import { type Budget, type EvalReport, estimateEvals, formatEstimate, formatEvalReport, runEvals } from "../eval/run";
+import { changedSkills } from "../eval/changed";
+import { type Budget, type EvalReport, estimateEvals, formatEstimate, formatEvalReport, formatSummary, runEvals } from "../eval/run";
 import { type Kind, KINDS } from "../eval/stage";
 import { loadConfig, MODEL_ALIASES } from "./config";
 import { pairs } from "../lint/collision";
@@ -129,7 +130,7 @@ export const COMMANDS: Command[] = [
   {
     path: ["eval"],
     summary:
-      "Run Evals: eval [skill...] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
+      "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
     tool: "eval",
     // An agent that gets the arguments wrong must not start a paid run by accident.
     refuseTool(args) {
@@ -145,6 +146,8 @@ export const COMMANDS: Command[] = [
       let control = false;
       let concurrency: number | undefined;
       let cap: number | undefined;
+      let base: string | undefined;
+      let summary: string | undefined;
       const kinds: Kind[] = [];
       const cases: string[] = [];
       const models: string[] = [];
@@ -155,6 +158,14 @@ export const COMMANDS: Command[] = [
         else if (a === "--static") staticOnly = true;
         else if (a === "--estimate") estimate = true;
         else if (a === "--control") control = true;
+        else if (a === "--changed") {
+          base = args[++i];
+          if (!base) return { ok: false, message: "--changed needs a commit to compare with" };
+        }
+        else if (a === "--summary") {
+          summary = args[++i];
+          if (!summary) return { ok: false, message: "--summary needs a file" };
+        }
         else if (a === "--case") {
           const c = args[++i];
           if (!c) return { ok: false, message: "--case needs a case folder name" };
@@ -191,7 +202,17 @@ export const COMMANDS: Command[] = [
       const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
       const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
       if (missing.length > 0) return { ok: false, message: `No such skill: ${missing.join(", ")}` };
-      const skills = names.length > 0 ? names : corpus.skills.map((s) => s.name);
+      const all = corpus.skills.map((s) => s.name);
+      let skills = names.length > 0 ? names : all;
+      if (base !== undefined) {
+        if (names.length > 0 || cases.length > 0) return { ok: false, message: "--changed chooses the skills and cases itself, so it takes no skill names and no --case" };
+        try {
+          const changed = changedSkills(REPO_ROOT, base, SKILLS_PREFIX);
+          skills = all.filter((s) => changed.includes(s));
+        } catch (err) {
+          return { ok: false, message: (err as Error).message };
+        }
+      }
 
       const known = (c: string) => skills.some((s) => (kinds.length ? kinds : KINDS).some((k) => existsSync(join(PLUGIN_ROOT, "skills", s, "evals", k, c, "prompt.md"))));
       const unknown = cases.filter((c) => !known(c));
@@ -215,10 +236,12 @@ export const COMMANDS: Command[] = [
       const config = loadConfig();
       // --model replaces the target models for this run only.
       if (models.length > 0) config.targetModels = models;
+      const chosen = base === undefined ? {} : { smoke: config.changedEvals.smokeCases, qualityShare: config.changedEvals.qualityShare, scope: all };
+      const note = base === undefined ? "" : `Changed since ${base}: ${skills.join(", ") || "no skill"}.\n`;
 
       if (estimate) {
-        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config, budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined });
-        return { ok: true, message: json ? JSON.stringify(e) : formatEstimate(e), data: e };
+        const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config, budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined, ...chosen });
+        return { ok: true, message: json ? JSON.stringify(e) : `${note}${formatEstimate(e)}`, data: e };
       }
 
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
@@ -226,9 +249,10 @@ export const COMMANDS: Command[] = [
       const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
       // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
       if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
-      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude });
+      const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude, ...chosen });
+      if (summary) appendFileSync(summary, formatSummary(report));
       const failed = report.invocations.filter((i) => i.status === "failed");
-      return { ok: failed.length === 0, message: json ? JSON.stringify(report) : formatEvalReport(report), data: report };
+      return { ok: failed.length === 0, message: json ? JSON.stringify(report) : `${note}${formatEvalReport(report)}`, data: report };
     },
   },
   {

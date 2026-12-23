@@ -9,6 +9,25 @@
     "release": 15,
     "storeJudge": 1
   },
+  "changedEvals": {
+    "qualityShare": 0.4,
+    "smokeCases": [
+      "ask/where-start",
+      "authoring/check-by-name",
+      "building/implement-ticket",
+      "dream/elicit-plain",
+      "expedition/pursue-plain",
+      "git/commit-plain",
+      "handoff/resume-plain",
+      "inquiry/elicit-answers-client",
+      "inventory/browse",
+      "language/explain-dns",
+      "planning/resolve-continue",
+      "thinking/critique-four-day-week",
+      "tracking/list-plain",
+      "workspace/resume-plain"
+    ]
+  },
   "tokens": {
     "charsPerToken": 4
   },
