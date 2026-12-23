@@ -7,6 +7,7 @@ import { GLOSSARY_FILE } from "../src/core/paths";
 import { parseGlossary } from "../src/lint/glossary";
 import { corpusFromFiles } from "../src/lint/corpus";
 import { formatReport, lint } from "../src/lint/lint";
+import { homeEnv } from "./fixtures/home";
 import { delegatedBy, skillMd, withFm } from "../src/lint/rules/fixture";
 import { listingChars, SIZE_005, SKILL_LISTING_CHARS } from "../src/lint/rules/size";
 
@@ -80,15 +81,32 @@ describe("harness lint", () => {
     const denylist = join(tmp, "denylist.txt");
     writeFileSync(denylist, "# private names\nzanzibarco\n");
     const dir = skillsDir({ [GOOD_NAME]: { ...GOOD, "SKILL.md": skillMd(GOOD_FM, GOOD_BODY.replace("Write the fixture.", "Ship it for ZanzibarCo.")) } });
-    const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: denylist } });
+    const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...homeEnv(tmp), SKILLS_HARNESS_DENYLIST: denylist } });
     const out = r.stderr.toString();
     expect(r.exitCode).toBe(1);
     expect(out).toContain(`${GOOD_NAME}/SKILL.md: error PRIV-001`);
     expect(out).toContain("denylist entry on line 2");
     expect(out.toLowerCase()).not.toContain("zanzibarco");
-    // Without the file, as in CI, the same skill passes.
-    const ci = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...process.env, SKILLS_HARNESS_DENYLIST: join(tmp, "none.txt") } });
+    expect(out).toContain("Denylist: 1 term(s)");
+    // Without a denylist, as in CI, the same skill passes, and the report says that the rule did not run.
+    const env = homeEnv(mkdtempSync(join(tmp, "home-")));
+    const ci = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env });
     expect(ci.exitCode).toBe(0);
+    expect(ci.stdout.toString()).toContain("No denylist: PRIV-001 did not run");
+    const json = (e: typeof env) => JSON.parse(Bun.spawnSync(["bun", CLI, "lint", "--dir", dir, "--json"], { env: e }).stdout.toString()) as { denylist: number | null };
+    expect(json(env).denylist).toBeNull();
+    writeFileSync(denylist, "# private names\nother-name\n");
+    expect(json({ ...env, LUCID_HARNESS_DENYLIST: denylist }).denylist).toBe(1);
+  });
+
+  test("a variable that names a missing denylist is an error, under both names", () => {
+    const dir = skillsDir({ [GOOD_NAME]: GOOD });
+    const none = join(tmp, "none.txt");
+    for (const name of ["LUCID_HARNESS_DENYLIST", "SKILLS_HARNESS_DENYLIST"]) {
+      const r = Bun.spawnSync(["bun", CLI, "lint", "--dir", dir], { env: { ...homeEnv(tmp), [name]: none } });
+      expect(r.exitCode).toBe(1);
+      expect(r.stderr.toString().trim()).toBe(`The denylist ${none} does not exist. LUCID_HARNESS_DENYLIST or SKILLS_HARNESS_DENYLIST names it.`);
+    }
   });
 
   test("an unknown profile fails", () => {

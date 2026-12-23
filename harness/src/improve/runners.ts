@@ -1,10 +1,9 @@
 import { join } from "node:path";
+import { NO_HOOK_ENV } from "../core/home";
 import type { Runners } from "./loop";
 
-const NO_HOOK = { ...process.env, SKILLS_HARNESS_NO_HOOK: "1" };
-
 async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: number; stdout: string; stderr: string }> {
-  const p = Bun.spawn(cmd, { cwd, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", env: NO_HOOK });
+  const p = Bun.spawn(cmd, { cwd, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } });
   const [stdout, stderr] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   return { code: await p.exited, stdout, stderr };
 }

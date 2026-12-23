@@ -1,5 +1,5 @@
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { dataFolder } from "../core/home";
 
 /** The pinned embedding model: id and revision come from config, so scores stay comparable over time. */
 export interface EmbeddingConfig {
@@ -7,8 +7,6 @@ export interface EmbeddingConfig {
   model: string;
   revision: string;
 }
-
-export const MODEL_CACHE = join(homedir(), ".skills-harness", "models");
 
 /** Removes Domain ids, so two skills do not look alike only because they share a Domain. */
 export function withoutDomainTerms(text: string, domainIds: string[]): string {
@@ -28,7 +26,7 @@ export async function embed(texts: string[], cfg: EmbeddingConfig, download = fa
   } catch {
     return { reason: `the embedding package is not installed; run \`bun add --cwd harness --no-save ${cfg.package}\`` };
   }
-  lib.env.cacheDir = MODEL_CACHE;
+  lib.env.cacheDir = join(dataFolder(), "models");
   lib.env.allowRemoteModels = download;
   try {
     const extract = await lib.pipeline("feature-extraction", cfg.model, { revision: cfg.revision, dtype: "q8" });

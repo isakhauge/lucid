@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { loadConfig } from "../core/config";
 import { GLOSSARY_FILE, LAYERS_FILE, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, TAXONOMY_FILE } from "../core/paths";
 import { loadCorpus } from "../lint/corpus";
-import { loadDenylist } from "../lint/privacy";
+import { denylistNote, loadDenylist } from "../lint/privacy";
 import { closeStore, openStore } from "../store/db";
 import { simhash } from "../store/fingerprint";
 import { accept as acceptSuggestion, defer as deferSuggestion, reject as rejectSuggestion } from "../suggest/accept";
@@ -81,11 +81,12 @@ export const suggestAcceptCommand: Command = {
     const name = flag("--name");
     const text = flag("--text");
     if (!Number.isInteger(id) || !name || !text) return { ok: false, message: 'suggest accept needs <id> --name <sd-verb-object> --text "<deliverable>"' };
+    const denylist = loadDenylist();
     const { db, own } = suggestContext();
     try {
-      const r = acceptSuggestion(db, { id, name, deliverable: text, concern: flag("--concern"), layer: flag("--layer") === undefined ? undefined : Number(flag("--layer")), layersFile: LAYERS_FILE, taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: loadDenylist()?.map((e) => e.term) });
+      const r = acceptSuggestion(db, { id, name, deliverable: text, concern: flag("--concern"), layer: flag("--layer") === undefined ? undefined : Number(flag("--layer")), layersFile: LAYERS_FILE, taxonomyFile: TAXONOMY_FILE, glossaryFile: GLOSSARY_FILE, own, denylist: denylist?.map((e) => e.term) });
       if (!r.ok) return { ok: false, message: ["The scope bar refuses it:", ...r.reasons.map((x) => `- ${x}`)].join("\n") };
-      return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring scope ${name}` };
+      return { ok: true, message: `Added the planned capability ${name} to taxonomy.yaml: a Gap. Next: /lucid:authoring scope ${name}\n${denylist ? denylistNote(denylist.length) : "No denylist: the names were not checked against one"}` };
     } finally {
       closeStore(db);
     }

@@ -6,7 +6,7 @@ import { lintCommand, collisionsCommand } from "./lint";
 import { exportCommand, importCommand } from "./portable";
 import { releaseCommand } from "./release";
 import { standardBuildCommand, standardRuleCommand } from "./standard";
-import { storeImportCommand, storeNightlyCommand, storeQueryCommand, storeInstallHookCommand, storePurgeCommand } from "./store";
+import { storeImportCommand, storeMoveCommand, storeNightlyCommand, storeQueryCommand, storeInstallHookCommand, storePurgeCommand } from "./store";
 import { suggestCommand, suggestAddCommand, suggestAcceptCommand, suggestRejectCommand, suggestDeferCommand, suggestScanCommand } from "./suggest";
 import { versionCommand, VERSION } from "./version";
 
@@ -23,6 +23,7 @@ export const COMMANDS: Command[] = [
   exportCommand,
   standardBuildCommand,
   storeImportCommand,
+  storeMoveCommand,
   storeNightlyCommand,
   storeQueryCommand,
   storeInstallHookCommand,

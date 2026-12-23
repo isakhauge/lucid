@@ -59,6 +59,8 @@ bun run harness export --repo-bound
 ```
 
 - `harness lint` checks every skill against the Standard. It must end with 0 errors, and each finding links to its rule.
+- Without a denylist of private names, `harness lint` says "No denylist: PRIV-001 did not run". That is normal.
+- If you have used the Harness before, its data may still be in `~/.skills-harness`. `bun run harness store move` moves it to `~/.lucid/harness`. Run no lint or commit in an older checkout while it moves.
 - `harness eval --static` may say "static Baseline stale" for a skill. That is a note, not a failure.
 
 If you change the Mission pane, in `plugins/lucid/hooks/`, run these two as well:

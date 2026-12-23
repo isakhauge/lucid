@@ -10,7 +10,7 @@ export const PRIV_001 = defineRule({
   id: "PRIV-001",
   severity: "error",
   profiles: ["claude-code", "portable"],
-  statement: "No file holds a term from the local denylist `~/.skills-harness/denylist.txt`. The rule runs only where that file exists.",
+  statement: "No file holds a term from the local denylist `~/.lucid/harness/denylist.txt`. The rule runs only where that file exists, and `harness lint` says when it does not.",
   rationale:
     "Skills often start from private work. The denylist names what must never be published, and it is never committed, so the names it guards never appear in the repo. Findings cite the denylist line, not the term (spec section 14).",
   fixtures: {

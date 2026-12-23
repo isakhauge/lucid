@@ -1,8 +1,11 @@
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "../core/config";
+import { canMove, moveHome, newHome, noHook, oldHome } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { detectAndQueue } from "../improve/local";
-import { closeStore, openStore, storePath } from "../store/db";
+import { parseDenylist } from "../lint/privacy";
+import { closeStore, openStore, releaseStore, storePath } from "../store/db";
 import { installHook, transcriptFromHookInput } from "../store/hook";
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
@@ -19,7 +22,7 @@ export const storeImportCommand: Command = {
     const hook = args.includes("--hook");
     if (hook) {
       // A judge run or a nightly pass sets this, so their own sessions do not start another pass.
-      if (process.env.SKILLS_HARNESS_NO_HOOK) return { ok: true, message: "hook skipped inside a Harness run" };
+      if (noHook()) return { ok: true, message: "hook skipped inside a Harness run" };
       const transcript = transcriptFromHookInput(await Bun.stdin.text());
       if (!transcript) return { ok: true, message: "no transcript_path in the hook input" };
       paths = sessionFiles(transcript);
@@ -28,11 +31,36 @@ export const storeImportCommand: Command = {
     try {
       const s = importFiles(db, paths.length ? paths : undefined);
       if (hook && nightlyDue(db)) startNightlyInBackground(join(REPO_ROOT, "harness", "src", "cli.ts"));
-      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}`;
+      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}${!hook && canMove() ? `\nThe data is still in ${oldHome()}. Run \`bun run harness store move\` to move it.` : ""}`;
       return { ok: s.failed === 0, message: json ? JSON.stringify(s) : message, data: s };
     } finally {
       closeStore(db);
     }
+  },
+};
+
+/** The commands that undo a move, for the shell that reads them. */
+const GO_BACK =
+  process.platform === "win32"
+    ? 'in cmd.exe: rmdir "%USERPROFILE%\\.skills-harness" && move "%USERPROFILE%\\.lucid\\harness" "%USERPROFILE%\\.skills-harness"'
+    : "rm ~/.skills-harness && mv ~/.lucid/harness ~/.skills-harness";
+
+export const storeMoveCommand: Command = {
+  path: ["store", "move"],
+  summary: "Move the Harness's data from ~/.skills-harness to ~/.lucid/harness, and leave a link at the old place: store move. Run no lint or commit in an older checkout meanwhile.",
+  async run(args) {
+    if (args.length > 0) return { ok: false, message: `store move takes no arguments: ${args.join(" ")}` };
+    const result = moveHome(releaseStore);
+    if (result === "no data") return { ok: true, message: `There is no data to move. New data goes to ${newHome()}.` };
+    const first = { moved: `Moved ${oldHome()} to ${newHome()}.`, "link added": `The data was already in ${newHome()}. Added the missing link.`, "already moved": `The data is already in ${newHome()}.` }[result];
+    const list = join(newHome(), "denylist.txt");
+    const message = [
+      first,
+      `Store: ${existsSync(storePath()) ? "ok" : "none"}. Denylist: ${existsSync(list) ? `${parseDenylist(readFileSync(list, "utf8")).length} term(s)` : "none, so PRIV-001 does not run"}.`,
+      `${oldHome()} is now a link, so older checkouts still work. Leave it there.`,
+      `To go back: ${GO_BACK}`,
+    ].join("\n");
+    return { ok: true, message };
   },
 };
 
