@@ -215,17 +215,21 @@ test('of two starts at the same time only one runs, and a start that was cut off
   const lock = join(files(note).at, 'lock')
   expect(existsSync(lock)).toBe(false)
   writeFileSync(lock, JSON.stringify([process.pid, 'another time']))
+  let address: string | undefined
   try {
     const both = await Promise.all([0, 1].map(async () => {
       const one = begin('start', note, folder, '--serve', '--yes', yes, '--', 'bun', 'server.js')
       const [out, error, code] = await Promise.all([new Response(one.stdout).text(), new Response(one.stderr).text(), one.exited])
       return { code, out: out + error }
     }))
+    address = both.map(one => /running: (\S+)/.exec(one.out)?.[1]).find(one => one !== undefined)
     expect(both.map(one => one.code).sort()).toEqual([0, 1])
+    expect(await (await fetch(address!)).text()).toBe('page')
     expect(both.find(one => one.code === 1)!.out).toMatch(/under way|running already/)
   } finally {
     expect(run('stop', note).out).toContain('stopped: ')
   }
+  expect(await fetch(address!).then(() => 'still there', () => 'gone')).toBe('gone')
   expect(existsSync(lock)).toBe(false)
 }, 60_000)
 
