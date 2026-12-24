@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- When you work on Lucid's own skills, `bun run harness lint` now warns about an Eval grader that looks for a command with a pattern that misses it on a second line or after `git -C "<path>"`, or that finds a harmless command such as `git stash list` (`EVAL-005`).
+
 ## 0.10.1 - 2026-12-23
 
 ### What changed
