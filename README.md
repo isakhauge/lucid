@@ -229,7 +229,7 @@ Some requests need more than the plugin:
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
 - `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
 - A prototype that runs your project's code needs Bun, and [`srt`](https://github.com/anthropics/sandbox-runtime) 0.0.84 to run behind a wall. `srt` is an optional beta for macOS and Linux. Without it, Lucid asks before it starts one, because the prototype can then do anything that you can do.
-- `/lucid:authoring` works only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved.
+- `/lucid:authoring` changes skills only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved. Anywhere else, tell it what a skill of Lucid did wrong and what you wanted: after your yes, it keeps a short note in `~/.lucid/mistakes.md`, on your computer only.
 
 ## Try a design before you build it
 
