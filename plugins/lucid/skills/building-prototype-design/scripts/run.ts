@@ -13,7 +13,7 @@
 // Needs Bun 1.3.8 or newer. No packages.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type AddressInfo } from 'node:net'
 import { homedir, networkInterfaces, tmpdir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -282,12 +282,15 @@ export function takeLock(lock: string, timeOf = bornOf) {
     try { writeFileSync(lock, JSON.stringify([process.pid, timeOf(process.pid)]), { flag: 'wx' }); return } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
     const found = read(lock), [, pid, born] = /^\[(\d+),"(.*)"\]$/.exec(found) ?? []
     if (isAgain || pid === undefined || timeOf(Number(pid)) === born) throw busy
-    // The start that made it was ended before it could give it back. Moved away first, because yet another one can be doing the same.
-    const old = `${lock}.${process.pid}`
-    try { renameSync(lock, old) } catch { throw busy }
-    // On Windows, two starts can both move the same file, and the second takes it from the first. So it can be gone at any moment from here on.
-    if (read(old) !== found) { try { renameSync(old, lock) } catch {} throw busy }
-    rmSync(old, { force: true })
+    // The start that made it was ended before it could give it back. Only the one that claims this very lock may delete it, and
+    // only while it is still there, because by now another start can have put its own in its place. Nothing is moved: that
+    // would take away a lock in use for a moment, and on Windows two starts can both move the same file.
+    const claim = `${lock}.${createHash('sha256').update(found).digest('hex').slice(0, 16)}`
+    try { writeFileSync(claim, '', { flag: 'wx' }) } catch { throw busy }
+    try {
+      if (read(lock) !== found) throw busy
+      rmSync(lock)
+    } finally { rmSync(claim, { force: true }) }
   }
 }
 

@@ -8,7 +8,7 @@
 - What a research ticket finds now goes under "Findings so far" on a decision map, and no longer among your decisions. A map that you saved earlier works as before: it gets that part with its next finding, and its old lines stay where they are.
 - When Lucid writes a test with a stand-in for an outside service, it takes the answers and the failures of the stand-in from the real service, so that the test does not pass on made-up behavior.
 - Six instructions in the skills have clearer wording. You can notice two of them: temporary log lines that Lucid adds with your agreement now start with a tag such as `[lucid-trace-1]`, and a finished decision map ends with the message that every decision on it is made.
-- When two starts of the same prototype meet on Windows, the one that has to wait now always says that another start is under way. It could end with a raw `ENOENT` error.
+- When two starts of the same prototype meet on Windows, the one that has to wait now always says that another start is under way. It could end with a raw `ENOENT` error. On any computer, when three or more met at the lock of a start that was cut off, two of them could run in rare cases. Now only one does.
 - When you work on Lucid's own skills, `/lucid:authoring` now prefers words that the model already knows, and cuts sentences that change nothing.
 
 ## 0.10.1 - 2026-12-23
