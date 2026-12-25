@@ -769,6 +769,7 @@ The Front Door `authoring` and six Internal Skills. [`taxonomy.yaml`](../taxonom
   - Edits the skill, then runs the Linter and the Evals. It is done when lint is clean and the Verdict does not regress.
   - Adds new terms to GLOSSARY.md, and runs `harness catalog` when a Front Door or a description changes.
   - Never edits the Baseline.
+  - Takes a complaint about a skill of Lucid in any repo, and offers to save it as a note in `~/.lucid/mistakes.md` ([ADR 0023](adr/0023-the-user-keeps-notes-of-mistakes.md)). One note changes no skill, unless the user asks for it. A second of the same kind is a pattern: in the Lucid repo, the skill then writes an Eval case with made-up data that the current text must fail, before it changes the text. Its `references/mistakes.md` has the rules.
 - **reshape**:
   - Fires on the split and merge triggers (section 4).
   - The union of the old skills' trigger evals must route correctly on the new set.
