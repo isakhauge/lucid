@@ -10,6 +10,7 @@ import { installHook, transcriptFromHookInput } from "../store/hook";
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
+import { formatRepair, repairStore } from "../store/repair";
 import type { Command } from "./command";
 
 export const storeImportCommand: Command = {
@@ -74,11 +75,28 @@ export const storeNightlyCommand: Command = {
       const report = await runNightly(db, { config, pluginRoot: PLUGIN_ROOT, judge: args.includes("--no-judge") ? null : undefined });
       const queue = detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
       const data = { ...report, findings: queue };
-      const text = `${formatNightly(report)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.suppressed} suppressed`;
+      const text = `${formatNightly(report)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.closed.length} closed, ${queue.suppressed} suppressed`;
       return { ok: true, message: args.includes("--json") ? JSON.stringify(data) : text, data };
     } finally {
       closeStore(db);
     }
+  },
+};
+
+export const storeRepairCommand: Command = {
+  path: ["store", "repair"],
+  summary: "Repair old Store rows and close the Findings that no longer hold: store repair [--apply] [--json]. Without --apply it only shows what it would change. It calls no model.",
+  async run(args) {
+    const unknown = args.filter((a) => a !== "--apply" && a !== "--json");
+    if (unknown.length > 0) return { ok: false, message: `store repair takes --apply and --json only: ${unknown.join(" ")}` };
+    const path = storePath();
+    if (!existsSync(path)) return { ok: true, message: `There is no Store at ${path}, so there is nothing to repair.` };
+    const config = loadConfig();
+    const report = repairStore(path, args.includes("--apply"), {
+      pluginRoot: PLUGIN_ROOT,
+      detect: (db) => detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
+    });
+    return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRepair(report), data: report };
   },
 };
 

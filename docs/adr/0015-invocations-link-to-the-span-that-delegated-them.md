@@ -17,3 +17,5 @@ The Store counts an Invocation as a flat span that ends at the next anchor ([ADR
 - `weak-skills` needs to know which skills are Front Doors. The Internal Skill description form ("Internal to lucid:<sd>.") or the Store's `skill_registry` table can tell it.
 - The Glossary entry for Invocation names its parent, and Routing Miss is a new Glossary term.
 - Since a Front Door that does not fit hands the request on in the same turn, a child span is no longer always a Delegation. A child that is a different Front Door counts as a Routing Miss unless the Front Door, or a caller above it in the turn, declares it in `metadata.requires`. `skill_registry` stores that field for the Plugin's own skills.
+- `harness store repair` re-imports the rows from before the migration whose transcripts still exist. For the rest, `merge-candidates` also skips a Front Door with its own Internal Skill when there is no link.
+- `ask` is not judged on Routing Misses. Its work is to name the Front Doors that fit, so the one that follows it is its result.
