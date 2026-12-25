@@ -44,14 +44,18 @@ function plugin(): string {
   return root;
 }
 
+/** A prompt record as Claude Code writes it for a person, and the record that lists the session's skills. */
+const PERSON = { origin: { kind: "human" }, promptSource: "typed" };
+const listing = (names: string[], isInitial = true) => JSON.stringify({ type: "attachment", attachment: { type: "skill_listing", names, isInitial } });
+
 /** Five prompts that share words with reviewing-invoices, in turns that start no skill. */
 function transcripts(): string[] {
   const file = join(tmp, "s-audit.jsonl");
-  const lines: string[] = [];
+  const lines: string[] = [listing([`${OWN}:reviewing-invoices`, `${OWN}:drafting-letters`])];
   ["check these billing invoices for tax errors", "billing invoices totals look wrong, tax errors?", "find tax errors in billing invoices from march",
     "are the billing invoices missing totals", "review billing invoices: tax errors and totals"].forEach((text, i) => {
     const ts = new Date(NOW - (i + 1) * 3_600_000).toISOString();
-    lines.push(JSON.stringify({ type: "user", sessionId: "s-audit", uuid: `u${i}`, timestamp: ts, message: { role: "user", content: text } }));
+    lines.push(JSON.stringify({ type: "user", sessionId: "s-audit", uuid: `u${i}`, timestamp: ts, ...PERSON, message: { role: "user", content: text } }));
     lines.push(JSON.stringify({ type: "assistant", sessionId: "s-audit", uuid: `a${i}`, timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }));
   });
   writeFileSync(file, lines.join("\n"));
@@ -201,7 +205,7 @@ describe("weak-skills", () => {
 
 describe("a Front Door that starts another Front Door in the same turn", () => {
   const door = "Routes a request. Use when a request needs a skill.";
-  const QUIET = ["git", "language", "handoff", "dream", "ask"];
+  const QUIET = ["git", "language", "handoff", "dream", "expedition"];
   const SKILLS: Record<string, { description: string; requires?: string }> = {
     planning: { description: door, requires: "lucid:planning-grill-plan" },
     "planning-grill-plan": { description: "Does the work. Internal to lucid:planning.", requires: "lucid:tracking lucid:building" },
@@ -209,6 +213,7 @@ describe("a Front Door that starts another Front Door in the same turn", () => {
     inquiry: { description: door },
     tracking: { description: door },
     thinking: { description: door },
+    ask: { description: door },
     ...Object.fromEntries(QUIET.map((s) => [s, { description: door }])),
   };
 
@@ -250,6 +255,10 @@ describe("a Front Door that starts another Front Door in the same turn", () => {
     expect(flagged(["planning", "building"])).toEqual({ [`${OWN}:planning`]: 1 });
   });
 
+  test("`ask` is not judged on it: another Front Door is what it leads to", () => {
+    expect(flagged(["ask", "building"])).toEqual({});
+  });
+
   test("a Delegation that it declares is none", () => {
     expect(flagged(["building", "inquiry"])).toEqual({});
   });
@@ -265,6 +274,22 @@ describe("a Front Door that starts another Front Door in the same turn", () => {
 });
 
 describe("merge-candidates", () => {
+  test("a Front Door and its own Internal Skill are skipped without a link; another door's is not", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    reg.run(`${OWN}:git`, "Records changes. Use when a change needs a commit.", OWN);
+    reg.run(`${OWN}:git-commit-changes`, `Commits changes. Internal to ${OWN}:git.`, OWN);
+    reg.run(`${OWN}:tracking-file-tickets`, `Files Tickets. Internal to ${OWN}:tracking.`, OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000)`,
+    );
+    for (let i = 0; i < 10; i++) ["git", "git-commit-changes", "tracking-file-tickets"].forEach((s, k) => inv.run(`s${i}`, k, `${OWN}:${s}`, NOW + k, NOW + k));
+    const pairs = (runQuery(db, "merge-candidates", qcfg, NOW) as { a: string; b: string }[]).map((p) => `${p.a} ${p.b}`).sort();
+    expect(pairs).toEqual([`${OWN}:git ${OWN}:tracking-file-tickets`, `${OWN}:git-commit-changes ${OWN}:tracking-file-tickets`]);
+    db.close();
+  });
+
   test("a Delegation pair is skipped; two skills that only share sessions are still reported", () => {
     const db = openStore(":memory:");
     const inv = db.query(
@@ -314,7 +339,8 @@ describe("missed-trigger audit", () => {
     writeFileSync(
       file,
       [
-        JSON.stringify({ type: "user", sessionId: "s-internal", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        listing([`${OWN}:planning`, `${OWN}:planning-grill-plan`]),
+        JSON.stringify({ type: "user", sessionId: "s-internal", uuid: "u", timestamp: ts, ...PERSON, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
         JSON.stringify({ type: "assistant", sessionId: "s-internal", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
       ].join("\n"),
     );
@@ -333,13 +359,71 @@ describe("missed-trigger audit", () => {
     writeFileSync(
       file,
       [
-        JSON.stringify({ type: "user", sessionId: "s-deep", uuid: "u", timestamp: ts, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
+        listing([`${OWN}:planning`, `${OWN}:planning-grill-plan`]),
+        JSON.stringify({ type: "user", sessionId: "s-deep", uuid: "u", timestamp: ts, ...PERSON, message: { role: "user", content: "grills a person on a plan that needs questioning" } }),
         JSON.stringify({ type: "assistant", sessionId: "s-deep", uuid: "a", timestamp: ts, message: { role: "assistant", content: [{ type: "text", text: "ok" }] } }),
       ].join("\n"),
     );
     await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
     expect(db.query("SELECT candidate_skill FROM missed_trigger_candidates").all()).toEqual([{ candidate_skill: `${OWN}:planning` }]);
     db.close();
+  });
+});
+
+describe("which prompts count as a missed trigger", () => {
+  const SKILL = `${OWN}:planning`;
+  const TEXT = "my plan needs questioning before the decision";
+  let n = 0;
+  /** Audits one session with this prompt, and returns the skills that it may have missed. */
+  async function missed(record: object, o: { before?: string[]; after?: string[]; text?: string; dir?: string } = {}): Promise<string[]> {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES (?, ?, ?, 0)");
+    reg.run(SKILL, "Turns goals into decisions. Use when a plan needs questioning, or a decision needs a record.", OWN);
+    reg.run(`${OWN}:thinking`, "Tests an idea. Use when a plan needs a critique.", OWN);
+    const dir = join(tmp, `kinds-${n++}`, o.dir ?? "");
+    mkdirSync(dir, { recursive: true });
+    const file = join(dir, "s.jsonl");
+    const base = { sessionId: "s", timestamp: new Date(NOW - 3_600_000).toISOString() };
+    const answer = JSON.stringify({ ...base, type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "ok" }] } });
+    writeFileSync(file, [...(o.before ?? [listing([SKILL])]), JSON.stringify({ ...base, type: "user", message: { role: "user", content: o.text ?? TEXT }, ...record }), ...(o.after ?? []), answer].join("\n"));
+    await auditMissedTriggers(db, { files: [file], windowDays: 7, capUsd: 0, judgeModel: "fake", now: NOW });
+    const rows = db.query("SELECT candidate_skill AS s FROM missed_trigger_candidates").all() as { s: string }[];
+    db.close();
+    return rows.map((r) => r.s);
+  }
+
+  test("a prompt that a person typed, or a suggested one that they sent, counts", async () => {
+    expect(await missed(PERSON)).toEqual([SKILL]);
+    expect(await missed({ ...PERSON, promptSource: "suggestion_accepted" })).toEqual([SKILL]);
+  });
+
+  const machine: Record<string, [object, { dir?: string }?]> = {
+    "an Eval grader or another headless run": [{ entrypoint: "sdk-cli", promptSource: "sdk" }],
+    "a message from another agent": [{ entrypoint: "some-app", origin: null, promptSource: "sdk" }],
+    "a background notice": [{ origin: { kind: "task-notification" }, promptSource: "system" }],
+    "an automatic summary": [{ ...PERSON, isCompactSummary: true }],
+    "a subagent brief": [{ ...PERSON, isSidechain: true, agentId: "a1" }],
+    "a record that does not say who sent it": [{}],
+  };
+  for (const [name, [record, o]] of Object.entries(machine))
+    test(`${name} does not count`, async () => {
+      expect(await missed(record, o)).toEqual([]);
+    });
+
+  test("only the person's own words count, not the text they pasted", async () => {
+    const paste = `<pasted_content id="1">\n${TEXT}\n</pasted_content id="1">`;
+    expect(await missed(PERSON, { text: paste })).toEqual([]);
+    expect(await missed(PERSON, { text: `the answer of the other one: ${paste}` })).toEqual([]);
+    expect(await missed(PERSON, { text: `${TEXT} ${paste}` })).toEqual([SKILL]);
+  });
+
+  test("the session must have had the skill when Claude answered", async () => {
+    expect(await missed(PERSON, { before: [] })).toEqual([]);
+    expect(await missed(PERSON, { before: [listing(["other:skill"])] })).toEqual([]);
+    // A list can follow the first prompt, a later list adds to it, and a new initial list replaces it.
+    expect(await missed(PERSON, { before: [], after: [listing([SKILL])] })).toEqual([SKILL]);
+    expect(await missed(PERSON, { before: [listing([SKILL]), listing(["other:skill"], false)] })).toEqual([SKILL]);
+    expect(await missed(PERSON, { before: [listing([SKILL]), listing(["other:skill"])] })).toEqual([]);
   });
 });
 

@@ -119,22 +119,38 @@ export interface QueueResult {
   queued: number;
   updated: number;
   suppressed: number;
+  /** Queued rows that left the queue, because their Finding no longer meets its limit. */
+  closed: { skill: string; kind: string; reason: string }[];
 }
 
 /**
  * Puts each Finding in the `proposals` queue: one row per (skill, kind) that is not yet open or
  * resolved. A suppressed Finding is skipped. `contentHash` gives a skill's current SKILL.md hash.
+ * `findings` is everything that detection reports now, so a queued row that is not in it no longer meets its
+ * limit: it becomes `closed`, with the reason in its note. If the Finding comes back, it gets a new row.
+ * A Finding about a skill that no longer `exists` is left out, and closes the same way.
  */
-export function queueFindings(db: Database, findings: Finding[], contentHash: (skill: string) => string, worsening: number, now = Date.now()): QueueResult {
-  const r: QueueResult = { queued: 0, updated: 0, suppressed: 0 };
+export function queueFindings(db: Database, findings: Finding[], contentHash: (skill: string) => string, worsening: number, now = Date.now(), exists: (skill: string) => boolean = () => true): QueueResult {
+  const r: QueueResult = { queued: 0, updated: 0, suppressed: 0, closed: [] };
+  const gone = (pair: string) => pair.split("+").filter((s) => !exists(s));
+  const current = findings.filter((f) => gone(f.skill).length === 0);
+  const still = new Set(current.map((f) => `${f.kind} ${f.skill}`));
   const open = db.query("SELECT id, status FROM proposals WHERE skill = ? AND kind = ? AND status IN ('queued', 'proposed')");
   const insert = db.query(
     `INSERT INTO proposals (skill, finding, kind, query, threshold, value, gap, evidence, content_hash, status, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', ?, ?)`,
   );
   const update = db.query("UPDATE proposals SET value = ?, gap = ?, evidence = ?, content_hash = ?, updated_at = ? WHERE id = ?");
+  const close = db.query("UPDATE proposals SET status = 'closed', note = ?, updated_at = ? WHERE id = ?");
   db.transaction(() => {
-    for (const f of findings) {
+    const queued = db.query("SELECT id, skill, kind, threshold, value FROM proposals WHERE status = 'queued' ORDER BY id").all() as { id: number; skill: string; kind: string; threshold: string; value: number }[];
+    for (const q of queued.filter((q) => !still.has(`${q.kind} ${q.skill}`))) {
+      const missing = gone(q.skill);
+      const reason = missing.length ? `there is no skill ${missing.join(" or ")} any more` : `it no longer meets its limit (${q.threshold}); the last value was ${q.value}`;
+      close.run(reason, now, q.id);
+      r.closed.push({ skill: q.skill, kind: q.kind, reason });
+    }
+    for (const f of current) {
       const hash = contentHash(f.skill);
       if (suppressed(db, f, hash, worsening)) {
         r.suppressed++;

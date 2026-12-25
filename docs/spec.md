@@ -439,6 +439,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness store import` | import transcripts and CI artifacts into the Store | 9 |
 | `harness store move` | move the data from `~/.skills-harness` to `~/.lucid/harness/` | 8.1 |
 | `harness store install-hook` | install the user-level SessionEnd hook | 9 |
+| `harness store repair` | repair old Store rows and close the Findings that no longer hold; `--apply` makes the changes | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
 | `harness suggest` | review Skill Suggestions and Gaps | 11 |
@@ -597,29 +598,35 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - Session ids, hashes, Fingerprints, paths, project and branch names, and other plugins' skill names never leave the Store.
   - Suggestion paraphrases leave it only after a human review.
 - **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
-  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. Medians and flags cover Internal Skills only. A Front Door is flagged only on its Routing Miss rate. A median of 0 is floored at one event in `weakMinInvocations`.
+  - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus token and duration outliers, over 30 days. Medians and flags cover Internal Skills only. A Front Door is flagged only on its Routing Miss rate, except `ask`: its work is to lead to other Front Doors, so it is not judged on it. A median of 0 is floored at one event in `weakMinInvocations`.
   - `unused-skills`: the Plugin's own registered skills with zero Invocations in 60 days.
-  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id`, directly or through a chain of parents, is skipped, because Delegation is no merge signal.
+  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id`, directly or through a chain of parents, is skipped, because Delegation is no merge signal. So is a Front Door with its own Internal Skill, linked or not.
   - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
   - `uncovered-workflows`: the top patterns by session support.
 - **Public boundary in code**: `--public` keeps only the Plugin's own per-skill aggregates, with whitelisted fields, and refuses `uncovered-workflows`. A last check refuses output that holds any session id, hash, Fingerprint or other skill name from the Store.
 - **Nightly pass** (`harness store nightly [--no-judge]`): the SessionEnd hook imports the session. If the last nightly pass is more than 24 hours old, the hook also starts one in the background. A pass runs these steps:
   - It refreshes `skill_registry` from the installed plugins, `~/.claude/skills` and this repo's plugin.
   - It runs the rollups into `skill_metrics_daily`.
-  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt whose turn started no skill. FTS5 BM25 ranks the Plugin's own Front Doors, and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
+  - It runs the missed-trigger audit. It reads the transcripts in memory and takes each prompt that a person sent and whose turn started no skill. Only a record that Claude Code marks with `origin.kind` "human" counts, and only the words outside pasted text. That leaves out Eval graders and other headless runs, messages from other agents, automatic summaries, subagent briefs, and every record that does not say who sent it. A prompt that Claude Code suggested and a person sent does count. FTS5 BM25 ranks the Plugin's own Front Doors that the session listed when Claude answered (its `skill_listing` records), and the best one is a candidate when it shares two or more content words with the prompt. A judge (`claude -p` on `storeJudgeModel`, with no tools and no saved session) reads the unjudged candidates, newest first. It stops at the `budgetUsd.storeJudge` cap ($1) and reports how many it left unjudged. A later pass judges them while the transcript still exists.
   - It runs the workflow mining. It takes contiguous tool patterns of 3 to 6 steps outside every span. Repeats of one tool collapse to one step, and a pattern needs `suggestion.minSessions`, `minDays` and `minProjects`. A sub-pattern with the same support as a longer one is dropped.
   - It runs the named queries.
   - It runs the token recalibration: `count_tokens` on the Plugin's own `SKILL.md` files, when `ANTHROPIC_API_KEY` is set. The measured value goes to the Store and the report. A human copies it into config, so the pass edits no tracked file.
   - The sessions that the Harness starts get `LUCID_HARNESS_NO_HOOK` and the older `SKILLS_HARNESS_NO_HOOK`, so they start no hook work. Both are needed, because the hook can run an older checkout.
 
+- **Repair** (`harness store repair [--apply]`): it brings rows from older Harness versions up to date, and calls no model. Without `--apply` it works on a copy and prints what would change. With `--apply` it first saves the Store as `store-before-repair-<time>.sqlite` in the same folder, then changes everything in one transaction.
+  - It reads again the transcripts whose rows have no checkpoint, for their parent links. A session that the Store never held stays out.
+  - A missed trigger that the audit would not raise today gets the verdict `excluded`, and so does one whose transcript is gone. The row stays.
+  - It runs the free detection of section 10, which closes the Findings that no longer hold.
+
 ## 10. Improvement Loop
 
 Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18).
 
-- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI (an imported Eval `report.json`) joins the same queue, and so do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected` or `failed`.
+- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI (an imported Eval `report.json`) joins the same queue, and so do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected`, `failed` or `closed`. A queued Finding that the detection no longer reports, or whose skill is gone, becomes `closed`, with the reason in its note. If it comes back, it gets a new row.
 - **Fix**: `harness improve` runs by hand, under the $1 local cap.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
+  - The fix run loads the plugin from the checkout that runs the loop, not from the worktree that it edits: Claude Code refuses an edit inside a folder that it loaded a plugin from.
   - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails. Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
   - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run) fail it.
   - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger compares trigger rates only, so it needs a judged Baseline with a trigger-only mean. Without one it stays in the queue and costs nothing. An unused skill needs no Eval.
@@ -652,7 +659,7 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 ### 10.3 Limits and memory
 
 - **Rate limit**: at most 3 open Improvement Proposals, and at most 1 for each skill.
-- **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report.
+- **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report. The reason names each tool call that Claude Code refused. All that the fix run printed, the model's answer included, is kept in `dist/improve/`, and not in the Store or a PR.
 - **Cap**: once the $1 local cap is spent, the rest of the queue waits for a later run.
 - **Memory**:
   - A PR closed without a merge, or a failed attempt, is stored as (skill, Finding kind, `SKILL.md` content hash).

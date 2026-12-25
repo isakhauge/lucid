@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Database } from "bun:sqlite";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bodyProblems, renderBody } from "../src/improve/body";
 import { byPriority, detectFindings, type Finding, queueFindings } from "../src/improve/findings";
 import { skillHash } from "../src/improve/local";
-import { improve, type Runners } from "../src/improve/loop";
+import { formatImprove, improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
 import { loadConfig } from "../src/core/config";
 import { judgedEntry } from "../src/eval/baseline";
@@ -297,7 +297,77 @@ describe("the Eval runner of the loop", () => {
   }, SLOW);
 });
 
+describe("a fix run", () => {
+  /**
+   * Stands in for `claude -p`: it edits the skill, but refuses the edit when the file lies in the folder that it
+   * loaded the plugin from, and then reports the refusal in `permission_denials`, as Claude Code 2.1.358 does.
+   */
+  const standIn = (dir: string) => {
+    const file = join(dir, "claude.ts");
+    writeFileSync(
+      file,
+      `import { appendFileSync, realpathSync } from "node:fs";
+import { join, relative } from "node:path";
+const plugin = realpathSync(process.argv[process.argv.indexOf("--plugin-dir") + 1]!);
+const file = join(realpathSync(process.cwd()), ${JSON.stringify(SKILLS)}, "drafting-notes", "SKILL.md");
+const refused = !relative(plugin, file).startsWith("..") && !/^[A-Za-z]:/.test(relative(plugin, file));
+if (!refused) appendFileSync(file, "2. Check the draft. Done when checked.\\n");
+console.log(JSON.stringify({ is_error: false, total_cost_usd: 0.1, result: refused ? "I could not edit the file." : "Done.",
+  permission_denials: refused ? [{ tool_name: "Edit", tool_use_id: "t", tool_input: { file_path: file, new_string: "x" } }] : [] }));
+`,
+    );
+    return ["bun", file];
+  };
+  const logs = (root: string) => readdirSync(join(root, "dist", "improve")).map((f) => readFileSync(join(root, "dist", "improve", f), "utf8"));
+
+  test("edits its worktree, because the plugin is loaded from another folder", async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    queueFindings(db, [finding()], (s) => skillHash(skillsDir, s), 0.5);
+    const bodies: string[] = [];
+    const claude = defaultRunners(standIn(root)).claude;
+    const r = await improve(db, opts(root, { ...fakes({ bodies }), claude }));
+    expect(r.attempts).toMatchObject([{ outcome: "proposed", costUsd: expect.closeTo(0.3, 5) }]);
+    expect(r.attempts[0]!.refused).toBeUndefined();
+    expect(logs(root)[0]).toContain("Done.");
+    expect(bodies[0]).not.toContain("Done.");
+    db.close();
+  }, SLOW);
+
+  test("whose edit is refused names the edit, and keeps the model's answer", async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    queueFindings(db, [finding()], (s) => skillHash(skillsDir, s), 0.5);
+    const stand = standIn(root);
+    // The plugin of the worktree itself, as the loop loaded it before.
+    const claude: Runners["claude"] = (prompt, wt, cap) => defaultRunners(stand, join(wt, "plugins", "lucid")).claude(prompt, wt, cap);
+    const r = await improve(db, opts(root, { ...fakes(), claude }));
+    const reason = `the fix changed no file; Claude Code refused Edit ${SKILLS}/drafting-notes/SKILL.md`;
+    expect(r.attempts).toMatchObject([{ outcome: "failed", reason, refused: [`Edit ${SKILLS}/drafting-notes/SKILL.md`] }]);
+    expect(formatImprove(r)).toContain(r.attempts[0]!.log!);
+    expect(logs(root)[0]).toContain("I could not edit the file.");
+    // The Store keeps the refusal, and not the model's answer.
+    expect(db.query("SELECT status, note FROM proposals").all()).toEqual([{ status: "failed", note: reason }]);
+    db.close();
+  }, SLOW);
+});
+
 describe("Findings", () => {
+  test("a queued Finding that detection no longer reports is closed with its reason, and comes back as a new row", () => {
+    const db = openStore(":memory:");
+    const rows = () => db.query("SELECT skill, status, note FROM proposals ORDER BY id").all() as { skill: string; status: string; note: string | null }[];
+    const queue = (list: Finding[], exists?: (s: string) => boolean) => queueFindings(db, list, () => "hash", 0.5, 1, exists);
+    queue([finding(), finding({ skill: "open-one" }), finding({ skill: "old-one" })]);
+    db.run("UPDATE proposals SET status = 'proposed' WHERE skill = 'open-one'");
+    const r = queue([finding({ skill: "old-one" })], (s) => s !== "old-one");
+    const limit = "it no longer meets its limit (a rate at 2x the Plugin median); the last value was 3";
+    expect(r).toMatchObject({ queued: 0, updated: 0, closed: [{ skill: "drafting-notes", kind: "weak", reason: limit }, { skill: "old-one", kind: "weak", reason: "there is no skill old-one any more" }] });
+    expect(rows()).toEqual([{ skill: "drafting-notes", status: "closed", note: limit }, { skill: "open-one", status: "proposed", note: null }, { skill: "old-one", status: "closed", note: "there is no skill old-one any more" }]);
+    expect(queue([finding()])).toMatchObject({ queued: 1, closed: [] });
+    expect(rows().map((x) => x.status)).toEqual(["closed", "proposed", "closed", "queued"]);
+    db.close();
+  });
+
   test("priority is harm first, then the largest gap", () => {
     const list = [finding({ kind: "unused", gap: 9 }), finding({ kind: "weak", gap: 1 }), finding({ kind: "weak", gap: 2 }), finding({ kind: "regression", gap: 0 })];
     expect(list.sort(byPriority).map((f) => `${f.kind}:${f.gap}`)).toEqual(["regression:0", "weak:2", "weak:1", "unused:9"]);

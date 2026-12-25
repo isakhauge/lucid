@@ -65,8 +65,20 @@ export interface ParsedTranscript {
   toolCalls: ParsedToolCall[];
   feedback: ParsedFeedback[];
   agents: ParsedAgent[];
-  /** `text` is set only with `withText`, for in-memory audits; the importer never asks for it. */
-  prompts: { seq: number; fingerprint: string; at: number; text?: string }[];
+  prompts: ParsedPrompt[];
+}
+
+export interface ParsedPrompt {
+  seq: number;
+  fingerprint: string;
+  at: number;
+  /**
+   * What a person wrote in this prompt, without the text they pasted. Set only with `withText`, for in-memory
+   * audits; the importer never asks for it. Undefined for every prompt that a person did not send for certain.
+   */
+  personText?: string;
+  /** The skills that the session listed when Claude first answered this prompt. Set only with `withText`; undefined when the transcript has no list. */
+  skills?: ReadonlySet<string>;
 }
 
 type Block = { type?: string; name?: string; id?: string; input?: Record<string, unknown>; text?: string; tool_use_id?: string; is_error?: boolean };
@@ -81,6 +93,10 @@ type TranscriptRecord = {
   entrypoint?: string;
   isSidechain?: boolean;
   isMeta?: boolean;
+  isCompactSummary?: boolean;
+  /** Who sent a user record. Claude Code writes `human` only for what a person sent. */
+  origin?: { kind?: string } | null;
+  attachment?: { type?: string; names?: unknown; isInitial?: boolean };
   attributionSkill?: string | null;
   toolDenialKind?: unknown;
   toolUseResult?: unknown;
@@ -97,6 +113,20 @@ const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const INTERRUPT = /^\[Request interrupted by user/;
 /** Text Claude Code writes into user records that the user did not type as a prompt. */
 const NOT_A_PROMPT = /^\s*<(local-command-|command-|system-reminder|bash-|task-notification)/;
+
+/** What Claude Code writes around text that a person pasted into a prompt. */
+const PASTED = /<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content\b[^>]*>/g;
+
+/**
+ * The words that a person wrote in a user record, or undefined when the record does not say for certain that
+ * a person sent it. Only `origin.kind` "human" says so. It is missing on the prompts of headless runs (Eval
+ * graders), on what one agent sends to another, on automatic summaries, on subagent briefs, and on the
+ * records of older Claude Code versions.
+ */
+function personText(r: TranscriptRecord, text: string, isSubagent: boolean): string | undefined {
+  if (r.origin?.kind !== "human" || r.isCompactSummary || isSubagent) return undefined;
+  return text.replace(PASTED, " ").trim() || undefined;
+}
 
 /** True when an `attributionSkill` value names the skill, with or without its plugin namespace. */
 export function sameSkill(attribution: string | null | undefined, skill: string): boolean {
@@ -120,6 +150,9 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
   let pendingCommand: { skill: string; at: number } | undefined;
   let lastAt = 0;
   let seq = 0;
+  let skills: ReadonlySet<string> | undefined;
+  /** Prompts that Claude has not answered yet: a skill list can follow the prompt that it belongs to. */
+  let unanswered: ParsedPrompt[] = [];
 
   const close = (kind: ParsedInvocation["endKind"]) => {
     if (!open) return;
@@ -154,6 +187,12 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
       out.totals.linesRemoved = r.totalLinesRemoved ?? out.totals.linesRemoved;
       continue;
     }
+    if (opts.withText && r.type === "attachment" && r.attachment?.type === "skill_listing" && Array.isArray(r.attachment.names)) {
+      // The initial list replaces what was known; a later one adds to it.
+      skills = new Set([...(r.attachment.isInitial ? [] : (skills ?? [])), ...(r.attachment.names as string[])]);
+      for (const p of unanswered) p.skills = skills;
+      continue;
+    }
     if (r.type !== "user" && r.type !== "assistant") continue;
     const at = r.timestamp ? Date.parse(r.timestamp) : lastAt;
     lastAt = Number.isFinite(at) ? at : lastAt;
@@ -172,6 +211,7 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     const blocks: Block[] = typeof content === "string" ? [{ type: "text", text: content }] : Array.isArray(content) ? content : [];
 
     if (r.type === "assistant") {
+      unanswered = [];
       if (pendingCommand) {
         if (sameSkill(r.attributionSkill, pendingCommand.skill)) start(pendingCommand.skill, "user", "typed_command", pendingCommand.at, true);
         pendingCommand = undefined;
@@ -247,7 +287,13 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     if (prompt) {
       close("turn_end");
       const text = blocks.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
-      out.prompts.push({ seq: out.prompts.length, fingerprint: simhash(text), at: lastAt, ...(opts.withText ? { text } : {}) });
+      const p: ParsedPrompt = { seq: out.prompts.length, fingerprint: simhash(text), at: lastAt };
+      if (opts.withText) {
+        p.personText = personText(r, text, out.isSubagent);
+        p.skills = skills;
+        unanswered.push(p);
+      }
+      out.prompts.push(p);
     }
   }
   close("session_end");

@@ -11,6 +11,10 @@
 - When you work on Lucid's own skills, `/lucid:authoring` now prefers words that the model already knows, and cuts sentences that change nothing.
 - Tell `/lucid:authoring` what a skill of Lucid did wrong and what you wanted, in any project, and it offers to remember it. A complaint in plain words, without the command, is meant to reach it too. It shows you a short note in general words, and saves it in `~/.lucid/mistakes.md` only after your yes. The file stays on your computer and is sent nowhere, and you can read, change or delete it.
 - One such note changes no skill, unless you ask for the change now. A second note of the same kind makes it a pattern. In a checkout of the Lucid repo, `/lucid:authoring` then writes an Eval case with made-up data, shows that the current text fails it, fixes the text and runs the case again. It asks you before each run that costs money.
+- When you work on Lucid's own skills, the Store now counts a missed trigger only when a person sent the request and the session had that skill. Texts from Evals, other agents, subagents and automatic summaries no longer count, and neither does text that you pasted.
+- When you work on Lucid's own skills, a Finding that no longer meets its limit now leaves the queue by itself, and the Store keeps the reason. A command and its own helper skill are no longer proposed for a merge, and `/lucid:ask` is no longer called weak because you go on to another command.
+- When you work on Lucid's own skills, `bun run harness store repair` shows which old rows of your Store and which false Findings it would clean up. Add `--apply` to do it. It costs nothing, and it saves a copy of the Store first.
+- When you work on Lucid's own skills, `bun run harness improve` can now change the skill it works on. Claude Code refused its edits before. If one is still refused, the report names it, and the model's answer is kept in `dist/improve/`.
 
 ## 0.10.1 - 2026-12-23
 

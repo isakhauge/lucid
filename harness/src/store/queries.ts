@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { median } from "./rollup";
-import { frontDoors, isOwnSkill } from "./registry";
+import { frontDoors, internalTo, isOwnSkill, OWN_PLUGIN } from "./registry";
 
 export interface QueryConfig {
   weakRateMultiple: number;
@@ -14,6 +14,8 @@ export interface QueryConfig {
 }
 
 const DAY = 86_400_000;
+/** The Front Door that names the Front Doors that fit: the one that follows it is its result, not a Routing Miss. */
+const CONCIERGE = `${OWN_PLUGIN}:ask`;
 const RATES = ["error", "denial", "interrupt", "correction", "retry"] as const;
 
 export interface WeakSkill {
@@ -34,7 +36,8 @@ export interface WeakSkill {
  * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
  * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Front Doors are
  * left out of those medians and flags: their spans close as soon as they Delegate (ADR 0015). A Front Door
- * is flagged only on its Routing Miss rate, against the Front Door median, floored the same way.
+ * is flagged only on its Routing Miss rate, against the Front Door median, floored the same way. `ask` has no such
+ * rate, because its work is to lead to other Front Doors.
  */
 export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): WeakSkill[] {
   const since = now - cfg.weakWindowDays * DAY;
@@ -81,7 +84,7 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
       }
   }
   const misses = routingMisses(db, doors, since);
-  const doorSkills: WeakSkill[] = rows.filter((r) => doors.has(r.skill)).map((r) => ({
+  const doorSkills: WeakSkill[] = rows.filter((r) => doors.has(r.skill) && r.skill !== CONCIERGE).map((r) => ({
     skill: r.skill,
     invocations: r.n,
     rates: { routingMiss: (misses.get(r.skill) ?? 0) / r.n },
@@ -147,7 +150,8 @@ export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): 
  * Merge candidates: skill pairs invoked in the same session in most of their sessions. The share is
  * the sessions with both over the sessions of the less-used skill; each skill needs `mergeMinSpans` spans.
  * A pair joined by `parent_invocation_id`, directly or through a chain of parents, in more than half of the
- * sessions with both is skipped: a Delegation always co-occurs, so it is no merge signal (ADR 0015).
+ * sessions with both is skipped: a Delegation always co-occurs, so it is no merge signal (ADR 0015). A Front Door and
+ * its own Internal Skill are always skipped, because rows from before the parent links hold no link.
  */
 export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b: string; share: number; together: number }[] {
   const rows = db.query("SELECT skill_name, session_id, COUNT(*) AS n FROM skill_invocations GROUP BY skill_name, session_id").all() as {
@@ -179,12 +183,14 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
       (linked.get(k) ?? linked.set(k, new Set()).get(k)!).add(c.session);
     }
   }
+  const doorOf = new Map((db.query("SELECT skill_name AS skill, description FROM skill_registry").all() as { skill: string; description: string }[]).map((r) => [r.skill, internalTo(r.description)]));
   const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans).sort();
   const out: { a: string; b: string; share: number; together: number }[] = [];
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
       const a = sessions.get(names[i]!)!;
       const b = sessions.get(names[j]!)!;
+      if (doorOf.get(names[i]!) === names[j] || doorOf.get(names[j]!) === names[i]) continue;
       const together = [...a].filter((s) => b.has(s)).length;
       if ((linked.get(key(names[i]!, names[j]!))?.size ?? 0) * 2 > together) continue;
       const share = together / Math.min(a.size, b.size);

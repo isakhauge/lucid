@@ -38,5 +38,6 @@ export function detectAndQueue(db: Database, repoRoot: string, skillsDir: string
     skillBornAt: (s) => bornAt(repoRoot, skillsPrefix, s),
     overBudget,
   });
-  return { findings: findings.length, ...queueFindings(db, findings, (s) => skillHash(skillsDir, s), config.improvement.resurfaceWorsening ?? 0.5, now) };
+  const exists = (s: string) => existsSync(join(skillsDir, s, "SKILL.md"));
+  return { findings: findings.filter((f) => f.skill.split("+").every(exists)).length, ...queueFindings(db, findings, (s) => skillHash(skillsDir, s), config.improvement.resurfaceWorsening ?? 0.5, now, exists) };
 }
