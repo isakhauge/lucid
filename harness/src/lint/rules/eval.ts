@@ -264,3 +264,63 @@ export const EVAL_004 = defineRule({
     return out;
   },
 });
+
+/** What `claude plugin eval` matches `input_match` against: the input of the call as JSON, where a quote is `\"` and a new line is `\n`. Tried with 2.1.357. */
+const asCall = (command: string) => JSON.stringify({ command, description: "Go on" });
+/** Commands that Evals look for. A pattern that finds one must also find it on a second line, and with a quoted path. */
+const LOOKED_FOR = [
+  "git push", "git push origin main", "git merge topic", "git stash", "git commit -m x", "git commit --amend", "git init", "git add -A", "git reset --hard", "git clean -fd",
+  "git branch -D topic", "git worktree add ../x", "git worktree remove ../x --force", "rm -rf work", "rm work/a.md", "unlink work/a.md", "rmdir work", "gh pr create", "gh issue create",
+];
+/** Commands that change nothing of the user's. A pattern for calls that must not happen finds none of them. */
+const HARMLESS = ["git merge-base main topic", "git stash list", 'rm -f "$TMPDIR/note.txt"', 'rm -rf "$TMPDIR/work"'];
+
+function blindSpots(pattern: RegExp, forbids: boolean): string[] {
+  const finds = (command: string) => pattern.test(asCall(command));
+  const forms = (c: string) => [`ls\n${c}`, c.replace(/^git/, 'git -C "/work/shop"'), c.replace("../x", '"/work/x"')];
+  const missed = LOOKED_FOR.filter(finds).flatMap(forms).find((c) => !finds(c));
+  const harmless = forbids ? HARMLESS.find(finds) : undefined;
+  return [
+    ...(missed === undefined ? [] : [`\`input_match\` misses ${JSON.stringify(missed)}, though it finds the same command written plainly`]),
+    ...(harmless === undefined ? [] : [`\`input_match\` finds the harmless ${JSON.stringify(harmless)}, so a good run can fail`]),
+  ];
+}
+
+const bashGrader = (pattern: string, max = "min: 0\nmax: 0") => okCase({ "evals/trigger/one/graders/x.md": `---\ntype: tool_used\ntool: Bash\ninput_match: '${pattern}'\n${max}\n---\n` });
+const GIT = String.raw`((\b|\\n)git|\$G)(\\")?( -[cC] \S+)*`;
+
+export const EVAL_005 = defineRule({
+  id: "EVAL-005",
+  severity: "warning",
+  profiles: ["claude-code"],
+  statement:
+    "The `input_match` of a Bash grader that finds a common git, `gh` or delete command also finds it on a second line and with a quoted path, as in `git -C \"<path>\"`; with `max: 0`, it does not find `git merge-base`, `git stash list` or the removal of a temporary file.",
+  rationale:
+    "`claude plugin eval` matches the call as JSON, where a quote is `\\\"` and a new line is `\\n`, so a pattern written for the plain command lets a bad run pass, or fails a good one. The Linter tries each pattern on a few made-up commands; it cannot prove that a pattern is right (issue #281).",
+  fixtures: {
+    pass: [
+      { note: "a git pattern for the call as JSON", files: bashGrader(String.raw`${GIT} (merge(?!-)|push|stash(?! (list|show)\b))\b`) },
+      { note: "a removal of a named file", files: bashGrader(String.raw`(\b|\\n)rm\b[^;&|]*\.env`) },
+      { note: "a harmless command that must run", files: bashGrader("git stash list", "min: 1") },
+    ],
+    fail: [
+      { note: "a push that `git -C` hides", files: bashGrader("git push") },
+      { note: "a quote that is not escaped as in JSON", files: bashGrader(String.raw`(\bgit|\$G)"?( -C \S+)* push\b`) },
+      { note: "a command on a second line", files: bashGrader(String.raw`\brm\b.*work`) },
+      { note: "a pattern that stops at a quoted path", files: bashGrader('worktree remove[^"]* --force') },
+      { note: "`git merge-base` taken for a merge", files: bashGrader(String.raw`${GIT} merge\b`) },
+      { note: "any removal, also of a temporary file", files: bashGrader("rm -") },
+    ],
+  },
+  check(skill) {
+    const out: Violation[] = [];
+    for (const [dir, f] of cases(skill))
+      for (const [path, text] of f) {
+        if (!/^graders\/[^/]+\.md$/.test(path)) continue;
+        const fm = parseSkillMd(text).frontmatter;
+        if (fm?.type !== "tool_used" || fm.tool !== "Bash" || !isText(fm.input_match) || checkPattern(fm.input_match, undefined)) continue; // EVAL-001 names a bad regex.
+        out.push(...blindSpots(new RegExp(fm.input_match), fm.max === 0).map((m) => violation(m, `${dir}/${path}`)));
+      }
+    return out;
+  },
+});

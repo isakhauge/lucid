@@ -13,6 +13,7 @@ Every skill carries its Evals: trigger cases that test what it does with its inp
 | [EVAL-002](#eval-002) | error | claude-code | A Front Door has at least 3 trigger cases: requests that must reach it, and at least one near-miss that must not (a folder named `near-miss-…`). |
 | [EVAL-003](#eval-003) | error | claude-code | An Internal Skill has a trigger case `evals/trigger/direct-request/`: a user request for its job that must reach its Front Door first, not the Internal Skill. |
 | [EVAL-004](#eval-004) | error | claude-code | Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too. |
+| [EVAL-005](#eval-005) | warning | claude-code | The `input_match` of a Bash grader that finds a common git, `gh` or delete command also finds it on a second line and with a quoted path, as in `git -C "<path>"`; with `max: 0`, it does not find `git merge-base`, `git stash list` or the removal of a temporary file. |
 <!-- /generated -->
 
 ## Rationale
@@ -41,6 +42,12 @@ The agent still reads an Internal Skill's description and could load it unasked;
 Each grader of a quality case has `tag: Task` or `tag: Format`; a `tag` anywhere else is `Task` or `Format` too.
 
 Differences, Uplift and Verdicts count Task Graders only, and Format Graders gate the skill arm only; a grader with no tag has no place in that split (decision #102, spec section 8.4).
+
+### EVAL-005
+
+The `input_match` of a Bash grader that finds a common git, `gh` or delete command also finds it on a second line and with a quoted path, as in `git -C "<path>"`; with `max: 0`, it does not find `git merge-base`, `git stash list` or the removal of a temporary file.
+
+`claude plugin eval` matches the call as JSON, where a quote is `\"` and a new line is `\n`, so a pattern written for the plain command lets a bad run pass, or fails a good one. The Linter tries each pattern on a few made-up commands; it cannot prove that a pattern is right (issue #281).
 <!-- /generated -->
 
 ## Examples
@@ -119,6 +126,30 @@ Failing example, `evals/quality/one/graders/b.md`:
 ---
 type: regex
 pattern: 'done'
+---
+```
+
+### EVAL-005 examples
+
+- Passes: a git pattern for the call as JSON.
+- Passes: a removal of a named file.
+- Passes: a harmless command that must run.
+- Fails: a push that `git -C` hides.
+- Fails: a quote that is not escaped as in JSON.
+- Fails: a command on a second line.
+- Fails: a pattern that stops at a quoted path.
+- Fails: `git merge-base` taken for a merge.
+- Fails: any removal, also of a temporary file.
+
+Failing example, `evals/trigger/one/graders/x.md`:
+
+```text
+---
+type: tool_used
+tool: Bash
+input_match: 'git push'
+min: 0
+max: 0
 ---
 ```
 <!-- /generated -->
