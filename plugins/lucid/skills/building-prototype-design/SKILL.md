@@ -44,7 +44,7 @@ Take the moves in this order. For another version, go on with **Add another way*
 - Mark each version as a mockup or a prototype, in its title and at the top.
 - Keep state in memory, use made-up data and no real data store, and add no dependency.
 - Never run a prototype's code yourself, copy a `.env` file for it, or say that it is safe.
-- Write no tests and no error handling beyond what it needs to run.
+- Leave out tests, and handle only the errors that would stop it from running.
 - Run it or open it once before you give it to the user, and look at a page at both widths if you can.
 - Leave the user's checkout as it is, unless they asked for edits there.
 - Delete no version and no branch, unless the user asks for that one.

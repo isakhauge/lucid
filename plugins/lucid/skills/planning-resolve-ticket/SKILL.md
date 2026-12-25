@@ -41,7 +41,7 @@ Take the moves in this order. Claim before any work, because another session may
 
   Have `lucid:tracking` file and drop them.
 - **Offer a record**: If the decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer to record it, and Delegate to `lucid:planning-record-decision` if the user agrees.
-- **Report**: Report the decision, or the findings as findings, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, and say that the way to the destination is clear.
+- **Report**: Report the decision, or the findings as findings, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, and say that every decision on the map is made.
 
 ## Invariants
 

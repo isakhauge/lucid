@@ -11,7 +11,7 @@
 | Sign | Why it fails | Do instead |
 |---|---|---|
 | The test breaks when the code is rearranged and the behavior stays | it tests how, not what | move it to a seam |
-| The expected value is computed the way the code computes it | it can never disagree with the code | write the value out |
+| The test repeats the code's own calculation | a mistake in the code is also in the test | write the value out |
 | It checks the database or a private field after a call | it goes around the interface | read the result the way a caller would |
 | All tests are written first, then all the code | they test an imagined design | one test, then its code, then the next |
 | It passes on its first run | it may not test the change at all | break the code on purpose, and see it fail |
