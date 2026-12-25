@@ -39,7 +39,7 @@ Take the moves in this order, because no theory is worth testing before a check 
 - Before you list a hypothesis, run the failing check and have its failing output. If none can be built, say what you tried, and have the logs, inputs and versions that stand in for it.
 - Change no code, except for temporary logging that the user agreed to.
 - Write no file to the project but the Workflow File.
-- Add temporary logging only with the user's agreement, start each line with one unique tag, such as `[DEBUG-a4f2]`, and afterwards search for the tag and remove every line.
+- Add temporary logging only with the user's agreement, start each line with one unique tag, such as `[lucid-trace-1]`, and afterwards search for the tag and remove every line.
 - Change one thing at a time.
 - Every part that is left in the shrunk case is needed for the failure.
 - Every link of the chain has its evidence: a `file:line`, an output or a commit.
