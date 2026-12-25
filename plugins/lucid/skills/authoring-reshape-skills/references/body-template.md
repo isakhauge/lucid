@@ -64,6 +64,8 @@ Aim for about 240 characters, at most 300 (`FM-010`). Do not open with a `taxono
 - Principles: declarative stances, each with its reason.
 - Moves, Invariants and Definition of done: dense imperative.
 - No emphasis words and no filler.
+- Prefer a word that the model already knows to a phrase that describes the same thing: _seam_ says in one word where a test attaches. If the word has a wider meaning elsewhere, say once what it means here. In text for the user, use it only if they know it.
+- Cut each sentence that does nothing: without it, an agent would act the same. In doubt, keep it, because only runs with and without it can tell.
 
 ## Size
 

@@ -141,6 +141,9 @@ To reject one version of an **Artifact** and set it aside with the reason. Its p
 **Ticket**:
 One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
 
+**Seam**:
+The place where a test attaches: a public interface where the test uses the code as any caller would, and sees the result there.
+
 ## Language
 
 **Task Type**:

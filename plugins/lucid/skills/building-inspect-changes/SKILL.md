@@ -23,11 +23,11 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 4. Find the standards: every file that says how code is written here, such as `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `CLAUDE.md` and `AGENTS.md`, and the domain documents as [the domain document reference](references/domain-docs.md) says. Add [the list of code smells](references/code-smells.md). Done when the list of sources is complete.
 5. Review on the two axes apart, with one subagent each if available, so that neither colors the other. Give each one the diff command and its own sources.
    - _Standards_: where the diff breaks a documented rule, with the rule and its file. Then the smells, each marked as a judgment call. Skip what the project's tools already check.
-   - _Spec_: what was asked for and is missing or partial, what was added and not asked for, and what looks done and is wrong. Quote the line of the spec for each. With no spec, skip this axis and say so.
+   - _Spec_: list every requirement of the spec. Where one line asks for several things, such as a rule and its exception, list each on its own. Judge each requirement as met, partial, missing or wrong, and call it met only when you can name the code that meets it. Then look for what the diff adds that no requirement asks for. Report each requirement that is not met, with its line of the spec quoted, and each addition. With no spec, skip this axis and say so.
 
-   Done when both axes have read the whole diff.
+   Done when both axes have read the whole diff, and every requirement of the spec has its judgment.
 6. Check each finding against the code around it, and drop the ones that do not hold. For wrong behavior, give an input and the wrong result it leads to. Done when each finding has its `file:line` and its evidence.
-7. Deliver the two lists under "Standards" and "Spec", worst first in each. End with the count and the worst finding of each. Save the same lists to the Workflow File `review-<branch>.md` through `lucid:workspace`. Done when the reply and the file hold both lists.
+7. Deliver the two lists under "Standards" and "Spec", worst first in each. End with the count and the worst finding of each, and with how many requirements of the spec are met, out of how many. Save the same lists to the Workflow File `review-<branch>.md` through `lucid:workspace`. Done when the reply and the file hold both lists.
 
 ## Invariants
 
@@ -40,4 +40,4 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 
 ## Definition of done
 
-Two separate lists of findings on a diff, one under "Standards" and one under "Spec", worst first in each, with the count and the worst finding of each. Stop when the reply and the Workflow File hold both lists.
+Two separate lists of findings on a diff, one under "Standards" and one under "Spec", worst first in each, with the count and the worst finding of each, and how many requirements are met. Stop when the reply and the Workflow File hold both lists.

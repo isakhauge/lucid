@@ -24,6 +24,7 @@ Input: the name of a skill in `plugins/lucid/skills/`.
    - a Front Door's description opens with the Identity Hook of that entry, and its `Use when …` names every branch of the routing table, except the jobs of an extra Front Door;
    - Definition of done agrees with `metadata.deliverable`;
    - each Principle gives its reason;
+   - no sentence does nothing, and no phrase stands where a known word would do, as the template's Register part says;
    - Boundaries name no skill and hand back to the Front Door;
    - no part of the body casts the model as a role, such as "You are…".
 

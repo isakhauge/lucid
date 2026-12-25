@@ -13,17 +13,13 @@ metadata:
 
 The change does what was asked, a test that failed before proves it, and nothing that worked has stopped working.
 
-## Terms
-
-- _Seam_: a public interface where a test can watch the behavior without reaching inside.
-
 ## Moves
 
 Input: one change in behavior to build: a ticket, a description, a bug whose cause is known, or a chosen version of a design, such as a mockup.
 
 1. Check the input. If it is a set of tickets, a question that needs a prototype, a diff to review, or tests for code that should stay as it is, or if a decision it depends on is open, say so and stop: the Front Door routes the request. A decision is open only when two plausible answers would lead to different work. For any smaller gap, write down the likeliest answer as an assumption and go on. Done when the input is one change whose decisions are made.
 2. If the change belongs to a saved Mission whose path you lack, Delegate to `lucid:workspace` to find it. For a ticket, read [the ticket reference](references/tickets.md), and have `lucid:tracking` claim it. For a version of a design, follow [the chosen version reference](references/chosen-versions.md). Then read the project's domain documents as [the domain document reference](references/domain-docs.md) says, and the project's own rules for code and tests. Done when you can state the change as what a user, an operator or another system will see, and the ticket, if any, is claimed.
-3. Choose the seams. Prefer one that the project already tests at, and the highest one that shows the change. Name each seam with what a test there catches and what it misses. Ask the user only when two seams fit and the choice changes what gets proven. Otherwise, or if a ticket or the user already named the seams, or nobody is there to ask, go on and report the choice with its reason. Done when the seams are settled.
+3. Choose the _seams_, the places where the tests attach, as [the test reference](references/tests.md) defines them. Prefer one that the project already tests at, and the highest one that shows the change. Name each seam with what a test there catches and what it misses. Ask the user only when two seams fit and the choice changes what gets proven. Otherwise, or if a ticket or the user already named the seams, or nobody is there to ask, go on and report the choice with its reason. Done when the seams are settled.
 4. Settle the checkout as [the worktree reference](references/worktrees.md) says, and make a new worktree now if one is needed. From here on, read, edit and run everything there. Correct the ticket's claim if it names another place. Done when you have its full path and branch.
 5. Find the tests at risk: the ones that reach a file you will change, directly or through its callers. Follow the imports, or use the test tool's own way to select them. Run them before your first edit, and keep the output. Done when you know each test at risk and whether it passes today, or that there is none.
 6. Build in cycles, one behavior at a time, as [the test reference](references/tests.md) says:
