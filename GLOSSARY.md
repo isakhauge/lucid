@@ -241,7 +241,7 @@ One run of a skill as the Store counts it: from its anchor (a Skill tool call or
 _Avoid_: skill span, skill call record
 
 **Routing Miss**:
-A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no Delegation in between. A Front Door that hands a request on, in the same turn, to a Front Door it does not declare in `metadata.requires` is one too. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt that started no skill at all.
+A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no Delegation in between. A Front Door that hands a request on, in the same turn, to a Front Door it does not declare in `metadata.requires` is one too. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt from a person that started no skill at all, in a session that had the skill. `ask` is not judged on it, because its work is to lead to other Front Doors.
 _Avoid_: misroute
 
 **Fingerprint**:
@@ -255,7 +255,7 @@ The cycle that finds weak skills from Store data, Eval failures and feedback, an
 _Avoid_: self-healing, auto-tuning
 
 **Finding**:
-A result of a named Store query, or a confirmed regression, that crosses its threshold. The Improvement Loop queues it, and at most one Improvement Proposal answers it.
+A result of a named Store query, or a confirmed regression, that crosses its threshold. The Improvement Loop queues it, and at most one Improvement Proposal answers it. It leaves the queue by itself when it no longer crosses its threshold.
 _Avoid_: alert
 
 **Improvement Proposal**:

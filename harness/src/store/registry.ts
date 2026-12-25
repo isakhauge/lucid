@@ -2,14 +2,14 @@ import type { Database } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { isInternalDescription } from "../lint/skill";
+import { internalTo, isInternalDescription } from "../lint/skill";
 
 /** The Plugin's plugin name: its skills are the only ones whose aggregates may leave the Store. */
 export const OWN_PLUGIN = "lucid";
 
 export const isOwnSkill = (name: string) => name.startsWith(`${OWN_PLUGIN}:`);
 
-export { isInternalDescription };
+export { internalTo, isInternalDescription };
 
 /** The Plugin's Front Doors: its own registered skills whose description lacks the Internal Skill form. */
 export function frontDoors(db: Database): Set<string> {

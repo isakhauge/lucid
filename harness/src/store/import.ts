@@ -186,6 +186,24 @@ export function importTranscript(db: Database, file: string): number | "unchange
   return written;
 }
 
+/**
+ * Reads again the transcripts whose rows the Store holds without a checkpoint. A migration clears the checkpoints
+ * when old rows lack something, such as their parent links. A session that the Store never held stays out.
+ */
+export function rereadHeld(db: Database, files: string[]): { reread: number; gone: number; failed: number } {
+  const s = salt(db);
+  const held = db
+    .query(
+      `SELECT source FROM (SELECT source FROM sessions UNION SELECT source FROM skill_invocations UNION SELECT source FROM invocation_tool_calls UNION SELECT source FROM prompt_fingerprints)
+       WHERE source NOT IN (SELECT source FROM transcript_ingest_state)`,
+    )
+    .all() as { source: string }[];
+  const wanted = new Set(held.map((h) => h.source));
+  const found = files.filter((f) => wanted.has(hashId(s, f)));
+  const { failed } = importFiles(db, found);
+  return { reread: found.length - failed, gone: wanted.size - found.length, failed };
+}
+
 interface EvalReportJson {
   startedAt?: string;
   budget?: string;

@@ -243,7 +243,7 @@ const MIGRATIONS: string[] = [
   ALTER TABLE proposals ADD COLUMN branch TEXT;
   ALTER TABLE proposals ADD COLUMN note TEXT;
   ALTER TABLE proposals ADD COLUMN updated_at INTEGER;
-  -- status: queued | proposed (a draft PR is open) | merged | rejected | failed
+  -- status: queued | proposed (a draft PR is open) | merged | rejected | failed | closed (it no longer meets its limit)
   CREATE TABLE finding_memory (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     skill TEXT NOT NULL,

@@ -7,6 +7,9 @@ export const INTERNAL_SENTENCE = /\s*\bInternal to [a-z0-9-]+:[a-z0-9-]+\./;
 /** True when a description has the Internal Skill form: such a skill is Delegated to, never started from a prompt. */
 export const isInternalDescription = (description: string) => INTERNAL_SENTENCE.test(description);
 
+/** The Front Door that an Internal Skill's description names, as `lucid:<sd>`; undefined for any other skill. */
+export const internalTo = (description: string) => /\bInternal to ([a-z0-9-]+:[a-z0-9-]+)\./.exec(description)?.[1];
+
 /** One skill folder, loaded from disk or built from a fixture. Paths use forward slashes. */
 export interface Skill {
   /** Folder name. */

@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { comparable, type JudgedEntry } from "../eval/baseline";
@@ -8,8 +8,8 @@ import { byPriority, type FindingKind, remember, suppressionKey } from "./findin
 
 /** The outside commands the loop runs; tests pass fakes. */
 export interface Runners {
-  /** A headless `claude -p` run in the worktree; returns its cost. */
-  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string }>;
+  /** A headless `claude -p` run in the worktree; returns its cost, the tool calls that Claude Code refused, and all it printed. */
+  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string; refused?: string[]; output?: string }>;
   gh(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; stderr?: string }>;
   lint(worktree: string, skills: string[]): Promise<{ errors: number; warnings: number }>;
   /**
@@ -41,6 +41,10 @@ export interface Attempt {
   reason?: string;
   prUrl?: string;
   costUsd: number;
+  /** The tool calls of the fix run that Claude Code refused. */
+  refused?: string[];
+  /** The file with everything that the fix run printed, the model's answer included. */
+  log?: string;
 }
 
 export interface ImproveReport {
@@ -91,6 +95,15 @@ export function fixPrompt(row: Pick<Row, "skill" | "kind" | "query" | "threshold
     case "over-budget":
       return `Compress the body of ${skillMd} with no fact lost, by the three passes of shared/references/compression.md: list the facts, compress, then check every fact against the result. Move reference material to references/ one folder deep. Keep every step, its order and its "Done when" check. Then run \`bun run harness lint ${row.skill}\`. ${finding} ${HEADLESS}`;
   }
+}
+
+/** Keeps what a fix run printed. It goes in a file and not in the Store, which holds no free text of a session (ADR 0004). */
+function saveLog(repoRoot: string, branch: string, now: number, output: string): string {
+  const dir = join(repoRoot, "dist", "improve");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, `${new Date(now).toISOString().replace(/[:.]/g, "-")}-${process.pid}-${branch.slice(branch.indexOf("/") + 1)}.json`);
+  writeFileSync(file, output);
+  return file;
 }
 
 const git = (cwd: string, ...args: string[]) => {
@@ -263,6 +276,8 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       const fix = await r.claude(fixPrompt(row), wt, opts.capUsd - report.spentUsd);
       attempt.costUsd += fix.costUsd;
       report.spentUsd += fix.costUsd;
+      if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
+      if (fix.refused?.length) attempt.refused = fix.refused;
       if (!fix.ok) throw new Error(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
       // Staged first: the Linter and the Eval Runner read tracked files only, so they would miss a new skill.
       const stage = git(wt, "add", "-A");
@@ -295,7 +310,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       attempt.prUrl = pr.stdout.trim().split("\n").pop();
       set.run("proposed", attempt.prUrl ?? null, branch, attempt.costUsd, gate.reason, now, row.id);
     } catch (e) {
-      attempt.reason = (e as Error).message;
+      attempt.reason = `${(e as Error).message}${attempt.refused ? `; Claude Code refused ${attempt.refused.join(", ")}` : ""}`;
       set.run("failed", null, null, attempt.costUsd, attempt.reason, now, row.id);
       remember(db, row, row.content_hash, "failed", now);
       report.needsHuman.push(attempt);
@@ -312,6 +327,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
 export function formatImprove(r: ImproveReport): string {
   const lines = [`Synced PRs: ${r.synced.merged} merged, ${r.synced.rejected} rejected.`];
   for (const a of r.attempts) lines.push(`${a.skill} ${a.kind}: ${a.outcome}${a.prUrl ? ` ${a.prUrl}` : ""}${a.reason ? ` (${a.reason})` : ""}; $${a.costUsd.toFixed(4)}`);
+  for (const a of r.attempts) if (a.log) lines.push(`Output of the ${a.skill} ${a.kind} fix: ${a.log}`);
   if (r.needsHuman.length) lines.push(`Needs a human: ${r.needsHuman.map((a) => `${a.skill} ${a.kind}`).join(", ")}`);
   lines.push(`$${r.spentUsd.toFixed(4)} spent${r.stoppedAtCap ? ", stopped at the cap" : ""}; ${r.left} Finding(s) left in the queue.`);
   return lines.join("\n");

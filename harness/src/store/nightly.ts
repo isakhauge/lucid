@@ -86,7 +86,7 @@ export async function recalibrate(db: Database, skillsDir: string, configured: n
 }
 
 /** Every transcript file under the root. */
-function transcriptFiles(root: string, out: string[] = []): string[] {
+export function transcriptFiles(root: string, out: string[] = []): string[] {
   if (!existsSync(root)) return out;
   for (const name of readdirSync(root)) {
     const p = join(root, name);
