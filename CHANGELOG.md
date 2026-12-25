@@ -3,6 +3,11 @@
 ## Unreleased
 
 - When you work on Lucid's own skills, `bun run harness lint` now warns about an Eval grader that looks for a command with a pattern that misses it on a second line or after `git -C "<path>"`, or that finds a harmless command such as `git stash list` (`EVAL-005`).
+- A review of your changes now goes through the spec requirement by requirement, exceptions included, and says how many of them are met.
+- When a decision map has no open ticket left but still lists something under "Not yet specified", Lucid turns that into the next question. It used to stop there.
+- What a research ticket finds now goes under "Findings so far" on a decision map, and no longer among your decisions. A map that you saved earlier works as before: it gets that part with its next finding, and its old lines stay where they are.
+- When Lucid writes a test with a stand-in for an outside service, it takes the answers and the failures of the stand-in from the real service, so that the test does not pass on made-up behavior.
+- When you work on Lucid's own skills, `/lucid:authoring` now prefers words that the model already knows, and cuts sentences that change nothing.
 
 ## 0.10.1 - 2026-12-23
 
