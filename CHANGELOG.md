@@ -9,7 +9,7 @@
 - When Lucid writes a test with a stand-in for an outside service, it takes the answers and the failures of the stand-in from the real service, so that the test does not pass on made-up behavior.
 - Six instructions in the skills have clearer wording. You can notice two of them: temporary log lines that Lucid adds with your agreement now start with a tag such as `[lucid-trace-1]`, and a finished decision map ends with the message that every decision on it is made.
 - When you work on Lucid's own skills, `/lucid:authoring` now prefers words that the model already knows, and cuts sentences that change nothing.
-- Tell `/lucid:authoring` what a skill of Lucid did wrong and what you wanted, in any project, and it offers to remember it. It shows you a short note in general words, and saves it in `~/.lucid/mistakes.md` only after your yes. The file stays on your computer and is sent nowhere, and you can read, change or delete it.
+- Tell `/lucid:authoring` what a skill of Lucid did wrong and what you wanted, in any project, and it offers to remember it. A complaint in plain words, without the command, is meant to reach it too. It shows you a short note in general words, and saves it in `~/.lucid/mistakes.md` only after your yes. The file stays on your computer and is sent nowhere, and you can read, change or delete it.
 - One such note changes no skill, unless you ask for the change now. A second note of the same kind makes it a pattern. In a checkout of the Lucid repo, `/lucid:authoring` then writes an Eval case with made-up data, shows that the current text fails it, fixes the text and runs the case again. It asks you before each run that costs money.
 
 ## 0.10.1 - 2026-12-23
