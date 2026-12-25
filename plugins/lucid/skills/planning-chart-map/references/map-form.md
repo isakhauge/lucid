@@ -17,6 +17,10 @@ Constraints, conventions and sources that every ticket must respect, one per lin
 
 - [<ticket title>](<link>): the decision in one line.
 
+## Findings so far
+
+- [<research ticket title>](<link>): what was found, in one line.
+
 ## Not yet specified
 
 What cannot be seen yet: areas that need a decision, but whose question cannot be asked until earlier tickets close.
@@ -50,5 +54,5 @@ The type says how the ticket gets settled:
 
 - A research ticket has the title "Research: <topic>" and asks for findings instead of a decision.
 - A ticket that waits for another says so: "Blocked by <ticket>" in the reply, and `blocked-by` in its file.
-- When a ticket closes, its "Result" holds the full decision, and the map gets one line under "Decisions so far".
+- When a ticket closes, its "Result" holds the full decision, and the map gets one line under "Decisions so far". A research ticket has findings instead of a decision, so its line goes under "Findings so far". A map without that part is fine: it gets one with its next finding.
 - A ticket that turns out to lie beyond the destination is dropped, and the map gets one line under "Out of scope" with the reason.
