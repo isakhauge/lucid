@@ -5,7 +5,7 @@ import { noHook } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { isFrontDoor } from "../eval/stage";
 import { bodyProblems } from "../improve/body";
-import { failedFindings, retryFailed } from "../improve/findings";
+import { failedFindings, retryFailed, retryWithCap } from "../improve/findings";
 import { detectAndQueue } from "../improve/local";
 import { formatImprove, improve } from "../improve/loop";
 import { defaultRunners } from "../improve/runners";
@@ -38,13 +38,15 @@ export const improveCommand: Command = {
     const cap = capArg(args);
     if (cap === "bad") return { ok: false, message: BAD_CAP };
     const config = loadConfig();
+    const capUsd = cap ?? config.budgetUsd.local;
     const db = openStore();
     try {
+      retryWithCap(db, capUsd);
       detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
       const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       const report = await improve(db, {
         repoRoot: REPO_ROOT,
-        capUsd: cap ?? config.budgetUsd.local,
+        capUsd,
         maxOpen: config.improvement.maxOpenProposals ?? 3,
         maxOpenPerSkill: config.improvement.maxOpenProposalsPerSkill ?? 1,
         runners: defaultRunners(claude),
@@ -61,14 +63,15 @@ export const improveCommand: Command = {
 
 export const improveFailedCommand: Command = {
   path: ["improve", "failed"],
-  summary: "List the Findings that were set aside because their fix failed its gate: improve failed [--json].",
+  summary: "List the Findings that were set aside, because their fix failed its gate or did not fit the cost cap: improve failed [--json].",
   async run(args) {
     const db = openStore();
     try {
       const failed = failedFindings(db);
       if (args.includes("--json")) return { ok: true, message: JSON.stringify(failed), data: failed };
       const lines = failed.map((f) => {
-        const now = f.later ? `It came back as #${f.later.id}, which is ${f.later.status}.` : "It comes back when its SKILL.md changes or its value gets 50% worse, or with `improve retry`.";
+        const back = f.capUsd ? `It comes back with \`improve --cap\` above ${f.capUsd}, or with \`improve retry\`.` : "It comes back when its SKILL.md changes or its value gets 50% worse, or with `improve retry`.";
+        const now = f.later ? `It came back as #${f.later.id}, which is ${f.later.status}.` : back;
         return `#${f.id} ${f.skill} ${f.kind}, ${new Date(f.updated_at).toISOString().slice(0, 10)}, value ${f.value}: ${f.note ?? "no reason recorded"}. ${now}`;
       });
       return { ok: true, message: lines.join("\n") || "No failed Findings.", data: failed };

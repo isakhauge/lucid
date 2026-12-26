@@ -444,7 +444,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
 | `harness improve measure` | show what a trigger test would run and cost; `--paid` runs it and keeps the trigger score | 10.3 |
-| `harness improve failed` | list the Findings that were set aside after a failed gate | 10.3 |
+| `harness improve failed` | list the Findings that were set aside after a failed gate, or that did not fit the cap | 10.3 |
 | `harness improve retry <id>` | put one of them back in the queue | 10.3 |
 | `harness suggest` | review Skill Suggestions and Gaps | 11 |
 | `harness suggest add` | add an idea to the inbox | 11 |
@@ -678,7 +678,11 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 - **Error**: anything else that stops an attempt says nothing about the fix, such as a missing login, no network, a Git or GitHub error, or a check that gave no result. The Finding stays in the queue with the reason in its note, the money spent counts, and the next run tries it again.
 - **Output of a fix run**: the reason of a failure or an error names each tool call that Claude Code refused. All that the fix run printed, the model's answer included, is kept in `dist/improve/`, and not in the Store or a PR.
 - **Stopped run**: each worktree of the loop is locked with a reason that names the process and the start commit. The next run removes the worktrees and `improve/` branches with that mark whose process is gone, on the remote too. It leaves a branch alone, and says why, when its PR is open, when it holds a commit that the loop did not make, or when the remote or GitHub does not answer. An open PR that the stopped run did not record is recorded then. A branch without the mark is never touched; its Finding waits, unpaid, and the report shows the command that removes the branch.
-- **Cap**: once the $1 local cap is spent, the rest of the queue waits for a later run.
+- **Cap**: once the cap is spent, the rest of the queue waits for a later run.
+- **A Finding that does not fit the cap**: it is set aside like a failed fix, so the same cap does not pay for it twice. Its reason names the cap and the cost.
+  - Before it pays for a fix, the loop multiplies the runs of the gate's Evals, without a step-up, by what such runs cost in the Store, and adds $0.25 for the fix. A Finding over the whole cap is set aside unpaid. With no known cost it is tried, and set aside when the cap stops it.
+  - When only an earlier Finding of the same run left too little, it stays in the queue for a run that starts with the whole cap.
+  - A higher `--cap` brings it back by itself. `harness improve retry <id>` brings it back for one try with any cap, whatever the estimate says. New text in its `SKILL.md` does not, because its Evals still cost the same.
 - **Memory**:
   - A PR closed without a merge, or a failed attempt, is stored as (skill, Finding kind, `SKILL.md` content hash).
   - The same Finding stays suppressed until the skill's content changes or its metric gets 50% worse.

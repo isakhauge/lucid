@@ -60,10 +60,10 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
         prompt,
       );
       try {
-        const j = JSON.parse(r.stdout) as { total_cost_usd?: number; is_error?: boolean; result?: string; permission_denials?: unknown };
+        const j = JSON.parse(r.stdout) as { total_cost_usd?: number; is_error?: boolean; subtype?: string; result?: string; permission_denials?: unknown };
         return {
-          ok: r.code === 0 && !j.is_error, costUsd: j.total_cost_usd ?? 0, error: j.is_error ? j.result?.slice(0, 300) : undefined,
-          refused: refusals(j.permission_denials, worktree), output: r.stdout,
+          ok: r.code === 0 && !j.is_error, costUsd: j.total_cost_usd ?? 0, error: j.is_error ? (j.result?.slice(0, 300) ?? j.subtype) : undefined,
+          capped: j.subtype === "error_max_budget_usd", refused: refusals(j.permission_denials, worktree), output: r.stdout,
         };
       } catch {
         return { ok: false, costUsd: 0, error: r.stderr.slice(-300) || "no JSON from claude", output: r.stdout + r.stderr };
@@ -79,20 +79,20 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
     },
     async eval(worktree, skill, capUsd, kind) {
       const j = reportOf<{
-        spentUsd: number; partial: boolean; invocations: { status: string }[];
+        spentUsd: number; partial: boolean; capped?: boolean; invocations: { status: string }[];
         skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean; errors?: number; error?: string }[] }[];
       }>(await run([...cli(worktree), "eval", skill, "--json", "--budget", budgetFor(capUsd), "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
       const s = j.skills.find((x) => x.skill === skill);
-      if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
+      if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd, capped: j.capped === true };
       const partial = j.partial || j.invocations.some((i) => i.status === "failed") || s.cases.some((c) => c.errors && !TURN_LIMIT.test(c.error ?? ""));
-      return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd };
+      return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd, capped: j.capped === true };
     },
     async collisions(worktree) {
       return reportOf<{ pairs: { flagged: boolean }[] }>(await run([...cli(worktree), "collisions", "--json"], worktree), "collisions").pairs.filter((p) => p.flagged).length;
     },
     async triggerScore(worktree, skill, capUsd) {
       const j = reportOf<MeasureReport>(await run([...cli(worktree), "improve", "measure", skill, "--paid", "--json", "--cap", capUsd.toFixed(4)], worktree), "improve measure");
-      return { spentUsd: j.spentUsd, score: j.results[0]?.score, reason: j.results[0]?.reason };
+      return { spentUsd: j.spentUsd, score: j.results[0]?.score, reason: j.results[0]?.reason, capped: j.results[0]?.capped === true };
     },
   };
 }

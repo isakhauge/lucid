@@ -2,7 +2,10 @@ import type { Database } from "bun:sqlite";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { loadConfig } from "../core/config";
 import { comparable, type JudgedEntry } from "../eval/baseline";
+import { estimateEvals } from "../eval/run";
+import { type Kind, KINDS as EVAL_KINDS } from "../eval/stage";
 import { bodyProblems, renderBody } from "./body";
 import { byPriority, type FindingKind, remember, suppressionKey } from "./findings";
 import { casesHash, currentScore, triggerHash, type TriggerScore } from "./trigger-score";
@@ -10,19 +13,19 @@ import { git, lockReason, LOOP_EMAIL, pullRequests, remoteTip, removeWorktree, s
 
 /** The outside commands the loop runs; tests pass fakes. One that throws gave no result, which says nothing about the fix. */
 export interface Runners {
-  /** A headless `claude -p` run in the worktree; returns its cost, the tool calls that Claude Code refused, and all it printed. */
-  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string; refused?: string[]; output?: string }>;
+  /** A headless `claude -p` run in the worktree; returns its cost, the tool calls that Claude Code refused, and all it printed. `capped`: the cost limit stopped it. */
+  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string; capped?: boolean; refused?: string[]; output?: string }>;
   gh(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; stderr?: string }>;
   lint(worktree: string, skills: string[]): Promise<{ errors: number; warnings: number }>;
   /**
    * Evals for one skill in the worktree, under the cap. The verdict is "not run" when no case ran, and "partial"
-   * when a run crashed or the cap stopped it. `passed` is true when every case passed.
+   * when a run crashed or the cap stopped it; `capped` tells the two apart. `passed` is true when every case passed.
    */
-  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; passed: boolean; mean?: number; spentUsd: number }>;
+  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; passed: boolean; mean?: number; spentUsd: number; capped?: boolean }>;
   /** Flagged collision pairs in the worktree. */
   collisions(worktree: string): Promise<number>;
-  /** The short trigger test of one Front Door in the worktree, under the cap. No `score` when it did not finish, with the `reason`. */
-  triggerScore(worktree: string, skill: string, capUsd: number): Promise<{ spentUsd: number; score?: Pick<TriggerScore, "mean" | "cases" | "runs" | "models">; reason?: string }>;
+  /** The short trigger test of one Front Door in the worktree, under the cap. No `score` when it did not finish, with the `reason`; `capped` when that is the cap. */
+  triggerScore(worktree: string, skill: string, capUsd: number): Promise<{ spentUsd: number; score?: Pick<TriggerScore, "mean" | "cases" | "runs" | "models">; reason?: string; capped?: boolean }>;
 }
 
 export interface ImproveOptions {
@@ -45,7 +48,7 @@ export interface Attempt {
   id: number;
   skill: string;
   kind: string;
-  /** `failed`: the fix did not pass its gate, so the Finding is set aside. `error`: something else went wrong, so it stays in the queue. */
+  /** `failed`: the fix did not pass its gate, or does not fit the cap, so the Finding is set aside. `error`: something else went wrong, so it stays in the queue. */
   outcome: "proposed" | "failed" | "error" | "skipped";
   reason?: string;
   prUrl?: string;
@@ -81,6 +84,8 @@ interface Row {
   content_hash: string;
   status: string;
   pr_url: string | null;
+  /** See migration 8. */
+  cap_usd: number | null;
 }
 
 const PLUGIN = "plugins/lucid";
@@ -119,6 +124,9 @@ function saveLog(repoRoot: string, branch: string, now: number, output: string):
 
 /** The fix itself is not good enough. Any other error says nothing about the fix. */
 class GateFailure extends Error {}
+
+/** The money ran out before the fix was done and measured. */
+class OverCap extends Error {}
 
 /** The Eval verdicts that measured nothing, or not all. */
 const UNFINISHED = ["not run", "partial"];
@@ -181,12 +189,12 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
     const ok = /^\s+status: deprecated$/m.test(md) && /^\s+successor: \S+/m.test(md);
     return { ...g, verdictAfter: "not needed", pass: ok, reason: ok ? "deprecated with a successor" : "the skill is not deprecated with a successor" };
   }
-  const evals: { skill: string; verdict: string; passed: boolean; mean?: number }[] = [];
+  const evals: { skill: string; verdict: string; passed: boolean; mean?: number; capped?: boolean }[] = [];
   for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
     if (before && triggerOnly(s)) {
       const t = await r.triggerScore(worktree, s, budget.left());
       budget.spend(t.spentUsd);
-      if (!t.score) throw new Error(`the trigger test of the fix gave no score: ${t.reason ?? "no reason given"}`);
+      if (!t.score) throw new (t.capped ? OverCap : Error)(`the trigger test of the fix gave no score: ${t.reason ?? "no reason given"}`);
       const { models, runs, mean } = t.score;
       if (models.join() !== before.models.join() || runs !== before.runs)
         throw new Error(`the trigger scores do not compare: ${before.runs} runs on ${before.models.join(", ")} before, ${runs} runs on ${models.join(", ")} after. Measure the skill again`);
@@ -205,7 +213,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   const bad = evals.filter((e) => !(before && triggerOnly(e.skill)) && !["no regression", "inconclusive", ...UNFINISHED].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
   if (bad.length > 0)
     return { ...g, reason: `the Evals do not hold: ${bad.map((e) => `${e.skill}: ${e.verdict}${e.verdict === "no baseline" ? ", with a failed case" : ""}`).join("; ")}` };
-  if (unfinished.length > 0) throw new Error(`the Evals did not finish: ${unfinished.map((e) => `${e.skill}: ${e.verdict}`).join("; ")}`);
+  if (unfinished.length > 0) throw new (unfinished.some((e) => e.capped) ? OverCap : Error)(`the Evals did not finish: ${unfinished.map((e) => `${e.skill}: ${e.verdict}`).join("; ")}`);
   switch (row.kind) {
     case "regression":
       g.pass = evals[0]!.verdict === "no regression";
@@ -236,12 +244,15 @@ const round = (x: number) => Math.round(x * 1000) / 1000;
 
 const branchStem = (row: Pick<Row, "skill" | "kind">) => `improve/${row.skill.replace("+", "-and-")}-${row.kind}-`;
 
+const usd = (x: number) => `$${x.toFixed(2)}`;
+
+/** The least that is kept for a fix run. Earlier ones cost $0.10 to $0.18. */
+const FIX_USD = 0.25;
+
 const skillsDirOf = (root: string) => join(root, PLUGIN, "skills");
 
 /** What the test of a fix may cost: a little more than the test before it, because no two runs cost the same. */
 const testReserve = (before: TriggerScore) => before.costUsd * 1.25;
-/** The least that a fix run gets. Earlier fix runs cost $0.10 to $0.18. */
-const FIX_USD = 0.25;
 
 /** What a missed-trigger fix is compared with: a trigger score, or nothing here when it is the judged Baseline. `wait` says why the Finding has to wait. */
 function triggerGate(db: Database, skill: string, opts: ImproveOptions, leftUsd: number): { score?: TriggerScore; wait?: string } {
@@ -258,6 +269,46 @@ function triggerGate(db: Database, skill: string, opts: ImproveOptions, leftUsd:
   const needs = testReserve(score) + FIX_USD;
   if (leftUsd < needs) return { wait: `a fix needs ${test}, and $${Math.max(0, leftUsd).toFixed(2)} is left. Allow at least $${(Math.ceil(needs * 100) / 100).toFixed(2)} with --cap` };
   return { score };
+}
+
+/**
+ * What the gate's Evals of a Finding would cost at least, from the runs of its skill's cases without a step-up and what such
+ * runs cost in this Store. Undefined when it is not known. CI and Release reports are left out: their total also pays for the Smoke Set and the Control.
+ */
+function gateCost(db: Database, row: Row, repoRoot: string): { runs: number; usd: number } | undefined {
+  // A merge decides itself which skills come out of it, and an unused skill needs no Eval.
+  if (row.kind === "merge" || row.kind === "unused") return undefined;
+  const kinds: readonly Kind[] = row.kind === "missed-trigger" ? ["trigger"] : EVAL_KINDS;
+  const plan = estimateEvals({ pluginRoot: join(repoRoot, PLUGIN), skills: [row.skill], config: loadConfig(), budget: "local", kinds }).invocations;
+  if (plan.length === 0) return undefined;
+  const perRun = db.query(
+    `SELECT SUM(usd) / SUM(runs) AS usd FROM (
+       SELECT e.spent_usd AS usd, SUM(r.runs) AS runs FROM eval_runs e JOIN eval_results r ON r.eval_run_id = e.id
+       WHERE e.budget IN ('local', 'nightly') GROUP BY e.id
+       HAVING MIN(r.kind) = ?1 AND MAX(r.kind) = ?1 AND MIN(r.model LIKE '%' || ?2 || '%') = 1 AND SUM(r.runs) > 0)`,
+  );
+  const out = { runs: 0, usd: 0 };
+  for (const i of plan) {
+    const each = (perRun.get(i.kind, i.model) as { usd: number | null }).usd;
+    if (!each) return undefined;
+    out.runs += i.agentRuns - i.stepUpRuns;
+    out.usd += (i.agentRuns - i.stepUpRuns) * each;
+  }
+  return out;
+}
+
+/** Why a Finding does not fit in what is left of the cap, before anything is paid. `aside`: it does not fit the whole cap either. */
+function tooDear(db: Database, row: Row, opts: ImproveOptions, leftUsd: number, tested: boolean): { why: string; aside: boolean } | undefined {
+  if (row.cap_usd === 0) return undefined;
+  // A skill with new text gets a new row, and its Evals still cost the same.
+  const earlier = db.query("SELECT cap_usd FROM proposals WHERE skill = ? AND kind = ? AND id < ? ORDER BY id DESC LIMIT 1").get(row.skill, row.kind, row.id) as { cap_usd: number | null } | null;
+  const known = row.cap_usd ?? earlier?.cap_usd ?? 0;
+  if (known >= leftUsd) return { why: `an earlier attempt did not finish in ${usd(known)}`, aside: known >= opts.capUsd };
+  // `triggerGate` already compared the cost of a trigger test, which is far below that of the Evals.
+  const gate = tested ? undefined : gateCost(db, row, opts.repoRoot);
+  const needs = gate ? gate.usd + FIX_USD : 0;
+  if (gate && needs > leftUsd) return { why: `its Evals need at least ${gate.runs} agent run(s), about ${usd(gate.usd)}, and the fix up to ${usd(FIX_USD)}`, aside: needs > opts.capUsd };
+  return undefined;
 }
 
 /** Brings PR states into the Store: a merged PR is done; one closed without a merge goes to memory. */
@@ -302,6 +353,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
   }
   const queue = queued().sort(byPriority);
   const openRows = () => db.query("SELECT skill FROM proposals WHERE status = 'proposed'").all() as { skill: string }[];
+  const setCap = db.query("UPDATE proposals SET cap_usd = ? WHERE id = ?");
   let collisionsBefore: number | undefined;
 
   for (const row of queue) {
@@ -329,6 +381,23 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       continue;
     }
     const before = trigger.score;
+    const setAside = (attempt: Attempt, why: string) => {
+      attempt.outcome = "failed";
+      attempt.reason = `it does not fit the ${usd(opts.capUsd)} cap: ${why}. Try it with a higher --cap, or with \`bun run harness improve retry ${row.id}\``;
+      set.run("failed", null, null, attempt.costUsd, attempt.reason, now, row.id);
+      setCap.run(opts.capUsd, row.id);
+      remember(db, row, row.content_hash, "failed", now);
+      report.needsHuman.push(attempt);
+    };
+    const available = opts.capUsd - report.spentUsd;
+    const dear = tooDear(db, row, opts, available, before !== undefined);
+    if (dear) {
+      const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `it does not fit the ${usd(available)} that is left: ${dear.why}`, costUsd: 0 };
+      if (dear.aside && !opts.dryRun) setAside(attempt, dear.why);
+      else report.left++;
+      report.attempts.push(attempt);
+      continue;
+    }
     if (opts.dryRun) {
       report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `dry run: would run ${row.kind} fix`, costUsd: 0 });
       continue;
@@ -375,7 +444,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       budget.spend(fix.costUsd);
       if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
       if (fix.refused?.length) attempt.refused = fix.refused;
-      if (!fix.ok) throw new Error(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
+      if (!fix.ok) throw new (fix.capped ? OverCap : Error)(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
       // Staged first: the Linter and the Eval Runner read tracked files only, so they would miss a new skill.
       const stage = git(path, "add", "-A");
       if (!stage.ok) throw new Error(`git add: ${stage.err}`);
@@ -415,7 +484,14 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
         set.run("failed", null, null, attempt.costUsd, attempt.reason, now, row.id);
         remember(db, row, row.content_hash, "failed", now);
         report.needsHuman.push(attempt);
+      } else if (e instanceof OverCap && available >= opts.capUsd) {
+        setAside(attempt, `${usd(attempt.costUsd)} was spent, and ${attempt.reason}`);
       } else {
+        // An earlier Finding took part of the cap, so this one still has a chance in a run that starts with it.
+        if (e instanceof OverCap) {
+          attempt.reason = `it did not fit the ${usd(available)} that was left: ${attempt.reason}`;
+          setCap.run(available, row.id);
+        }
         // Its pull request can be open even though `gh` reported an error; then the branch stays.
         const left = wt && pushed ? await settle(opts.repoRoot, remote, r.gh, wt) : undefined;
         if (left && !left.removed) {

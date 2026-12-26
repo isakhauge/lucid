@@ -105,7 +105,7 @@ describe("the trigger test", () => {
   test("a partial run gives no score", () => {
     process.env.FAKE_MODEL = "m-1";
     process.env.FAKE_PARTIAL = "1";
-    expect(measure(plugin()).results[0]).toEqual({ skill: "a-door", reason: expect.stringContaining("not complete") });
+    expect(measure(plugin()).results[0]).toEqual({ skill: "a-door", reason: expect.stringContaining("not complete"), capped: true });
     delete process.env.FAKE_PARTIAL;
     process.env.FAKE_DROP = "a-door--trigger--plain";
     expect(measure(plugin()).results[0]!.score).toBeUndefined();

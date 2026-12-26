@@ -105,7 +105,7 @@ export interface MeasureOptions extends PlanOptions {
 }
 
 export interface MeasureReport {
-  results: { skill: string; score?: TriggerScore; /** Why there is no score. */ reason?: string }[];
+  results: { skill: string; score?: TriggerScore; /** Why there is no score. */ reason?: string; /** The cap is the reason. */ capped?: true }[];
   capUsd: number;
   spentUsd: number;
   outDir: string;
@@ -128,7 +128,7 @@ export function measureTriggers(o: MeasureOptions): MeasureReport {
   for (const skill of o.skills) {
     const left = o.capUsd - report.spentUsd;
     if (left <= 0) {
-      report.results.push({ skill, reason: "the cap was spent before its turn" });
+      report.results.push({ skill, reason: "the cap was spent before its turn", capped: true });
       continue;
     }
     const textHash = triggerHash(skillsDir, skill);
@@ -139,7 +139,7 @@ export function measureTriggers(o: MeasureOptions): MeasureReport {
     report.spentUsd += r.spentUsd;
     const reason = flaw(r) ?? (triggerHash(skillsDir, skill) === textHash ? undefined : "its text changed during the test");
     if (reason) {
-      report.results.push({ skill, reason });
+      report.results.push({ skill, reason, ...(r.capped ? { capped: true as const } : {}) });
       continue;
     }
     const cases = r.skills[0]!.cases;
