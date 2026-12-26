@@ -329,7 +329,7 @@ export function formatEstimate(e: Estimate): string {
     const runs = i.stepUpRuns > 0 ? `${e.runs} run(s), up to ${upTo} on a mixed case = ${i.agentRuns} agent run(s) at most` : `${i.smoke ? SMOKE_RUNS : e.runs} run(s) = ${i.agentRuns} agent run(s)`;
     return `${label(i)} on ${i.model}: ${i.cases} case(s) x ${runs}; ${formatCounts(i.graders)}`;
   });
-  lines.push(`${e.agentRuns} agent run(s) in all${e.stepUpRuns > 0 ? `, ${e.stepUpRuns} of them step-up` : ""}. The $${e.capUsd} ${e.budget} cap stops the run before it spends more.`);
+  lines.push(`${e.agentRuns} agent run(s) in all${e.stepUpRuns > 0 ? `, ${e.stepUpRuns} of them step-up` : ""}. The $${e.capUsd} ${e.budget} cap is checked before each run, so the most it can cost is $${e.capUsd.toFixed(2)} plus the runs that are under way.`);
   if (e.keptForQualityUsd > 0) lines.push(`Trigger cases leave $${e.keptForQualityUsd.toFixed(2)} of the cap for quality cases.`);
   return lines.join("\n");
 }

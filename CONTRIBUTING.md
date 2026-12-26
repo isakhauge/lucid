@@ -75,7 +75,7 @@ bunx tsc -p plugins/lucid/tsconfig.json --noEmit
 
 [harness-test.yml](.github/workflows/harness-test.yml) has the full list of what CI runs.
 
-**Paid Evals are optional.** `bun run harness eval <skill>` without `--static` or `--estimate` runs a model and costs you money. You do not need it for a pull request. In this repo, a maintainer decides whether to run them. If you did not run them, say so in the pull request.
+**Paid Evals are optional.** `bun run harness eval <skill> --paid` runs a model and costs you money. Without `--paid`, it only shows how many runs that would be and the most they can cost. You do not need it for a pull request. In this repo, a maintainer decides whether to run them. If you did not run them, say so in the pull request.
 
 ## 5. Commit and open a pull request
 

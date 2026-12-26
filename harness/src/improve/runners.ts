@@ -81,7 +81,7 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
       const j = reportOf<{
         spentUsd: number; partial: boolean; capped?: boolean; invocations: { status: string }[];
         skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean; errors?: number; error?: string }[] }[];
-      }>(await run([...cli(worktree), "eval", skill, "--json", "--budget", budgetFor(capUsd), "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
+      }>(await run([...cli(worktree), "eval", skill, "--paid", "--json", "--budget", budgetFor(capUsd), "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
       const s = j.skills.find((x) => x.skill === skill);
       if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd, capped: j.capped === true };
       const partial = j.partial || j.invocations.some((i) => i.status === "failed") || s.cases.some((c) => c.errors && !TURN_LIMIT.test(c.error ?? ""));

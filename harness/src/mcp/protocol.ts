@@ -23,7 +23,7 @@ export const INSTRUCTIONS = [
   "The Lucid Harness checks and evaluates the skills of the Lucid plugin. It works only in a checkout of the Lucid repo.",
   "Use its tools to lint a skill against the Skill Standard, read a rule of the Standard, run Evals, import transcripts into the Store, or save an idea for a new skill.",
   'Put every argument in `args`, as on the CLI, such as {"args": ["<skill>", "--static"]}.',
-  "`eval` with `--paid` costs money: ask the user first. `--static` and `--estimate` are free.",
+  "`eval` with `--paid` costs money: ask the user first. Without it, `eval` is free and shows only the plan.",
 ].join("\n");
 export const DEFAULT_PROTOCOL_VERSION = "2025-06-18";
 
@@ -73,8 +73,6 @@ export async function handleMessage(msg: RpcMessage): Promise<RpcResponse | null
       const rawArgs = given.args ?? [];
       if (!Array.isArray(rawArgs) || !rawArgs.every((a) => typeof a === "string"))
         return fail(-32602, "arguments.args must be an array of strings");
-      const refusal = command.refuseTool?.(rawArgs);
-      if (refusal) return fail(-32602, `${command.tool}: ${refusal}`);
       const result = await command.run(rawArgs);
       const text = result.data === undefined ? result.message : JSON.stringify(result.data);
       return reply({ content: [{ type: "text", text }], isError: !result.ok });

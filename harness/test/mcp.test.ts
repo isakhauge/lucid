@@ -98,11 +98,12 @@ describe("mcp protocol", () => {
     const call = (args?: string[]) =>
       handleMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "eval", arguments: args ? { args } : {} } });
 
-    test("refuses a paid run that the call does not ask for", async () => {
+    test("shows only the plan when the call does not ask for a paid run", async () => {
       for (const args of [undefined, [], ["language-name-concept"]]) {
         const r = await call(args);
-        expect(r?.error?.code).toBe(-32602);
-        expect(r?.error?.message).toContain("--paid");
+        const plan = JSON.parse((r?.result as { content: { text: string }[] }).content[0]!.text) as object;
+        expect(plan).toMatchObject({ paid: false, note: expect.stringContaining("--paid") });
+        expect(plan).not.toHaveProperty("reportFile");
       }
     });
 

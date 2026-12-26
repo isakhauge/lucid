@@ -16,7 +16,7 @@ afterAll(() => {
 
 /** `harness eval` of one case, with a stand-in for Claude and its own Store. */
 function evalRun(home: string, args: string[] = [], env: Record<string, string> = {}) {
-  const r = Bun.spawnSync(["bun", CLI, "eval", "ask", "--kind", "trigger", ...args], {
+  const r = Bun.spawnSync(["bun", CLI, "eval", "ask", "--kind", "trigger", "--paid", ...args], {
     env: { ...process.env, LUCID_HARNESS_NO_HOOK: "", SKILLS_HARNESS_NO_HOOK: "", HARNESS_CLAUDE: FAKE, LUCID_HARNESS_HOME: home, ...env },
   });
   const out = { code: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };

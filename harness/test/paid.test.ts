@@ -121,6 +121,45 @@ describe.skipIf(process.platform === "win32")("harness improve", () => {
   }, SLOW);
 });
 
+describe.skipIf(process.platform === "win32")("harness eval", () => {
+  const { local } = loadConfig().budgetUsd;
+  const ONE = ["git", "--kind", "trigger", "--case", "locate-plain"];
+
+  test("without --paid it shows the runs and the most they can cost, and starts nothing", () => {
+    const s = sandbox();
+    const r = s.run("eval", ...ONE);
+    expect(r).toMatchObject({ code: 0, starts: 0 });
+    expect(r.out).toContain("5 agent run(s) in all");
+    expect(r.out).toContain(`the most it can cost is $${local.toFixed(2)} plus the runs that are under way`);
+    expect(r.out).toContain("Nothing was started. To pay for it: bun run harness eval git --kind trigger --case locate-plain --paid");
+    // No names means every skill, and a cap counts in the plan too.
+    expect(s.run("eval").starts).toBe(0);
+    expect(s.run("eval", ...ONE, "--cap", "0.5").out).toContain("the most it can cost is $0.50 plus");
+    expect(JSON.parse(s.run("eval", ...ONE, "--json").out)).toMatchObject({ paid: false, agentRuns: 5, capUsd: local });
+    expect(existsSync(join(s.root, "dist", "evals"))).toBe(false);
+  }, SLOW);
+
+  test("with --paid it starts, also as the gate of the Improvement Loop calls it", () => {
+    expect(sandbox().run("eval", ...ONE, "--paid").starts).toBeGreaterThan(0);
+    expect(sandbox().run("eval", "git", "--json", "--paid", "--budget", "local", "--cap", "0.7000", "--kind", "trigger").starts).toBeGreaterThan(0);
+  }, SLOW);
+
+  test("the free checks stay free, also next to --paid", () => {
+    const s = sandbox();
+    for (const flag of ["--static", "--estimate"]) for (const more of [[], ["--paid"]]) expect(s.run("eval", "git", flag, ...more).starts).toBe(0);
+    // The small repo has lint errors that this one has not, so a Baseline that is up to date does not match there.
+    const r = s.run("eval", "git", "--static");
+    expect(r.out + r.err).toContain("git: static Baseline");
+    expect(s.run("eval", ...ONE, "--estimate").out).not.toContain("To pay for it");
+  }, SLOW);
+
+  test("an argument that it does not know starts nothing", () => {
+    const r = sandbox().run("eval", ...ONE, "--paid", "--statc");
+    expect(r).toMatchObject({ code: 1, starts: 0 });
+    expect(r.err).toContain("Unknown argument: --statc");
+  }, SLOW);
+});
+
 describe.skipIf(process.platform === "win32")("harness store nightly", () => {
   /** Two requests that only a person can have written, near the description of `git`, in turns that started no skill. */
   function withRequests() {

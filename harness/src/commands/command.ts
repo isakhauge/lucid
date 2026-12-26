@@ -10,7 +10,5 @@ export interface Command {
   summary: string;
   /** MCP tool name, when the command is exposed to Authoring Skills. */
   tool?: string;
-  /** Why an MCP call with these arguments is refused, if it is. The CLI does not ask. */
-  refuseTool?(args: string[]): string | undefined;
   run(args: string[]): Promise<CommandResult>;
 }

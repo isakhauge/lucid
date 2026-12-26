@@ -14,6 +14,10 @@ test("only the key check and the Eval step can read the API key", () => {
   expect(text.match(/secrets\./g)).toHaveLength(readers.length);
 });
 
+test("the Eval step pays, because a run without --paid only shows the plan", () => {
+  expect(job.steps.find((s) => s.name === "Run Evals within the CI cap")?.run).toMatch(/harness eval .*--paid\b/);
+});
+
 test("the tools of a paid run are pinned", () => {
   expect(job["runs-on"]).not.toContain("latest");
   for (const s of job.steps.filter((s) => s.uses)) expect(s.uses).toMatch(/@[0-9a-f]{40}$/);
