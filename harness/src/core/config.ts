@@ -10,7 +10,7 @@ export interface HarnessConfig {
   judgeModel: string;
   /** The cheap judge for the nightly missed-trigger audit. */
   storeJudgeModel: string;
-  budgetUsd: { local: number; ci: number; nightly: number; release: number; storeJudge: number };
+  budgetUsd: { local: number; ci: number; nightly: number; release: number; storeJudge: number; triggerTest: number };
   /** `harness eval --changed`: the share of the cap kept for quality cases, and the Smoke Set as `<Front Door>/<trigger case>`. */
   changedEvals: { qualityShare: number; smokeCases: string[] };
   tokens: { charsPerToken: number };
@@ -57,7 +57,7 @@ export function validateConfig(raw: unknown): string[] {
     if (!isNumRecord(c[key])) errors.push(`${key}: object of numbers required`);
   }
   const budget = c.budgetUsd as Record<string, unknown> | undefined;
-  for (const k of ["local", "ci", "nightly", "release", "storeJudge"]) {
+  for (const k of ["local", "ci", "nightly", "release", "storeJudge", "triggerTest"]) {
     if (budget && !isNum(budget[k])) errors.push(`budgetUsd.${k}: number required`);
   }
   const changed = c.changedEvals as Record<string, unknown> | undefined;

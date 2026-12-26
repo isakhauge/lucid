@@ -443,6 +443,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness store repair` | repair old Store rows and close the Findings that no longer hold; `--apply` makes the changes | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
+| `harness improve measure` | show what a trigger test would run and cost; `--paid` runs it and keeps the trigger score | 10.3 |
 | `harness improve failed` | list the Findings that were set aside after a failed gate | 10.3 |
 | `harness improve retry <id>` | put one of them back in the queue | 10.3 |
 | `harness suggest` | review Skill Suggestions and Gaps | 11 |
@@ -510,6 +511,7 @@ The caps are config values, passed as `--max-cost-usd`.
 | Nightly (includes the full trigger matrix) | $10 |
 | Release (the whole Plugin, with the Control) | $15 |
 | Store judge, per nightly pass that a person starts | $1 |
+| Trigger test (`harness improve measure`) | $2 |
 
 ### 8.7 CI
 
@@ -590,7 +592,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 - **Retention**: rows are kept forever. `harness store purge --before <date>` deletes on demand, and records the date so a re-import does not bring the rows back. Claude Code deletes transcripts after 30 days by default, so text that was not stored cannot be recovered.
 - **Schema**:
   - research tables: `sessions`, `skill_invocations`, `invocation_tool_calls` (every tool call; a call outside a span has no Invocation), `feedback_events`, `prompt_fingerprints`, `subagent_links` (each Agent call of a main transcript, with the span open when it was called), `skill_registry` with FTS5, `missed_trigger_candidates`, `uncovered_patterns`, `transcript_ingest_state`, `skill_metrics_daily`;
-  - Harness tables: `lint_runs`, `eval_runs`, `eval_results`, `compression_attempts`, `suggestion_candidates`, `proposals`.
+  - Harness tables: `lint_runs`, `eval_runs`, `eval_results`, `compression_attempts`, `suggestion_candidates`, `proposals`, `finding_memory`, `trigger_scores`.
 
   The base sketch is in [deep-dive-usage-signals](https://github.com/isakhauge/lucid/blob/research/deep-dive-usage-signals/docs/research/deep-dive-usage-signals.md).
 - **Invocation**: a span from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. `attributionSkill` only confirms that the turns inside the span belong to the skill.
@@ -628,14 +630,14 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18).
 
 - **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from an imported Eval `report.json`, local or from CI, joins the same queue; the latest run of the skill that has a Verdict decides, by the time it started. So do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected`, `failed` or `closed`. A queued Finding that the detection no longer reports, or whose skill is gone, becomes `closed`, with the reason in its note. One exception: a queued missed trigger stays while its judged and unjudged misses together still meet the limit, because no judge has settled it yet. If it comes back, it gets a new row.
-- **Fix**: `harness improve` runs by hand, under the $1 local cap.
+- **Fix**: `harness improve` runs by hand, under the $1 local cap. A person can set another cap with `--cap <usd>`.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
   - The fix run loads the plugin from the checkout that runs the loop, not from the worktree that it edits: Claude Code refuses an edit inside a folder that it loaded a plugin from.
   - Before it pays for a fix, it checks that the remote and GitHub answer, and that no branch of that name exists.
   - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails, unless Claude Code refused a tool call: then it is an error (section 10.3). Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
   - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run, or an agent run ended in an error other than its turn limit) measure nothing. They are an error and not a failed gate (section 10.3).
-  - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger compares trigger rates only, so it needs a judged Baseline with a trigger-only mean. Without one it stays in the queue and costs nothing. An unused skill needs no Eval.
+  - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger compares trigger rates only, so it needs a judged Baseline with a trigger-only mean, or a trigger score (section 10.3). Without either it stays in the queue and costs nothing. An unused skill needs no Eval.
 
 ### 10.1 Thresholds
 
@@ -654,7 +656,7 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 | Finding | Fix | Made by | Gate |
 |---|---|---|---|
 | confirmed regression | refine | `authoring-refine-skill` | the Verdict is back to no regression |
-| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not; it waits for a judged Baseline with a trigger-only mean |
+| missed trigger | description optimization | Harness command | Pareto gate: own trigger rate goes up, Plugin collisions do not; it waits for a judged Baseline with a trigger-only mean, or for a trigger score |
 | weak | refine | `authoring-refine-skill` | lint is clean and the Verdict does not regress; with no Baseline, every case passes |
 | over budget, or prose-metric warnings | compress-then-verify | Harness command | the change is kept only if Evals hold |
 | merge candidate | reshape | `authoring-reshape-skills` | trigger-eval carry-over |
@@ -663,6 +665,13 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 **Priority**: harm first, in the order of the table. Within one Finding kind, the largest gap over the threshold goes first.
 
 ### 10.3 Limits and memory
+
+- **Trigger score**: a short paid test gives a missed-trigger Finding something to compare with, before the first full Eval of its skill.
+  - **What it runs**: the Front Door's trigger cases that are plain requests, 3 times each, with only the graders that check for the Skill tool. Each run stops after 3 turns, because a request reaches its skill in the first turns. No case steps up, so the number of runs is known before the start.
+  - **Who starts it**: only a person. `harness improve measure <front door>` shows the runs, the cap and the most it can cost, and starts nothing without `--paid`. The hook, the nightly pass, a plain `harness improve` and the MCP server never start it.
+  - **What counts**: only a complete test. A run that the cap cut short, that missed a case, that ended in an error other than its turn limit, or that names no model gives no score.
+  - **What it is not**: it is no Baseline and gives no Verdict. It lives in the Store, never in `evals/baseline.json`; its report has the mark `triggersOnly`, and `harness release` refuses it.
+  - **How the loop uses it**: with `harness improve --measure`, the same test runs on the fix, and the fix passes only when its score is higher and collisions do not go up. The score must be for the committed text and cases as they are now, on the same models and number of runs. A fix that changes the trigger cases fails. The loop keeps the cost of the test free under its cap before it pays for the fix, and a Finding that does not fit, or whose score is already 1, waits unpaid with the reason.
 
 - **Rate limit**: at most 3 open Improvement Proposals, and at most 1 for each skill.
 - **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report. `harness improve failed` lists every such Finding with its reason, and says whether it came back by itself. `harness improve retry <id>` puts one back in the queue and forgets its failed attempts, but not a PR that a person closed.

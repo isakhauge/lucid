@@ -258,6 +258,10 @@ _Avoid_: self-healing, auto-tuning
 A result of a named Store query, or a confirmed regression, that crosses its threshold. The Improvement Loop queues it, and at most one Improvement Proposal answers it. It leaves the queue by itself when it no longer crosses its threshold.
 _Avoid_: alert
 
+**Trigger Score**:
+The share of a Front Door's plain trigger requests that reach the right skill, from a short paid test of one exact text. The Improvement Loop compares a fix for a missed trigger with it. It is no Baseline.
+_Avoid_: trigger baseline
+
 **Improvement Proposal**:
 A pull request that changes an existing skill. A human always merges it.
 _Avoid_: auto-fix

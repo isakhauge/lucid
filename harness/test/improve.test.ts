@@ -8,6 +8,7 @@ import { byPriority, detectFindings, failedFindings, type Finding, queueFindings
 import { skillHash } from "../src/improve/local";
 import { formatImprove, improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
+import { saveScore, triggerHash } from "../src/improve/trigger-score";
 import { loadConfig } from "../src/core/config";
 import { judgedEntry } from "../src/eval/baseline";
 import { openStore } from "../src/store/db";
@@ -70,6 +71,9 @@ function fakes(state: { verdict?: string; passed?: boolean; prState?: string; pr
     },
     async collisions() {
       return 0;
+    },
+    async triggerScore() {
+      throw new Error("no test asked for");
     },
   };
 }
@@ -452,6 +456,100 @@ describe("the gate", () => {
   test("a merge that changes no skill opens no PR", async () => {
     const r = await run({ skill: "a-first+b-second", kind: "merge" }, { skills: ["a-first", "b-second"], files: { "../notes.md": "x\n" } });
     expect(r.attempt).toMatchObject({ outcome: "failed", reason: "gate failed: no Eval ran" });
+  }, SLOW);
+});
+
+describe("a missed trigger with a trigger score", () => {
+  /** A Front Door with one trigger case and a stored score, and a loop that a person allowed to test the fix. */
+  async function run(o: { before?: number; after?: number; measure?: boolean; capUsd?: number; models?: string[]; fix?: (skillDir: string) => void; test?: Partial<Runners>; dirty?: boolean; costUsd?: number } = {}) {
+    const { root, skillsDir } = repo();
+    const dir = join(skillsDir, "drafting-notes");
+    mkdirSync(join(dir, "evals", "trigger", "plain"), { recursive: true });
+    writeFileSync(join(dir, "evals", "trigger", "plain", "prompt.md"), "draft my notes\n");
+    sh(root, "add", "-A");
+    sh(root, "commit", "-qm", "a trigger case");
+    if (o.dirty) appendFileSync(join(dir, "SKILL.md"), "Not committed.\n");
+    const db = openStore(":memory:");
+    queueFindings(db, [finding({ kind: "missed-trigger" })], (s) => skillHash(skillsDir, s), 0.5);
+    if (o.before !== undefined) saveScore(db, { skill: "drafting-notes", textHash: triggerHash(skillsDir, "drafting-notes"), mean: o.before, cases: 8, runs: 24, models: ["m-1"], costUsd: o.costUsd ?? 0.4, measuredAt: 1 });
+    const seen = { fixes: 0, fixCap: 0, tests: 0, evals: 0, said: [] as string[], bodies: [] as string[] };
+    const base = fakes({ bodies: seen.bodies });
+    const report = await improve(db, {
+      ...opts(root, {
+        ...base,
+        async claude(prompt, worktree, cap) {
+          seen.fixes++;
+          seen.fixCap = cap;
+          if (!o.fix) return base.claude(prompt, worktree, cap);
+          o.fix(join(worktree, SKILLS, "drafting-notes"));
+          return { ok: true, costUsd: 0.1 };
+        },
+        async eval(...args) {
+          seen.evals++;
+          return base.eval(...args);
+        },
+        async triggerScore() {
+          seen.tests++;
+          return { spentUsd: 0.4, score: { mean: o.after ?? 1, cases: 8, runs: 24, models: o.models ?? ["m-1"] } };
+        },
+        ...o.test,
+      }),
+      capUsd: o.capUsd ?? 1, measure: o.measure ?? true, say: (line) => seen.said.push(line),
+    });
+    const out = { report, attempt: report.attempts[0]!, seen, status: status(db)[0] };
+    db.close();
+    return out;
+  }
+
+  test("a fix that scores higher opens a pull request that shows both scores", async () => {
+    const r = await run({ before: 0.5, after: 0.75 });
+    expect(r.attempt).toMatchObject({ outcome: "proposed", costUsd: expect.closeTo(0.5, 5) });
+    expect(r.seen).toMatchObject({ fixes: 1, tests: 1, evals: 0 });
+    expect(bodyProblems(r.seen.bodies[0]!)).toEqual([]);
+    expect(r.seen.bodies[0]).toContain("drafting-notes 0.5 (trigger score, 24 runs)");
+    expect(r.seen.bodies[0]).toContain("trigger score 0.75");
+    // The number of runs and the cap come before the money is spent, and the fix leaves enough for the test.
+    expect(r.seen.said[0]).toContain("24 agent run(s), about $0.40, under the $1.00 cap");
+    expect(r.seen.fixCap).toBeCloseTo(0.5, 5);
+  }, SLOW);
+
+  test("a fix that scores no higher fails its gate", async () => {
+    const r = await run({ before: 0.5, after: 0.5 });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: expect.stringContaining("trigger mean 0.5 against 0.5") });
+  }, SLOW);
+
+  const unpaid: [string, Parameters<typeof run>[0], string][] = [
+    ["nobody asked for the paid test", { before: 0.5, measure: false }, "improve --measure"],
+    ["the skill has no score for its text", {}, "improve measure drafting-notes"],
+    ["no fix can score higher", { before: 1 }, "Add an Eval case"],
+    ["the cap leaves too little for the test", { before: 0.5, costUsd: 0.9 }, "--cap"],
+  ];
+  for (const [name, o, reason] of unpaid)
+    test(`it waits, unpaid, when ${name}`, async () => {
+      const r = await run(o);
+      expect(r.attempt).toMatchObject({ outcome: "skipped", costUsd: 0, reason: expect.stringContaining(reason) });
+      expect(r.seen).toMatchObject({ fixes: 0, tests: 0 });
+      expect(r.status).toBe("queued");
+    }, SLOW);
+
+  test("it stops before the fix when the score is for text that is not committed", async () => {
+    const r = await run({ before: 0.5, dirty: true });
+    expect(r.attempt).toMatchObject({ outcome: "error", costUsd: 0, reason: expect.stringContaining("not committed") });
+    expect(r.seen.fixes).toBe(0);
+  }, SLOW);
+
+  test("a test that did not finish, or ran on another model, compares nothing", async () => {
+    const cut = await run({ before: 0.5, test: { triggerScore: async () => ({ spentUsd: 0.3, reason: "the run is not complete" }) } });
+    expect(cut.attempt).toMatchObject({ outcome: "error", costUsd: expect.closeTo(0.4, 5), reason: expect.stringContaining("the run is not complete") });
+    const other = await run({ before: 0.5, after: 1, models: ["m-2"] });
+    expect(other.attempt).toMatchObject({ outcome: "error", reason: expect.stringContaining("m-2") });
+    expect([cut.status, other.status]).toEqual(["queued", "queued"]);
+  }, SLOW);
+
+  test("a fix that changes the cases that measure it fails", async () => {
+    const r = await run({ before: 0.5, fix: (dir) => writeFileSync(join(dir, "evals", "trigger", "plain", "prompt.md"), "easy\n") });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: expect.stringContaining("changed the trigger cases") });
+    expect(r.seen.tests).toBe(0);
   }, SLOW);
 });
 
