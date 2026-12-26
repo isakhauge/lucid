@@ -41,7 +41,7 @@ describe("model aliases", () => {
     try {
       const r = runEvals({ pluginRoot: plugin({ judged: base }), skills: ["a-skill"], config: config(["sonnet"], 10), budget: "local", outDir: join(tmp, "out-alias"), claude: FAKE });
       expect(r.invocations.map((i) => [i.model, i.resolvedModels])).toEqual([["sonnet", ["claude-sonnet-5-6"]], ["sonnet", ["claude-sonnet-5-6"]]]);
-      expect(r.skills[0]!.judged.models).toEqual(["claude-sonnet-5-6"]);
+      expect(r.skills[0]!.judged!.models).toEqual(["claude-sonnet-5-6"]);
       expect(formatEvalReport(r)).toContain("recorded on claude-sonnet-5-5");
       expect(formatEvalReport(r)).toContain("Models: claude-sonnet-5-6.");
     } finally {

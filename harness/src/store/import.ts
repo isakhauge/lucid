@@ -265,6 +265,7 @@ export function purge(db: Database, before: Date): Record<string, number> {
     del("lint_runs", "at < ?", ms);
     del("eval_runs", "started_at < ?", ms);
     del("compression_attempts", "at < ?", ms);
+    del("trigger_scores", "measured_at < ?", ms);
     if (ms > purgeFloor(db)) setMeta(db, "purged_before", String(ms));
   })();
   return counts;

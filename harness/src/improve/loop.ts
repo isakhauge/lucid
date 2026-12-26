@@ -8,6 +8,7 @@ import { estimateEvals } from "../eval/run";
 import { type Kind, KINDS as EVAL_KINDS } from "../eval/stage";
 import { bodyProblems, renderBody } from "./body";
 import { byPriority, type FindingKind, remember, suppressionKey } from "./findings";
+import { casesHash, currentScore, triggerHash, type TriggerScore } from "./trigger-score";
 import { git, lockReason, LOOP_EMAIL, pullRequests, remoteTip, removeWorktree, settle, type Settled, settleLeftovers, WORKTREE_PREFIX } from "./leftovers";
 
 /** The outside commands the loop runs; tests pass fakes. One that throws gave no result, which says nothing about the fix. */
@@ -23,6 +24,8 @@ export interface Runners {
   eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; passed: boolean; mean?: number; spentUsd: number; capped?: boolean }>;
   /** Flagged collision pairs in the worktree. */
   collisions(worktree: string): Promise<number>;
+  /** The short trigger test of one Front Door in the worktree, under the cap. No `score` when it did not finish, with the `reason`; `capped` when that is the cap. */
+  triggerScore(worktree: string, skill: string, capUsd: number): Promise<{ spentUsd: number; score?: Pick<TriggerScore, "mean" | "cases" | "runs" | "models">; reason?: string; capped?: boolean }>;
 }
 
 export interface ImproveOptions {
@@ -34,6 +37,10 @@ export interface ImproveOptions {
   /** Git remote that the branch is pushed to. */
   remote?: string;
   dryRun?: boolean;
+  /** A person asked for the paid trigger test of a missed-trigger fix. Without it such a fix waits, unless its skill has a judged trigger mean. */
+  measure?: boolean;
+  /** Shows a line before money is spent. */
+  say?: (line: string) => void;
   now?: number;
 }
 
@@ -160,18 +167,19 @@ interface Budget {
 }
 
 /** The gate for each Finding kind (spec section 10.2). Every skill the fix changed goes through it. It throws when a check gave no result. */
-async function runGate(row: Row, worktree: string, changedSkills: string[], r: Runners, budget: Budget, collisionsBefore: number | undefined): Promise<GateResult> {
+async function runGate(row: Row, worktree: string, changedSkills: string[], r: Runners, budget: Budget, collisionsBefore: number | undefined, before: TriggerScore | undefined): Promise<GateResult> {
   // A merge Finding names a pair, and the fix decides which skills come out of it.
   const own = row.kind === "merge" ? [] : [row.skill];
   const skills = [...new Set([...own, ...changedSkills])];
   const l = await r.lint(worktree, skills);
   // A missed trigger evaluates only the trigger cases of its own skill, so that is the mean it compares with.
   const triggerOnly = (s: string) => row.kind === "missed-trigger" && own.includes(s);
-  const base = skills.map((s) => (triggerOnly(s) ? triggerMean(worktree, s) : judgedBaseline(worktree, s)?.mean));
+  const base = skills.map((s) => (triggerOnly(s) ? (before?.mean ?? triggerMean(worktree, s)) : judgedBaseline(worktree, s)?.mean));
+  const measuredBy = before ? `trigger score, ${before.runs} runs` : "trigger cases only";
   const noBaseline = base.every((b) => b === undefined);
   const g: GateResult = {
     pass: false, reason: "", lint: `${l.errors} error(s), ${l.warnings} warning(s)`,
-    baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}${triggerOnly(skills[i]!) ? " (trigger cases only)" : ""}`).join("; "),
+    baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b === undefined ? "none" : round(b)}${triggerOnly(skills[i]!) ? ` (${measuredBy})` : ""}`).join("; "),
     // Only a regression Finding comes from a measured Verdict.
     verdictBefore: row.kind === "regression" ? "confirmed" : noBaseline ? "no baseline" : "not run", verdictAfter: "not run",
   };
@@ -183,6 +191,16 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   }
   const evals: { skill: string; verdict: string; passed: boolean; mean?: number; capped?: boolean }[] = [];
   for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
+    if (before && triggerOnly(s)) {
+      const t = await r.triggerScore(worktree, s, budget.left());
+      budget.spend(t.spentUsd);
+      if (!t.score) throw new (t.capped ? OverCap : Error)(`the trigger test of the fix gave no score: ${t.reason ?? "no reason given"}`);
+      const { models, runs, mean } = t.score;
+      if (models.join() !== before.models.join() || runs !== before.runs)
+        throw new Error(`the trigger scores do not compare: ${before.runs} runs on ${before.models.join(", ")} before, ${runs} runs on ${models.join(", ")} after. Measure the skill again`);
+      evals.push({ skill: s, verdict: `trigger score ${round(mean)}`, passed: true, mean });
+      continue;
+    }
     const e = await r.eval(worktree, s, budget.left(), triggerOnly(s) ? "trigger" : undefined);
     budget.spend(e.spentUsd);
     evals.push({ skill: s, ...e });
@@ -192,7 +210,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   // With no Baseline nothing can be compared, so every case must pass: the bar for a first Baseline too (section 13.2).
   const uncompared = evals.filter((e) => e.verdict === "no baseline");
   const unfinished = evals.filter((e) => UNFINISHED.includes(e.verdict));
-  const bad = evals.filter((e) => !["no regression", "inconclusive", ...UNFINISHED].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
+  const bad = evals.filter((e) => !(before && triggerOnly(e.skill)) && !["no regression", "inconclusive", ...UNFINISHED].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
   if (bad.length > 0)
     return { ...g, reason: `the Evals do not hold: ${bad.map((e) => `${e.skill}: ${e.verdict}${e.verdict === "no baseline" ? ", with a failed case" : ""}`).join("; ")}` };
   if (unfinished.length > 0) throw new (unfinished.some((e) => e.capped) ? OverCap : Error)(`the Evals did not finish: ${unfinished.map((e) => `${e.skill}: ${e.verdict}`).join("; ")}`);
@@ -209,7 +227,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
         break;
       }
       g.pass = mean > base[0] && after <= collisionsBefore;
-      g.reason = g.pass ? "the trigger rate went up and collisions did not" : `trigger mean ${mean} against ${base[0]}, flagged pairs ${after} against ${collisionsBefore}`;
+      g.reason = g.pass ? "the trigger rate went up and collisions did not" : `trigger mean ${round(mean)} against ${round(base[0])}, flagged pairs ${after} against ${collisionsBefore}`;
       break;
     }
     default:
@@ -222,12 +240,36 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   return g;
 }
 
+const round = (x: number) => Math.round(x * 1000) / 1000;
+
 const branchStem = (row: Pick<Row, "skill" | "kind">) => `improve/${row.skill.replace("+", "-and-")}-${row.kind}-`;
 
 const usd = (x: number) => `$${x.toFixed(2)}`;
 
 /** The least that is kept for a fix run. Earlier ones cost $0.10 to $0.18. */
 const FIX_USD = 0.25;
+
+const skillsDirOf = (root: string) => join(root, PLUGIN, "skills");
+
+/** What the test of a fix may cost: a little more than the test before it, because no two runs cost the same. */
+const testReserve = (before: TriggerScore) => before.costUsd * 1.25;
+
+/** What a missed-trigger fix is compared with: a trigger score, or nothing here when it is the judged Baseline. `wait` says why the Finding has to wait. */
+function triggerGate(db: Database, skill: string, opts: ImproveOptions, leftUsd: number): { score?: TriggerScore; wait?: string } {
+  const score = currentScore(db, skillsDirOf(opts.repoRoot), skill);
+  const baseline = triggerMean(opts.repoRoot, skill) !== undefined;
+  if (baseline && !(score && opts.measure)) return {};
+  if (!score) {
+    const lacks = judgedBaseline(opts.repoRoot, skill) ? "the skill's judged Baseline has no trigger-only mean" : "the skill has no judged Baseline";
+    return { wait: `${lacks}, so the trigger rate was not compared. A short paid test can score its current text; see the cost for free with \`bun run harness improve measure ${skill}\`` };
+  }
+  if (score.mean >= 1) return { wait: "its trigger score is already 1, so no fix can score higher. Add an Eval case with a request that it misses" };
+  const test = `a trigger test of ${score.runs} agent run(s), about $${score.costUsd.toFixed(2)}`;
+  if (!opts.measure) return { wait: `a fix needs ${test}. Start it with \`bun run harness improve --measure\`` };
+  const needs = testReserve(score) + FIX_USD;
+  if (leftUsd < needs) return { wait: `a fix needs ${test}, and $${Math.max(0, leftUsd).toFixed(2)} is left. Allow at least $${(Math.ceil(needs * 100) / 100).toFixed(2)} with --cap` };
+  return { score };
+}
 
 /**
  * What the gate's Evals of a Finding would cost at least, from the runs of its skill's cases without a step-up and what such
@@ -256,13 +298,14 @@ function gateCost(db: Database, row: Row, repoRoot: string): { runs: number; usd
 }
 
 /** Why a Finding does not fit in what is left of the cap, before anything is paid. `aside`: it does not fit the whole cap either. */
-function tooDear(db: Database, row: Row, opts: ImproveOptions, leftUsd: number): { why: string; aside: boolean } | undefined {
+function tooDear(db: Database, row: Row, opts: ImproveOptions, leftUsd: number, tested: boolean): { why: string; aside: boolean } | undefined {
   if (row.cap_usd === 0) return undefined;
   // A skill with new text gets a new row, and its Evals still cost the same.
   const earlier = db.query("SELECT cap_usd FROM proposals WHERE skill = ? AND kind = ? AND id < ? ORDER BY id DESC LIMIT 1").get(row.skill, row.kind, row.id) as { cap_usd: number | null } | null;
   const known = row.cap_usd ?? earlier?.cap_usd ?? 0;
   if (known >= leftUsd) return { why: `an earlier attempt did not finish in ${usd(known)}`, aside: known >= opts.capUsd };
-  const gate = gateCost(db, row, opts.repoRoot);
+  // `triggerGate` already compared the cost of a trigger test, which is far below that of the Evals.
+  const gate = tested ? undefined : gateCost(db, row, opts.repoRoot);
   const needs = gate ? gate.usd + FIX_USD : 0;
   if (gate && needs > leftUsd) return { why: `its Evals need at least ${gate.runs} agent run(s), about ${usd(gate.usd)}, and the fix up to ${usd(FIX_USD)}`, aside: needs > opts.capUsd };
   return undefined;
@@ -330,13 +373,14 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       report.left++;
       continue;
     }
-    // Its gate compares with the Baseline's trigger mean, so without one a fix would cost money and then fail. It waits for the Release that records one.
-    if (row.kind === "missed-trigger" && triggerMean(opts.repoRoot, row.skill) === undefined) {
-      const lacks = judgedBaseline(opts.repoRoot, row.skill) ? "the skill's judged Baseline has no trigger-only mean" : "the skill has no judged Baseline";
-      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `${lacks}, so the trigger rate was not compared`, costUsd: 0 });
+    // Its gate compares with the Baseline's trigger mean, or with a trigger score of its text. Without either, a fix would cost money and then fail.
+    const trigger = row.kind === "missed-trigger" ? triggerGate(db, row.skill, opts, opts.capUsd - report.spentUsd) : {};
+    if (trigger.wait) {
+      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: trigger.wait, costUsd: 0 });
       report.left++;
       continue;
     }
+    const before = trigger.score;
     const setAside = (attempt: Attempt, why: string) => {
       attempt.outcome = "failed";
       attempt.reason = `it does not fit the ${usd(opts.capUsd)} cap: ${why}. Try it with a higher --cap, or with \`bun run harness improve retry ${row.id}\``;
@@ -346,7 +390,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       report.needsHuman.push(attempt);
     };
     const available = opts.capUsd - report.spentUsd;
-    const dear = tooDear(db, row, opts, available);
+    const dear = tooDear(db, row, opts, available, before !== undefined);
     if (dear) {
       const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `it does not fit the ${usd(available)} that is left: ${dear.why}`, costUsd: 0 };
       if (dear.aside && !opts.dryRun) setAside(attempt, dear.why);
@@ -390,7 +434,13 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       const add = git(opts.repoRoot, "worktree", "add", "--lock", "--reason", lockReason(start), "-b", branch, path, start);
       if (!add.ok) throw new Error(`git worktree add: ${add.err}`);
       wt = { path, branch, pid: process.pid, start };
-      const fix = await r.claude(fixPrompt(row), path, budget.left());
+      const casesBefore = casesHash(skillsDirOf(path), row.skill);
+      if (before) {
+        // The worktree holds the last commit, and the score can be for changes that are not in it.
+        if (triggerHash(skillsDirOf(path), row.skill) !== before.textHash) throw new Error("the trigger score is for text that is not committed: commit it first");
+        opts.say?.(`${row.skill}: the fix is compared by a trigger test of ${before.runs} agent run(s), about $${before.costUsd.toFixed(2)}, under the $${opts.capUsd.toFixed(2)} cap.`);
+      }
+      const fix = await r.claude(fixPrompt(row), path, budget.left() - (before ? testReserve(before) : 0));
       budget.spend(fix.costUsd);
       if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
       if (fix.refused?.length) attempt.refused = fix.refused;
@@ -402,7 +452,8 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       // With a refused tool call, the model may have had a good fix that it could not write.
       if (changed.length === 0) throw new (attempt.refused ? Error : GateFailure)("the fix changed no file");
       const changedSkills = [...new Set(changed.map((f) => new RegExp(`^${PLUGIN}/skills/([^/]+)/`).exec(f)?.[1]).filter((s): s is string => Boolean(s)))];
-      const gate = await runGate(row, path, changedSkills, r, budget, collisionsBefore);
+      if (before && casesHash(skillsDirOf(path), row.skill) !== casesBefore) throw new GateFailure("gate failed: the fix changed the trigger cases that measure it");
+      const gate = await runGate(row, path, changedSkills, r, budget, collisionsBefore, before);
       if (!gate.pass) throw new GateFailure(`gate failed: ${gate.reason}`);
 
       const body = renderBody({

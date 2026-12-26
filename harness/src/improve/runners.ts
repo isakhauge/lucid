@@ -5,6 +5,7 @@ import { NO_HOOK_ENV } from "../core/home";
 import { PLUGIN_ROOT } from "../core/paths";
 import { type Budget, TURN_LIMIT } from "../eval/run";
 import type { Runners } from "./loop";
+import type { MeasureReport } from "./trigger-score";
 
 async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: number; stdout: string; stderr: string }> {
   const p = Bun.spawn(cmd, { cwd, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } });
@@ -88,6 +89,10 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
     },
     async collisions(worktree) {
       return reportOf<{ pairs: { flagged: boolean }[] }>(await run([...cli(worktree), "collisions", "--json"], worktree), "collisions").pairs.filter((p) => p.flagged).length;
+    },
+    async triggerScore(worktree, skill, capUsd) {
+      const j = reportOf<MeasureReport>(await run([...cli(worktree), "improve", "measure", skill, "--paid", "--json", "--cap", capUsd.toFixed(4)], worktree), "improve measure");
+      return { spentUsd: j.spentUsd, score: j.results[0]?.score, reason: j.results[0]?.reason, capped: j.results[0]?.capped === true };
     },
   };
 }

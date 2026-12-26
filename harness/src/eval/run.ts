@@ -3,7 +3,7 @@ import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
 import { BASELINE_FILE, comparable, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
 import { gitEnv } from "./mac-git";
-import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl } from "./stage";
+import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl, stageTriggers } from "./stage";
 
 /** A case whose first `STEP_UP_FROM` runs are mixed (some pass, some fail) is extended to `STEP_UP_TO` runs (decision #102). */
 export const STEP_UP_FROM = 3;
@@ -35,6 +35,11 @@ export interface EvalOptions {
   scope?: readonly string[];
   /** Runs per case (default 3). A mixed case of 3 goes on to 5; no other count steps up. */
   runs?: number;
+  /**
+   * Runs the trigger test instead of the Evals: see `stageTriggers`. Each run stops after this many turns, and no case steps up.
+   * It measures less than a Baseline does, so it gets no Verdict and no judged entry.
+   */
+  triggerTurns?: number;
   /** The caller replaced the target models, so the run does not measure what a Baseline measures. */
   otherModels?: boolean;
   /** Also run the Control, and give each Internal Skill its Uplift. */
@@ -94,7 +99,8 @@ export interface SkillResult {
   /** The case results a full run would give: each trigger case on each target model, and each quality case once. */
   planned: number;
   mean: number;
-  judged: JudgedEntry;
+  /** What a Baseline would record. The trigger test has none. */
+  judged?: JudgedEntry;
   /** What the run compares with: the Baseline, or its entry for the one kind that ran. */
   baseline?: JudgedEntry;
   /** Set when the Baseline has no entry for the one kind that ran, so nothing was compared. */
@@ -113,6 +119,8 @@ export interface EvalReport {
   partial: boolean;
   /** Present when the caller chose cases, a run count or models. The Verdicts then say too little to be stored. */
   narrowed?: true;
+  /** Present on the trigger test. Its scores are no Eval of the skill, so a Release refuses them. */
+  triggersOnly?: true;
   /** True when the cap is a reason for that. */
   capped: boolean;
   /** The chosen cases that have no run, by their staged names, with the model when there are several. */
@@ -375,7 +383,9 @@ export function runEvals(opts: EvalOptions): EvalReport {
   let spent = 0;
   let capped = false;
   try {
-    stages.skill = stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases);
+    stages.skill = opts.triggerTurns === undefined
+      ? stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases)
+      : stageTriggers(opts.pluginRoot, opts.skills, opts.triggerTurns, opts.repoRoot);
     if (opts.control && kinds.includes("quality")) stages.control = stageControl(opts.pluginRoot, opts.skills, opts.cases);
     if (smoke.length > 0) stages.smoke = stage(opts.pluginRoot, smoke.map(skillOf), ["trigger"], opts.repoRoot, smoke);
     for (const c of stages.skill.cases) planned.set(c.skill, (planned.get(c.skill) ?? 0) + (c.kind === "trigger" ? opts.config.targetModels.length : 1));
@@ -461,7 +471,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
 
       // The K=5 step-up: a case that is mixed over its first runs (some pass, some fail, none ended in an error) gets 2 more runs, from the same cap.
       const stepped = new Set<string>();
-      if (stepUpRunsOf(runs) > 0) {
+      if (opts.triggerTurns === undefined && stepUpRunsOf(runs) > 0) {
         const mixed = [...found].filter(([name, rs]) => {
           const passes = rs.map((run) => taskPassed(run, tagsOf(name))).filter(Boolean).length;
           return rs.length === runs && rs.every((run) => !run.error) && passes > 0 && passes < rs.length;
@@ -511,7 +521,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
         const hasFormat = Object.values(tags).includes("Format");
         const passedRuns = withRuns.filter((run, i) => (hasFormat ? taskScores[i]! >= 1 : run.passed) && !formatFailed(run, tags)).length;
         // The score is the mean over all of a case's runs, so a stepped-up case weighs the same as any other in its skill's mean.
-        const mean = withRuns.length > 0 && (hasFormat || stepped.has(name)) ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (aggregate.get(name) ?? 0);
+        const mean = withRuns.length > 0 && (hasFormat || stepped.has(name) || opts.triggerTurns !== undefined) ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (aggregate.get(name) ?? 0);
         const runErrors = withRuns.flatMap((run) => run.error ?? []);
         const firstError = runErrors.find((e) => !TURN_LIMIT.test(e)) ?? runErrors[0];
         (step.smoke ? smokeResults : arm === "control" ? controls : cases).push({
@@ -542,7 +552,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
     });
     const file = join(opts.pluginRoot, "skills", skill, ...BASELINE_FILE.split("/"));
     const recorded = parseBaseline(existsSync(file) ? readFileSync(file, "utf8") : undefined)?.judged;
-    const baseline = comparable(recorded, kinds);
+    const baseline = opts.triggerTurns === undefined ? comparable(recorded, kinds) : undefined;
     // Only cases that ran without an error in both arms are paired.
     const pairs = own.flatMap((c) => {
       const control = controls.find((x) => x.name === c.name && x.model === c.model);
@@ -550,8 +560,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
     });
     const gain = uplift(pairs);
     return {
-      skill, cases: own, planned: planned.get(skill) ?? 0, mean: judged.mean, judged, baseline,
-      ...(recorded && !baseline ? { baselineLacks: kinds[0] } : {}),
+      skill, cases: own, planned: planned.get(skill) ?? 0, mean: judged.mean, ...(opts.triggerTurns === undefined ? { judged } : {}), baseline,
+      ...(recorded && !baseline && opts.triggerTurns === undefined ? { baselineLacks: kinds[0] } : {}),
       verdict: own.length === 0 ? "no baseline" : verdict(baseline, judged.mean),
       ...(gain ? { uplift: gain } : {}),
     };
@@ -562,7 +572,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const scope = opts.scope ?? opts.skills;
   const reached = new Set([...cases, ...smokeResults].filter((c) => c.runs > 0).map((c) => parseCaseName(c.name)!.skill));
   const report: EvalReport = {
-    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, ...(opts.cases || opts.runs !== undefined || opts.otherModels ? { narrowed: true as const } : {}), capped, missing, invocations, kinds: [...new Set(kinds)], skills,
+    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, ...(opts.cases || opts.runs !== undefined || opts.otherModels ? { narrowed: true as const } : {}),
+    ...(opts.triggerTurns === undefined ? {} : { triggersOnly: true as const }), capped, missing, invocations, kinds: [...new Set(kinds)], skills,
     ...(smoke.length > 0 ? { smoke: { planned: smoke, cases: smokeResults } } : {}),
     scope: scope.length, notRun: scope.filter((s) => !reached.has(s)), reportFile,
   };
@@ -630,7 +641,7 @@ export function formatSummary(r: EvalReport): string {
 export function formatEvalReport(r: EvalReport): string {
   const lines = r.skills.map((s) => {
     if (ranOf(s.cases).length === 0) return `${s.skill}: ${formatCases(s.cases, s.planned)}`;
-    const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)}${sameModels(s.baseline, s.judged) ? "" : `, recorded on ${s.baseline.models.join(", ")}`})` : "";
+    const base = s.baseline ? ` vs Baseline ${s.baseline.mean.toFixed(2)} (MDE ${s.baseline.mde.toFixed(2)}${sameModels(s.baseline, s.judged!) ? "" : `, recorded on ${s.baseline.models.join(", ")}`})` : "";
     const lacks = s.baselineLacks ? ` (not compared: the Baseline has no ${s.baselineLacks}-only mean)` : "";
     return `${s.skill}: ${formatCases(s.cases, s.planned)}, mean ${s.mean.toFixed(2)}${base}: ${s.verdict}${lacks}${s.uplift ? `; ${formatUplift(s.uplift)}` : ""}`;
   });

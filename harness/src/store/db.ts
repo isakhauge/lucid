@@ -298,6 +298,21 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE proposals ADD COLUMN cap_usd REAL;   -- NULL: not known; 0: a person put it back, so the next run tries it whatever the estimate says
   `,
+  // 9: the scores of the short trigger test, for the gate of a missed-trigger fix. Only a complete test has a row.
+  `
+  CREATE TABLE trigger_scores (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    skill TEXT NOT NULL,
+    text_hash TEXT NOT NULL,           -- SKILL.md and the trigger cases: the score counts for this text only
+    mean REAL NOT NULL,
+    cases INTEGER NOT NULL,
+    runs INTEGER NOT NULL,
+    models TEXT NOT NULL,              -- JSON list of the concrete models
+    cost_usd REAL NOT NULL,
+    measured_at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_trigger_scores ON trigger_scores(skill, text_hash);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

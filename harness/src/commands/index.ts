@@ -1,7 +1,7 @@
 import type { Command } from "./command";
 import { evalCommand } from "./eval";
 import { vendorCommand, catalogCommand } from "./generated";
-import { improveCommand, improveFailedCommand, improveRetryCommand } from "./improve";
+import { improveCommand, improveFailedCommand, improveMeasureCommand, improveRetryCommand } from "./improve";
 import { lintCommand, collisionsCommand } from "./lint";
 import { exportCommand, importCommand } from "./portable";
 import { releaseCommand } from "./release";
@@ -31,6 +31,7 @@ export const COMMANDS: Command[] = [
   storeRemoveHookCommand,
   storePurgeCommand,
   improveCommand,
+  improveMeasureCommand,
   improveFailedCommand,
   improveRetryCommand,
   suggestCommand,
