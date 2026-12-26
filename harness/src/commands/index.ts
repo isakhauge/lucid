@@ -1,12 +1,12 @@
 import type { Command } from "./command";
 import { evalCommand } from "./eval";
 import { vendorCommand, catalogCommand } from "./generated";
-import { improveCommand } from "./improve";
+import { improveCommand, improveFailedCommand, improveRetryCommand } from "./improve";
 import { lintCommand, collisionsCommand } from "./lint";
 import { exportCommand, importCommand } from "./portable";
 import { releaseCommand } from "./release";
 import { standardBuildCommand, standardRuleCommand } from "./standard";
-import { storeImportCommand, storeMoveCommand, storeNightlyCommand, storeQueryCommand, storeRepairCommand, storeInstallHookCommand, storePurgeCommand } from "./store";
+import { storeImportCommand, storeMoveCommand, storeNightlyCommand, storeQueryCommand, storeRepairCommand, storeInstallHookCommand, storeRemoveHookCommand, storePurgeCommand } from "./store";
 import { suggestCommand, suggestAddCommand, suggestAcceptCommand, suggestRejectCommand, suggestDeferCommand, suggestScanCommand } from "./suggest";
 import { versionCommand, VERSION } from "./version";
 
@@ -28,8 +28,11 @@ export const COMMANDS: Command[] = [
   storeQueryCommand,
   storeRepairCommand,
   storeInstallHookCommand,
+  storeRemoveHookCommand,
   storePurgeCommand,
   improveCommand,
+  improveFailedCommand,
+  improveRetryCommand,
   suggestCommand,
   suggestAddCommand,
   suggestAcceptCommand,

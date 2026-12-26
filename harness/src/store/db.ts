@@ -294,6 +294,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE skill_registry ADD COLUMN requires TEXT;   -- metadata.requires; NULL when not known
   `,
+  // 8: the cap that a Finding did not fit in, so that the same cap does not pay for it again.
+  `
+  ALTER TABLE proposals ADD COLUMN cap_usd REAL;   -- NULL: not known; 0: a person put it back, so the next run tries it whatever the estimate says
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
