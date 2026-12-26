@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Each part of an expedition is now called a stage, and no longer a leg: in the replies of `/lucid:expedition`, in its log and in the Mission pane. An expedition that you saved earlier goes on as before: its old lines stay where they are, and the pane still reads them.
+
+## 0.11.0 - 2026-12-26
+
+### What changed
 - When you work on Lucid's own skills, `bun run harness lint` now warns about an Eval grader that looks for a command with a pattern that misses it on a second line or after `git -C "<path>"`, or that finds a harmless command such as `git stash list` (`EVAL-005`).
 - A review of your changes now goes through the spec requirement by requirement, exceptions included, and says how many of them are met.
 - When a decision map has no open ticket left but still lists something under "Not yet specified", Lucid turns that into the next question. It used to stop there.
@@ -18,7 +23,50 @@
 - When you work on Lucid's own skills, `bun run harness improve` can now change the skill it works on. Claude Code refused its edits before. If one is still refused, the report names it, and the model's answer is kept in `dist/improve/`.
 - When you work on Lucid's own skills, the daily pass that starts by itself after a session no longer calls a model, so it costs nothing. It still collects requests that may have needed a skill. Run `bun run harness store nightly` at least every 30 days to have a model judge them. It stops at $1 a run.
 - When you work on Lucid's own skills, the Store now looks for weak skills by comparing Lucid's skills only with each other. Skills of other plugins on your computer used to count too, so a skill of Lucid could look slow only because theirs were short.
-- Each part of an expedition is now called a stage, and no longer a leg: in the replies of `/lucid:expedition`, in its log and in the Mission pane. An expedition that you saved earlier goes on as before: its old lines stay where they are, and the pane still reads them.
+- Lucid is now also on npm as `lucid-skills`, for teams that run their own plugin marketplace. `npm install` alone does not add it to Claude Code. The README shows how to use it. If you installed Lucid from GitHub, nothing changes for you.
+
+### Skill versions
+- ask-suggest-skills: 0.5.0 → 0.6.0 (minor: feature)
+- authoring: 0.5.0 → 0.6.0 (minor: wording; feature)
+- authoring-check-skill: 0.5.0 → 0.6.0 (minor: wording; feature)
+- authoring-draft-skill: 0.6.0 → 0.7.0 (minor: wording; feature)
+- authoring-refine-skill: 0.7.0 → 0.8.0 (minor: new references/mistakes.md)
+- authoring-reshape-skills: 0.6.0 → 0.7.0 (minor: feature)
+- authoring-retire-skill: 0.6.0 → 0.6.1 (patch: fix)
+- authoring-scope-skill: 0.8.0 → 0.8.1 (patch: fix)
+- building-cover-code: 0.3.0 → 0.4.0 (minor: wording; feature)
+- building-deliver-tickets: 0.4.0 → 0.4.1 (patch: fix)
+- building-implement-change: 0.4.0 → 0.5.0 (minor: wording; feature)
+- building-inspect-changes: 0.2.2 → 0.3.0 (minor: wording; feature)
+- building-prototype-design: 0.4.0 → 0.4.1 (patch: wording)
+- git: 0.2.0 → 0.2.1 (patch: fix)
+- git-arrange-checkouts: 0.3.0 → 0.3.1 (patch: fix)
+- git-commit-changes: 0.1.2 → 0.1.3 (patch: fix)
+- git-locate-root: 0.1.2 → 0.1.3 (patch: fix)
+- git-merge-branches: 0.1.2 → 0.1.3 (patch: fix)
+- git-open-pull-request: 0.1.2 → 0.1.3 (patch: fix)
+- git-trace-history: 0.1.2 → 0.1.3 (patch: fix)
+- handoff-clear-files: 0.1.0 → 0.1.1 (patch: fix)
+- handoff-resume-session: 0.2.0 → 0.2.1 (patch: fix)
+- inquiry-diagnose-bug: 0.4.2 → 0.4.3 (patch: wording)
+- inquiry-elicit-answers: 0.2.2 → 0.2.3 (patch: wording)
+- inventory: 0.3.2 → 0.3.3 (patch: fix)
+- inventory-map-skills: 0.4.0 → 0.4.1 (patch: fix)
+- language-compress-prose: 0.6.0 → 0.6.1 (patch: fix)
+- language-define-term: 0.6.0 → 0.6.1 (patch: fix)
+- language-simplify-prose: 0.7.0 → 0.7.1 (patch: fix)
+- planning-chart-map: 0.4.2 → 0.4.3 (patch: fix)
+- planning-record-decision: 0.6.0 → 0.6.1 (patch: fix)
+- planning-resolve-ticket: 0.2.2 → 0.2.3 (patch: wording)
+- planning-slice-plan: 0.5.0 → 0.5.1 (patch: wording)
+- tracking: 0.1.2 → 0.1.3 (patch: fix)
+- tracking-list-tickets: 0.2.0 → 0.2.1 (patch: fix)
+- tracking-move-ticket: 0.2.0 → 0.2.1 (patch: fix)
+- workspace: 0.5.0 → 0.5.1 (patch: fix)
+- workspace-clear-files: 0.4.0 → 0.4.1 (patch: fix)
+
+### Standard
+- 0.6.0 (unchanged)
 
 ## 0.10.1 - 2026-12-23
 

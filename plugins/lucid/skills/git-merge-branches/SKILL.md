@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one branch that holds the work of another, with every conflict settled by what both sides intend
-  version: 0.1.2
+  version: 0.1.3
   status: active
 ---
 ## North star

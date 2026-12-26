@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a Skill Brief, plus evals/trigger and evals/quality cases
-  version: 0.8.0
+  version: 0.8.1
   status: active
   requires: lucid:git lucid:workspace
 ---
