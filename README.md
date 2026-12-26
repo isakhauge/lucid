@@ -327,7 +327,11 @@ When a decision or a term should outlive the plan, `/lucid:planning` offers to r
 
 `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
 
-Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work.
+It also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
+
+If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason and no longer offers that Mission. Its files stay until you clear it, and you can have it opened again.
+
+Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you dropped, commits do not stop it, because their branch stays in your repo.
 
 ### The Mission pane
 

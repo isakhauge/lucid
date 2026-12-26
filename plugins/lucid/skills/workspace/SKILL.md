@@ -1,7 +1,7 @@
 ---
 name: workspace
-description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, showing or tossing its mockups, or clearing one with the workflow files in it.
-argument-hint: "[what to resume, save, show or toss, the Mission to clear, or all]"
+description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, showing or tossing its mockups, or dropping or clearing one with the workflow files in it.
+argument-hint: "[what to resume, save, show or toss, the Mission to drop or clear, or all]"
 metadata:
   task-type: judgment
   deliverable: the result of the workspace skill that fits the request
@@ -15,12 +15,13 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save, show or clear, a version to toss or bring back, or a handoff. With no words at all, the first row fits. If it is none of these, no row fits.
+Input: saved work to resume, save, show, drop or clear, a version to toss or bring back, or a handoff. With no words at all, the first row fits. If it is none of these, no row fits.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
 | a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
+| a Mission to drop, close or open again | `lucid:workspace-save-result` | its new `status` |
 | the Artifacts of a Mission, such as mockups, to look at | `lucid:workspace-show-artifacts` | the path of the open gallery, and what it could not show |
 | one version of an Artifact to toss, or a tossed one to bring back | `lucid:workspace-toss-version` | its new state, its branch if it has one, and what stayed in place and why |
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |

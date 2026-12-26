@@ -1,5 +1,7 @@
 # A Mission holds Artifacts, and a version that loses is tossed, not deleted
 
+[ADR 0024](0024-a-mission-can-be-dropped-and-a-merge-is-proven.md) also lets the worktree of a dropped Mission go while its branch is not merged.
+
 A mockup of a page needed a worktree, an edit of the project's own page and a switch between three looks. When the user had seen it, Lucid asked whether to delete it or to park it on a branch, so the versions that lost were gone, and the reason with them. Most of these questions need nothing of the project but its look.
 
 A Mission now has a folder `artifacts/`. Each version of an answer is an **Artifact**: one page that opens with a double click, and a note beside it. The note is a Workflow File with a few more lines: the question, the verdict, the commit and files that it was made from, and what it can reach. Versions with the same question are rivals. A page changes no file of the repo, so it gets no worktree. Only a version that must run the project's own code still gets one, and it has a note and no page.

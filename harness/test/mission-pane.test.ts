@@ -120,6 +120,14 @@ test('reads a Ticket in the form of the ticket file rule', () => {
   expect(next({ name: 'tickets/01-invite.md', text })).toEqual(['Ready: 01: Invite a member'])
 })
 
+test('a dropped Mission says so, and offers no Ticket and no other next step', () => {
+  const dropped = { ...main, text: main.text.replace('status: open', 'status: dropped').replace(/^next: .*$/m, 'next: none') + '- 2026-12-22: Dropped, because the shop closes\n' }
+  const parts = readMission([dropped, ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim')])
+  expect(parts?.find(part => part.title === 'Next step')?.body).toEqual(['This Mission is dropped.'])
+  expect(parts?.find(part => part.title === 'Latest log entry')?.body).toEqual(['2026-12-22: Dropped, because the shop closes'])
+  expect(readMission([dropped, log])?.map(part => part.title)).toEqual(['Goal', 'Next step', 'Open questions (1)', 'Latest evidence'])
+})
+
 // The line formats as the skills give them, with each <placeholder> filled in.
 const skill = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8')
 const written = (text: string, format: RegExp) => {
@@ -133,6 +141,16 @@ test('reads the lines that planning-grill-plan and the workflow file rule write'
   const mark = written(skill('shared/references/workflow-files.md'), /Superseded on <[^>]*>: <[^>]*>/)
   expect(open(plan(entry))?.body).toEqual(['a question that is still to ask'])
   expect(open(plan(`${entry} ${mark}`))?.body).toEqual([])
+})
+
+test('reads a Mission that is dropped in the form of the workflow file rule', () => {
+  const rule = skill('shared/references/workflow-files.md')
+  const status = rule.match(/`(status: dropped)`/)?.[1] ?? '', entry = written(rule, /- <YYYY-MM-DD>: Dropped, because <[^>]*>/)
+  const parts = readMission([{ name: 'mission.md', text: `---\n${status}\nnext: none\n---\n# A goal\n\n## Log\n\n${entry}\n` }])
+  expect(parts?.slice(1)).toEqual([
+    { title: 'Next step', body: ['This Mission is dropped.'] },
+    { title: 'Latest log entry', body: ["2026-12-20: Dropped, because the user's reason"] },
+  ])
 })
 
 test('reads the lines that expedition-pursue-goal writes', () => {

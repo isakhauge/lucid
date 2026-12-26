@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. It keeps its files until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
+- When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything.
+- Clearing a Mission and removing a worktree use the same check, so a branch that was squashed into main no longer blocks them.
+- A Mission that you dropped can be cleared while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
+- The README says how to uninstall Lucid, what stays on your computer, and how to remove it without losing work.
+
 ## 0.12.0 - 2026-12-26
 
 ### What changed
