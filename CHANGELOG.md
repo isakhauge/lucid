@@ -1,19 +1,37 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-12-26
 
-- `/lucid:git` now says that it also answers when and why code changed. This is meant to make Claude pick it for such a question, where it sometimes ran the git commands by itself.
-- You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. It keeps its files until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
-- When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything.
+### What changed
+- You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. Its files stay until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
+- You can clear a dropped Mission while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
+- When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. The check needs Bun.
 - Clearing a Mission and removing a worktree use the same check, so a branch that was squashed into main no longer blocks them.
-- A Mission that you dropped can be cleared while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
-- The README says how to uninstall Lucid, what stays on your computer, and how to remove it without losing work.
-- When you work on Lucid's own skills, `bun run harness eval`, `improve` and `store nightly` now cost nothing unless you add `--paid`. Without it, they show what they would run and the most it can cost. An argument that they do not know, such as a typing mistake, now stops them. Until now, all three started paid runs at once, so add `--paid` to your own scripts that call them. `/lucid:authoring` still shows you the runs and the cap and asks before each paid run.
-- When you work on Lucid's own skills, `bun run harness improve` now sets a Finding aside only when its fix fails the checks. After any other error, such as a missing login or no network, the Finding stays in the queue. The next run also cleans up what a stopped run left behind, and keeps every branch with an open pull request.
-- When you work on Lucid's own skills, `bun run harness improve failed` lists the Findings that were set aside, and `bun run harness improve retry <id>` puts one back. A Finding whose checks cost more than the cap is set aside too, if possible before anything is paid, and `improve --cap <usd>` allows more.
+- The README now says how to uninstall Lucid, what stays on your computer, and how to remove that too without losing work.
+- `/lucid:git` now says that it also answers when and why code changed. This is meant to make Claude pick it for such a question, where it sometimes ran the git commands by itself.
+- When you work on Lucid's own skills, three commands now cost nothing unless you add `--paid`: `bun run harness eval`, `bun run harness improve` and the judge of `bun run harness store nightly`. Without it, they show what they would run and the most it can cost. Until now, all three started paid runs at once. **Add `--paid` to your own scripts that call them.** An argument that they do not know, such as a typing mistake, now stops them. `/lucid:authoring` still shows you the runs and the cap, and asks before each paid run.
+- When you work on Lucid's own skills, `bun run harness improve --paid` now sets a Finding aside only when its fix fails the checks, or when it costs more than the cap. After any other error, such as a missing login or no network, the Finding stays in the queue. The next paid run also cleans up what a stopped run left behind, and keeps every branch with an open pull request.
+- When you work on Lucid's own skills, `bun run harness improve failed` lists the Findings that were set aside, and `bun run harness improve retry <id>` puts one back. A Finding that costs too much is set aside before anything is paid, if its cost is known, and `--cap <usd>` allows more.
 - When you work on Lucid's own skills, `bun run harness improve measure <skill>` shows what a short test of only the triggers would cost, and runs it with `--paid`. `bun run harness improve --measure --paid` then compares a fix for a missed trigger with that score, so such a fix no longer has to wait for a full Eval of the skill.
-- When you work on Lucid's own skills, `bun run harness eval` now puts its result in your Store when it ends, so a confirmed drop is found without an import by hand. `store import` on a folder of Eval results no longer counts the runs in it as your own sessions.
+- When you work on Lucid's own skills, `bun run harness eval --paid` now puts its result in your Store when it ends, so a confirmed drop is found without an import by hand. `store import` on a folder of Eval results no longer counts the runs in it as your own sessions.
 - When you work on Lucid's own skills, `bun run harness store install-hook` now corrects the path after you move the checkout, and `bun run harness store remove-hook` removes the hook.
+
+### Skill versions
+- ask-suggest-skills: 0.6.1 → 0.7.0 (minor: feature)
+- authoring-check-skill: 0.6.0 → 0.7.0 (breaking: wording; breaking change)
+- authoring-refine-skill: 0.8.0 → 0.9.0 (breaking: breaking change)
+- expedition-pursue-goal: 0.4.0 → 0.5.0 (minor: feature)
+- git: 0.2.1 → 0.3.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.3.1 → 0.4.0 (minor: new scripts/merged.test.ts, scripts/merged.ts)
+- git-trace-history: 0.1.3 → 0.2.0 (minor: new scripts/merged.ts)
+- workspace: 0.5.1 → 0.6.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.4.1 → 0.5.0 (minor: wording; feature)
+- workspace-resume-work: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- workspace-save-result: 0.3.0 → 0.4.0 (minor: wording; feature)
+- workspace-toss-version: 0.1.0 → 0.2.0 (minor: feature)
+
+### Standard
+- 0.6.0 (unchanged)
 
 ## 0.12.0 - 2026-12-26
 

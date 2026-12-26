@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: facts about a repo from its status, its diffs and its history, each with the command or commit behind it, and nothing changed
-  version: 0.1.3
+  version: 0.2.0
   status: active
 ---
 ## North star
