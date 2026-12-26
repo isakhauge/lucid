@@ -166,13 +166,14 @@ describe("the variables", () => {
     // The nightly pass runs detached and shows nothing, so its stand-in writes a file.
     const seen = join(h.root, "seen.txt");
     const cli = join(h.root, "cli.ts");
-    writeFileSync(cli, `await Bun.write(${JSON.stringify(seen)}, [process.env.LUCID_HARNESS_NO_HOOK, process.env.SKILLS_HARNESS_NO_HOOK].join());`);
+    writeFileSync(cli, `await Bun.write(${JSON.stringify(seen)}, [process.env.LUCID_HARNESS_NO_HOOK, process.env.SKILLS_HARNESS_NO_HOOK, ...process.argv.slice(2)].join());`);
     expect(
       h.js(`(await import(${JSON.stringify(join(SRC, "store", "nightly.ts"))})).startNightlyInBackground(${JSON.stringify(cli)});
         const { readFileSync, existsSync } = await import("node:fs");
         for (let n = 0; n < 200 && !(existsSync(${JSON.stringify(seen)}) && readFileSync(${JSON.stringify(seen)}, "utf8")); n++) await Bun.sleep(50);
         console.log(readFileSync(${JSON.stringify(seen)}, "utf8"));`),
-    ).toBe("1,1");
+      // The judge costs money, so the pass that starts by itself leaves it out.
+    ).toBe("1,1,store,nightly,--no-judge");
   }, SLOW);
 });
 

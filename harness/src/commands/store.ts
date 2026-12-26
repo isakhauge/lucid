@@ -67,7 +67,7 @@ export const storeMoveCommand: Command = {
 
 export const storeNightlyCommand: Command = {
   path: ["store", "nightly"],
-  summary: "Run the nightly pass now: store nightly [--no-judge] [--json]. The SessionEnd hook starts it when the last pass is over 24 hours old.",
+  summary: "Run the nightly pass now: store nightly [--no-judge] [--json]. Its judge calls a model and costs money, up to its cap; --no-judge leaves it out. The SessionEnd hook starts the pass with --no-judge when the last one is over 24 hours old.",
   async run(args) {
     const db = openStore();
     try {

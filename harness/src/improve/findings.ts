@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import { mergeCandidates, missedTriggerHotspots, type QueryConfig, unusedSkills, weakSkills } from "../store/queries";
+import { mergeCandidates, missedTriggerHotspots, type QueryConfig, undecidedMissedTriggers, unusedSkills, weakSkills } from "../store/queries";
 import { isOwnSkill, OWN_PLUGIN } from "../store/registry";
 
 /** Finding kinds, in harm-first priority order (spec section 10.2). */
@@ -115,6 +115,12 @@ export function remember(db: Database, f: { skill: string; kind: string; value: 
   db.query("INSERT INTO finding_memory (skill, kind, content_hash, value, outcome, at) VALUES (?, ?, ?, ?, ?, ?)").run(f.skill, f.kind, contentHash, f.value, outcome, now);
 }
 
+/**
+ * The bare names of the skills whose missed-trigger Finding cannot be settled before the judge runs. The automatic
+ * pass runs no judge, so confirmed misses age out of the window while new candidates wait for a verdict.
+ */
+export const undecided = (db: Database, cfg: QueryConfig, now = Date.now()) => new Set(undecidedMissedTriggers(db, cfg, now).filter(isOwnSkill).map(bare));
+
 export interface QueueResult {
   queued: number;
   updated: number;
@@ -128,9 +134,10 @@ export interface QueueResult {
  * resolved. A suppressed Finding is skipped. `contentHash` gives a skill's current SKILL.md hash.
  * `findings` is everything that detection reports now, so a queued row that is not in it no longer meets its
  * limit: it becomes `closed`, with the reason in its note. If the Finding comes back, it gets a new row.
- * A Finding about a skill that no longer `exists` is left out, and closes the same way.
+ * A Finding about a skill that no longer `exists` is left out, and closes the same way. A queued missed trigger of a
+ * skill in `waiting` stays as it is, because its unjudged candidates could still meet the limit (see `undecided`).
  */
-export function queueFindings(db: Database, findings: Finding[], contentHash: (skill: string) => string, worsening: number, now = Date.now(), exists: (skill: string) => boolean = () => true): QueueResult {
+export function queueFindings(db: Database, findings: Finding[], contentHash: (skill: string) => string, worsening: number, now = Date.now(), exists: (skill: string) => boolean = () => true, waiting: ReadonlySet<string> = new Set()): QueueResult {
   const r: QueueResult = { queued: 0, updated: 0, suppressed: 0, closed: [] };
   const gone = (pair: string) => pair.split("+").filter((s) => !exists(s));
   const current = findings.filter((f) => gone(f.skill).length === 0);
@@ -146,6 +153,7 @@ export function queueFindings(db: Database, findings: Finding[], contentHash: (s
     const queued = db.query("SELECT id, skill, kind, threshold, value FROM proposals WHERE status = 'queued' ORDER BY id").all() as { id: number; skill: string; kind: string; threshold: string; value: number }[];
     for (const q of queued.filter((q) => !still.has(`${q.kind} ${q.skill}`))) {
       const missing = gone(q.skill);
+      if (missing.length === 0 && q.kind === "missed-trigger" && waiting.has(q.skill)) continue;
       const reason = missing.length ? `there is no skill ${missing.join(" or ")} any more` : `it no longer meets its limit (${q.threshold}); the last value was ${q.value}`;
       close.run(reason, now, q.id);
       r.closed.push({ skill: q.skill, kind: q.kind, reason });

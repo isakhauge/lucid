@@ -124,6 +124,16 @@ describe("nightly pass", () => {
     const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW });
     expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
     expect(r.recalibration.status).toBe("skipped");
+
+    // A later pass with the judge reads what waited, also after more passes without it, and a verdict is not asked for twice.
+    await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW + DAY });
+    let calls = 0;
+    const judge: Judge = async () => ({ verdict: calls++ ? "plausible_miss" : "not_a_miss", costUsd: 0.01 });
+    const later = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, now: NOW + 20 * DAY });
+    expect(later.audit).toMatchObject({ candidates: 0, judged: 5, unjudged: 0 });
+    expect(runQuery(db, "missed-trigger-hotspots", qcfg, NOW + 20 * DAY)).toEqual([{ skill: `${OWN}:reviewing-invoices`, misses: 4, unjudged: 0 }]);
+    expect((await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, now: NOW + 21 * DAY })).audit.judged).toBe(0);
+    expect(calls).toBe(5);
     db.close();
   });
 });

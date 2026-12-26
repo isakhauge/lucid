@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bodyProblems, renderBody } from "../src/improve/body";
-import { byPriority, detectFindings, type Finding, queueFindings } from "../src/improve/findings";
+import { byPriority, detectFindings, type Finding, queueFindings, undecided } from "../src/improve/findings";
 import { skillHash } from "../src/improve/local";
 import { formatImprove, improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
@@ -365,6 +365,31 @@ describe("Findings", () => {
     expect(rows()).toEqual([{ skill: "drafting-notes", status: "closed", note: limit }, { skill: "open-one", status: "proposed", note: null }, { skill: "old-one", status: "closed", note: "there is no skill old-one any more" }]);
     expect(queue([finding()])).toMatchObject({ queued: 1, closed: [] });
     expect(rows().map((x) => x.status)).toEqual(["closed", "proposed", "closed", "queued"]);
+    db.close();
+  });
+
+  test("without a judge, unjudged misses open no missed-trigger Finding, and close none that they could still confirm", () => {
+    const db = openStore(":memory:");
+    const DAY = 86_400_000;
+    const NOW = Date.parse("2026-12-10T00:00:00Z");
+    let n = 0;
+    const miss = (skill: string, verdict: string, at: number) =>
+      db.query("INSERT INTO missed_trigger_candidates (session_id, turn_fingerprint, candidate_skill, judge_verdict, prompt_at) VALUES ('s', ?, ?, ?, ?)").run(`f${n++}`, `lucid:${skill}`, verdict, at);
+    const pass = (now: number) => queueFindings(db, detectFindings(db, { config: cfg, now }), () => "hash", 0.5, now, undefined, undecided(db, cfg, now));
+    const queued = () => db.query("SELECT skill FROM proposals WHERE status = 'queued' ORDER BY skill").all().map((r) => (r as { skill: string }).skill);
+    for (const skill of ["busy", "quiet"]) for (let i = 0; i < 3; i++) miss(skill, "plausible_miss", NOW);
+    expect(pass(NOW)).toMatchObject({ queued: 2 });
+
+    // Forty days on, the verdicts are out of the window. Only `busy` and `new-one` have candidates that wait for the judge.
+    const later = NOW + 40 * DAY;
+    for (const skill of ["busy", "new-one"]) for (let i = 0; i < 3; i++) miss(skill, "unjudged", later);
+    miss("quiet", "unjudged", later);
+    expect(pass(later)).toMatchObject({ queued: 0, closed: [{ skill: "quiet", kind: "missed-trigger" }] });
+    expect(queued()).toEqual(["busy"]);
+    // The judge confirms none of them, so the Finding closes.
+    db.run("UPDATE missed_trigger_candidates SET judge_verdict = 'not_a_miss' WHERE judge_verdict = 'unjudged'");
+    expect(pass(later)).toMatchObject({ closed: [{ skill: "busy" }] });
+    expect(queued()).toEqual([]);
     db.close();
   });
 
