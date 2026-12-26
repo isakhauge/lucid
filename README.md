@@ -98,6 +98,15 @@ Then start a new session, or run `/reload-plugins` in an open one. To have Claud
 
 With npm 12, Claude Code 2.1.357 cannot install from an npm source: it stops with `EALLOWREMOTE`, because npm 12 refuses downloads by address unless its setting `allow-remote` is `all`. The install from GitHub does not use npm.
 
+**Uninstall.** Run these two in your shell:
+
+```sh
+claude plugin uninstall lucid@lucid
+claude plugin marketplace remove lucid
+```
+
+This removes the skills and keeps your work: `~/.lucid` stays, with your Missions, your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
+
 ## Start here
 
 These need nothing but a question or a half-formed idea:
