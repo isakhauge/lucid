@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
-import { type AuditReport, auditMissedTriggers, claudeJudge, type Judge } from "./audit";
+import { type AuditReport, auditMissedTriggers, type Judge } from "./audit";
 import { getMeta, setMeta } from "./db";
 import { transcriptsRoot } from "./import";
 import { mineWorkflows } from "./mining";
@@ -101,8 +101,8 @@ export interface NightlyOptions {
   pluginRoot: string;
   /** Default: every transcript under the transcripts root. */
   files?: string[];
-  /** Default: `claude -p` with `storeJudgeModel`; pass null to skip the judge. */
-  judge?: Judge | null;
+  /** It costs money, so without it every candidate stays unjudged. */
+  judge?: Judge;
   countTokens?: CountTokens;
   now?: number;
 }
@@ -113,12 +113,11 @@ export async function runNightly(db: Database, opts: NightlyOptions): Promise<Ni
   const cfg = opts.config;
   const registry = syncRegistry(db, skillSources(opts.pluginRoot));
   const rollupRows = rollup(db);
-  const judge = opts.judge === undefined ? claudeJudge(cfg.storeJudgeModel) : (opts.judge ?? undefined);
   const audit = await auditMissedTriggers(db, {
     files: opts.files ?? transcriptFiles(transcriptsRoot()),
     windowDays: cfg.improvement.missedTriggerWindowDays!,
     capUsd: cfg.budgetUsd.storeJudge,
-    judge,
+    judge: opts.judge,
     judgeModel: cfg.storeJudgeModel,
     now,
   });
@@ -143,7 +142,7 @@ export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMe
 
 /**
  * Starts `harness store nightly --no-judge` in the background, detached, so the hook returns at once. The judge costs
- * money, so it runs only when a person starts the pass. What this pass finds stays `unjudged` until then.
+ * money, so it runs only when a person starts the pass with `--paid`. What this pass finds stays `unjudged` until then.
  */
 export function startNightlyInBackground(cliPath: string): void {
   const child = spawn("bun", [cliPath, "store", "nightly", "--no-judge"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });

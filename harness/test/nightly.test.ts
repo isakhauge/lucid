@@ -121,12 +121,12 @@ describe("nightly pass", () => {
 
   test("with no judge, every candidate stays unjudged and is reported", async () => {
     const db = openStore(":memory:");
-    const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW });
+    const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), now: NOW });
     expect(r.audit).toMatchObject({ candidates: 5, judged: 0, unjudged: 5, stoppedAtCap: false });
     expect(r.recalibration.status).toBe("skipped");
 
     // A later pass with the judge reads what waited, also after more passes without it, and a verdict is not asked for twice.
-    await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge: null, now: NOW + DAY });
+    await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), now: NOW + DAY });
     let calls = 0;
     const judge: Judge = async () => ({ verdict: calls++ ? "plausible_miss" : "not_a_miss", costUsd: 0.01 });
     const later = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, now: NOW + 20 * DAY });
@@ -482,7 +482,7 @@ describe("public boundary", () => {
   test("only the Plugin's own aggregates pass, and uncovered workflows never do", async () => {
     const db = openStore(":memory:");
     seed(db);
-    await runNightly(db, { config, pluginRoot: plugin(), files: [], judge: null, now: NOW });
+    await runNightly(db, { config, pluginRoot: plugin(), files: [], now: NOW });
     const weak = toPublic("weak-skills", runQuery(db, "weak-skills", qcfg, NOW));
     expect(weak).toHaveLength(1);
     expect(Object.keys(weak[0] as object).sort()).toEqual(["flags", "invocations", "rates", "skill"]);

@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { claudeCommand } from "../core/claude";
 import { loadConfig } from "../core/config";
 import { canMove, moveHome, newHome, noHook, oldHome } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { detectAndQueue } from "../improve/local";
 import { parseDenylist } from "../lint/privacy";
+import { claudeJudge } from "../store/audit";
 import { closeStore, openStore, releaseStore, storePath } from "../store/db";
 import { hookCommand, installHook, removeHook, transcriptFromHookInput, userSettingsPath } from "../store/hook";
 import { importFiles, purge, sessionFiles } from "../store/import";
@@ -67,16 +69,26 @@ export const storeMoveCommand: Command = {
 
 export const storeNightlyCommand: Command = {
   path: ["store", "nightly"],
-  summary: "Run the nightly pass now: store nightly [--no-judge] [--json]. Its judge calls a model and costs money, up to its cap; --no-judge leaves it out. The SessionEnd hook starts the pass with --no-judge when the last one is over 24 hours old.",
+  summary: "Run the nightly pass now: store nightly [--json]. It costs nothing, and shows how many requests wait for the judge and the most that can cost. With --paid the judge calls a model for each of them, up to its cap. The SessionEnd hook starts the pass without the judge when the last one is over 24 hours old.",
   async run(args) {
+    // `--no-judge` is from before `--paid` was needed, and asks for what now happens without it.
+    const unknown = args.find((a) => !["--paid", "--no-judge", "--json"].includes(a));
+    if (unknown) return { ok: false, message: `Unknown argument: ${unknown}` };
+    const paid = args.includes("--paid") && !args.includes("--no-judge");
     const db = openStore();
     try {
       const config = loadConfig();
-      const report = await runNightly(db, { config, pluginRoot: PLUGIN_ROOT, judge: args.includes("--no-judge") ? null : undefined });
+      const report = await runNightly(db, { config, pluginRoot: PLUGIN_ROOT, judge: paid ? claudeJudge(config.storeJudgeModel, claudeCommand()) : undefined });
       const queue = detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
       const data = { ...report, findings: queue };
       const text = `${formatNightly(report)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.closed.length} closed, ${queue.suppressed} suppressed`;
-      return { ok: true, message: args.includes("--json") ? JSON.stringify(data) : text, data };
+      const waiting = report.audit.unjudged;
+      const cap = `$${config.budgetUsd.storeJudge.toFixed(2)}`;
+      const offer =
+        paid || waiting === 0
+          ? ""
+          : `\n${waiting} request(s) wait for the judge, one model call each. The cap is ${cap}, checked before each call, so the most it can cost is ${cap} plus the call that is under way.\nNothing was paid. To have them judged: bun run harness store nightly --paid`;
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(data) : text + offer, data };
     } finally {
       closeStore(db);
     }

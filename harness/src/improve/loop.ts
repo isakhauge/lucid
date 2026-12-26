@@ -36,7 +36,8 @@ export interface ImproveOptions {
   runners: Runners;
   /** Git remote that the branch is pushed to. */
   remote?: string;
-  dryRun?: boolean;
+  /** A person agreed to pay. Without it, the report shows what a paid run would do, and no fix or check starts. */
+  paid?: boolean;
   /** A person asked for the paid trigger test of a missed-trigger fix. Without it such a fix waits, unless its skill has a judged trigger mean. */
   measure?: boolean;
   /** Shows a line before money is spent. */
@@ -53,13 +54,27 @@ export interface Attempt {
   reason?: string;
   prUrl?: string;
   costUsd: number;
+  /** What an attempt runs, known before anything is paid. */
+  plan?: FixPlan;
   /** The tool calls of the fix run that Claude Code refused. */
   refused?: string[];
   /** The file with everything that the fix run printed, the model's answer included. */
   log?: string;
 }
 
+export interface FixPlan {
+  /** In words: the fix, and the checks of its gate. */
+  what: string;
+  /** The least agent runs of the gate, when that is known. A mixed Eval case adds runs. */
+  runs?: number;
+  /** What those runs cost before, when that is known. */
+  usd?: number;
+}
+
 export interface ImproveReport {
+  /** False: a plan, and nothing in it was started. */
+  paid: boolean;
+  capUsd: number;
   synced: { merged: number; rejected: number };
   /** What earlier runs left when they were stopped, and whether this run removed it. */
   leftovers: Settled[];
@@ -265,7 +280,7 @@ function triggerGate(db: Database, skill: string, opts: ImproveOptions, leftUsd:
   }
   if (score.mean >= 1) return { wait: "its trigger score is already 1, so no fix can score higher. Add an Eval case with a request that it misses" };
   const test = `a trigger test of ${score.runs} agent run(s), about $${score.costUsd.toFixed(2)}`;
-  if (!opts.measure) return { wait: `a fix needs ${test}. Start it with \`bun run harness improve --measure\`` };
+  if (!opts.measure) return { wait: `a fix needs ${test}. \`bun run harness improve --measure\` includes it, and shows the plan for free` };
   const needs = testReserve(score) + FIX_USD;
   if (leftUsd < needs) return { wait: `a fix needs ${test}, and $${Math.max(0, leftUsd).toFixed(2)} is left. Allow at least $${(Math.ceil(needs * 100) / 100).toFixed(2)} with --cap` };
   return { score };
@@ -273,9 +288,9 @@ function triggerGate(db: Database, skill: string, opts: ImproveOptions, leftUsd:
 
 /**
  * What the gate's Evals of a Finding would cost at least, from the runs of its skill's cases without a step-up and what such
- * runs cost in this Store. Undefined when it is not known. CI and Release reports are left out: their total also pays for the Smoke Set and the Control.
+ * runs cost in this Store. Undefined when nobody knows the runs, and with no `usd` when nobody knows their cost. CI and Release reports are left out: their total also pays for the Smoke Set and the Control.
  */
-function gateCost(db: Database, row: Row, repoRoot: string): { runs: number; usd: number } | undefined {
+function gateCost(db: Database, row: Row, repoRoot: string): { runs: number; usd?: number } | undefined {
   // A merge decides itself which skills come out of it, and an unused skill needs no Eval.
   if (row.kind === "merge" || row.kind === "unused") return undefined;
   const kinds: readonly Kind[] = row.kind === "missed-trigger" ? ["trigger"] : EVAL_KINDS;
@@ -287,12 +302,12 @@ function gateCost(db: Database, row: Row, repoRoot: string): { runs: number; usd
        WHERE e.budget IN ('local', 'nightly') GROUP BY e.id
        HAVING MIN(r.kind) = ?1 AND MAX(r.kind) = ?1 AND MIN(r.model LIKE '%' || ?2 || '%') = 1 AND SUM(r.runs) > 0)`,
   );
-  const out = { runs: 0, usd: 0 };
+  const out: { runs: number; usd?: number } = { runs: 0, usd: 0 };
   for (const i of plan) {
     const each = (perRun.get(i.kind, i.model) as { usd: number | null }).usd;
-    if (!each) return undefined;
-    out.runs += i.agentRuns - i.stepUpRuns;
-    out.usd += (i.agentRuns - i.stepUpRuns) * each;
+    const runs = i.agentRuns - i.stepUpRuns;
+    out.runs += runs;
+    out.usd = each && out.usd !== undefined ? out.usd + runs * each : undefined;
   }
   return out;
 }
@@ -306,10 +321,24 @@ function tooDear(db: Database, row: Row, opts: ImproveOptions, leftUsd: number, 
   if (known >= leftUsd) return { why: `an earlier attempt did not finish in ${usd(known)}`, aside: known >= opts.capUsd };
   // `triggerGate` already compared the cost of a trigger test, which is far below that of the Evals.
   const gate = tested ? undefined : gateCost(db, row, opts.repoRoot);
-  const needs = gate ? gate.usd + FIX_USD : 0;
-  if (gate && needs > leftUsd) return { why: `its Evals need at least ${gate.runs} agent run(s), about ${usd(gate.usd)}, and the fix up to ${usd(FIX_USD)}`, aside: needs > opts.capUsd };
+  if (gate?.usd === undefined) return undefined;
+  const needs = gate.usd + FIX_USD;
+  if (needs > leftUsd) return { why: `its Evals need at least ${gate.runs} agent run(s), about ${usd(gate.usd)}, and the fix up to ${usd(FIX_USD)}`, aside: needs > opts.capUsd };
   return undefined;
 }
+
+/** What the fix of a Finding and its gate would run. */
+function planFix(db: Database, row: Row, repoRoot: string, before: TriggerScore | undefined): FixPlan {
+  if (before) return { what: `the fix, and a trigger test of ${before.runs} agent run(s), about ${usd(before.costUsd)}`, runs: before.runs, usd: before.costUsd };
+  if (row.kind === "unused") return { what: "the fix, which needs no Eval", runs: 0 };
+  if (row.kind === "merge") return { what: "the fix, and the Evals of the skills that it makes or changes" };
+  const gate = gateCost(db, row, repoRoot);
+  if (!gate) return { what: "the fix, and no Eval: its skill has no case" };
+  return { what: `the fix, and Evals of at least ${gate.runs} agent run(s), ${gate.usd === undefined ? "at a cost that no earlier run shows" : `about ${usd(gate.usd)}`}`, ...gate };
+}
+
+const mostItCosts = (capUsd: number) =>
+  `The cap is ${usd(capUsd)} for all fixes and their checks, checked before each run, so the most it can cost is ${usd(capUsd)} plus the run that is under way.`;
 
 /** Brings PR states into the Store: a merged PR is done; one closed without a merge goes to memory. */
 async function sync(db: Database, r: Runners, repoRoot: string, now: number): Promise<{ merged: number; rejected: number }> {
@@ -334,16 +363,17 @@ async function sync(db: Database, r: Runners, repoRoot: string, now: number): Pr
 
 /**
  * `harness improve`: takes queued Findings in priority order, runs each fix headlessly in a git
- * worktree, and opens a draft PR labeled `improvement` only when the fix passes its gate.
+ * worktree, and opens a draft PR labeled `improvement` only when the fix passes its gate. Without `paid` it only
+ * shows what it would run.
  */
 export async function improve(db: Database, opts: ImproveOptions): Promise<ImproveReport> {
   const now = opts.now ?? Date.now();
   const r = opts.runners;
   const remote = opts.remote ?? "origin";
-  const report: ImproveReport = { synced: await sync(db, r, opts.repoRoot, now), leftovers: [], attempts: [], needsHuman: [], left: 0, spentUsd: 0, stoppedAtCap: false };
+  const report: ImproveReport = { paid: opts.paid === true, capUsd: opts.capUsd, synced: await sync(db, r, opts.repoRoot, now), leftovers: [], attempts: [], needsHuman: [], left: 0, spentUsd: 0, stoppedAtCap: false };
   const queued = () => db.query("SELECT * FROM proposals WHERE status = 'queued'").all() as Row[];
   const set = db.query("UPDATE proposals SET status = ?, pr_url = ?, branch = ?, cost_usd = cost_usd + ?, note = ?, updated_at = ? WHERE id = ?");
-  if (!opts.dryRun) {
+  if (report.paid) {
     report.leftovers = await settleLeftovers(opts.repoRoot, remote, r.gh);
     // A run that was stopped after it opened its pull request did not record it.
     for (const l of report.leftovers.filter((l) => l.prUrl)) {
@@ -393,18 +423,20 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
     const dear = tooDear(db, row, opts, available, before !== undefined);
     if (dear) {
       const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `it does not fit the ${usd(available)} that is left: ${dear.why}`, costUsd: 0 };
-      if (dear.aside && !opts.dryRun) setAside(attempt, dear.why);
+      if (dear.aside && report.paid) setAside(attempt, dear.why);
       else report.left++;
       report.attempts.push(attempt);
       continue;
     }
-    if (opts.dryRun) {
-      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `dry run: would run ${row.kind} fix`, costUsd: 0 });
+    const plan = planFix(db, row, opts.repoRoot, before);
+    if (!report.paid) {
+      report.attempts.push({ id: row.id, skill: row.skill, kind: row.kind, outcome: "skipped", reason: `would run ${plan.what}`, plan, costUsd: 0 });
+      report.left++;
       continue;
     }
 
     const branch = `${branchStem(row)}${row.content_hash.slice(0, 8)}`;
-    const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "error", costUsd: 0 };
+    const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "error", plan, costUsd: 0 };
     const budget: Budget = {
       left: () => Math.max(0, opts.capUsd - report.spentUsd),
       spend(usd) {
@@ -438,8 +470,8 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       if (before) {
         // The worktree holds the last commit, and the score can be for changes that are not in it.
         if (triggerHash(skillsDirOf(path), row.skill) !== before.textHash) throw new Error("the trigger score is for text that is not committed: commit it first");
-        opts.say?.(`${row.skill}: the fix is compared by a trigger test of ${before.runs} agent run(s), about $${before.costUsd.toFixed(2)}, under the $${opts.capUsd.toFixed(2)} cap.`);
       }
+      opts.say?.(`${row.skill} ${row.kind}: ${plan.what}. ${mostItCosts(opts.capUsd)}`);
       const fix = await r.claude(fixPrompt(row), path, budget.left() - (before ? testReserve(before) : 0));
       budget.spend(fix.costUsd);
       if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
@@ -521,6 +553,10 @@ export function formatImprove(r: ImproveReport): string {
   const errors = r.attempts.filter((a) => a.outcome === "error");
   if (errors.length) lines.push(`Stopped by an error, still in the queue: ${errors.map((a) => `${a.skill} ${a.kind}`).join(", ")}`);
   if (r.needsHuman.length) lines.push(`Needs a human: ${r.needsHuman.map((a) => `${a.skill} ${a.kind}`).join(", ")}. List them with \`bun run harness improve failed\`.`);
+  if (!r.paid) {
+    const fixes = r.attempts.filter((a) => a.plan).length;
+    return [...lines, `${fixes} fix(es) to pay for, of ${r.left} Finding(s) in the queue.${fixes ? ` ${mostItCosts(r.capUsd)}` : ""}`].join("\n");
+  }
   lines.push(`$${r.spentUsd.toFixed(4)} spent${r.stoppedAtCap ? ", stopped at the cap" : ""}; ${r.left} Finding(s) left in the queue.`);
   return lines.join("\n");
 }
