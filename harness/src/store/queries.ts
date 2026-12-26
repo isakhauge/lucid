@@ -16,6 +16,8 @@ export interface QueryConfig {
 const DAY = 86_400_000;
 /** The Front Door that names the Front Doors that fit: the one that follows it is its result, not a Routing Miss. */
 const CONCIERGE = `${OWN_PLUGIN}:ask`;
+/** With fewer of the Plugin's own skills than this, their median is no fair measure: one skill is half of it or more. */
+const MIN_FOR_MEDIAN = 3;
 const RATES = ["error", "denial", "interrupt", "correction", "retry"] as const;
 
 export interface WeakSkill {
@@ -34,7 +36,9 @@ export interface WeakSkill {
 /**
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
  * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
- * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Front Doors are
+ * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Only the Plugin's own
+ * skills make the medians: another plugin's skill is compared with them, but never moves them. With fewer than
+ * `MIN_FOR_MEDIAN` own skills, a rate is compared with the floor alone, and duration and tokens flag nothing. Front Doors are
  * left out of those medians and flags: their spans close as soon as they Delegate (ADR 0015). A Front Door
  * is flagged only on its Routing Miss rate, against the Front Door median, floored the same way. `ask` has no such
  * rate, because its work is to lead to other Front Doors.
@@ -66,17 +70,20 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
     };
   });
   const floor = 1 / cfg.weakMinInvocations;
-  const flagRate = (group: WeakSkill[], k: (typeof RATES)[number] | "routingMiss") => {
-    const m = Math.max(median(group.map((s) => s.rates[k]!)), floor);
+  const flagRate = (group: WeakSkill[], k: (typeof RATES)[number] | "routingMiss", peers = group) => {
+    const m = Math.max(median(peers.map((s) => s.rates[k]!)), floor);
     for (const s of group)
       if (s.rates[k]! > cfg.weakRateMultiple * m) {
         s.flags.push(k);
         s.worst = Math.max(s.worst, s.rates[k]! / m);
       }
   };
-  for (const k of RATES) flagRate(skills, k);
+  const own = skills.filter((s) => isOwnSkill(s.skill));
+  // The median of no skills is 0: the rates then use their floor, and duration and tokens are skipped.
+  const peers = own.length >= MIN_FOR_MEDIAN ? own : [];
+  for (const k of RATES) flagRate(skills, k, peers);
   for (const [flag, get] of [["duration", (s: WeakSkill) => s.medianDurationMs], ["tokens", (s: WeakSkill) => s.medianTokens]] as const) {
-    const m = median(skills.map(get));
+    const m = median(peers.map(get));
     for (const s of skills)
       if (m > 0 && get(s) > cfg.weakRateMultiple * m) {
         s.flags.push(flag);
