@@ -743,9 +743,9 @@ describe("the Eval runner of the loop", () => {
     // The mean carries the arguments back.
     writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(JSON.stringify({ spentUsd: 0, partial: false, invocations: [], skills: [{ skill: "a", verdict: "no regression", mean: process.argv.slice(2).join(" "), cases: [{ passed: true }] }] }));\n`);
     const args = async (cap: number) => String((await defaultRunners().eval(dir, "a", cap)).mean);
-    expect(await args(0.7)).toBe("eval a --json --budget local --cap 0.7000");
-    expect(await args(3)).toBe("eval a --json --budget ci --cap 3.0000");
-    expect(await args(99)).toBe("eval a --json --budget release --cap 99.0000");
+    expect(await args(0.7)).toBe("eval a --paid --json --budget local --cap 0.7000");
+    expect(await args(3)).toBe("eval a --paid --json --budget ci --cap 3.0000");
+    expect(await args(99)).toBe("eval a --paid --json --budget release --cap 99.0000");
   }, SLOW);
 
   test("a fix run that Claude Code stopped at its budget is told apart from other errors", async () => {

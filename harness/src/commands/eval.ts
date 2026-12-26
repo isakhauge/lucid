@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { claudeCommand } from "../core/claude";
 import { loadConfig, MODEL_ALIASES } from "../core/config";
 import { noHook } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
@@ -30,22 +31,21 @@ function storeReport(reportFile: string): string {
   }
 }
 
+/** The same call, as a person would type it in a shell. */
+const typed = (args: string[]) => args.map((a) => (/^[\w./:@^~=-]+$/.test(a) ? a : `"${a}"`)).join(" ");
+
 export const evalCommand: Command = {
   path: ["eval"],
   summary:
-    "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--json]; eval --static checks the static Baselines and eval --estimate shows the runs and the cap, both for free. The MCP tool starts a paid run only with --paid.",
+    "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--cap <usd>: lower the cap of the budget] [--json]. It shows the runs and the most they can cost, and starts nothing. With --paid it costs money and runs them. eval --static checks the static Baselines and eval --estimate shows only the plan; both are free, also next to --paid.",
   tool: "eval",
-  // An agent that gets the arguments wrong must not start a paid run by accident.
-  refuseTool(args) {
-    if (["--static", "--estimate", "--paid"].some((flag) => args.includes(flag))) return undefined;
-    return 'this call would start a paid run. Use args ["<skill>", "--static"] or ["<skill>", "--estimate"] for a free check, or add "--paid" once the user has agreed to pay';
-  },
   async run(args) {
     let budget: Budget = "local";
     let runs: number | undefined;
     let json = false;
     let staticOnly = false;
     let estimate = false;
+    let paid = false;
     let control = false;
     let concurrency: number | undefined;
     let cap: number | undefined;
@@ -91,16 +91,16 @@ export const evalCommand: Command = {
         const b = args[++i];
         if (b !== "local" && b !== "ci" && b !== "nightly" && b !== "release") return { ok: false, message: `Unknown budget: ${b}` };
         budget = b;
-      } else if (a === "--paid") {
-        // Only the MCP tool asks for it, see refuseTool.
-      } else if (a === "--kind") {
+      } else if (a === "--paid") paid = true;
+      else if (a === "--kind") {
         const k = args[++i];
         if (k !== "trigger" && k !== "quality") return { ok: false, message: `Unknown kind: ${k}` };
         kinds.push(k);
       } else if (a === "--runs") {
         runs = Number(args[++i]);
         if (!Number.isInteger(runs) || runs < 1) return { ok: false, message: "--runs needs a whole number of at least 1" };
-      } else names.push(a);
+      } else if (a.startsWith("-")) return { ok: false, message: `Unknown argument: ${a}` };
+      else names.push(a);
     }
     const corpus = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX);
     const missing = names.filter((n) => !corpus.skills.some((s) => s.name === n));
@@ -139,20 +139,21 @@ export const evalCommand: Command = {
     const config = loadConfig();
     // --model replaces the target models for this run only.
     if (models.length > 0) config.targetModels = models;
+    // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
+    if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
     const chosen = base === undefined ? {} : { smoke: config.changedEvals.smokeCases, qualityShare: config.changedEvals.qualityShare, scope: all };
     const note = base === undefined ? "" : `Changed since ${base}: ${skills.join(", ") || "no skill"}.\n`;
 
-    if (estimate) {
+    if (estimate || !paid) {
       const e = estimateEvals({ pluginRoot: PLUGIN_ROOT, skills, config, budget, cases: only, runs, control, kinds: kinds.length ? kinds : undefined, ...chosen });
-      return { ok: true, message: json ? JSON.stringify(e) : `${note}${formatEstimate(e)}`, data: e };
+      const again = estimate || e.agentRuns === 0 ? "" : `Nothing was started. To pay for it: bun run harness eval ${typed([...args, "--paid"])}`;
+      const data = { ...e, paid: false, ...(again ? { note: again } : {}) };
+      return { ok: true, message: json ? JSON.stringify(data) : `${note}${formatEstimate(e)}${again && `\n${again}`}`, data };
     }
 
-    const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
     // The process id keeps apart two runs that start in the same millisecond.
     const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
-    // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
-    if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
-    const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude, otherModels: models.length > 0, ...chosen });
+    const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude: claudeCommand(), otherModels: models.length > 0, ...chosen });
     if (summary) appendFileSync(summary, formatSummary(report));
     const failed = report.invocations.filter((i) => i.status === "failed");
     // A gate run of the Improvement Loop measures a fix that nobody merged, so it says nothing about the skill as it is.

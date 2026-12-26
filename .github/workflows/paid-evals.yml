@@ -87,7 +87,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # On a PR, HEAD is its merge into main, so HEAD^ is main without the PR.
           BASE: ${{ inputs.base || 'HEAD^' }}
-        run: bun run harness eval --budget ci --changed "$BASE" --summary "$GITHUB_STEP_SUMMARY"
+        run: bun run harness eval --paid --budget ci --changed "$BASE" --summary "$GITHUB_STEP_SUMMARY"
       - if: always() && steps.key.outputs.ok == 'true'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
