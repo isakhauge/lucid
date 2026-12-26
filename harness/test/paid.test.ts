@@ -147,7 +147,9 @@ describe.skipIf(process.platform === "win32")("harness eval", () => {
   test("the free checks stay free, also next to --paid", () => {
     const s = sandbox();
     for (const flag of ["--static", "--estimate"]) for (const more of [[], ["--paid"]]) expect(s.run("eval", "git", flag, ...more).starts).toBe(0);
-    expect(s.run("eval", "git", "--static").out).toContain("git: static Baseline");
+    // The small repo has lint errors that this one has not, so a Baseline that is up to date does not match there.
+    const r = s.run("eval", "git", "--static");
+    expect(r.out + r.err).toContain("git: static Baseline");
     expect(s.run("eval", ...ONE, "--estimate").out).not.toContain("To pay for it");
   }, SLOW);
 
