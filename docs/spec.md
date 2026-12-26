@@ -443,7 +443,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness store repair` | repair old Store rows and close the Findings that no longer hold; `--apply` makes the changes | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
-| `harness improve failed` | list the Findings that were set aside after a failed gate | 10.3 |
+| `harness improve failed` | list the Findings that were set aside after a failed gate, or that did not fit the cap | 10.3 |
 | `harness improve retry <id>` | put one of them back in the queue | 10.3 |
 | `harness suggest` | review Skill Suggestions and Gaps | 11 |
 | `harness suggest add` | add an idea to the inbox | 11 |
@@ -628,7 +628,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18).
 
 - **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from an imported Eval `report.json`, local or from CI, joins the same queue; the latest run of the skill that has a Verdict decides, by the time it started. So do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected`, `failed` or `closed`. A queued Finding that the detection no longer reports, or whose skill is gone, becomes `closed`, with the reason in its note. One exception: a queued missed trigger stays while its judged and unjudged misses together still meet the limit, because no judge has settled it yet. If it comes back, it gets a new row.
-- **Fix**: `harness improve` runs by hand, under the $1 local cap.
+- **Fix**: `harness improve` runs by hand, under the $1 local cap. A person can set another cap with `--cap <usd>`. It holds for the fix runs and the gate together.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
   - The fix run loads the plugin from the checkout that runs the loop, not from the worktree that it edits: Claude Code refuses an edit inside a folder that it loaded a plugin from.
@@ -669,7 +669,11 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 - **Error**: anything else that stops an attempt says nothing about the fix, such as a missing login, no network, a Git or GitHub error, or a check that gave no result. The Finding stays in the queue with the reason in its note, the money spent counts, and the next run tries it again.
 - **Output of a fix run**: the reason of a failure or an error names each tool call that Claude Code refused. All that the fix run printed, the model's answer included, is kept in `dist/improve/`, and not in the Store or a PR.
 - **Stopped run**: each worktree of the loop is locked with a reason that names the process and the start commit. The next run removes the worktrees and `improve/` branches with that mark whose process is gone, on the remote too. It leaves a branch alone, and says why, when its PR is open, when it holds a commit that the loop did not make, or when the remote or GitHub does not answer. An open PR that the stopped run did not record is recorded then. A branch without the mark is never touched; its Finding waits, unpaid, and the report shows the command that removes the branch.
-- **Cap**: once the $1 local cap is spent, the rest of the queue waits for a later run.
+- **Cap**: once the cap is spent, the rest of the queue waits for a later run.
+- **A Finding that does not fit the cap**: it is set aside like a failed fix, so the same cap does not pay for it twice. Its reason names the cap and the cost.
+  - Before it pays for a fix, the loop multiplies the runs of the gate's Evals, without a step-up, by what such runs cost in the Store, and adds $0.25 for the fix. A Finding over the whole cap is set aside unpaid. With no known cost it is tried, and set aside when the cap stops it.
+  - When only an earlier Finding of the same run left too little, it stays in the queue for a run that starts with the whole cap.
+  - A higher `--cap` brings it back by itself. `harness improve retry <id>` brings it back for one try with any cap, whatever the estimate says. New text in its `SKILL.md` does not, because its Evals still cost the same.
 - **Memory**:
   - A PR closed without a merge, or a failed attempt, is stored as (skill, Finding kind, `SKILL.md` content hash).
   - The same Finding stays suppressed until the skill's content changes or its metric gets 50% worse.

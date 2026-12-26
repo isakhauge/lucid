@@ -1,14 +1,21 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
+import { loadConfig } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
 import { PLUGIN_ROOT } from "../core/paths";
-import { TURN_LIMIT } from "../eval/run";
+import { type Budget, TURN_LIMIT } from "../eval/run";
 import type { Runners } from "./loop";
 
 async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: number; stdout: string; stderr: string }> {
   const p = Bun.spawn(cmd, { cwd, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } });
   const [stdout, stderr] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   return { code: await p.exited, stdout, stderr };
+}
+
+/** The smallest Eval budget that holds the cap: `eval --cap` only lowers the cap of its budget, and a person can give the loop more than the local one. */
+function budgetFor(capUsd: number): Budget {
+  const { budgetUsd } = loadConfig();
+  return (["local", "ci", "nightly"] as const).find((b) => budgetUsd[b] >= capUsd) ?? "release";
 }
 
 const cli = (worktree: string) => ["bun", join(worktree, "harness", "src", "cli.ts")];
@@ -52,10 +59,10 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
         prompt,
       );
       try {
-        const j = JSON.parse(r.stdout) as { total_cost_usd?: number; is_error?: boolean; result?: string; permission_denials?: unknown };
+        const j = JSON.parse(r.stdout) as { total_cost_usd?: number; is_error?: boolean; subtype?: string; result?: string; permission_denials?: unknown };
         return {
-          ok: r.code === 0 && !j.is_error, costUsd: j.total_cost_usd ?? 0, error: j.is_error ? j.result?.slice(0, 300) : undefined,
-          refused: refusals(j.permission_denials, worktree), output: r.stdout,
+          ok: r.code === 0 && !j.is_error, costUsd: j.total_cost_usd ?? 0, error: j.is_error ? (j.result?.slice(0, 300) ?? j.subtype) : undefined,
+          capped: j.subtype === "error_max_budget_usd", refused: refusals(j.permission_denials, worktree), output: r.stdout,
         };
       } catch {
         return { ok: false, costUsd: 0, error: r.stderr.slice(-300) || "no JSON from claude", output: r.stdout + r.stderr };
@@ -71,13 +78,13 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
     },
     async eval(worktree, skill, capUsd, kind) {
       const j = reportOf<{
-        spentUsd: number; partial: boolean; invocations: { status: string }[];
+        spentUsd: number; partial: boolean; capped?: boolean; invocations: { status: string }[];
         skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean; errors?: number; error?: string }[] }[];
-      }>(await run([...cli(worktree), "eval", skill, "--json", "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
+      }>(await run([...cli(worktree), "eval", skill, "--json", "--budget", budgetFor(capUsd), "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
       const s = j.skills.find((x) => x.skill === skill);
-      if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
+      if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd, capped: j.capped === true };
       const partial = j.partial || j.invocations.some((i) => i.status === "failed") || s.cases.some((c) => c.errors && !TURN_LIMIT.test(c.error ?? ""));
-      return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd };
+      return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd, capped: j.capped === true };
     },
     async collisions(worktree) {
       return reportOf<{ pairs: { flagged: boolean }[] }>(await run([...cli(worktree), "collisions", "--json"], worktree), "collisions").pairs.filter((p) => p.flagged).length;

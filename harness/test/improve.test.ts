@@ -4,7 +4,7 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bodyProblems, renderBody } from "../src/improve/body";
-import { byPriority, detectFindings, failedFindings, type Finding, queueFindings, remember, retryFailed, undecided } from "../src/improve/findings";
+import { byPriority, detectFindings, failedFindings, type Finding, queueFindings, remember, retryFailed, retryWithCap, undecided } from "../src/improve/findings";
 import { skillHash } from "../src/improve/local";
 import { formatImprove, improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
@@ -277,6 +277,138 @@ await improve(openStore(${JSON.stringify(path)}), { repoRoot: ${JSON.stringify(r
     }, SLOW);
 });
 
+describe("a Finding that does not fit the cap", () => {
+  const CUT = { eval: async () => ({ verdict: "partial", passed: false, spentUsd: 0.9, capped: true }) };
+  /** Two skills, so that one Finding can use up what the next one needs. `priced` puts the known cost of a run in the Store. */
+  const setup = (o: { cases?: number; perRun?: number } = {}) => {
+    const { root, skillsDir } = repo();
+    for (let i = 0; i < (o.cases ?? 0); i++) {
+      const dir = join(skillsDir, "drafting-notes", "evals", "quality", `case-${i}`);
+      mkdirSync(join(dir, "graders"), { recursive: true });
+      writeFileSync(join(dir, "prompt.md"), "draft\n");
+    }
+    if (o.cases) {
+      sh(root, "add", "-A");
+      sh(root, "commit", "-qm", "cases");
+    }
+    const db = openStore(":memory:");
+    if (o.perRun) {
+      const e = db.query("INSERT INTO eval_runs (run_key, started_at, budget, cap_usd, spent_usd, partial) VALUES ('k', 1, 'local', 9, ?, 0) RETURNING id").get(o.perRun * 10) as { id: number };
+      db.query("INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed) VALUES (?, 'other', 'quality', 'claude-sonnet-5-5', 'c', 1, 10, 10, 1)").run(e.id);
+    }
+    const detect = (value = 3) => queueFindings(db, [finding({ value })], (s) => skillHash(skillsDir, s), 0.5);
+    detect();
+    let fixes = 0;
+    const run = (over: Partial<Runners> = {}, capUsd = 1, more: object = {}) => {
+      retryWithCap(db, capUsd);
+      detect();
+      const f = fakes();
+      return improve(db, { ...opts(root, { ...f, claude: (...a) => (fixes++, f.claude(...a)), ...over }), capUsd, ...more });
+    };
+    return { db, skillsDir, run, detect, fixes: () => fixes };
+  };
+
+  test("is set aside with the cap and the cost, and the same cap does not pay for it again", async () => {
+    const { db, run, fixes } = setup();
+    const r = await run(CUT);
+    expect(r.attempts).toMatchObject([{ outcome: "failed", costUsd: expect.closeTo(1, 5), reason: expect.stringContaining("does not fit the $1.00 cap") }]);
+    expect(r.attempts[0]!.reason).toContain("$1.00 was spent");
+    expect(r.needsHuman).toHaveLength(1);
+    expect(failedFindings(db)).toMatchObject([{ id: 1, capUsd: 1 }]);
+    expect((await run()).attempts).toEqual([]);
+    expect(fixes()).toBe(1);
+    expect(status(db)).toEqual(["failed"]);
+    db.close();
+  }, SLOW);
+
+  test("a fix run that stopped at the cap counts too", async () => {
+    const { db, run } = setup();
+    const r = await run({ claude: async () => ({ ok: false, costUsd: 1, error: "budget", capped: true }) });
+    expect(r.attempts).toMatchObject([{ outcome: "failed", reason: expect.stringContaining("does not fit the $1.00 cap") }]);
+    db.close();
+  }, SLOW);
+
+  test("comes back with a higher cap, which then has to fit", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    expect((await run({}, 2)).attempts).toMatchObject([{ outcome: "proposed" }]);
+    expect(fixes()).toBe(2);
+    db.close();
+  }, SLOW);
+
+  test("a dry run with a higher cap does not make the old cap pay again", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    await run({}, 2, { dryRun: true });
+    expect((await run()).attempts).toMatchObject([{ outcome: "failed", costUsd: 0 }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("a retry by hand tries it with the same cap once", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    expect(retryFailed(db, 1).ok).toBe(true);
+    await run(CUT);
+    await run();
+    expect(fixes()).toBe(2);
+    expect(status(db)).toEqual(["failed"]);
+    db.close();
+  }, SLOW);
+
+  test("new text of the skill does not make the same cap pay again", async () => {
+    const { db, run, fixes, skillsDir } = setup();
+    await run(CUT);
+    appendFileSync(join(skillsDir, "drafting-notes", "SKILL.md"), "3. New step. Done when done.\n");
+    expect((await run()).attempts).toMatchObject([{ id: 2, outcome: "failed", costUsd: 0, reason: expect.stringContaining("$1.00") }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("is found before the fix is paid for, when the runs and their cost are known", async () => {
+    // 5 cases x 3 runs x $0.15 = $2.25.
+    const { db, run, fixes } = setup({ cases: 5, perRun: 0.15 });
+    const r = await run();
+    expect(r.attempts).toMatchObject([{ outcome: "failed", costUsd: 0, reason: expect.stringContaining("15 agent run(s), about $2.25") }]);
+    expect(fixes()).toBe(0);
+    expect((await run({}, 3)).attempts).toMatchObject([{ outcome: "proposed" }]);
+    db.close();
+  }, SLOW);
+
+  test("a retry by hand goes past that estimate", async () => {
+    const { db, run, fixes } = setup({ cases: 5, perRun: 0.15 });
+    await run();
+    retryFailed(db, 1);
+    expect((await run()).attempts).toMatchObject([{ outcome: "proposed" }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("a dry run says so and changes nothing", async () => {
+    const { db, run } = setup({ cases: 5, perRun: 0.15 });
+    expect((await run({}, 1, { dryRun: true })).attempts).toMatchObject([{ outcome: "skipped", reason: expect.stringContaining("about $2.25") }]);
+    expect(status(db)).toEqual(["queued"]);
+    db.close();
+  }, SLOW);
+
+  test("one that only finds too little left waits for a run with the whole cap", async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    queueFindings(db, [finding({ skill: "other-skill", kind: "regression", query: "eval verdict" }), finding()], (s) => skillHash(skillsDir, s), 0.5);
+    let fixes = 0;
+    const f = fakes();
+    const claude: Runners["claude"] = (...a) => (fixes++, f.claude(...a));
+    // The first Finding costs $0.4 and fails its gate; the second one is cut off in the $0.6 that is left.
+    const evals: Runners["eval"] = async (_w, skill) =>
+      fixes > 1 ? { verdict: "partial", passed: false, spentUsd: 0.5, capped: true } : { verdict: skill === "other-skill" ? "confirmed" : "no regression", passed: true, spentUsd: 0.15 };
+    const first = await improve(db, opts(root, { ...f, claude, eval: evals }));
+    expect(first.attempts).toMatchObject([{ outcome: "failed" }, { outcome: "error", reason: expect.stringContaining("the $0.60 that was left") }]);
+    expect(status(db)).toEqual(["failed", "queued"]);
+    expect((await improve(db, opts(root, f))).attempts).toMatchObject([{ id: 2, outcome: "proposed" }]);
+    db.close();
+  }, SLOW);
+});
+
 describe("failed Findings", () => {
   const setup = async () => {
     const { root, skillsDir } = repo();
@@ -472,16 +604,38 @@ describe("the Eval runner of the loop", () => {
   const skill = (over: object = {}) => ({ skill: "a", verdict: "no regression", mean: 0.9, cases: [{ passed: true }], ...over });
 
   test("a Verdict counts only when cases ran, to the end", async () => {
-    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill()] })).toEqual({ verdict: "no regression", passed: true, mean: 0.9, spentUsd: 0.2 });
+    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill()] })).toEqual({ verdict: "no regression", passed: true, mean: 0.9, spentUsd: 0.2, capped: false });
     expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill({ cases: [{ passed: true }, { passed: false }] })] })).toMatchObject({ passed: false });
     expect(await evalWith({ spentUsd: 0, partial: true, invocations: [], skills: [skill({ verdict: "no baseline", cases: [] })] })).toMatchObject({ verdict: "not run", passed: false });
-    expect(await evalWith({ spentUsd: 1, partial: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", spentUsd: 1 });
+    expect(await evalWith({ spentUsd: 1, partial: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", spentUsd: 1, capped: false });
+    expect(await evalWith({ spentUsd: 1, partial: true, capped: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", capped: true });
     expect(await evalWith({ spentUsd: 1, partial: false, invocations: [{ status: "failed" }], skills: [skill()] })).toMatchObject({ verdict: "partial" });
     const errored = (error: string) => ({ spentUsd: 1, partial: false, invocations: [], skills: [skill({ cases: [{ passed: false, errors: 1, error }] })] });
     expect(await evalWith(errored("exit 1: Not logged in"))).toMatchObject({ verdict: "partial" });
     // A run that used all its turns did run: its graders scored it.
     expect(await evalWith(errored("exit 1: Reached maximum number of turns (10)"))).toMatchObject({ verdict: "no regression" });
     expect(evalWith("no report")).rejects.toThrow("harness eval gave no report");
+  }, SLOW);
+
+  test("a cap above the local budget reaches the Eval, which only lowers the cap of its budget", async () => {
+    const dir = mkdtempSync(join(tmp, "worktree-"));
+    mkdirSync(join(dir, "harness", "src"), { recursive: true });
+    // The mean carries the arguments back.
+    writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(JSON.stringify({ spentUsd: 0, partial: false, invocations: [], skills: [{ skill: "a", verdict: "no regression", mean: process.argv.slice(2).join(" "), cases: [{ passed: true }] }] }));\n`);
+    const args = async (cap: number) => String((await defaultRunners().eval(dir, "a", cap)).mean);
+    expect(await args(0.7)).toBe("eval a --json --budget local --cap 0.7000");
+    expect(await args(3)).toBe("eval a --json --budget ci --cap 3.0000");
+    expect(await args(99)).toBe("eval a --json --budget release --cap 99.0000");
+  }, SLOW);
+
+  test("a fix run that Claude Code stopped at its budget is told apart from other errors", async () => {
+    const dir = mkdtempSync(join(tmp, "budget-"));
+    const say = (o: object) => {
+      writeFileSync(join(dir, "c.ts"), `console.log(${JSON.stringify(JSON.stringify(o))});\nprocess.exit(1);\n`);
+      return defaultRunners(["bun", join(dir, "c.ts")]).claude("x", dir, 1);
+    };
+    expect(await say({ is_error: true, subtype: "error_max_budget_usd", total_cost_usd: 1.02 })).toMatchObject({ ok: false, capped: true, costUsd: 1.02 });
+    expect(await say({ is_error: true, subtype: "success", result: "Not logged in", total_cost_usd: 0 })).toMatchObject({ ok: false, capped: false });
   }, SLOW);
 
   test("reads the report of a command that failed, and does not take a crash for a result", async () => {
