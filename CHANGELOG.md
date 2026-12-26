@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `/lucid:git` now says that it also answers when and why code changed. This is meant to make Claude pick it for such a question, where it sometimes ran the git commands by itself.
 - You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. It keeps its files until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
 - When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything.
 - Clearing a Mission and removing a worktree use the same check, so a branch that was squashed into main no longer blocks them.

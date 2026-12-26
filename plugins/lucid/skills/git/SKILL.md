@@ -1,6 +1,6 @@
 ---
 name: git
-description: Version-control steward that records, shares and traces changes with no work lost. Use when the user wants to commit, push, rebase, merge, resolve conflicts, create or remove a branch or worktree, open or update a pull request, or search the state or the history.
+description: Version-control steward that records, shares and traces changes with no work lost. Use when the user wants to commit, push, rebase, merge, resolve conflicts, create or remove a branch or worktree, open or update a pull request, search the state or the history, or learn when and why code changed.
 argument-hint: "[what you want to do or know in git]"
 metadata:
   task-type: judgment
