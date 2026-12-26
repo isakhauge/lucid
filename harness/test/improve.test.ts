@@ -78,7 +78,7 @@ function fakes(state: { verdict?: string; passed?: boolean; prState?: string; pr
   };
 }
 
-const opts = (root: string, runners: Runners) => ({ repoRoot: root, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1, runners });
+const opts = (root: string, runners: Runners) => ({ repoRoot: root, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1, runners, paid: true });
 const status = (db: Database) => db.query("SELECT status FROM proposals ORDER BY id").all().map((r) => (r as { status: string }).status);
 
 /** Each test runs many git commands, which can pass 5 seconds on a Windows runner. */
@@ -110,7 +110,7 @@ describe("Improvement Loop", () => {
     expect(blocked.attempts).toMatchObject([{ kind: "over-budget", outcome: "skipped" }]);
 
     // The PR is closed without a merge: rejected, and kept in memory with this content hash.
-    const rejected = await improve(db, { ...opts(root, fakes({ prState: "CLOSED" })), dryRun: true });
+    const rejected = await improve(db, { ...opts(root, fakes({ prState: "CLOSED" })), paid: false });
     expect(rejected.synced).toEqual({ merged: 0, rejected: 1 });
     expect(queueFindings(db, [finding()], hash, 0.5)).toMatchObject({ queued: 0, suppressed: 1 });
     // 50% worse brings it back, and so does new content.
@@ -118,6 +118,22 @@ describe("Improvement Loop", () => {
     db.run("DELETE FROM proposals WHERE kind = 'weak' AND status = 'queued'");
     appendFileSync(join(skillsDir, "drafting-notes", "SKILL.md"), "3. New step. Done when done.\n");
     expect(queueFindings(db, [finding()], hash, 0.5)).toMatchObject({ queued: 1, suppressed: 0 });
+    db.close();
+  }, SLOW);
+
+  test("nobody agreed to pay: it says what the fix would run, and nothing starts", async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    queueFindings(db, [finding()], () => skillHash(skillsDir, "drafting-notes"), 0.5);
+    const never = async () => {
+      throw new Error("started without a yes");
+    };
+    const { paid: _, ...unpaid } = opts(root, { ...fakes(), claude: never, eval: never, triggerScore: never });
+    const r = await improve(db, unpaid);
+    expect(r).toMatchObject({ paid: false, spentUsd: 0, left: 1, attempts: [{ outcome: "skipped", plan: { what: expect.stringContaining("the fix") } }] });
+    expect(formatImprove(r)).toContain("1 fix(es) to pay for, of 1 Finding(s) in the queue. The cap is $1.00");
+    expect(status(db)).toEqual(["queued"]);
+    expect(sh(root, "branch", "--list", "improve/*")).toBe("");
     db.close();
   }, SLOW);
 
@@ -223,7 +239,7 @@ describe("an error that says nothing about the fix", () => {
     writeFileSync(script, `import { improve } from ${src("improve/loop.ts")};
 import { openStore } from ${src("store/db.ts")};
 const gh = async () => ({ ok: true, stdout: "[]" });
-await improve(openStore(${JSON.stringify(path)}), { repoRoot: ${JSON.stringify(root)}, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1,
+await improve(openStore(${JSON.stringify(path)}), { repoRoot: ${JSON.stringify(root)}, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1, paid: true,
   runners: { gh, claude: async () => { process.kill(process.pid, "SIGKILL"); await Bun.sleep(5000); } } as never });
 `);
     Bun.spawnSync(["bun", script]);
@@ -340,10 +356,10 @@ describe("a Finding that does not fit the cap", () => {
     db.close();
   }, SLOW);
 
-  test("a dry run with a higher cap does not make the old cap pay again", async () => {
+  test("a plan with a higher cap does not make the old cap pay again", async () => {
     const { db, run, fixes } = setup();
     await run(CUT);
-    await run({}, 2, { dryRun: true });
+    await run({}, 2, { paid: false });
     expect((await run()).attempts).toMatchObject([{ outcome: "failed", costUsd: 0 }]);
     expect(fixes()).toBe(1);
     db.close();
@@ -388,9 +404,9 @@ describe("a Finding that does not fit the cap", () => {
     db.close();
   }, SLOW);
 
-  test("a dry run says so and changes nothing", async () => {
+  test("a plan says so and changes nothing", async () => {
     const { db, run } = setup({ cases: 5, perRun: 0.15 });
-    expect((await run({}, 1, { dryRun: true })).attempts).toMatchObject([{ outcome: "skipped", reason: expect.stringContaining("about $2.25") }]);
+    expect((await run({}, 1, { paid: false })).attempts).toMatchObject([{ outcome: "skipped", reason: expect.stringContaining("about $2.25") }]);
     expect(status(db)).toEqual(["queued"]);
     db.close();
   }, SLOW);
@@ -641,7 +657,7 @@ describe("a missed trigger with a trigger score", () => {
     expect(r.seen.bodies[0]).toContain("drafting-notes 0.5 (trigger score, 24 runs)");
     expect(r.seen.bodies[0]).toContain("trigger score 0.75");
     // The number of runs and the cap come before the money is spent, and the fix leaves enough for the test.
-    expect(r.seen.said[0]).toContain("24 agent run(s), about $0.40, under the $1.00 cap");
+    expect(r.seen.said[0]).toContain("24 agent run(s), about $0.40. The cap is $1.00");
     expect(r.seen.fixCap).toBeCloseTo(0.5, 5);
   }, SLOW);
 

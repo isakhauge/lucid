@@ -1,5 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { claudeCommand } from "../core/claude";
 import { loadConfig } from "../core/config";
 import { noHook } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
@@ -23,10 +24,16 @@ function capArg(args: string[]): number | "bad" | undefined {
   return Number.isFinite(cap) && cap > 0 ? cap : "bad";
 }
 
+/** The arguments without `--cap` and its value. */
+function withoutCap(args: string[]): string[] {
+  const i = args.indexOf("--cap");
+  return args.filter((_, at) => i < 0 || (at !== i && at !== i + 1));
+}
+
 export const improveCommand: Command = {
   path: ["improve"],
   summary:
-    "Turn queued Findings into draft Improvement Proposal PRs, under the local cap: improve [--dry-run] [--measure: also pay for the trigger test that a missed-trigger fix is compared by] [--cap <usd>] [--json]. improve --check-body <file> checks a PR body against the template. See also improve measure, improve failed and improve retry.",
+    "Turn queued Findings into draft Improvement Proposal PRs, under the local cap: improve [--measure: also run the trigger test that a missed-trigger fix is compared by] [--cap <usd>] [--json]. It shows what it would do, the runs and the most it can cost, and starts no fix. With --paid it costs money and does it. improve --check-body <file> checks a PR body against the template. See also improve measure, improve failed and improve retry.",
   async run(args) {
     const i = args.indexOf("--check-body");
     if (i >= 0) {
@@ -37,24 +44,30 @@ export const improveCommand: Command = {
     }
     const cap = capArg(args);
     if (cap === "bad") return { ok: false, message: BAD_CAP };
+    // `--dry-run` is from before `--paid` was needed, and asks for what now happens without it.
+    const unknown = withoutCap(args).find((a) => !["--paid", "--dry-run", "--measure", "--json"].includes(a));
+    if (unknown) return { ok: false, message: `Unknown argument: ${unknown}` };
+    const paid = args.includes("--paid") && !args.includes("--dry-run");
+    const measure = args.includes("--measure");
     const config = loadConfig();
     const capUsd = cap ?? config.budgetUsd.local;
     const db = openStore();
     try {
       retryWithCap(db, capUsd);
       detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
-      const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       const report = await improve(db, {
         repoRoot: REPO_ROOT,
         capUsd,
         maxOpen: config.improvement.maxOpenProposals ?? 3,
         maxOpenPerSkill: config.improvement.maxOpenProposalsPerSkill ?? 1,
-        runners: defaultRunners(claude),
-        dryRun: args.includes("--dry-run"),
-        measure: args.includes("--measure"),
+        runners: defaultRunners(claudeCommand()),
+        paid,
+        measure,
         say: (line) => console.error(line),
       });
-      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : `${formatImprove(report)}\n${denylistNote(loadDenylist()?.length)}`, data: report };
+      const text = [formatImprove(report), denylistNote(loadDenylist()?.length)];
+      if (!paid && report.attempts.some((a) => a.plan)) text.push(`Nothing was started. To pay for it: bun run harness improve${measure ? " --measure" : ""} --cap ${capUsd} --paid`);
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : text.join("\n"), data: report };
     } finally {
       closeStore(db);
     }
@@ -83,14 +96,14 @@ export const improveFailedCommand: Command = {
 
 export const improveRetryCommand: Command = {
   path: ["improve", "retry"],
-  summary: "Put a failed Finding back in the queue: improve retry <id>. It costs nothing; the next `improve` tries it again if it still meets its limit.",
+  summary: "Put a failed Finding back in the queue: improve retry <id>. It costs nothing; the next `improve --paid` tries it again if it still meets its limit.",
   async run(args) {
     const id = Number(args[0]);
     if (args.length !== 1 || !Number.isInteger(id)) return { ok: false, message: "improve retry needs one <id> from `improve failed`" };
     const db = openStore();
     try {
       const r = retryFailed(db, id);
-      return r.ok ? { ok: true, message: `#${id} ${r.skill} ${r.kind} is back in the queue. The next \`harness improve\` tries it again if it still meets its limit.` } : { ok: false, message: `Nothing changed: ${r.reason}.` };
+      return r.ok ? { ok: true, message: `#${id} ${r.skill} ${r.kind} is back in the queue. The next \`bun run harness improve --paid\` tries it again if it still meets its limit.` } : { ok: false, message: `Nothing changed: ${r.reason}.` };
     } finally {
       closeStore(db);
     }
@@ -105,8 +118,7 @@ export const improveMeasureCommand: Command = {
   async run(args) {
     const cap = capArg(args);
     if (cap === "bad") return { ok: false, message: BAD_CAP };
-    const capAt = args.indexOf("--cap");
-    const rest = args.filter((_, i) => capAt < 0 || (i !== capAt && i !== capAt + 1));
+    const rest = withoutCap(args);
     const unknown = rest.find((a) => a.startsWith("--") && !["--front-doors", "--paid", "--json"].includes(a));
     if (unknown) return { ok: false, message: `Unknown argument: ${unknown}` };
     const skills = rest.includes("--front-doors")
@@ -129,9 +141,8 @@ export const improveMeasureCommand: Command = {
         return { ok: true, message: json ? JSON.stringify(plan) : `${text}\nNothing was started. To pay for it: ${again}`, data: plan };
       }
       console.error(text);
-      const claude = process.env.HARNESS_CLAUDE ? (JSON.parse(process.env.HARNESS_CLAUDE) as string[]) : undefined;
       const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}-triggers`);
-      const report = measureTriggers({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, capUsd: plan.capUsd, outDir, claude });
+      const report = measureTriggers({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, capUsd: plan.capUsd, outDir, claude: claudeCommand() });
       // Inside the loop's gate it measures a fix that nobody merged.
       if (!noHook()) for (const r of report.results) if (r.score) saveScore(db, r.score);
       return { ok: report.results.every((r) => r.score), message: json ? JSON.stringify(report) : formatMeasure(report), data: report };
