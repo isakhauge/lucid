@@ -31,6 +31,16 @@ const run = (program: string, cwd: string, args: string[], timeout?: number): An
   return { ok: error === undefined && status === 0, out: stdout ?? '', err }
 }
 const ghIn = (repo: string): Gh => args => run('gh', repo, args, 30_000)
+/** Gives the first failure again and asks no more, so that many branches do not each wait for a host that is away. */
+export const untilItFails = (gh: Gh): Gh => {
+  let failed: Answer | undefined
+  return args => {
+    if (failed !== undefined) return failed
+    const answer = gh(args)
+    if (!answer.ok) failed = answer
+    return answer
+  }
+}
 
 /** The branch that the work goes into: the named one, or the one that the host calls its default, or main or master. */
 function target(git: Gh, remote: string | undefined, named?: string): { name: string, tips: string[] } | undefined {
@@ -107,8 +117,9 @@ if (import.meta.main) {
     console.error(`error: git finds no repo in ${repo}: ${found.err.trim()}`)
     process.exit(1)
   }
+  const gh = untilItFails(ghIn(repo))
   for (const branch of branches) {
-    const { verdict, why } = check(repo, branch, { into })
+    const { verdict, why } = check(repo, branch, { into, gh })
     // On one line, because the host or a branch name could write lines of its own.
     console.log(`${verdict}: ${branch}: ${why}`.replaceAll(/[\p{Cc}\p{Cf}\u2028\u2029]+/gu, ' '))
   }

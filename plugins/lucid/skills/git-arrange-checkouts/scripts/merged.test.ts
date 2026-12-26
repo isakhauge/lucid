@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { type Answer, check } from './merged.ts'
+import { type Answer, check, untilItFails } from './merged.ts'
 
 const home = mkdtempSync(join(tmpdir(), 'merged-'))
 afterAll(() => rmSync(home, { recursive: true, force: true }))
@@ -145,6 +145,15 @@ test('when only the commits of the pull request cannot be read, the branch is no
   const { shop } = repo()
   const { gh } = host(pull('a'.repeat(40)))
   expect(check(shop, 'sync', { gh: args => args[1] === 'view' ? down('HTTP 502')() : gh(args) }).verdict).toBe('not checked')
+})
+
+test('after one failure gh is not asked again, so without a connection many branches do not each wait', () => {
+  const { shop } = repo()
+  let calls = 0
+  const gh = untilItFails(() => { calls++; return down('gh gave no answer in 30 seconds')() })
+  git(shop, 'branch', 'copy', 'sync')
+  expect(['sync', 'copy'].map(branch => check(shop, branch, { gh }).verdict)).toEqual(['not checked', 'not checked'])
+  expect(calls).toBe(1)
 })
 
 test('a repo without a remote has no pull request, so an unmerged branch is not merged and nobody is asked', () => {
