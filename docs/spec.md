@@ -105,7 +105,7 @@ All Plugin data lives in `metadata`, as a closed key set. An unknown key is a Li
 | `status` | yes | `scoped` \| `migrating` \| `active` \| `deprecated` | [#20](https://github.com/isakhauge/lucid/issues/20), [#23](https://github.com/isakhauge/lucid/issues/23) |
 | `successor` | when `deprecated` | a skill name, or `none` | [#20](https://github.com/isakhauge/lucid/issues/20) |
 | `requires` | when the body References another skill | space-separated Qualified Names (`lucid:<name>`) | [#10](https://github.com/isakhauge/lucid/issues/10) |
-| `purpose` | no, until every Internal Skill is classified | `capability` \| `preference` | [#105](https://github.com/isakhauge/lucid/issues/105) |
+| `purpose` | no, until every Internal Skill is classified (section 10.5) | `capability` \| `preference` | [#105](https://github.com/isakhauge/lucid/issues/105) |
 
 ### 3.4 `name`
 
@@ -438,10 +438,13 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
 | `harness standard rule <id>` | print one rule's text (also the `standard_rule` MCP tool) | 7 |
 | `harness store import` | import transcripts and CI artifacts into the Store | 9 |
 | `harness store move` | move the data from `~/.skills-harness` to `~/.lucid/harness/` | 8.1 |
-| `harness store install-hook` | install the user-level SessionEnd hook | 9 |
+| `harness store install-hook` | install the user-level SessionEnd hook, or point it at this checkout | 9 |
+| `harness store remove-hook` | remove that hook | 9 |
 | `harness store repair` | repair old Store rows and close the Findings that no longer hold; `--apply` makes the changes | 9 |
 | `harness store purge --before <date>` | delete Store rows | 9 |
 | `harness improve` | turn queued Findings into Improvement Proposals | 10 |
+| `harness improve failed` | list the Findings that were set aside after a failed gate | 10.3 |
+| `harness improve retry <id>` | put one of them back in the queue | 10.3 |
 | `harness suggest` | review Skill Suggestions and Gaps | 11 |
 | `harness suggest add` | add an idea to the inbox | 11 |
 | `harness release` | open a Release PR | 13 |
@@ -519,7 +522,7 @@ The caps are config values, passed as `--max-cost-usd`.
   - The job summary shows the status, the scores and the skills that were not run. A partial run or a low score does not fail the job (section 8.8); a call that fails does.
 - `bun run check` checks the types of the plugin scripts and of the Harness.
 - `bun test`, the type check and the Linter run on Ubuntu and Windows. The test of the gallery in Chrome runs on Ubuntu. It is skipped on Windows, and on a computer without Chrome. The test of the wall around a prototype runs on Ubuntu and macOS, with the version of `srt` that `run.ts` names, and is skipped without it. The hook test of the Mission pane (section 5.8) runs on Ubuntu. Paid Evals run on Ubuntu.
-- CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store.
+- CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store. A local run puts its own report there (section 9).
 
 ### 8.8 Baselines and Verdicts
 
@@ -571,9 +574,11 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - One idempotent transcript importer reads `~/.claude/projects/**/*.jsonl`.
   - Its checkpoint per file is the last record uuid plus a content hash, so a compaction rewrite forces a safe re-read. A file with the same size and mtime is skipped without a read.
   - A changed file replaces every row that came from it: each such row carries `source`, the hashed transcript path. So a re-import adds no rows.
-  - It also imports Eval Runner `report.json` files, from local runs or CI artifacts, keyed by their content hash.
+  - It also imports Eval Runner `report.json` files, from local runs or CI artifacts, keyed by their content hash. A second import of a report changes nothing. In a folder it takes the reports and leaves out the traces beside them (`*.trace.jsonl`), which are Eval runs and no sessions of the user.
+  - `harness eval` imports its own report when the run ends. When that fails, the result and the exit code stay as they are, and the output shows the error and the import command. A gate run of the Improvement Loop is left out, because it measures a fix that nobody merged.
+  - A Verdict is stored only from a run that measured the skill as its Baseline did. A run with `--case`, `--runs` or `--model`, or one that missed a case of the skill, stores its scores without a Verdict, so it opens and settles no regression Finding.
   - `LUCID_HARNESS_HOME` moves the Store folder, and `LUCID_HARNESS_TRANSCRIPTS` moves the transcripts root, for tests.
-  - A user-level SessionEnd hook triggers the importer, and `harness store import` runs it by hand. `harness store install-hook` adds the hook to the user settings once and keeps every other setting. The hook runs `store import --hook`, which imports the session's transcript and its subagent transcripts.
+  - A user-level SessionEnd hook triggers the importer, and `harness store import` runs it by hand. `harness store install-hook` adds the hook to the user settings once and keeps every other setting. When the hook runs another checkout, the command points it at this one and shows both paths. `harness store remove-hook` takes out only this hook. A hook command that a person changed is shown, and stays as it is. The hook runs `store import --hook`, which imports the session's transcript and its subagent transcripts.
   - There are no hook-time writes.
 - **Scope**: Invocations of all skills from every plugin, plus tool sequences with no skill. The importer needs both for missed-trigger audits and uncovered-workflow mining.
 - **Content floor**:
@@ -622,13 +627,14 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 
 Source: [Decide the Improvement Loop](https://github.com/isakhauge/lucid/issues/18).
 
-- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from CI (an imported Eval `report.json`) joins the same queue, and so do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected`, `failed` or `closed`. A queued Finding that the detection no longer reports, or whose skill is gone, becomes `closed`, with the reason in its note. One exception: a queued missed trigger stays while its judged and unjudged misses together still meet the limit, because no judge has settled it yet. If it comes back, it gets a new row.
+- **Detect**: the nightly pass runs the named queries, which cost nothing, and queues Findings in the `proposals` table. A confirmed regression from an imported Eval `report.json`, local or from CI, joins the same queue; the latest run of the skill that has a Verdict decides, by the time it started. So do size and prose-metric lint warnings (`SIZE-*`, `LANG-004`). `harness improve` runs the same free detection first. A queue row has the kind, the query, the threshold, the value, its gap over the threshold, public evidence and the `SKILL.md` content hash. Its status is `queued`, `proposed`, `merged`, `rejected`, `failed` or `closed`. A queued Finding that the detection no longer reports, or whose skill is gone, becomes `closed`, with the reason in its note. One exception: a queued missed trigger stays while its judged and unjudged misses together still meet the limit, because no judge has settled it yet. If it comes back, it gets a new row.
 - **Fix**: `harness improve` runs by hand, under the $1 local cap.
   - It first syncs open proposals with `gh pr view`: a merged PR is done, and a PR closed without a merge is rejected.
   - It takes Findings in priority order and runs each fix headlessly in a git worktree on a branch `improve/<skill>-<kind>-<hash>`. A fix runs either as `claude -p` with a request to the `authoring` Front Door, which Delegates to the skill in the fix map, or as a Harness fix prompt (description optimization, compress-then-verify). The prompt tells the skill that the run is headless, so it asks no question and runs no paid Eval: the loop runs the gate itself. The gate's Evals use `harness eval --cap` with what is left of the cap.
   - The fix run loads the plugin from the checkout that runs the loop, not from the worktree that it edits: Claude Code refuses an edit inside a folder that it loaded a plugin from.
-  - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails. Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
-  - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run) fail it.
+  - Before it pays for a fix, it checks that the remote and GitHub answer, and that no branch of that name exists.
+  - A draft PR labeled `improvement` opens only when the fix passes its gate. A fix that changes no file fails, unless Claude Code refused a tool call: then it is an error (section 10.3). Every skill that the fix changed goes through the gate, new skills included. A skill that the fix deprecated is linted but not evaluated, because its cases moved to its successor.
+  - The gate counts a Verdict only from Evals that ran to the end. "Not run" (a crash, or no cap left) and "partial" (the cap stopped the run, or an agent run ended in an error other than its turn limit) measure nothing. They are an error and not a failed gate (section 10.3).
   - "No baseline" is not a comparison. For a weak, over-budget or merge Finding, and for any other skill the fix changed, it passes only when every Eval case passed, and the PR then says that a drop was not measured. A regression needs "no regression". A missed trigger compares trigger rates only, so it needs a judged Baseline with a trigger-only mean. Without one it stays in the queue and costs nothing. An unused skill needs no Eval.
 
 ### 10.1 Thresholds
@@ -659,7 +665,10 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 ### 10.3 Limits and memory
 
 - **Rate limit**: at most 3 open Improvement Proposals, and at most 1 for each skill.
-- **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report. The reason names each tool call that Claude Code refused. All that the fix run printed, the model's answer included, is kept in `dist/improve/`, and not in the Store or a PR.
+- **Failed fix**: when the gate fails, no PR opens, and the branch is deleted. The Store records a failed attempt, and the Finding goes to a "needs human" list in the `harness improve` report. `harness improve failed` lists every such Finding with its reason, and says whether it came back by itself. `harness improve retry <id>` puts one back in the queue and forgets its failed attempts, but not a PR that a person closed.
+- **Error**: anything else that stops an attempt says nothing about the fix, such as a missing login, no network, a Git or GitHub error, or a check that gave no result. The Finding stays in the queue with the reason in its note, the money spent counts, and the next run tries it again.
+- **Output of a fix run**: the reason of a failure or an error names each tool call that Claude Code refused. All that the fix run printed, the model's answer included, is kept in `dist/improve/`, and not in the Store or a PR.
+- **Stopped run**: each worktree of the loop is locked with a reason that names the process and the start commit. The next run removes the worktrees and `improve/` branches with that mark whose process is gone, on the remote too. It leaves a branch alone, and says why, when its PR is open, when it holds a commit that the loop did not make, or when the remote or GitHub does not answer. An open PR that the stopped run did not record is recorded then. A branch without the mark is never touched; its Finding waits, unpaid, and the report shows the command that removes the branch.
 - **Cap**: once the $1 local cap is spent, the rest of the queue waits for a later run.
 - **Memory**:
   - A PR closed without a merge, or a failed attempt, is stored as (skill, Finding kind, `SKILL.md` content hash).
@@ -677,6 +686,16 @@ The PR body is a fixed template. `harness improve` checks it before it opens the
 - **Footer**: the suppression key (skill, kind, short content hash).
 
 The uncovered-workflows query feeds the Skill Suggestion pipeline, not this loop.
+
+### 10.5 The rule for skills without Uplift is on hold
+
+[#105](https://github.com/isakhauge/lucid/issues/105) decided what happens to a skill that does not beat plain Claude: a failing Uplift call raises a Finding, the loop makes one rewrite, and a skill that still fails is proposed for a merge or for retirement. The owner has put this rule on hold, so none of it is built.
+
+- **What works today**: `harness eval --control` calculates and prints Uplift (section 8.4). Nobody acts on it: it is not stored, it raises no Finding, and it changes no skill. The Linter does not ask for `metadata.purpose`.
+- **What starts it again**, all three:
+  1. Every Internal Skill has a `metadata.purpose` that the owner confirmed.
+  2. One complete run with the Control gives every Internal Skill a call other than "unmeasured", so each has at least 5 quality cases that measure something.
+  3. The owner says so in an issue. That issue also decides the Finding kind, its threshold and its fix, which this section would then hold.
 
 ## 11. Skill Suggestion pipeline
 

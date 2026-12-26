@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- When you work on Lucid's own skills, `bun run harness improve` now sets a Finding aside only when its fix fails the checks. After any other error, such as a missing login or no network, the Finding stays in the queue. The next run also cleans up what a stopped run left behind, and keeps every branch with an open pull request.
+- When you work on Lucid's own skills, `bun run harness improve failed` lists the Findings that were set aside, and `bun run harness improve retry <id>` puts one back.
+- When you work on Lucid's own skills, `bun run harness eval` now puts its result in your Store when it ends, so a confirmed drop is found without an import by hand. `store import` on a folder of Eval results no longer counts the runs in it as your own sessions.
+- When you work on Lucid's own skills, `bun run harness store install-hook` now corrects the path after you move the checkout, and `bun run harness store remove-hook` removes the hook.
+
 ## 0.12.0 - 2026-12-26
 
 ### What changed
