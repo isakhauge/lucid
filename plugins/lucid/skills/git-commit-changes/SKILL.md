@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: git commits that each have one purpose, with a message that explains the reason
-  version: 0.1.2
+  version: 0.1.3
   status: active
 ---
 ## North star

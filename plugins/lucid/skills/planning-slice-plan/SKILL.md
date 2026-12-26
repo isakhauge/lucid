@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: tickets that can each be verified on their own
-  version: 0.5.0
+  version: 0.5.1
   status: active
   requires: lucid:workspace lucid:tracking
 ---

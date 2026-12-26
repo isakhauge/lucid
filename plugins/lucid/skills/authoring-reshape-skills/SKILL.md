@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a new skill set from a split or merge
-  version: 0.6.0
+  version: 0.7.0
   status: active
   requires: lucid:git lucid:workspace
 ---
