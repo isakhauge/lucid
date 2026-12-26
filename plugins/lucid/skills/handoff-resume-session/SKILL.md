@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: one saved handoff that the user picked, checked against the project as it stands, with the next step
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:git lucid:workspace-resume-work
 ---

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: existing text rewritten for second-language readers, with its meaning kept
-  version: 0.7.0
+  version: 0.7.1
   status: active
   requires: lucid:git lucid:workspace
 ---

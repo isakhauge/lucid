@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: the Tickets of one piece of work with their state, and the ones that are ready, in order
-  version: 0.2.0
+  version: 0.2.1
   status: active
   requires: lucid:workspace
 ---

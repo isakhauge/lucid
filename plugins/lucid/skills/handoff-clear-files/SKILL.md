@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: a home of handoffs without the ones the user chose to clear
-  version: 0.1.0
+  version: 0.1.1
   status: active
 ---
 ## North star
