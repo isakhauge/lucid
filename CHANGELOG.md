@@ -19,6 +19,7 @@
 - When you work on Lucid's own skills, `bun run harness improve` can now change the skill it works on. Claude Code refused its edits before. If one is still refused, the report names it, and the model's answer is kept in `dist/improve/`.
 - When you work on Lucid's own skills, the daily pass that starts by itself after a session no longer calls a model, so it costs nothing. It still collects requests that may have needed a skill. Run `bun run harness store nightly` at least every 30 days to have a model judge them. It stops at $1 a run.
 - When you work on Lucid's own skills, the Store now looks for weak skills by comparing Lucid's skills only with each other. Skills of other plugins on your computer used to count too, so a skill of Lucid could look slow only because theirs were short.
+- Lucid is now also on npm as `lucid-skills`, for teams that run their own plugin marketplace. `npm install` alone does not add it to Claude Code. The README shows how to use it. If you installed Lucid from GitHub, nothing changes for you.
 
 ### Skill versions
 - ask-suggest-skills: 0.5.0 → 0.6.0 (minor: feature)
