@@ -35,6 +35,8 @@ export interface EvalOptions {
   scope?: readonly string[];
   /** Runs per case (default 3). A mixed case of 3 goes on to 5; no other count steps up. */
   runs?: number;
+  /** The caller replaced the target models, so the run does not measure what a Baseline measures. */
+  otherModels?: boolean;
   /** Also run the Control, and give each Internal Skill its Uplift. */
   control?: boolean;
   /** Agent runs at once, 1 to 8 (default 1). */
@@ -82,7 +84,7 @@ export interface CaseResult {
   formatFailedRuns: number;
   /** Runs that ended in an error, such as a refused start; their score says nothing about the skill. */
   errors: number;
-  /** The first run error, if any. */
+  /** The first run error, if any; one that is not the turn limit goes first. */
   error?: string;
 }
 
@@ -109,6 +111,8 @@ export interface EvalReport {
   spentUsd: number;
   /** True when a chosen case did not run, or the cap stopped or skipped an invocation; scores are then incomplete. */
   partial: boolean;
+  /** Present when the caller chose cases, a run count or models. The Verdicts then say too little to be stored. */
+  narrowed?: true;
   /** True when the cap is a reason for that. */
   capped: boolean;
   /** The chosen cases that have no run, by their staged names, with the model when there are several. */
@@ -131,6 +135,9 @@ export interface EvalReport {
  */
 const LISTED_TOOLS = ["Bash", "WebFetch", "WebSearch"];
 export const grants = (cases: { tools: string[] }[]) => ["Write", "Edit", ...LISTED_TOOLS.filter((t) => cases.some((c) => c.tools.includes(t)))];
+
+/** The error of a run that used all its turns. Such a run is still scored on what it did. */
+export const TURN_LIMIT = /Reached maximum number of turns/;
 
 interface RunJson {
   costUsd?: number;
@@ -505,6 +512,8 @@ export function runEvals(opts: EvalOptions): EvalReport {
         const passedRuns = withRuns.filter((run, i) => (hasFormat ? taskScores[i]! >= 1 : run.passed) && !formatFailed(run, tags)).length;
         // The score is the mean over all of a case's runs, so a stepped-up case weighs the same as any other in its skill's mean.
         const mean = withRuns.length > 0 && (hasFormat || stepped.has(name)) ? taskScores.reduce((a, b) => a + b, 0) / withRuns.length : (aggregate.get(name) ?? 0);
+        const runErrors = withRuns.flatMap((run) => run.error ?? []);
+        const firstError = runErrors.find((e) => !TURN_LIMIT.test(e)) ?? runErrors[0];
         (step.smoke ? smokeResults : arm === "control" ? controls : cases).push({
           name,
           kind: parseCaseName(name)!.kind,
@@ -516,7 +525,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
           passedRuns,
           passed: withRuns.length > 0 && passedRuns * 2 > withRuns.length,
           errors: withRuns.filter((run) => run.error).length,
-          ...(withRuns.find((run) => run.error)?.error ? { error: withRuns.find((run) => run.error)!.error } : {}),
+          ...(firstError ? { error: firstError } : {}),
         });
       }
     }
@@ -553,7 +562,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const scope = opts.scope ?? opts.skills;
   const reached = new Set([...cases, ...smokeResults].filter((c) => c.runs > 0).map((c) => parseCaseName(c.name)!.skill));
   const report: EvalReport = {
-    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, capped, missing, invocations, kinds: [...new Set(kinds)], skills,
+    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, ...(opts.cases || opts.runs !== undefined || opts.otherModels ? { narrowed: true as const } : {}), capped, missing, invocations, kinds: [...new Set(kinds)], skills,
     ...(smoke.length > 0 ? { smoke: { planned: smoke, cases: smokeResults } } : {}),
     scope: scope.length, notRun: scope.filter((s) => !reached.has(s)), reportFile,
   };

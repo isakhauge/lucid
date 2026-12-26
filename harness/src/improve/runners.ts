@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import { NO_HOOK_ENV } from "../core/home";
 import { PLUGIN_ROOT } from "../core/paths";
+import { TURN_LIMIT } from "../eval/run";
 import type { Runners } from "./loop";
 
 async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: number; stdout: string; stderr: string }> {
@@ -11,6 +12,18 @@ async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: 
 }
 
 const cli = (worktree: string) => ["bun", join(worktree, "harness", "src", "cli.ts")];
+
+/** The JSON report of a Harness command. The CLI prints a failed one on stderr. With no report there is no result, so it throws. */
+function reportOf<T>(r: { stdout: string; stderr: string }, command: string): T {
+  for (const line of [r.stdout, r.stderr].flatMap((s) => s.split("\n")).filter((l) => l.startsWith("{"))) {
+    try {
+      return JSON.parse(line) as T;
+    } catch {
+      // Not the report: another line that starts with a brace.
+    }
+  }
+  throw new Error(`harness ${command} gave no report: ${(r.stderr.trim() || r.stdout.trim()).slice(-300)}`);
+}
 
 /** The tool calls that Claude Code refused, each as its tool and, inside the worktree, the file's path from its root. */
 function refusals(denials: unknown, worktree: string): string[] {
@@ -53,35 +66,21 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
       return { ok: r.code === 0, stdout: r.stdout, stderr: r.stderr };
     },
     async lint(worktree, skills) {
-      const r = await run([...cli(worktree), "lint", ...skills, "--json"], worktree);
-      try {
-        const j = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as { errors: number; warnings: number };
-        return { errors: j.errors, warnings: j.warnings };
-      } catch {
-        return { errors: 1, warnings: 0 };
-      }
+      const { errors, warnings } = reportOf<{ errors: number; warnings: number }>(await run([...cli(worktree), "lint", ...skills, "--json"], worktree), "lint");
+      return { errors, warnings };
     },
     async eval(worktree, skill, capUsd, kind) {
-      const r = await run([...cli(worktree), "eval", skill, "--json", "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree);
-      try {
-        const j = JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as {
-          spentUsd: number; partial: boolean; invocations: { status: string }[]; skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean }[] }[];
-        };
-        const s = j.skills.find((x) => x.skill === skill);
-        if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
-        const partial = j.partial || j.invocations.some((i) => i.status === "failed");
-        return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd };
-      } catch {
-        return { verdict: "not run", passed: false, spentUsd: 0 };
-      }
+      const j = reportOf<{
+        spentUsd: number; partial: boolean; invocations: { status: string }[];
+        skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean; errors?: number; error?: string }[] }[];
+      }>(await run([...cli(worktree), "eval", skill, "--json", "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
+      const s = j.skills.find((x) => x.skill === skill);
+      if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
+      const partial = j.partial || j.invocations.some((i) => i.status === "failed") || s.cases.some((c) => c.errors && !TURN_LIMIT.test(c.error ?? ""));
+      return { verdict: partial ? "partial" : s.verdict, passed: s.cases.every((c) => c.passed), mean: s.mean, spentUsd: j.spentUsd };
     },
     async collisions(worktree) {
-      const r = await run([...cli(worktree), "collisions", "--json"], worktree);
-      try {
-        return (JSON.parse(r.stdout.slice(r.stdout.indexOf("{"))) as { pairs: { flagged: boolean }[] }).pairs.filter((p) => p.flagged).length;
-      } catch {
-        return Number.POSITIVE_INFINITY;
-      }
+      return reportOf<{ pairs: { flagged: boolean }[] }>(await run([...cli(worktree), "collisions", "--json"], worktree), "collisions").pairs.filter((p) => p.flagged).length;
     },
   };
 }

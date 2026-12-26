@@ -38,12 +38,13 @@ export function detectFindings(db: Database, opts: DetectOptions): Finding[] {
   const now = opts.now ?? Date.now();
   const out: Finding[] = [];
 
-  // A confirmed regression from an imported Eval report (CI), latest run per skill.
+  // A confirmed regression from an imported Eval report: the latest run of each skill that has a Verdict. An older report can be imported later.
   const regressions = db
     .query(
       `SELECT r.skill, AVG(r.score) AS mean, COUNT(*) AS cases, SUM(r.passed) AS passed, MAX(e.started_at) AS at
        FROM eval_results r JOIN eval_runs e ON e.id = r.eval_run_id
-       WHERE r.verdict = 'confirmed' AND e.id = (SELECT MAX(e2.id) FROM eval_runs e2 JOIN eval_results r2 ON r2.eval_run_id = e2.id WHERE r2.skill = r.skill)
+       WHERE r.verdict = 'confirmed' AND e.id = (SELECT e2.id FROM eval_runs e2 JOIN eval_results r2 ON r2.eval_run_id = e2.id
+         WHERE r2.skill = r.skill AND r2.verdict IS NOT NULL ORDER BY e2.started_at DESC, e2.id DESC LIMIT 1)
        GROUP BY r.skill`,
     )
     .all() as { skill: string; mean: number; cases: number; passed: number; at: number }[];
@@ -113,6 +114,40 @@ export function suppressed(db: Database, f: Pick<Finding, "skill" | "kind" | "va
 
 export function remember(db: Database, f: { skill: string; kind: string; value: number }, contentHash: string, outcome: "rejected" | "failed", now = Date.now()): void {
   db.query("INSERT INTO finding_memory (skill, kind, content_hash, value, outcome, at) VALUES (?, ?, ?, ?, ?, ?)").run(f.skill, f.kind, contentHash, f.value, outcome, now);
+}
+
+export interface FailedFinding {
+  id: number;
+  skill: string;
+  kind: string;
+  value: number;
+  note: string | null;
+  updated_at: number;
+  /** The newest later row for the same skill and kind: the Finding came back by itself. */
+  later?: { id: number; status: string };
+}
+
+/** The Findings that were set aside because their fix failed its gate, newest first. */
+export function failedFindings(db: Database): FailedFinding[] {
+  const later = db.query("SELECT id, status FROM proposals WHERE skill = ? AND kind = ? AND id > ? ORDER BY id DESC LIMIT 1");
+  return (db.query("SELECT id, skill, kind, value, note, updated_at FROM proposals WHERE status = 'failed' ORDER BY updated_at DESC, id DESC").all() as FailedFinding[]).map((f) => ({
+    ...f,
+    later: (later.get(f.skill, f.kind, f.id) as { id: number; status: string } | null) ?? undefined,
+  }));
+}
+
+/** Puts a failed Finding back in the queue and forgets its failed attempts. What a person rejected stays in memory. */
+export function retryFailed(db: Database, id: number, now = Date.now()): { ok: true; skill: string; kind: string } | { ok: false; reason: string } {
+  const row = db.query("SELECT skill, kind, status FROM proposals WHERE id = ?").get(id) as { skill: string; kind: string; status: string } | null;
+  if (!row) return { ok: false, reason: `there is no Finding #${id}` };
+  if (row.status !== "failed") return { ok: false, reason: `#${id} is ${row.status}, not failed` };
+  const open = db.query("SELECT id, status FROM proposals WHERE skill = ? AND kind = ? AND status IN ('queued', 'proposed')").get(row.skill, row.kind) as { id: number; status: string } | null;
+  if (open) return { ok: false, reason: `the Finding already came back as #${open.id}, which is ${open.status}` };
+  db.transaction(() => {
+    db.query("DELETE FROM finding_memory WHERE skill = ? AND kind = ? AND outcome = 'failed'").run(row.skill, row.kind);
+    db.query("UPDATE proposals SET status = 'queued', updated_at = ? WHERE id = ?").run(now, id);
+  })();
+  return { ok: true, skill: row.skill, kind: row.kind };
 }
 
 /**

@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { comparable, type JudgedEntry } from "../eval/baseline";
 import { bodyProblems, renderBody } from "./body";
 import { byPriority, type FindingKind, remember, suppressionKey } from "./findings";
+import { git, lockReason, LOOP_EMAIL, pullRequests, remoteTip, removeWorktree, settle, type Settled, settleLeftovers, WORKTREE_PREFIX } from "./leftovers";
 
-/** The outside commands the loop runs; tests pass fakes. */
+/** The outside commands the loop runs; tests pass fakes. One that throws gave no result, which says nothing about the fix. */
 export interface Runners {
   /** A headless `claude -p` run in the worktree; returns its cost, the tool calls that Claude Code refused, and all it printed. */
   claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string; refused?: string[]; output?: string }>;
@@ -37,7 +38,8 @@ export interface Attempt {
   id: number;
   skill: string;
   kind: string;
-  outcome: "proposed" | "failed" | "skipped";
+  /** `failed`: the fix did not pass its gate, so the Finding is set aside. `error`: something else went wrong, so it stays in the queue. */
+  outcome: "proposed" | "failed" | "error" | "skipped";
   reason?: string;
   prUrl?: string;
   costUsd: number;
@@ -49,6 +51,8 @@ export interface Attempt {
 
 export interface ImproveReport {
   synced: { merged: number; rejected: number };
+  /** What earlier runs left when they were stopped, and whether this run removed it. */
+  leftovers: Settled[];
   attempts: Attempt[];
   /** Failed Findings: a human looks at these. */
   needsHuman: Attempt[];
@@ -106,10 +110,11 @@ function saveLog(repoRoot: string, branch: string, now: number, output: string):
   return file;
 }
 
-const git = (cwd: string, ...args: string[]) => {
-  const r = Bun.spawnSync(["git", ...args], { cwd, stdout: "pipe", stderr: "pipe" });
-  return { ok: r.exitCode === 0, out: r.stdout.toString().trim(), err: r.stderr.toString().trim() };
-};
+/** The fix itself is not good enough. Any other error says nothing about the fix. */
+class GateFailure extends Error {}
+
+/** The Eval verdicts that measured nothing, or not all. */
+const UNFINISHED = ["not run", "partial"];
 
 /** The judged Baseline in a skill's evals/baseline.json, if any. */
 function judgedBaseline(worktree: string, skill: string): JudgedEntry | undefined {
@@ -132,7 +137,6 @@ interface GateResult {
   baseline: string;
   verdictBefore: string;
   verdictAfter: string;
-  spentUsd: number;
 }
 
 /** True for a skill that the fix deprecated: its cases moved to its successor, and the next Release deletes it. */
@@ -141,8 +145,14 @@ function deprecated(worktree: string, skill: string): boolean {
   return existsSync(f) && /^\s+status: deprecated$/m.test(readFileSync(f, "utf8"));
 }
 
-/** The gate for each Finding kind (spec section 10.2). Every skill the fix changed goes through it. */
-async function runGate(row: Row, worktree: string, changedSkills: string[], r: Runners, capUsd: number, collisionsBefore: number): Promise<GateResult> {
+/** What is left to spend, and the place that every cost goes to at once, so that a later error does not lose it. */
+interface Budget {
+  left(): number;
+  spend(usd: number): void;
+}
+
+/** The gate for each Finding kind (spec section 10.2). Every skill the fix changed goes through it. It throws when a check gave no result. */
+async function runGate(row: Row, worktree: string, changedSkills: string[], r: Runners, budget: Budget, collisionsBefore: number | undefined): Promise<GateResult> {
   // A merge Finding names a pair, and the fix decides which skills come out of it.
   const own = row.kind === "merge" ? [] : [row.skill];
   const skills = [...new Set([...own, ...changedSkills])];
@@ -155,7 +165,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
     pass: false, reason: "", lint: `${l.errors} error(s), ${l.warnings} warning(s)`,
     baseline: noBaseline ? "none" : base.map((b, i) => `${skills[i]} ${b ?? "none"}${triggerOnly(skills[i]!) ? " (trigger cases only)" : ""}`).join("; "),
     // Only a regression Finding comes from a measured Verdict.
-    verdictBefore: row.kind === "regression" ? "confirmed" : noBaseline ? "no baseline" : "not run", verdictAfter: "not run", spentUsd: 0,
+    verdictBefore: row.kind === "regression" ? "confirmed" : noBaseline ? "no baseline" : "not run", verdictAfter: "not run",
   };
   if (l.errors > 0) return { ...g, reason: "lint has errors" };
   if (row.kind === "unused") {
@@ -165,17 +175,19 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   }
   const evals: { skill: string; verdict: string; passed: boolean; mean?: number }[] = [];
   for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
-    const e = await r.eval(worktree, s, capUsd - g.spentUsd, triggerOnly(s) ? "trigger" : undefined);
-    g.spentUsd += e.spentUsd;
+    const e = await r.eval(worktree, s, budget.left(), triggerOnly(s) ? "trigger" : undefined);
+    budget.spend(e.spentUsd);
     evals.push({ skill: s, ...e });
   }
   if (evals.length === 0) return { ...g, reason: "no Eval ran" };
   g.verdictAfter = evals.length === 1 ? evals[0]!.verdict : evals.map((e) => `${e.skill}: ${e.verdict}`).join("; ");
   // With no Baseline nothing can be compared, so every case must pass: the bar for a first Baseline too (section 13.2).
   const uncompared = evals.filter((e) => e.verdict === "no baseline");
-  const bad = evals.filter((e) => !["no regression", "inconclusive"].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
+  const unfinished = evals.filter((e) => UNFINISHED.includes(e.verdict));
+  const bad = evals.filter((e) => !["no regression", "inconclusive", ...UNFINISHED].includes(e.verdict) && !(e.verdict === "no baseline" && e.passed));
   if (bad.length > 0)
     return { ...g, reason: `the Evals do not hold: ${bad.map((e) => `${e.skill}: ${e.verdict}${e.verdict === "no baseline" ? ", with a failed case" : ""}`).join("; ")}` };
+  if (unfinished.length > 0) throw new Error(`the Evals did not finish: ${unfinished.map((e) => `${e.skill}: ${e.verdict}`).join("; ")}`);
   switch (row.kind) {
     case "regression":
       g.pass = evals[0]!.verdict === "no regression";
@@ -184,7 +196,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
     case "missed-trigger": {
       const after = await r.collisions(worktree);
       const mean = evals[0]!.mean;
-      if (base[0] === undefined || mean === undefined) {
+      if (base[0] === undefined || mean === undefined || collisionsBefore === undefined) {
         g.reason = "the trigger rate was not compared: the Baseline has no trigger-only mean";
         break;
       }
@@ -201,6 +213,8 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
     g.reason += `; every Eval case passed, but there is no judged Baseline for ${uncompared.map((e) => e.skill).join(", ")}, so a drop was not measured`;
   return g;
 }
+
+const branchStem = (row: Pick<Row, "skill" | "kind">) => `improve/${row.skill.replace("+", "-and-")}-${row.kind}-`;
 
 /** Brings PR states into the Store: a merged PR is done; one closed without a merge goes to memory. */
 async function sync(db: Database, r: Runners, repoRoot: string, now: number): Promise<{ merged: number; rejected: number }> {
@@ -230,10 +244,20 @@ async function sync(db: Database, r: Runners, repoRoot: string, now: number): Pr
 export async function improve(db: Database, opts: ImproveOptions): Promise<ImproveReport> {
   const now = opts.now ?? Date.now();
   const r = opts.runners;
-  const report: ImproveReport = { synced: await sync(db, r, opts.repoRoot, now), attempts: [], needsHuman: [], left: 0, spentUsd: 0, stoppedAtCap: false };
-  const queue = (db.query("SELECT * FROM proposals WHERE status = 'queued'").all() as Row[]).sort(byPriority);
-  const openRows = () => db.query("SELECT skill FROM proposals WHERE status = 'proposed'").all() as { skill: string }[];
+  const remote = opts.remote ?? "origin";
+  const report: ImproveReport = { synced: await sync(db, r, opts.repoRoot, now), leftovers: [], attempts: [], needsHuman: [], left: 0, spentUsd: 0, stoppedAtCap: false };
+  const queued = () => db.query("SELECT * FROM proposals WHERE status = 'queued'").all() as Row[];
   const set = db.query("UPDATE proposals SET status = ?, pr_url = ?, branch = ?, cost_usd = cost_usd + ?, note = ?, updated_at = ? WHERE id = ?");
+  if (!opts.dryRun) {
+    report.leftovers = await settleLeftovers(opts.repoRoot, remote, r.gh);
+    // A run that was stopped after it opened its pull request did not record it.
+    for (const l of report.leftovers.filter((l) => l.prUrl)) {
+      const row = queued().find((q) => l.branch.slice(0, -8) === branchStem(q));
+      if (row) set.run("proposed", l.prUrl!, l.branch, 0, "the run that opened this pull request was stopped", now, row.id);
+    }
+  }
+  const queue = queued().sort(byPriority);
+  const openRows = () => db.query("SELECT skill FROM proposals WHERE status = 'proposed'").all() as { skill: string }[];
   let collisionsBefore: number | undefined;
 
   for (const row of queue) {
@@ -265,59 +289,96 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       continue;
     }
 
-    collisionsBefore ??= await r.collisions(opts.repoRoot);
-    const branch = `improve/${row.skill.replace("+", "-and-")}-${row.kind}-${row.content_hash.slice(0, 8)}`;
-    const wt = mkdtempSync(join(tmpdir(), "harness-improve-"));
-    rmSync(wt, { recursive: true, force: true });
-    const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "failed", costUsd: 0 };
+    const branch = `${branchStem(row)}${row.content_hash.slice(0, 8)}`;
+    const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "error", costUsd: 0 };
+    const budget: Budget = {
+      left: () => Math.max(0, opts.capUsd - report.spentUsd),
+      spend(usd) {
+        attempt.costUsd += usd;
+        report.spentUsd += usd;
+      },
+    };
+    let wt: { path: string; branch: string; pid: number; start: string } | undefined;
+    let pushed = false;
     try {
-      const add = git(opts.repoRoot, "worktree", "add", "-b", branch, wt, "HEAD");
+      // First what costs nothing: a fix that cannot become a pull request is not worth paying for.
+      const here = git(opts.repoRoot, "rev-parse", "--verify", "-q", `refs/heads/${branch}`).ok;
+      const there = remoteTip(opts.repoRoot, remote, branch) !== undefined;
+      if (here || there) {
+        const why = report.leftovers.find((l) => l.branch === branch)?.reason;
+        const remove = [...(here ? [`git branch -D ${branch}`] : []), ...(there ? [`git push ${remote} --delete ${branch}`] : [])].join(" and ");
+        report.attempts.push({ ...attempt, outcome: "skipped", reason: `the branch ${branch} is still there${why ? ` (${why})` : ""}. If nobody needs it, remove it with ${remove}` });
+        report.left++;
+        continue;
+      }
+      await pullRequests(r.gh, opts.repoRoot, branch);
+      if (row.kind === "missed-trigger") collisionsBefore ??= await r.collisions(opts.repoRoot);
+
+      const start = git(opts.repoRoot, "rev-parse", "HEAD").out;
+      const path = mkdtempSync(join(tmpdir(), WORKTREE_PREFIX));
+      rmSync(path, { recursive: true, force: true });
+      const add = git(opts.repoRoot, "worktree", "add", "--lock", "--reason", lockReason(start), "-b", branch, path, start);
       if (!add.ok) throw new Error(`git worktree add: ${add.err}`);
-      const fix = await r.claude(fixPrompt(row), wt, opts.capUsd - report.spentUsd);
-      attempt.costUsd += fix.costUsd;
-      report.spentUsd += fix.costUsd;
+      wt = { path, branch, pid: process.pid, start };
+      const fix = await r.claude(fixPrompt(row), path, budget.left());
+      budget.spend(fix.costUsd);
       if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
       if (fix.refused?.length) attempt.refused = fix.refused;
       if (!fix.ok) throw new Error(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
       // Staged first: the Linter and the Eval Runner read tracked files only, so they would miss a new skill.
-      const stage = git(wt, "add", "-A");
+      const stage = git(path, "add", "-A");
       if (!stage.ok) throw new Error(`git add: ${stage.err}`);
-      const changed = git(wt, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD").out.split("\0").filter(Boolean);
-      if (changed.length === 0) throw new Error("the fix changed no file");
+      const changed = git(path, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD").out.split("\0").filter(Boolean);
+      // With a refused tool call, the model may have had a good fix that it could not write.
+      if (changed.length === 0) throw new (attempt.refused ? Error : GateFailure)("the fix changed no file");
       const changedSkills = [...new Set(changed.map((f) => new RegExp(`^${PLUGIN}/skills/([^/]+)/`).exec(f)?.[1]).filter((s): s is string => Boolean(s)))];
-      const gate = await runGate(row, wt, changedSkills, r, Math.max(0, opts.capUsd - report.spentUsd), collisionsBefore);
-      attempt.costUsd += gate.spentUsd;
-      report.spentUsd += gate.spentUsd;
-      if (!gate.pass) throw new Error(`gate failed: ${gate.reason}`);
+      const gate = await runGate(row, path, changedSkills, r, budget, collisionsBefore);
+      if (!gate.pass) throw new GateFailure(`gate failed: ${gate.reason}`);
 
       const body = renderBody({
         kind: row.kind, query: row.query, threshold: row.threshold, value: row.value, evidence: JSON.parse(row.evidence || "{}") as Record<string, unknown>,
-        changes: git(wt, "diff", "--cached", "--compact-summary", "HEAD").out.split("\n").slice(0, -1).map((l) => l.trim()).filter(Boolean),
+        changes: git(path, "diff", "--cached", "--compact-summary", "HEAD").out.split("\n").slice(0, -1).map((l) => l.trim()).filter(Boolean),
         gate: { lint: gate.lint, baseline: gate.baseline, verdictBefore: gate.verdictBefore, verdictAfter: gate.verdictAfter, result: gate.reason },
         costUsd: attempt.costUsd, key: suppressionKey(row.skill, row.kind, row.content_hash),
       });
       const problems = bodyProblems(body);
       if (problems.length) throw new Error(`PR body: ${problems.join("; ")}`);
-      const commit = git(wt, "-c", "user.name=lucid-harness", "-c", "user.email=lucid-harness@users.noreply.github.com", "commit", "-q", "-m", `fix(${row.skill}): ${row.kind} Finding from the Improvement Loop`);
+      const commit = git(path, "-c", "user.name=lucid-harness", "-c", `user.email=${LOOP_EMAIL}`, "commit", "-q", "-m", `fix(${row.skill}): ${row.kind} Finding from the Improvement Loop`);
       if (!commit.ok) throw new Error(`git commit: ${commit.err}`);
-      const push = git(wt, "push", "-q", "-u", opts.remote ?? "origin", branch);
+      // A push that reports an error may still have reached the remote.
+      pushed = true;
+      const push = git(path, "push", "-q", "-u", remote, branch);
       if (!push.ok) throw new Error(`git push: ${push.err}`);
-      const bodyFile = join(wt, ".git-improvement-body.md");
+      const bodyFile = join(path, ".git-improvement-body.md");
       writeFileSync(bodyFile, body);
-      const pr = await r.gh(["pr", "create", "--draft", "--label", "improvement", "--head", branch, "--title", `fix(${row.skill}): ${row.kind} Finding`, "--body-file", bodyFile], wt);
+      const pr = await r.gh(["pr", "create", "--draft", "--label", "improvement", "--head", branch, "--title", `fix(${row.skill}): ${row.kind} Finding`, "--body-file", bodyFile], path);
       if (!pr.ok) throw new Error(`gh pr create: ${pr.stderr ?? pr.stdout}`);
       attempt.outcome = "proposed";
       attempt.prUrl = pr.stdout.trim().split("\n").pop();
       set.run("proposed", attempt.prUrl ?? null, branch, attempt.costUsd, gate.reason, now, row.id);
     } catch (e) {
       attempt.reason = `${(e as Error).message}${attempt.refused ? `; Claude Code refused ${attempt.refused.join(", ")}` : ""}`;
-      set.run("failed", null, null, attempt.costUsd, attempt.reason, now, row.id);
-      remember(db, row, row.content_hash, "failed", now);
-      report.needsHuman.push(attempt);
+      if (e instanceof GateFailure) {
+        attempt.outcome = "failed";
+        set.run("failed", null, null, attempt.costUsd, attempt.reason, now, row.id);
+        remember(db, row, row.content_hash, "failed", now);
+        report.needsHuman.push(attempt);
+      } else {
+        // Its pull request can be open even though `gh` reported an error; then the branch stays.
+        const left = wt && pushed ? await settle(opts.repoRoot, remote, r.gh, wt) : undefined;
+        if (left && !left.removed) {
+          report.leftovers.push(left);
+          wt = undefined;
+        }
+        if (left?.prUrl) Object.assign(attempt, { outcome: "proposed", prUrl: left.prUrl });
+        else report.left++;
+        set.run(left?.prUrl ? "proposed" : "queued", left?.prUrl ?? null, left?.prUrl ? branch : null, attempt.costUsd, attempt.reason, now, row.id);
+      }
     } finally {
-      git(opts.repoRoot, "worktree", "remove", "--force", wt);
-      if (attempt.outcome !== "proposed") git(opts.repoRoot, "branch", "-D", branch);
-      rmSync(wt, { recursive: true, force: true });
+      if (wt) {
+        removeWorktree(opts.repoRoot, wt.path);
+        if (attempt.outcome !== "proposed") git(opts.repoRoot, "branch", "-D", branch);
+      }
     }
     report.attempts.push(attempt);
   }
@@ -326,9 +387,12 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
 
 export function formatImprove(r: ImproveReport): string {
   const lines = [`Synced PRs: ${r.synced.merged} merged, ${r.synced.rejected} rejected.`];
+  for (const l of r.leftovers) lines.push(`Branch ${l.branch} of an earlier run: ${l.removed ? "removed" : "kept"} (${l.reason})`);
   for (const a of r.attempts) lines.push(`${a.skill} ${a.kind}: ${a.outcome}${a.prUrl ? ` ${a.prUrl}` : ""}${a.reason ? ` (${a.reason})` : ""}; $${a.costUsd.toFixed(4)}`);
   for (const a of r.attempts) if (a.log) lines.push(`Output of the ${a.skill} ${a.kind} fix: ${a.log}`);
-  if (r.needsHuman.length) lines.push(`Needs a human: ${r.needsHuman.map((a) => `${a.skill} ${a.kind}`).join(", ")}`);
+  const errors = r.attempts.filter((a) => a.outcome === "error");
+  if (errors.length) lines.push(`Stopped by an error, still in the queue: ${errors.map((a) => `${a.skill} ${a.kind}`).join(", ")}`);
+  if (r.needsHuman.length) lines.push(`Needs a human: ${r.needsHuman.map((a) => `${a.skill} ${a.kind}`).join(", ")}. List them with \`bun run harness improve failed\`.`);
   lines.push(`$${r.spentUsd.toFixed(4)} spent${r.stoppedAtCap ? ", stopped at the cap" : ""}; ${r.left} Finding(s) left in the queue.`);
   return lines.join("\n");
 }

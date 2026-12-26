@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { loadConfig } from "../core/config";
 import { REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { bodyProblems } from "../improve/body";
+import { failedFindings, retryFailed } from "../improve/findings";
 import { detectAndQueue } from "../improve/local";
 import { formatImprove, improve } from "../improve/loop";
 import { defaultRunners } from "../improve/runners";
@@ -12,7 +13,7 @@ import type { Command } from "./command";
 export const improveCommand: Command = {
   path: ["improve"],
   summary:
-    "Turn queued Findings into draft Improvement Proposal PRs, under the local cap: improve [--dry-run] [--json]. improve --check-body <file> checks a PR body against the template.",
+    "Turn queued Findings into draft Improvement Proposal PRs, under the local cap: improve [--dry-run] [--json]. improve --check-body <file> checks a PR body against the template. See also improve failed and improve retry.",
   async run(args) {
     const i = args.indexOf("--check-body");
     if (i >= 0) {
@@ -35,6 +36,41 @@ export const improveCommand: Command = {
         dryRun: args.includes("--dry-run"),
       });
       return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : `${formatImprove(report)}\n${denylistNote(loadDenylist()?.length)}`, data: report };
+    } finally {
+      closeStore(db);
+    }
+  },
+};
+
+export const improveFailedCommand: Command = {
+  path: ["improve", "failed"],
+  summary: "List the Findings that were set aside because their fix failed its gate: improve failed [--json].",
+  async run(args) {
+    const db = openStore();
+    try {
+      const failed = failedFindings(db);
+      if (args.includes("--json")) return { ok: true, message: JSON.stringify(failed), data: failed };
+      const lines = failed.map((f) => {
+        const now = f.later ? `It came back as #${f.later.id}, which is ${f.later.status}.` : "It comes back when its SKILL.md changes or its value gets 50% worse, or with `improve retry`.";
+        return `#${f.id} ${f.skill} ${f.kind}, ${new Date(f.updated_at).toISOString().slice(0, 10)}, value ${f.value}: ${f.note ?? "no reason recorded"}. ${now}`;
+      });
+      return { ok: true, message: lines.join("\n") || "No failed Findings.", data: failed };
+    } finally {
+      closeStore(db);
+    }
+  },
+};
+
+export const improveRetryCommand: Command = {
+  path: ["improve", "retry"],
+  summary: "Put a failed Finding back in the queue: improve retry <id>. It costs nothing; the next `improve` tries it again if it still meets its limit.",
+  async run(args) {
+    const id = Number(args[0]);
+    if (args.length !== 1 || !Number.isInteger(id)) return { ok: false, message: "improve retry needs one <id> from `improve failed`" };
+    const db = openStore();
+    try {
+      const r = retryFailed(db, id);
+      return r.ok ? { ok: true, message: `#${id} ${r.skill} ${r.kind} is back in the queue. The next \`harness improve\` tries it again if it still meets its limit.` } : { ok: false, message: `Nothing changed: ${r.reason}.` };
     } finally {
       closeStore(db);
     }
