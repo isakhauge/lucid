@@ -213,6 +213,47 @@ describe("weak-skills", () => {
   });
 });
 
+describe("the medians of weak-skills", () => {
+  /** Ten Invocations of each skill, with this duration, these tokens and this many errors. Returns each flagged skill with its flags. */
+  function flagged(skills: Record<string, { ms: number; tokens?: number; errors?: number }>): Record<string, string[]> {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'turn_end', ?, ?, ?)`,
+    );
+    Object.entries(skills).forEach(([name, s], k) => {
+      for (let i = 0; i < 10; i++) {
+        const at = NOW - (i + 1) * DAY;
+        inv.run(`s${i}`, k, name, at, at + s.ms, i < (s.errors ?? 0) ? "error" : "success", s.ms, s.tokens ?? 1000);
+      }
+    });
+    const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; flags: string[] }[];
+    db.close();
+    return Object.fromEntries(weak.map((w) => [w.skill, w.flags]));
+  }
+  const own = { [`${OWN}:a`]: { ms: 40_000 }, [`${OWN}:b`]: { ms: 50_000 }, [`${OWN}:c`]: { ms: 80_000 } };
+
+  test("short skills of another plugin do not make a skill of the Plugin an outlier", () => {
+    const tiny = Object.fromEntries(["x", "y", "z", "w"].map((s) => [`other-plugin:${s}`, { ms: 60, tokens: 10 }]));
+    expect(flagged({ ...own, ...tiny })).toEqual({});
+  });
+
+  test("long or failing skills of another plugin do not hide a weak skill of the Plugin", () => {
+    const bad = Object.fromEntries(["x", "y", "z", "w"].map((s) => [`other-plugin:${s}`, { ms: 900_000, errors: 9 }]));
+    const weak = flagged({ ...own, [`${OWN}:slow`]: { ms: 200_000, errors: 6 }, ...bad });
+    expect(weak[`${OWN}:slow`]).toEqual(["error", "duration"]);
+    // Another plugin's skill stays in the local list, against the Plugin median.
+    expect(weak["other-plugin:x"]).toEqual(["error", "duration"]);
+  });
+
+  test("with fewer than three own skills, a rate meets the floor alone, and duration and tokens flag nothing", () => {
+    const two = { [`${OWN}:a`]: { ms: 1000 }, [`${OWN}:failing`]: { ms: 90_000, tokens: 90_000, errors: 6 } };
+    expect(flagged({ ...two, "other-plugin:x": { ms: 900_000 } })).toEqual({ [`${OWN}:failing`]: ["error"] });
+    expect(flagged({ [`${OWN}:failing`]: { ms: 1000, errors: 6 } })).toEqual({ [`${OWN}:failing`]: ["error"] });
+    expect(flagged({ "other-plugin:x": { ms: 900_000 }, "other-plugin:y": { ms: 1000 } })).toEqual({});
+  });
+});
+
 describe("a Front Door that starts another Front Door in the same turn", () => {
   const door = "Routes a request. Use when a request needs a skill.";
   const QUIET = ["git", "language", "handoff", "dream", "expedition"];
