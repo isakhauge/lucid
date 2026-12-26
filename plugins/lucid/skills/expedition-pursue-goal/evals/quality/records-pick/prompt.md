@@ -14,7 +14,7 @@ next: the user picks the next question
 
 Goal: a small server at home that nobody hears
 
-Leg: 1, which part of a small server makes the most noise?
+Stage: 1, which part of a small server makes the most noise?
 Rival: the fan. Predicts that a fanless case is close to silent.
 Rival: the hard disk. Predicts that an SSD alone is enough.
 Finding: small fans dominate; the disk is heard only when the fan is off.
@@ -24,4 +24,4 @@ Candidate: does a larger, slower fan stay below 20 dB?
 Recommended: how warm does a fanless case get under load?
 
 Then run:
-/lucid:expedition go on with the quiet server. I pick the larger, slower fan, because I already own the case. Keep the leg short, with one or two sources
+/lucid:expedition go on with the quiet server. I pick the larger, slower fan, because I already own the case. Keep the stage short, with one or two sources

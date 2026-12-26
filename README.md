@@ -40,7 +40,7 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
   </picture>
   <picture>
     <source srcset="docs/assets/card-expedition-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-expedition-light.svg" width="49%" alt="Expedition. One leg at a time. Every leg ends with findings. You choose the next question.">
+    <img src="docs/assets/card-expedition-light.svg" width="49%" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-thinking-dark.svg" media="(prefers-color-scheme: dark)">
@@ -281,7 +281,7 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 `/lucid:dream` is for when you have no goal yet. It asks what you care about and offers four goals, from modest to wildly ambitious, each with what would have to be true for it. It saves the one you pick in a Mission, with the ones you rejected.
 
-`/lucid:expedition` pursues a goal leg by leg. A leg names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended.
+`/lucid:expedition` pursues a goal stage by stage. A stage names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended.
 
 Both are new, and the design of the expedition is not proven. In a blind comparison at an equal token budget, it won only one of three topics against a field study by `/lucid:inquiry`.
 
@@ -322,7 +322,7 @@ Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones
 
 ### The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current leg of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its `tickets/` and `decisions/`, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its `tickets/` and `decisions/`, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
 
 ## See the whole map
 

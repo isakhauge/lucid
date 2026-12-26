@@ -5,7 +5,7 @@ import { missionFiles, readMission } from '../../plugins/lucid/hooks/mission'
 const main = { name: 'mission.md', text: '---\nstatus: open\nnext: start an expedition\n---\n# Heading goal\n\n## Log\n\n- 2026-12-20: old\n- 2026-12-21: dream ended\n' }
 const log = {
   name: 'expedition-x.md',
-  text: '---\nstatus: open\nupdated: 2026-12-21\nnext: pick\n---\nGoal: Real goal\n\n## Free heading\nLeg: 1, why?\nEvidence: a, src1\nEvidence: b, src2\nCandidate: q1\nCandidate: q2\nCandidate: q3\nPicked: q1\nRejected: q2, because less\nLeg: 2, q1?\n',
+  text: '---\nstatus: open\nupdated: 2026-12-21\nnext: pick\n---\nGoal: Real goal\n\n## Free heading\nStage: 1, why?\nEvidence: a, src1\nEvidence: b, src2\nCandidate: q1\nCandidate: q2\nCandidate: q3\nPicked: q1\nRejected: q2, because less\nStage: 2, q1?\n',
 }
 const dream = { name: 'dream-x.md', text: '---\nstatus: done\n---\n## What would have to be true\n\n1. Cause is shared. Unchecked.\n2. Counting works. Checked.\n' }
 const plan = (text: string) => ({ name: 'plan.md', text: `---\nstatus: open\n---\n${text}` })
@@ -17,27 +17,34 @@ test('nothing without mission.md', () => expect(readMission([log])).toBeUndefine
 test('reads an expedition log by its fixed line starts', () => {
   expect(readMission([main, log])).toEqual([
     { title: 'Goal', body: ['Real goal'] },
-    { title: 'Leg', body: ['2, q1?'] },
+    { title: 'Stage', body: ['2, q1?'] },
     { title: 'Open questions (1)', body: ['q3'] },
     { title: 'Latest evidence', body: ['b, src2'] },
   ])
 })
 
-test('a candidate that a later leg offers again is open again, and shows once', () => {
+test('an older log, with `Leg:` for a stage, still shows its current stage', () => {
+  const stage = (text: string) => readMission([main, { ...log, text }])?.find(part => part.title === 'Stage')?.body
+  const old = log.text.replaceAll('Stage: ', 'Leg: ')
+  expect(stage(old)).toEqual(['2, q1?'])
+  expect(stage(`${old}Stage: 3, q3?\n`)).toEqual(['3, q3?'])
+})
+
+test('a candidate that a later stage offers again is open again, and shows once', () => {
   const again = { ...log, text: `${log.text}Candidate: q2\nCandidate: q3\n` }
   expect(open(again)?.body).toEqual(['q3', 'q2'])
 })
 
-test('an expedition without a leg shows its next step', () => {
-  const fresh = { name: 'expedition-x.md', text: '---\nstatus: open\nnext: leg one\n---\nGoal: Real goal\n' }
+test('an expedition without a stage shows its next step', () => {
+  const fresh = { name: 'expedition-x.md', text: '---\nstatus: open\nnext: stage one\n---\nGoal: Real goal\n' }
   expect(readMission([main, fresh])).toEqual([
     { title: 'Goal', body: ['Real goal'] },
-    { title: 'Next step', body: ['leg one'] },
+    { title: 'Next step', body: ['stage one'] },
     { title: 'Open questions (0)', body: [] },
   ])
 })
 
-test('a Mission from a dream has a next step and a log entry, not a leg and evidence', () => {
+test('a Mission from a dream has a next step and a log entry, not a stage and evidence', () => {
   expect(readMission([main, dream])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
     { title: 'Next step', body: ['start an expedition'] },
@@ -133,9 +140,9 @@ test('reads the lines that expedition-pursue-goal writes', () => {
   const line = (tag: string) => written(text, new RegExp(`(?<=\`)${tag}: <[^\`]*(?=\`)`))
   const candidate = line('Candidate').slice('Candidate: '.length)
   const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
-  expect(readMission([main, file(line('Goal'), line('Leg'), line('Evidence'), line('Candidate'))])).toEqual([
+  expect(readMission([main, file(line('Goal'), line('Stage'), line('Evidence'), line('Candidate'))])).toEqual([
     { title: 'Goal', body: ['the goal in one sentence'] },
-    { title: 'Leg', body: ['number, the question of the leg'] },
+    { title: 'Stage', body: ['number, the question of the stage'] },
     { title: 'Open questions (1)', body: [candidate] },
     { title: 'Latest evidence', body: ['claim, source'] },
   ])

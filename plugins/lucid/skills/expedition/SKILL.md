@@ -1,17 +1,17 @@
 ---
 name: expedition
-description: Basecamp-to-summit expedition that pursues one goal leg by leg, and ends each leg with findings and candidates for the next question. Use when the user wants an expedition toward a goal, choosing each next question themselves.
+description: Basecamp-to-summit expedition that pursues one goal stage by stage, and ends each stage with findings and candidates for the next question. Use when the user wants an expedition toward a goal, choosing each next question themselves.
 argument-hint: "[the goal to pursue]"
 metadata:
   task-type: judgment
   deliverable: the result of the expedition skill that fits the request
-  version: 0.1.2
+  version: 0.1.3
   status: active
   requires: lucid:expedition-pursue-goal
 ---
 ## North star
 
-The user is one leg closer to their goal, and the next question is theirs to pick.
+The user is one stage closer to their goal, and the next question is theirs to pick.
 
 ## Moves
 
@@ -19,7 +19,7 @@ Input: a goal to pursue, or a pick of the next question. If it is neither, no ro
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| a goal to pursue over several legs, new or saved, or a pick of the next question | `lucid:expedition-pursue-goal` | the findings of one leg, and candidates for the next question with one recommended |
+| a goal to pursue over several stages, new or saved, or a pick of the next question | `lucid:expedition-pursue-goal` | the findings of one stage, and candidates for the next question with one recommended |
 
 1. Match the request to the row. If it is one question with no goal behind it, or if the user has no goal yet, no row fits: say in one line that this command pursues a goal that is chosen. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when the row fits, or none does and the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
@@ -32,7 +32,7 @@ Input: a goal to pursue, or a pick of the next question. If it is neither, no ro
 
 ## Definition of done
 
-The user holds the findings of one leg and the candidates for the next question, with one recommended, and the log is saved. Stop when they are given or the request is settled.
+The user holds the findings of one stage and the candidates for the next question, with one recommended, and the log is saved. Stop when they are given or the request is settled.
 
 ## Boundaries
 

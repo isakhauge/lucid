@@ -89,7 +89,7 @@ The Skill Domain of writing and reviewing code in the user's project. Its output
 The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions. Its Identity Hook is _wayfinder_.
 
 **expedition**:
-The Skill Domain of pursuing a goal over several legs, where each leg ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one. Its Identity Hook is _basecamp-to-summit expedition_.
+The Skill Domain of pursuing a goal over several stages, where each stage ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one. Its Identity Hook is _basecamp-to-summit expedition_.
 
 **dream**:
 The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
@@ -121,7 +121,7 @@ The Front Door of the **workspace** Skill Domain for passing work from one sessi
 One goal that Lucid works on over as many sittings as it needs, with its records, research, scratch files and worktrees in one folder that any agent can go on from. It is what the work is for and where its state is kept; an **expedition** is one way to pursue it. Its home is `~/.lucid/missions/`, unless the user names another.
 
 **Mission pane**:
-The pane beside the chat that shows the goal of the open **Mission**, its next step or current leg, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+The pane beside the chat that shows the goal of the open **Mission**, its next step or current stage, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
 
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.

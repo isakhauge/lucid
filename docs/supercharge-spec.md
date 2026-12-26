@@ -67,7 +67,7 @@ The hook appears only in the Front Door's description. No body names it, and no 
 |---|---|---|---|
 | ask | 7 | Lucid concierge | Points the user to the right Front Door. It suggests and never Delegates. "Oracle" is dropped: two images. |
 | dream | 6 | moonshot catalyst | Goals from modest to wildly ambitious; the user picks one. |
-| expedition | 5 | basecamp-to-summit expedition | Legs are waypoints; the user picks the next question. |
+| expedition | 5 | basecamp-to-summit expedition | Stages are waypoints; the user picks the next question. |
 | inventory | 5 | read-only cataloguer | Lists and links what Lucid holds, and changes nothing. |
 | authoring | 5 | skill foundry | Casts, inspects, recasts and melts down skills: the whole lifecycle. Avoids "editor", which belongs to language. |
 | building | 5 | master builder | Implementation, tests, prototypes, review and architecture. |
@@ -100,7 +100,7 @@ Each pair below goes into the Boundaries section of both skills, and into the No
 
 | Pair | Boundary |
 |---|---|
-| dream / expedition | Dream ends when the user has picked where to go (one goal). Expedition starts from a goal already picked and travels legs toward it. |
+| dream / expedition | Dream ends when the user has picked where to go (one goal). Expedition starts from a goal already picked and travels toward it in stages. |
 | planning / thinking | Planning's output is decisions someone acts on (maps, Tickets, ADRs). Thinking's output is insight no one has to act on. Critiquing or pre-morteming a plan is thinking; settling the plan is planning. |
 | inquiry / `planning-grill-plan` | Inquiry asks a person for facts and concepts they already hold. Grill-plan stress-tests a plan until its decisions are settled. "Interview me" goes to inquiry; "grill my plan" goes to planning. |
 | workspace / git | Workspace owns Mission state (Workflow Files, `.lucid`). Anything that needs a git command, including committing those files and creating Mission worktrees, is Delegated to git. |
