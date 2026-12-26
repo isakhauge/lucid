@@ -278,8 +278,17 @@ function mostProcesses(): number {
 export function takeLock(lock: string, timeOf = bornOf) {
   const busy = new Error(`another start of this version is under way. If there is none, delete ${lock}`)
   const read = (path: string) => { try { return readFileSync(path, 'utf8') } catch { return '' } }
+  // On Windows a deleted lock keeps its name while another start still reads it, and until then making a new one is not
+  // permitted. That can meet the start that deleted it too, so it is no sign that another one is under way: try again.
+  const make = (text: string) => {
+    for (const end = Date.now() + 1000; ; Bun.sleepSync(1)) {
+      try { return writeFileSync(lock, text, { flag: 'wx' }) } catch (error) {
+        if (process.platform !== 'win32' || (error as NodeJS.ErrnoException).code !== 'EPERM' || Date.now() > end) throw error
+      }
+    }
+  }
   for (let isAgain = false; ; isAgain = true) {
-    try { writeFileSync(lock, JSON.stringify([process.pid, timeOf(process.pid)]), { flag: 'wx' }); return } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+    try { make(JSON.stringify([process.pid, timeOf(process.pid)])); return } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
     const found = read(lock), [, pid, born] = /^\[(\d+),"(.*)"\]$/.exec(found) ?? []
     if (isAgain || pid === undefined || timeOf(Number(pid)) === born) throw busy
     // The start that made it was ended before it could give it back. Only the one that claims this very lock may delete it, and

@@ -4,6 +4,7 @@
 
 ### What changed
 - Each part of an expedition is now called a stage, and no longer a leg: in the replies of `/lucid:expedition`, in its log and in the Mission pane. An expedition that you saved earlier goes on as before: its old lines stay where they are, and the pane still reads them.
+- When starts of the same prototype meet at the lock of a start that was cut off, on Windows, the one that has to wait could still end with a raw `EPERM` error. It now says that another start is under way.
 
 ### Skill versions
 - ask-suggest-skills: 0.6.0 → 0.6.1 (patch: fix)
