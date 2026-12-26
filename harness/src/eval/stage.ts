@@ -222,6 +222,47 @@ export function stageControl(pluginRoot: string, skills: string[], only?: readon
   return { ...s, cases };
 }
 
+/** Lowers `max_turns` in prompt.md, or sets it. */
+function limitTurns(promptMd: string, turns: number): string {
+  const text = promptMd.replace(/\r\n/g, "\n");
+  const own = Number(parseFrontmatter(text)?.max_turns);
+  const line = `max_turns: ${own > 0 ? Math.min(own, turns) : turns}`;
+  if (/^max_turns:.*$/m.test(text)) return text.replace(/^max_turns:.*$/m, line);
+  return text.startsWith("---\n") ? text.replace("---\n", `---\n${line}\n`) : `---\n${line}\n---\n${text}`;
+}
+
+/**
+ * Stages the trigger test: the Front Doors' trigger cases that are plain requests, with only the graders that check for the
+ * Skill tool, and with each run cut off after `maxTurns` turns. A typed `/<plugin>:<skill>` command starts its skill whatever
+ * the description says, so such a case is left out. So is one with no grader for the Skill tool.
+ */
+export function stageTriggers(pluginRoot: string, skills: string[], maxTurns: number, repoRoot?: string): Stage {
+  const doors = skills.filter((s) => isFrontDoor(pluginRoot, s));
+  const s = stage(pluginRoot, doors, ["trigger"], repoRoot);
+  const cases = s.cases.filter((c) => {
+    const dir = join(s.root, STAGED_DIR, c.name);
+    const prompt = join(dir, "prompt.md");
+    const text = existsSync(prompt) ? readFileSync(prompt, "utf8") : "";
+    const graders = join(dir, "graders");
+    const files = existsSync(graders) ? readdirSync(graders) : [];
+    const kept = files.filter((g) => needsSkill(readFileSync(join(graders, g), "utf8")));
+    if (text === "" || plainRequest(text) !== text || kept.length === 0) {
+      rmSync(dir, { recursive: true, force: true });
+      return false;
+    }
+    for (const g of files) if (!kept.includes(g)) rmSync(join(graders, g));
+    writeFileSync(prompt, limitTurns(text, maxTurns));
+    return true;
+  });
+  return { ...s, cases };
+}
+
+/** True for a skill of the plugin that a user can start, so its description decides when it is chosen. */
+export function isFrontDoor(pluginRoot: string, skill: string): boolean {
+  const md = join(pluginRoot, "skills", skill, "SKILL.md");
+  return existsSync(md) && parseFrontmatter(readFileSync(md, "utf8"))?.["user-invocable"] !== false;
+}
+
 /** prompt.md frontmatter, or undefined. */
 function parseFrontmatter(promptMd: string): Record<string, unknown> | undefined {
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(promptMd);

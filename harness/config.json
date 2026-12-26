@@ -7,7 +7,8 @@
     "ci": 5,
     "nightly": 10,
     "release": 15,
-    "storeJudge": 1
+    "storeJudge": 1,
+    "triggerTest": 2
   },
   "changedEvals": {
     "qualityShare": 0.4,

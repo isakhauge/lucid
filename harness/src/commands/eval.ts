@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig, MODEL_ALIASES } from "../core/config";
+import { noHook } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
 import { changedSkills } from "../eval/changed";
@@ -10,7 +11,24 @@ import { loadCorpus } from "../lint/corpus";
 import { lint } from "../lint/lint";
 import { denylistNote } from "../lint/privacy";
 import { RULES } from "../lint/rules";
+import { closeStore, openStore } from "../store/db";
+import { importEvalReport } from "../store/import";
 import type { Command } from "./command";
+
+/** Puts the report in the Store. The Evals are paid for by now, so an error here must not hide or fail their result. */
+function storeReport(reportFile: string): string {
+  try {
+    const db = openStore();
+    try {
+      importEvalReport(db, reportFile);
+      return "imported";
+    } finally {
+      closeStore(db);
+    }
+  } catch (err) {
+    return `not imported: ${(err as Error).message.split("\n")[0]}`;
+  }
+}
 
 export const evalCommand: Command = {
   path: ["eval"],
@@ -134,9 +152,13 @@ export const evalCommand: Command = {
     const outDir = join(REPO_ROOT, "dist", "evals", `${new Date().toISOString().replace(/[:.]/g, "-")}-${process.pid}`);
     // --cap lowers the budget's cap, for a caller with less left to spend, such as the Improvement Loop.
     if (cap !== undefined) config.budgetUsd[budget] = Math.min(config.budgetUsd[budget], cap);
-    const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude, ...chosen });
+    const report = runEvals({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, config, budget, cases: only, runs, control, concurrency, kinds: kinds.length ? kinds : undefined, outDir, claude, otherModels: models.length > 0, ...chosen });
     if (summary) appendFileSync(summary, formatSummary(report));
     const failed = report.invocations.filter((i) => i.status === "failed");
-    return { ok: failed.length === 0, message: json ? JSON.stringify(report) : `${note}${formatEvalReport(report)}`, data: report };
+    // A gate run of the Improvement Loop measures a fix that nobody merged, so it says nothing about the skill as it is.
+    const store = noHook() ? undefined : storeReport(report.reportFile);
+    const data = store ? { ...report, store } : report;
+    const lost = store && store !== "imported" ? `\nThe result is not in the Store: ${store.slice("not imported: ".length)}\nImport it with \`bun run harness store import "${report.reportFile}"\`` : "";
+    return { ok: failed.length === 0, message: json ? JSON.stringify(data) : `${note}${formatEvalReport(report)}${lost}`, data };
   },
 };

@@ -50,13 +50,13 @@ export interface ImportSummary {
 
 const empty = (): ImportSummary => ({ files: 0, imported: 0, unchanged: 0, failed: 0, invocations: 0, evalRuns: 0 });
 
-/** Every .jsonl file under a folder, subagent transcripts included, and every Eval report.json. */
+/** Every .jsonl file under a folder, subagent transcripts included, and every Eval report.json. The traces that an Eval keeps beside its report are no sessions of a user. */
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     const s = statSync(p);
     if (s.isDirectory()) walk(p, out);
-    else if (name.endsWith(".jsonl") || name === "report.json" || name === EXTERNAL_FILE) out.push(p);
+    else if ((name.endsWith(".jsonl") && !name.endsWith(".trace.jsonl")) || name === "report.json" || name === EXTERNAL_FILE) out.push(p);
   }
   return out;
 }
@@ -210,10 +210,15 @@ interface EvalReportJson {
   capUsd?: number;
   spentUsd?: number;
   partial?: boolean;
-  skills?: { skill: string; verdict?: string; cases?: { name: string; kind: string; model: string; score: number; runs: number; passedRuns: number; passed: boolean }[] }[];
+  narrowed?: boolean;
+  skills?: { skill: string; verdict?: string; planned?: number; cases?: { name: string; kind: string; model: string; score: number; runs: number; passedRuns: number; passed: boolean }[] }[];
 }
 
-/** Imports an Eval Runner report.json, from a local run or a CI artifact. The content hash keys it, so a re-import adds nothing. */
+/**
+ * Imports an Eval Runner report.json, from a local run or a CI artifact. The content hash keys it, so a re-import adds
+ * nothing. A Verdict counts only when the run measured the skill as its Baseline did: every planned case, and no case,
+ * run count or model that a person chose. Otherwise it is left out, so it opens no regression Finding.
+ */
 export function importEvalReport(db: Database, file: string): number | "unchanged" {
   const text = readFileSync(file, "utf8");
   const key = contentHash(text);
@@ -227,7 +232,11 @@ export function importEvalReport(db: Database, file: string): number | "unchange
     const ins = db.query(
       "INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed, verdict) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
-    for (const s of r.skills ?? []) for (const c of s.cases ?? []) ins.run(run.id, s.skill, c.kind, c.model, c.name, c.score, c.runs, c.passedRuns, c.passed ? 1 : 0, s.verdict ?? null);
+    for (const s of r.skills ?? []) {
+      const cases = s.cases ?? [];
+      const whole = !r.narrowed && cases.length >= (s.planned ?? 0);
+      for (const c of cases) ins.run(run.id, s.skill, c.kind, c.model, c.name, c.score, c.runs, c.passedRuns, c.passed ? 1 : 0, (whole && s.verdict) || null);
+    }
   })();
   return 1;
 }
@@ -256,6 +265,7 @@ export function purge(db: Database, before: Date): Record<string, number> {
     del("lint_runs", "at < ?", ms);
     del("eval_runs", "started_at < ?", ms);
     del("compression_attempts", "at < ?", ms);
+    del("trigger_scores", "measured_at < ?", ms);
     if (ms > purgeFloor(db)) setMeta(db, "purged_before", String(ms));
   })();
   return counts;

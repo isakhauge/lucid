@@ -4,10 +4,11 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { bodyProblems, renderBody } from "../src/improve/body";
-import { byPriority, detectFindings, type Finding, queueFindings, undecided } from "../src/improve/findings";
+import { byPriority, detectFindings, failedFindings, type Finding, queueFindings, remember, retryFailed, retryWithCap, undecided } from "../src/improve/findings";
 import { skillHash } from "../src/improve/local";
 import { formatImprove, improve, type Runners } from "../src/improve/loop";
 import { defaultRunners } from "../src/improve/runners";
+import { saveScore, triggerHash } from "../src/improve/trigger-score";
 import { loadConfig } from "../src/core/config";
 import { judgedEntry } from "../src/eval/baseline";
 import { openStore } from "../src/store/db";
@@ -46,7 +47,7 @@ const finding = (over: Partial<Finding> = {}): Finding => ({
 });
 
 /** Fake runners: the fix edits SKILL.md; lint is clean; eval gives `verdict`; gh answers `prState`. */
-function fakes(state: { verdict?: string; passed?: boolean; prState?: string; bodies?: string[]; ghCalls?: string[][] } = {}): Runners {
+function fakes(state: { verdict?: string; passed?: boolean; prState?: string; prs?: { url: string; state: string }[]; bodies?: string[]; ghCalls?: string[][] } = {}): Runners {
   return {
     async claude(_prompt, worktree) {
       appendFileSync(join(worktree, SKILLS, "drafting-notes", "SKILL.md"), "2. Check the draft. Done when checked.\n");
@@ -58,6 +59,7 @@ function fakes(state: { verdict?: string; passed?: boolean; prState?: string; bo
         state.bodies?.push(readFileSync(args[args.indexOf("--body-file") + 1]!, "utf8"));
         return { ok: true, stdout: "https://github.com/o/r/pull/7\n" };
       }
+      if (args[0] === "pr" && args[1] === "list") return { ok: true, stdout: JSON.stringify(state.prs ?? []) };
       if (args[0] === "pr" && args[1] === "view") return { ok: true, stdout: JSON.stringify({ state: state.prState ?? "OPEN" }) };
       return { ok: false, stdout: "" };
     },
@@ -69,6 +71,9 @@ function fakes(state: { verdict?: string; passed?: boolean; prState?: string; bo
     },
     async collisions() {
       return 0;
+    },
+    async triggerScore() {
+      throw new Error("no test asked for");
     },
   };
 }
@@ -144,6 +149,312 @@ describe("Improvement Loop", () => {
   }, SLOW);
 });
 
+describe("an error that says nothing about the fix", () => {
+  const setup = () => {
+    const r = repo();
+    const db = openStore(":memory:");
+    const hash = (s: string) => skillHash(r.skillsDir, s);
+    queueFindings(db, [finding()], hash, 0.5);
+    return { ...r, db, branch: `improve/drafting-notes-weak-${hash("drafting-notes").slice(0, 8)}`, detect: () => queueFindings(db, [finding()], hash, 0.5) };
+  };
+  const branches = (dir: string) => sh(dir, "branch", "--list", "improve/*");
+  const boom = async () => { throw new Error("boom"); };
+
+  const errors: [string, (f: Runners) => Partial<Runners>, string][] = [
+    ["no login for the fix run", () => ({ claude: async () => ({ ok: false, costUsd: 0, error: "Not logged in" }) }), "the fix run failed: Not logged in"],
+    ["a Linter that crashes", () => ({ lint: boom }), "boom"],
+    ["an Eval that crashes", () => ({ eval: boom }), "boom"],
+    ["GitHub out of reach before the fix", () => ({ gh: async () => ({ ok: false, stdout: "", stderr: "no network" }) }), "gh pr list: no network"],
+    ["GitHub refusing the pull request", (f) => ({ gh: async (args, cwd) => (args[1] === "create" ? { ok: false, stdout: "", stderr: "HTTP 502" } : f.gh(args, cwd)) }), "gh pr create: HTTP 502"],
+  ];
+  for (const [name, over, reason] of errors)
+    test(`${name} leaves the Finding in the queue, and the next run tries it again`, async () => {
+      const { root, remote, db, detect } = setup();
+      const r = await improve(db, opts(root, { ...fakes(), ...over(fakes()) }));
+      expect(r.attempts).toMatchObject([{ outcome: "error", reason: expect.stringContaining(reason) }]);
+      expect(r).toMatchObject({ needsHuman: [], left: 1 });
+      expect(formatImprove(r)).toContain("Stopped by an error, still in the queue: drafting-notes weak");
+      expect(db.query("SELECT COUNT(*) AS n FROM finding_memory").get()).toEqual({ n: 0 });
+      expect([branches(root), branches(remote)]).toEqual(["", ""]);
+      expect(sh(root, "worktree", "list").split("\n")).toHaveLength(1);
+      expect(detect()).toMatchObject({ suppressed: 0, updated: 1 });
+      expect((await improve(db, opts(root, fakes()))).attempts).toMatchObject([{ outcome: "proposed" }]);
+      db.close();
+    }, SLOW);
+
+  test("a remote out of reach stops the Finding before the fix is paid", async () => {
+    const { root, db } = setup();
+    sh(root, "remote", "set-url", "origin", join(tmp, "no-such-remote"));
+    const r = await improve(db, opts(root, { ...fakes(), claude: boom }));
+    expect(r.attempts).toMatchObject([{ outcome: "error", costUsd: 0, reason: expect.stringContaining("git ls-remote") }]);
+    expect(status(db)).toEqual(["queued"]);
+    db.close();
+  }, SLOW);
+
+  test("the cost of a run that ended in an error still counts", async () => {
+    const { root, db } = setup();
+    const r = await improve(db, opts(root, { ...fakes(), eval: async () => ({ verdict: "partial", passed: false, spentUsd: 0.2 }) }));
+    expect(r.spentUsd).toBeCloseTo(0.3, 5);
+    expect((db.query("SELECT cost_usd FROM proposals").get() as { cost_usd: number }).cost_usd).toBeCloseTo(0.3, 5);
+    db.close();
+  }, SLOW);
+
+  /** What a run leaves that was stopped: its locked worktree and its branch, `pushed` or not. */
+  const leave = (root: string, branch: string, o: { pushed?: boolean; pid?: number; lock?: boolean; email?: string } = {}) => {
+    const wt = join(mkdtempSync(join(tmp, "left-")), "harness-improve-old");
+    const start = sh(root, "rev-parse", "HEAD");
+    const lock = o.lock === false ? [] : ["--lock", "--reason", `harness improve ${o.pid ?? process.pid} ${start}`];
+    sh(root, "worktree", "add", "-q", ...lock, "-b", branch, wt, "HEAD");
+    if (o.pushed || o.email) {
+      appendFileSync(join(wt, SKILLS, "drafting-notes", "SKILL.md"), "9. Old.\n");
+      sh(wt, "-c", "user.name=x", "-c", `user.email=${o.email ?? "lucid-harness@users.noreply.github.com"}`, "commit", "-qam", "old");
+    }
+    if (o.pushed) sh(wt, "push", "-q", "origin", branch);
+    return wt;
+  };
+
+  test("a run that was killed leaves nothing that blocks the next run", async () => {
+    const { root, skillsDir } = repo();
+    const path = join(mkdtempSync(join(tmp, "store-")), "store.sqlite");
+    const db = openStore(path);
+    queueFindings(db, [finding()], (s) => skillHash(skillsDir, s), 0.5);
+    const src = (f: string) => JSON.stringify(join(import.meta.dir, "..", "src", f));
+    const script = join(mkdtempSync(join(tmp, "kill-")), "run.ts");
+    writeFileSync(script, `import { improve } from ${src("improve/loop.ts")};
+import { openStore } from ${src("store/db.ts")};
+const gh = async () => ({ ok: true, stdout: "[]" });
+await improve(openStore(${JSON.stringify(path)}), { repoRoot: ${JSON.stringify(root)}, capUsd: 1, maxOpen: 3, maxOpenPerSkill: 1,
+  runners: { gh, claude: async () => { process.kill(process.pid, "SIGKILL"); await Bun.sleep(5000); } } as never });
+`);
+    Bun.spawnSync(["bun", script]);
+    expect(branches(root)).toContain("improve/drafting-notes-weak-");
+    expect(status(db)).toEqual(["queued"]);
+    const r = await improve(db, opts(root, fakes()));
+    expect(r.leftovers).toMatchObject([{ removed: true }]);
+    expect(r.attempts).toMatchObject([{ outcome: "proposed" }]);
+    expect(sh(root, "worktree", "list").split("\n")).toHaveLength(1);
+    db.close();
+  }, SLOW);
+
+  test("a run that was stopped after its push is cleaned up on the remote too, also when its folder is gone", async () => {
+    const { root, db, branch } = setup();
+    rmSync(leave(root, branch, { pushed: true }), { recursive: true });
+    const r = await improve(db, opts(root, fakes()));
+    expect(r.leftovers).toMatchObject([{ branch, removed: true }]);
+    expect(r.attempts).toMatchObject([{ outcome: "proposed" }]);
+    db.close();
+  }, SLOW);
+
+  test("a leftover with an open pull request stays, and its Finding becomes that proposal", async () => {
+    const { root, remote, db, branch } = setup();
+    leave(root, branch, { pushed: true });
+    const url = "https://github.com/o/r/pull/3";
+    const r = await improve(db, opts(root, { ...fakes({ prs: [{ url, state: "OPEN" }] }), claude: boom }));
+    expect(r.leftovers).toMatchObject([{ branch, removed: false, reason: expect.stringContaining(url) }]);
+    expect(r.attempts).toEqual([]);
+    expect(branches(remote)).toContain(branch);
+    expect(sh(root, "worktree", "list")).toContain(branch);
+    expect(db.query("SELECT status, pr_url, branch FROM proposals").all()).toEqual([{ status: "proposed", pr_url: url, branch }]);
+    db.close();
+  }, SLOW);
+
+  const kept: [string, Parameters<typeof leave>[2], Partial<Runners>, string | undefined][] = [
+    ["when GitHub does not answer", { pushed: true }, { gh: async () => ({ ok: false, stdout: "", stderr: "no network" }) }, "no network"],
+    ["when someone else committed to it", { email: "a-person@example.com" }, {}, "commit"],
+    ["when the run that made it is still going", { pid: process.ppid }, {}, "still"],
+    // Not made by this loop, or by a version that left no mark: nothing proves whose it is.
+    ["when it has no mark of the loop", { lock: false }, {}, undefined],
+  ];
+  for (const [name, how, over, reason] of kept)
+    test(`a leftover stays ${name}, and its Finding waits unpaid`, async () => {
+      const { root, db, branch } = setup();
+      const wt = leave(root, branch, how);
+      const tip = sh(root, "rev-parse", branch);
+      const r = await improve(db, opts(root, { ...fakes(), ...over, claude: boom }));
+      if (reason) expect(r.leftovers).toMatchObject([{ branch, removed: false, reason: expect.stringContaining(reason) }]);
+      else expect(r.leftovers).toEqual([]);
+      expect(r.attempts).toMatchObject([{ outcome: "skipped", costUsd: 0, reason: expect.stringContaining(branch) }]);
+      expect(sh(root, "rev-parse", branch)).toBe(tip);
+      expect(readFileSync(join(wt, SKILLS, "drafting-notes", "SKILL.md"), "utf8")).toContain("Draft");
+      expect(status(db)).toEqual(["queued"]);
+      db.close();
+    }, SLOW);
+});
+
+describe("a Finding that does not fit the cap", () => {
+  const CUT = { eval: async () => ({ verdict: "partial", passed: false, spentUsd: 0.9, capped: true }) };
+  /** Two skills, so that one Finding can use up what the next one needs. `priced` puts the known cost of a run in the Store. */
+  const setup = (o: { cases?: number; perRun?: number } = {}) => {
+    const { root, skillsDir } = repo();
+    for (let i = 0; i < (o.cases ?? 0); i++) {
+      const dir = join(skillsDir, "drafting-notes", "evals", "quality", `case-${i}`);
+      mkdirSync(join(dir, "graders"), { recursive: true });
+      writeFileSync(join(dir, "prompt.md"), "draft\n");
+    }
+    if (o.cases) {
+      sh(root, "add", "-A");
+      sh(root, "commit", "-qm", "cases");
+    }
+    const db = openStore(":memory:");
+    if (o.perRun) {
+      const e = db.query("INSERT INTO eval_runs (run_key, started_at, budget, cap_usd, spent_usd, partial) VALUES ('k', 1, 'local', 9, ?, 0) RETURNING id").get(o.perRun * 10) as { id: number };
+      db.query("INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed) VALUES (?, 'other', 'quality', 'claude-sonnet-5-5', 'c', 1, 10, 10, 1)").run(e.id);
+    }
+    const detect = (value = 3) => queueFindings(db, [finding({ value })], (s) => skillHash(skillsDir, s), 0.5);
+    detect();
+    let fixes = 0;
+    const run = (over: Partial<Runners> = {}, capUsd = 1, more: object = {}) => {
+      retryWithCap(db, capUsd);
+      detect();
+      const f = fakes();
+      return improve(db, { ...opts(root, { ...f, claude: (...a) => (fixes++, f.claude(...a)), ...over }), capUsd, ...more });
+    };
+    return { db, skillsDir, run, detect, fixes: () => fixes };
+  };
+
+  test("is set aside with the cap and the cost, and the same cap does not pay for it again", async () => {
+    const { db, run, fixes } = setup();
+    const r = await run(CUT);
+    expect(r.attempts).toMatchObject([{ outcome: "failed", costUsd: expect.closeTo(1, 5), reason: expect.stringContaining("does not fit the $1.00 cap") }]);
+    expect(r.attempts[0]!.reason).toContain("$1.00 was spent");
+    expect(r.needsHuman).toHaveLength(1);
+    expect(failedFindings(db)).toMatchObject([{ id: 1, capUsd: 1 }]);
+    expect((await run()).attempts).toEqual([]);
+    expect(fixes()).toBe(1);
+    expect(status(db)).toEqual(["failed"]);
+    db.close();
+  }, SLOW);
+
+  test("a fix run that stopped at the cap counts too", async () => {
+    const { db, run } = setup();
+    const r = await run({ claude: async () => ({ ok: false, costUsd: 1, error: "budget", capped: true }) });
+    expect(r.attempts).toMatchObject([{ outcome: "failed", reason: expect.stringContaining("does not fit the $1.00 cap") }]);
+    db.close();
+  }, SLOW);
+
+  test("comes back with a higher cap, which then has to fit", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    expect((await run({}, 2)).attempts).toMatchObject([{ outcome: "proposed" }]);
+    expect(fixes()).toBe(2);
+    db.close();
+  }, SLOW);
+
+  test("a dry run with a higher cap does not make the old cap pay again", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    await run({}, 2, { dryRun: true });
+    expect((await run()).attempts).toMatchObject([{ outcome: "failed", costUsd: 0 }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("a retry by hand tries it with the same cap once", async () => {
+    const { db, run, fixes } = setup();
+    await run(CUT);
+    expect(retryFailed(db, 1).ok).toBe(true);
+    await run(CUT);
+    await run();
+    expect(fixes()).toBe(2);
+    expect(status(db)).toEqual(["failed"]);
+    db.close();
+  }, SLOW);
+
+  test("new text of the skill does not make the same cap pay again", async () => {
+    const { db, run, fixes, skillsDir } = setup();
+    await run(CUT);
+    appendFileSync(join(skillsDir, "drafting-notes", "SKILL.md"), "3. New step. Done when done.\n");
+    expect((await run()).attempts).toMatchObject([{ id: 2, outcome: "failed", costUsd: 0, reason: expect.stringContaining("$1.00") }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("is found before the fix is paid for, when the runs and their cost are known", async () => {
+    // 5 cases x 3 runs x $0.15 = $2.25.
+    const { db, run, fixes } = setup({ cases: 5, perRun: 0.15 });
+    const r = await run();
+    expect(r.attempts).toMatchObject([{ outcome: "failed", costUsd: 0, reason: expect.stringContaining("15 agent run(s), about $2.25") }]);
+    expect(fixes()).toBe(0);
+    expect((await run({}, 3)).attempts).toMatchObject([{ outcome: "proposed" }]);
+    db.close();
+  }, SLOW);
+
+  test("a retry by hand goes past that estimate", async () => {
+    const { db, run, fixes } = setup({ cases: 5, perRun: 0.15 });
+    await run();
+    retryFailed(db, 1);
+    expect((await run()).attempts).toMatchObject([{ outcome: "proposed" }]);
+    expect(fixes()).toBe(1);
+    db.close();
+  }, SLOW);
+
+  test("a dry run says so and changes nothing", async () => {
+    const { db, run } = setup({ cases: 5, perRun: 0.15 });
+    expect((await run({}, 1, { dryRun: true })).attempts).toMatchObject([{ outcome: "skipped", reason: expect.stringContaining("about $2.25") }]);
+    expect(status(db)).toEqual(["queued"]);
+    db.close();
+  }, SLOW);
+
+  test("one that only finds too little left waits for a run with the whole cap", async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    queueFindings(db, [finding({ skill: "other-skill", kind: "regression", query: "eval verdict" }), finding()], (s) => skillHash(skillsDir, s), 0.5);
+    let fixes = 0;
+    const f = fakes();
+    const claude: Runners["claude"] = (...a) => (fixes++, f.claude(...a));
+    // The first Finding costs $0.4 and fails its gate; the second one is cut off in the $0.6 that is left.
+    const evals: Runners["eval"] = async (_w, skill) =>
+      fixes > 1 ? { verdict: "partial", passed: false, spentUsd: 0.5, capped: true } : { verdict: skill === "other-skill" ? "confirmed" : "no regression", passed: true, spentUsd: 0.15 };
+    const first = await improve(db, opts(root, { ...f, claude, eval: evals }));
+    expect(first.attempts).toMatchObject([{ outcome: "failed" }, { outcome: "error", reason: expect.stringContaining("the $0.60 that was left") }]);
+    expect(status(db)).toEqual(["failed", "queued"]);
+    expect((await improve(db, opts(root, f))).attempts).toMatchObject([{ id: 2, outcome: "proposed" }]);
+    db.close();
+  }, SLOW);
+});
+
+describe("failed Findings", () => {
+  const setup = async () => {
+    const { root, skillsDir } = repo();
+    const db = openStore(":memory:");
+    const detect = () => queueFindings(db, [finding()], (s) => skillHash(skillsDir, s), 0.5);
+    detect();
+    await improve(db, opts(root, fakes({ verdict: "confirmed" })));
+    return { db, detect, skillsDir };
+  };
+
+  test("are listed with their reason, and one can go back in the queue", async () => {
+    const { db, detect } = await setup();
+    expect(failedFindings(db)).toMatchObject([{ id: 1, skill: "drafting-notes", kind: "weak", note: expect.stringContaining("gate failed"), later: undefined }]);
+    expect(detect()).toMatchObject({ suppressed: 1, queued: 0 });
+    expect(retryFailed(db, 1)).toEqual({ ok: true, skill: "drafting-notes", kind: "weak" });
+    expect(status(db)).toEqual(["queued"]);
+    expect(detect()).toMatchObject({ suppressed: 0, updated: 1 });
+    expect(failedFindings(db)).toEqual([]);
+    db.close();
+  }, SLOW);
+
+  test("only a failed one goes back, and only when it has not come back itself", async () => {
+    const { db, detect, skillsDir } = await setup();
+    appendFileSync(join(skillsDir, "drafting-notes", "SKILL.md"), "3. New step. Done when done.\n");
+    expect(detect()).toMatchObject({ queued: 1 });
+    expect(failedFindings(db)).toMatchObject([{ id: 1, later: { id: 2, status: "queued" } }]);
+    expect(retryFailed(db, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("#2") });
+    expect(retryFailed(db, 2)).toMatchObject({ ok: false, reason: expect.stringContaining("queued") });
+    expect(retryFailed(db, 99)).toMatchObject({ ok: false });
+    expect(status(db)).toEqual(["failed", "queued"]);
+    db.close();
+  }, SLOW);
+
+  test("a pull request that a person closed stays suppressed after a retry", async () => {
+    const { db } = await setup();
+    remember(db, finding(), "another", "rejected");
+    expect(retryFailed(db, 1).ok).toBe(true);
+    expect(db.query("SELECT outcome FROM finding_memory").all()).toEqual([{ outcome: "rejected" }]);
+    db.close();
+  }, SLOW);
+});
+
 describe("the gate", () => {
   const skillMd = (name: string, status = "active") => `---\nname: ${name}\nmetadata:\n  status: ${status}\n---\n1. Draft. Done when drafted.\n`;
   /** Runs one Finding with a fix that writes `files`, and records what the gate looked at. */
@@ -194,9 +505,11 @@ describe("the gate", () => {
   for (const verdict of ["not run", "partial"])
     test(`a fix whose Verdict is "${verdict}" opens no PR`, async () => {
       const r = await run({}, { verdicts: { "drafting-notes": verdict } });
-      expect(r.attempt).toMatchObject({ outcome: "failed" });
+      // The Evals measured nothing, so the fix did not fail its gate: the Finding waits.
+      expect(r.attempt).toMatchObject({ outcome: "error" });
       expect(r.attempt.reason).toContain(`drafting-notes: ${verdict}`);
       expect(r.bodies).toEqual([]);
+      expect(r.status).toEqual(["queued"]);
     }, SLOW);
 
   test("with no Baseline, a fix that passes every case opens a PR that claims no comparison", async () => {
@@ -278,6 +591,106 @@ describe("the gate", () => {
   }, SLOW);
 });
 
+describe("a missed trigger with a trigger score", () => {
+  /** A Front Door with one trigger case and a stored score, and a loop that a person allowed to test the fix. */
+  async function run(o: { before?: number; after?: number; measure?: boolean; capUsd?: number; models?: string[]; fix?: (skillDir: string) => void; test?: Partial<Runners>; dirty?: boolean; costUsd?: number } = {}) {
+    const { root, skillsDir } = repo();
+    const dir = join(skillsDir, "drafting-notes");
+    mkdirSync(join(dir, "evals", "trigger", "plain"), { recursive: true });
+    writeFileSync(join(dir, "evals", "trigger", "plain", "prompt.md"), "draft my notes\n");
+    sh(root, "add", "-A");
+    sh(root, "commit", "-qm", "a trigger case");
+    if (o.dirty) appendFileSync(join(dir, "SKILL.md"), "Not committed.\n");
+    const db = openStore(":memory:");
+    queueFindings(db, [finding({ kind: "missed-trigger" })], (s) => skillHash(skillsDir, s), 0.5);
+    if (o.before !== undefined) saveScore(db, { skill: "drafting-notes", textHash: triggerHash(skillsDir, "drafting-notes"), mean: o.before, cases: 8, runs: 24, models: ["m-1"], costUsd: o.costUsd ?? 0.4, measuredAt: 1 });
+    const seen = { fixes: 0, fixCap: 0, tests: 0, evals: 0, said: [] as string[], bodies: [] as string[] };
+    const base = fakes({ bodies: seen.bodies });
+    const report = await improve(db, {
+      ...opts(root, {
+        ...base,
+        async claude(prompt, worktree, cap) {
+          seen.fixes++;
+          seen.fixCap = cap;
+          if (!o.fix) return base.claude(prompt, worktree, cap);
+          o.fix(join(worktree, SKILLS, "drafting-notes"));
+          return { ok: true, costUsd: 0.1 };
+        },
+        async eval(...args) {
+          seen.evals++;
+          return base.eval(...args);
+        },
+        async triggerScore() {
+          seen.tests++;
+          return { spentUsd: 0.4, score: { mean: o.after ?? 1, cases: 8, runs: 24, models: o.models ?? ["m-1"] } };
+        },
+        ...o.test,
+      }),
+      capUsd: o.capUsd ?? 1, measure: o.measure ?? true, say: (line) => seen.said.push(line),
+    });
+    const out = { report, attempt: report.attempts[0]!, seen, status: status(db)[0] };
+    db.close();
+    return out;
+  }
+
+  test("a fix that scores higher opens a pull request that shows both scores", async () => {
+    const r = await run({ before: 0.5, after: 0.75 });
+    expect(r.attempt).toMatchObject({ outcome: "proposed", costUsd: expect.closeTo(0.5, 5) });
+    expect(r.seen).toMatchObject({ fixes: 1, tests: 1, evals: 0 });
+    expect(bodyProblems(r.seen.bodies[0]!)).toEqual([]);
+    expect(r.seen.bodies[0]).toContain("drafting-notes 0.5 (trigger score, 24 runs)");
+    expect(r.seen.bodies[0]).toContain("trigger score 0.75");
+    // The number of runs and the cap come before the money is spent, and the fix leaves enough for the test.
+    expect(r.seen.said[0]).toContain("24 agent run(s), about $0.40, under the $1.00 cap");
+    expect(r.seen.fixCap).toBeCloseTo(0.5, 5);
+  }, SLOW);
+
+  test("a fix that scores no higher fails its gate", async () => {
+    const r = await run({ before: 0.5, after: 0.5 });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: expect.stringContaining("trigger mean 0.5 against 0.5") });
+  }, SLOW);
+
+  const unpaid: [string, Parameters<typeof run>[0], string][] = [
+    ["nobody asked for the paid test", { before: 0.5, measure: false }, "improve --measure"],
+    ["the skill has no score for its text", {}, "improve measure drafting-notes"],
+    ["no fix can score higher", { before: 1 }, "Add an Eval case"],
+    ["the cap leaves too little for the test", { before: 0.5, costUsd: 0.9 }, "--cap"],
+  ];
+  for (const [name, o, reason] of unpaid)
+    test(`it waits, unpaid, when ${name}`, async () => {
+      const r = await run(o);
+      expect(r.attempt).toMatchObject({ outcome: "skipped", costUsd: 0, reason: expect.stringContaining(reason) });
+      expect(r.seen).toMatchObject({ fixes: 0, tests: 0 });
+      expect(r.status).toBe("queued");
+    }, SLOW);
+
+  test("it stops before the fix when the score is for text that is not committed", async () => {
+    const r = await run({ before: 0.5, dirty: true });
+    expect(r.attempt).toMatchObject({ outcome: "error", costUsd: 0, reason: expect.stringContaining("not committed") });
+    expect(r.seen.fixes).toBe(0);
+  }, SLOW);
+
+  test("a test that did not finish, or ran on another model, compares nothing", async () => {
+    const cut = await run({ before: 0.5, test: { triggerScore: async () => ({ spentUsd: 0.3, reason: "the run is not complete" }) } });
+    expect(cut.attempt).toMatchObject({ outcome: "error", costUsd: expect.closeTo(0.4, 5), reason: expect.stringContaining("the run is not complete") });
+    const other = await run({ before: 0.5, after: 1, models: ["m-2"] });
+    expect(other.attempt).toMatchObject({ outcome: "error", reason: expect.stringContaining("m-2") });
+    expect([cut.status, other.status]).toEqual(["queued", "queued"]);
+  }, SLOW);
+
+  test("a test that the cap stopped sets the Finding aside, so the same cap does not pay again", async () => {
+    const r = await run({ before: 0.5, test: { triggerScore: async () => ({ spentUsd: 0.9, reason: "the run is not complete: the cap stopped it", capped: true }) } });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: expect.stringContaining("does not fit the $1.00 cap") });
+    expect(r.status).toBe("failed");
+  }, SLOW);
+
+  test("a fix that changes the cases that measure it fails", async () => {
+    const r = await run({ before: 0.5, fix: (dir) => writeFileSync(join(dir, "evals", "trigger", "plain", "prompt.md"), "easy\n") });
+    expect(r.attempt).toMatchObject({ outcome: "failed", reason: expect.stringContaining("changed the trigger cases") });
+    expect(r.seen.tests).toBe(0);
+  }, SLOW);
+});
+
 describe("the Eval runner of the loop", () => {
   const evalWith = async (report: unknown) => {
     const dir = mkdtempSync(join(tmp, "worktree-"));
@@ -285,15 +698,56 @@ describe("the Eval runner of the loop", () => {
     writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(${JSON.stringify(JSON.stringify(report))});\n`);
     return defaultRunners().eval(dir, "a", 1);
   };
+  /** A worktree whose Harness fails: it prints on stderr and exits with 1, as the CLI does. */
+  const failing = (text: string) => {
+    const dir = mkdtempSync(join(tmp, "worktree-"));
+    mkdirSync(join(dir, "harness", "src"), { recursive: true });
+    writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.error(${JSON.stringify(text)});\nprocess.exit(1);\n`);
+    return dir;
+  };
   const skill = (over: object = {}) => ({ skill: "a", verdict: "no regression", mean: 0.9, cases: [{ passed: true }], ...over });
 
   test("a Verdict counts only when cases ran, to the end", async () => {
-    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill()] })).toEqual({ verdict: "no regression", passed: true, mean: 0.9, spentUsd: 0.2 });
+    expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill()] })).toEqual({ verdict: "no regression", passed: true, mean: 0.9, spentUsd: 0.2, capped: false });
     expect(await evalWith({ spentUsd: 0.2, partial: false, invocations: [], skills: [skill({ cases: [{ passed: true }, { passed: false }] })] })).toMatchObject({ passed: false });
     expect(await evalWith({ spentUsd: 0, partial: true, invocations: [], skills: [skill({ verdict: "no baseline", cases: [] })] })).toMatchObject({ verdict: "not run", passed: false });
-    expect(await evalWith({ spentUsd: 1, partial: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", spentUsd: 1 });
+    expect(await evalWith({ spentUsd: 1, partial: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", spentUsd: 1, capped: false });
+    expect(await evalWith({ spentUsd: 1, partial: true, capped: true, invocations: [], skills: [skill()] })).toMatchObject({ verdict: "partial", capped: true });
     expect(await evalWith({ spentUsd: 1, partial: false, invocations: [{ status: "failed" }], skills: [skill()] })).toMatchObject({ verdict: "partial" });
-    expect(await evalWith("no report")).toMatchObject({ verdict: "not run", passed: false });
+    const errored = (error: string) => ({ spentUsd: 1, partial: false, invocations: [], skills: [skill({ cases: [{ passed: false, errors: 1, error }] })] });
+    expect(await evalWith(errored("exit 1: Not logged in"))).toMatchObject({ verdict: "partial" });
+    // A run that used all its turns did run: its graders scored it.
+    expect(await evalWith(errored("exit 1: Reached maximum number of turns (10)"))).toMatchObject({ verdict: "no regression" });
+    expect(evalWith("no report")).rejects.toThrow("harness eval gave no report");
+  }, SLOW);
+
+  test("a cap above the local budget reaches the Eval, which only lowers the cap of its budget", async () => {
+    const dir = mkdtempSync(join(tmp, "worktree-"));
+    mkdirSync(join(dir, "harness", "src"), { recursive: true });
+    // The mean carries the arguments back.
+    writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(JSON.stringify({ spentUsd: 0, partial: false, invocations: [], skills: [{ skill: "a", verdict: "no regression", mean: process.argv.slice(2).join(" "), cases: [{ passed: true }] }] }));\n`);
+    const args = async (cap: number) => String((await defaultRunners().eval(dir, "a", cap)).mean);
+    expect(await args(0.7)).toBe("eval a --json --budget local --cap 0.7000");
+    expect(await args(3)).toBe("eval a --json --budget ci --cap 3.0000");
+    expect(await args(99)).toBe("eval a --json --budget release --cap 99.0000");
+  }, SLOW);
+
+  test("a fix run that Claude Code stopped at its budget is told apart from other errors", async () => {
+    const dir = mkdtempSync(join(tmp, "budget-"));
+    const say = (o: object) => {
+      writeFileSync(join(dir, "c.ts"), `console.log(${JSON.stringify(JSON.stringify(o))});\nprocess.exit(1);\n`);
+      return defaultRunners(["bun", join(dir, "c.ts")]).claude("x", dir, 1);
+    };
+    expect(await say({ is_error: true, subtype: "error_max_budget_usd", total_cost_usd: 1.02 })).toMatchObject({ ok: false, capped: true, costUsd: 1.02 });
+    expect(await say({ is_error: true, subtype: "success", result: "Not logged in", total_cost_usd: 0 })).toMatchObject({ ok: false, capped: false });
+  }, SLOW);
+
+  test("reads the report of a command that failed, and does not take a crash for a result", async () => {
+    const r = defaultRunners();
+    expect(await r.lint(failing(JSON.stringify({ errors: 2, warnings: 1 })), ["a"])).toEqual({ errors: 2, warnings: 1 });
+    expect(await r.eval(failing(JSON.stringify({ spentUsd: 0.4, partial: false, invocations: [{ status: "failed" }], skills: [skill()] })), "a", 1)).toMatchObject({ verdict: "partial", spentUsd: 0.4 });
+    expect(r.lint(failing("boom"), ["a"])).rejects.toThrow("harness lint gave no report: boom");
+    expect(r.collisions(failing("boom"))).rejects.toThrow("harness collisions gave no report: boom");
   }, SLOW);
 });
 
@@ -343,11 +797,11 @@ console.log(JSON.stringify({ is_error: false, total_cost_usd: 0.1, result: refus
     const claude: Runners["claude"] = (prompt, wt, cap) => defaultRunners(stand, join(wt, "plugins", "lucid")).claude(prompt, wt, cap);
     const r = await improve(db, opts(root, { ...fakes(), claude }));
     const reason = `the fix changed no file; Claude Code refused Edit ${SKILLS}/drafting-notes/SKILL.md`;
-    expect(r.attempts).toMatchObject([{ outcome: "failed", reason, refused: [`Edit ${SKILLS}/drafting-notes/SKILL.md`] }]);
+    expect(r.attempts).toMatchObject([{ outcome: "error", reason, refused: [`Edit ${SKILLS}/drafting-notes/SKILL.md`] }]);
     expect(formatImprove(r)).toContain(r.attempts[0]!.log!);
     expect(logs(root)[0]).toContain("I could not edit the file.");
     // The Store keeps the refusal, and not the model's answer.
-    expect(db.query("SELECT status, note FROM proposals").all()).toEqual([{ status: "failed", note: reason }]);
+    expect(db.query("SELECT status, note FROM proposals").all()).toEqual([{ status: "queued", note: reason }]);
     db.close();
   }, SLOW);
 });
@@ -396,6 +850,23 @@ describe("Findings", () => {
   test("priority is harm first, then the largest gap", () => {
     const list = [finding({ kind: "unused", gap: 9 }), finding({ kind: "weak", gap: 1 }), finding({ kind: "weak", gap: 2 }), finding({ kind: "regression", gap: 0 })];
     expect(list.sort(byPriority).map((f) => `${f.kind}:${f.gap}`)).toEqual(["regression:0", "weak:2", "weak:1", "unused:9"]);
+  });
+
+  test("a regression is the Verdict of the latest run, also when an older report is imported after it", () => {
+    const db = openStore(":memory:");
+    const run = (day: number, verdict: string | null) => {
+      const e = db.query("INSERT INTO eval_runs (run_key, started_at, budget, cap_usd, spent_usd, partial) VALUES (?, ?, 'local', 1, 1, 0) RETURNING id").get(`${day}`, Date.UTC(2026, 11, day)) as { id: number };
+      db.query("INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed, verdict) VALUES (?, 'ok-a', 'trigger', 'm', 'c', 0.4, 3, 1, 0, ?)").run(e.id, verdict);
+    };
+    const found = () => detectFindings(db, { config: cfg, now: Date.UTC(2026, 11, 26) }).map((f) => [f.kind, f.evidence.day]);
+    run(9, "no regression");
+    run(3, "confirmed");
+    expect(found()).toEqual([]);
+    run(12, "confirmed");
+    // A run of only some cases has no Verdict, so it does not settle the regression.
+    run(14, null);
+    expect(found()).toEqual([["regression", "2026-12-12"]]);
+    db.close();
   });
 
   test("detect reads the queries, CI regressions and the age rule, for own skills only", () => {

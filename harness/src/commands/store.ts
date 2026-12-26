@@ -6,7 +6,7 @@ import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths
 import { detectAndQueue } from "../improve/local";
 import { parseDenylist } from "../lint/privacy";
 import { closeStore, openStore, releaseStore, storePath } from "../store/db";
-import { installHook, transcriptFromHookInput } from "../store/hook";
+import { hookCommand, installHook, removeHook, transcriptFromHookInput, userSettingsPath } from "../store/hook";
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
@@ -128,10 +128,28 @@ export const storeQueryCommand: Command = {
 
 export const storeInstallHookCommand: Command = {
   path: ["store", "install-hook"],
-  summary: "Install the user-level SessionEnd hook that imports each session into the Store.",
+  summary: "Install the user-level SessionEnd hook that imports each session into the Store. When it already runs another checkout, it is pointed at this one.",
   async run() {
-    const result = installHook(join(REPO_ROOT, "harness", "src", "cli.ts"));
-    return { ok: true, message: `SessionEnd hook ${result}.` };
+    const cli = join(REPO_ROOT, "harness", "src", "cli.ts");
+    const { result, before } = installHook(cli);
+    if (result === "custom") return customHook(before);
+    return { ok: true, message: `SessionEnd hook ${result}.${result === "updated" ? `\nBefore: ${before.join("; ")}\nNow: ${hookCommand(cli)}` : ""}` };
+  },
+};
+
+/** A hook that a person changed is theirs: the commands only show it. */
+const customHook = (commands: string[]) => ({
+  ok: false,
+  message: `The SessionEnd hook in ${userSettingsPath()} was changed by hand, so it stays as it is. Change or remove it there: ${commands.join("; ")}`,
+});
+
+export const storeRemoveHookCommand: Command = {
+  path: ["store", "remove-hook"],
+  summary: "Remove the SessionEnd hook that `store install-hook` added. Every other hook and setting stays, and so does the Store.",
+  async run() {
+    const { result, before } = removeHook();
+    if (result === "custom") return customHook(before);
+    return { ok: true, message: result === "removed" ? `SessionEnd hook removed: ${before.join("; ")}` : "The SessionEnd hook is not installed." };
   },
 };
 

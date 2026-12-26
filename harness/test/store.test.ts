@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
 import { closeStore, openStore, SCHEMA_VERSION } from "../src/store/db";
 import { hamming, simhash } from "../src/store/fingerprint";
-import { HOOK_MARK, installHook, transcriptFromHookInput } from "../src/store/hook";
-import { importFiles, purge, sessionFiles } from "../src/store/import";
+import { HOOK_MARK, installHook, removeHook, transcriptFromHookInput } from "../src/store/hook";
+import { importEvalReport, importFiles, purge, sessionFiles } from "../src/store/import";
 import { parseTranscript, sameSkill } from "../src/store/transcript";
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-store-test-"));
@@ -234,6 +234,8 @@ describe("Store", () => {
     const { db, dir, main } = setup();
     importFiles(db, [dir]);
     // Back to schema 4: no subagent links, no parent column, and the checkpoints of the first import.
+    db.run("DROP TABLE trigger_scores");
+    db.run("ALTER TABLE proposals DROP COLUMN cap_usd");
     db.run("ALTER TABLE skill_registry DROP COLUMN requires");
     db.run("DROP TABLE subagent_links");
     db.run("DROP INDEX idx_invocations_agent");
@@ -368,17 +370,104 @@ describe("parallel opens", () => {
   }, 60_000);
 });
 
+describe("Eval reports", () => {
+  const skill = (over: object = {}) => ({ skill: "a", verdict: "confirmed", planned: 1, cases: [{ name: "a--trigger--x", kind: "trigger", model: "m", score: 0, runs: 3, passedRuns: 0, passed: false }], ...over });
+  const verdicts = (report: object) => {
+    const db = openStore(":memory:");
+    const file = join(mkdtempSync(join(tmp, "report-")), "report.json");
+    writeFileSync(file, JSON.stringify({ startedAt: "2026-12-02T00:00:00Z", ...report }));
+    expect(importEvalReport(db, file)).toBe(1);
+    expect(importEvalReport(db, file)).toBe("unchanged");
+    const out = db.query("SELECT verdict FROM eval_results").all().map((r) => (r as { verdict: string | null }).verdict);
+    closeStore(db);
+    return out;
+  };
+
+  test("a Verdict is stored only from a run that measured the whole skill", () => {
+    expect(verdicts({ skills: [skill()] })).toEqual(["confirmed"]);
+    // Chosen cases, runs or models are not what the Baseline measured.
+    expect(verdicts({ narrowed: true, skills: [skill()] })).toEqual([null]);
+    expect(verdicts({ partial: true, skills: [skill({ planned: 2 })] })).toEqual([null]);
+  });
+
+  test("a folder of Eval results gives its report, and not the traces of its runs as sessions", () => {
+    const { db, dir } = setupEvalFolder();
+    expect(importFiles(db, [dir])).toMatchObject({ files: 1, evalRuns: 1, invocations: 0 });
+    closeStore(db);
+  });
+
+  const setupEvalFolder = () => {
+    const dir = mkdtempSync(join(tmp, "evals-"));
+    writeFileSync(join(dir, "report.json"), JSON.stringify({ startedAt: "2026-12-02T00:00:00Z", skills: [skill()] }));
+    mkdirSync(join(dir, "trigger-m", "a"), { recursive: true });
+    writeFileSync(join(dir, "trigger-m", "a", "run-1.trace.jsonl"), transcript());
+    return { db: openStore(":memory:"), dir };
+  };
+});
+
 describe("install-hook", () => {
   test("appends one SessionEnd hook, keeps other settings, and does it once", () => {
     const settings = join(mkdtempSync(join(tmp, "cfg-")), "settings.json");
     writeFileSync(settings, JSON.stringify({ model: "x", hooks: { SessionEnd: [{ hooks: [{ type: "command", command: "other" }] }] } }));
-    expect(installHook("C:\\repo\\harness\\src\\cli.ts", settings)).toBe("installed");
-    expect(installHook("C:\\repo\\harness\\src\\cli.ts", settings)).toBe("already installed");
+    expect(installHook("C:\\repo\\harness\\src\\cli.ts", settings)).toEqual({ result: "installed", before: [] });
+    expect(installHook("C:\\repo\\harness\\src\\cli.ts", settings).result).toBe("already installed");
     const s = JSON.parse(readFileSync(settings, "utf8"));
     expect(s.model).toBe("x");
     expect(s.hooks.SessionEnd).toHaveLength(2);
     expect(s.hooks.SessionEnd[1].hooks[0].command).toBe(`bun "C:/repo/harness/src/cli.ts" ${HOOK_MARK}`);
   });
+
+  const OWN = (path: string) => ({ type: "command", command: `bun "${path}" ${HOOK_MARK}`, timeout: 60 });
+  const file = (sessionEnd: unknown, more: object = {}) => {
+    const settings = join(mkdtempSync(join(tmp, "cfg-")), "settings.json");
+    writeFileSync(settings, JSON.stringify({ model: "x", hooks: { SessionEnd: sessionEnd, ...more } }));
+    return settings;
+  };
+  const hooksOf = (settings: string) => JSON.parse(readFileSync(settings, "utf8")).hooks;
+
+  test("points an older hook at this checkout, and changes nothing else in it", () => {
+    const settings = file([{ matcher: "clear", hooks: [{ type: "command", command: "other" }, { ...OWN("/old/harness/src/cli.ts"), timeout: 90 }] }]);
+    expect(installHook("/new/harness/src/cli.ts", settings)).toEqual({ result: "updated", before: ['bun "/old/harness/src/cli.ts" store import --hook'] });
+    expect(hooksOf(settings).SessionEnd).toEqual([{ matcher: "clear", hooks: [{ type: "command", command: "other" }, { ...OWN("/new/harness/src/cli.ts"), timeout: 90 }] }]);
+    expect(installHook("/new/harness/src/cli.ts", settings).result).toBe("already installed");
+  });
+
+  test("leaves a command alone that a person wrote around the hook", () => {
+    const custom = `sleep 1 && bun "/old/harness/src/cli.ts" ${HOOK_MARK}`;
+    const settings = file([{ hooks: [{ type: "command", command: custom }] }]);
+    const before = readFileSync(settings, "utf8");
+    expect(installHook("/new/harness/src/cli.ts", settings)).toEqual({ result: "custom", before: [custom] });
+    expect(removeHook(settings)).toEqual({ result: "custom", before: [custom] });
+    expect(readFileSync(settings, "utf8")).toBe(before);
+  });
+
+  test("remove-hook takes out only the Harness's hook, and the lists that it empties", () => {
+    const start = { type: "command", command: "start" };
+    const shared = file([{ hooks: [{ type: "command", command: "other" }, OWN("/a/harness/src/cli.ts")] }, { hooks: [OWN("C:/b/harness/src/cli.ts")] }]);
+    expect(removeHook(shared).result).toBe("removed");
+    expect(hooksOf(shared)).toEqual({ SessionEnd: [{ hooks: [{ type: "command", command: "other" }] }] });
+    const alone = file([{ hooks: [OWN("/a/harness/src/cli.ts")] }], { SessionStart: [{ hooks: [start] }] });
+    expect(removeHook(alone).result).toBe("removed");
+    expect(hooksOf(alone)).toEqual({ SessionStart: [{ hooks: [start] }] });
+    expect(removeHook(alone)).toEqual({ result: "not installed", before: [] });
+  });
+
+  test("remove-hook makes no settings file", () => {
+    const settings = join(mkdtempSync(join(tmp, "cfg-")), "settings.json");
+    expect(removeHook(settings).result).toBe("not installed");
+    expect(existsSync(settings)).toBe(false);
+  });
+
+  test("the commands say which path they changed", () => {
+    const dir = mkdtempSync(join(tmp, "cfg-"));
+    const cli = join(import.meta.dir, "..", "src", "cli.ts");
+    writeFileSync(join(dir, "settings.json"), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [OWN("/old/harness/src/cli.ts")] }] } }));
+    const run = (name: string) => Bun.spawnSync(["bun", cli, "store", name], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir } }).stdout.toString();
+    expect(run("install-hook")).toContain('bun "/old/harness/src/cli.ts" store import --hook');
+    expect(run("install-hook")).toContain("already installed");
+    expect(run("remove-hook")).toContain("SessionEnd hook removed");
+    expect(JSON.parse(readFileSync(join(dir, "settings.json"), "utf8"))).toEqual({});
+  }, 20_000);
 
   test("reads the transcript path from the hook input", () => {
     expect(transcriptFromHookInput('{"transcript_path":"/x/s.jsonl","reason":"other"}')).toBe("/x/s.jsonl");

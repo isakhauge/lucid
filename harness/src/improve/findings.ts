@@ -38,12 +38,13 @@ export function detectFindings(db: Database, opts: DetectOptions): Finding[] {
   const now = opts.now ?? Date.now();
   const out: Finding[] = [];
 
-  // A confirmed regression from an imported Eval report (CI), latest run per skill.
+  // A confirmed regression from an imported Eval report: the latest run of each skill that has a Verdict. An older report can be imported later.
   const regressions = db
     .query(
       `SELECT r.skill, AVG(r.score) AS mean, COUNT(*) AS cases, SUM(r.passed) AS passed, MAX(e.started_at) AS at
        FROM eval_results r JOIN eval_runs e ON e.id = r.eval_run_id
-       WHERE r.verdict = 'confirmed' AND e.id = (SELECT MAX(e2.id) FROM eval_runs e2 JOIN eval_results r2 ON r2.eval_run_id = e2.id WHERE r2.skill = r.skill)
+       WHERE r.verdict = 'confirmed' AND e.id = (SELECT e2.id FROM eval_runs e2 JOIN eval_results r2 ON r2.eval_run_id = e2.id
+         WHERE r2.skill = r.skill AND r2.verdict IS NOT NULL ORDER BY e2.started_at DESC, e2.id DESC LIMIT 1)
        GROUP BY r.skill`,
     )
     .all() as { skill: string; mean: number; cases: number; passed: number; at: number }[];
@@ -113,6 +114,62 @@ export function suppressed(db: Database, f: Pick<Finding, "skill" | "kind" | "va
 
 export function remember(db: Database, f: { skill: string; kind: string; value: number }, contentHash: string, outcome: "rejected" | "failed", now = Date.now()): void {
   db.query("INSERT INTO finding_memory (skill, kind, content_hash, value, outcome, at) VALUES (?, ?, ?, ?, ?, ?)").run(f.skill, f.kind, contentHash, f.value, outcome, now);
+}
+
+export interface FailedFinding {
+  id: number;
+  skill: string;
+  kind: string;
+  value: number;
+  note: string | null;
+  updated_at: number;
+  /** The cap that it did not fit in, when that is why it was set aside. */
+  capUsd?: number;
+  /** The newest later row for the same skill and kind: the Finding came back by itself. */
+  later?: { id: number; status: string };
+}
+
+/** The Findings that were set aside, because their fix failed its gate or did not fit the cap, newest first. */
+export function failedFindings(db: Database): FailedFinding[] {
+  const later = db.query("SELECT id, status FROM proposals WHERE skill = ? AND kind = ? AND id > ? ORDER BY id DESC LIMIT 1");
+  return (db.query("SELECT id, skill, kind, value, note, updated_at, cap_usd FROM proposals WHERE status = 'failed' ORDER BY updated_at DESC, id DESC").all() as (FailedFinding & { cap_usd: number | null })[]).map(({ cap_usd, ...f }) => ({
+    ...f,
+    ...(cap_usd ? { capUsd: cap_usd } : {}),
+    later: (later.get(f.skill, f.kind, f.id) as { id: number; status: string } | null) ?? undefined,
+  }));
+}
+
+/** Puts a failed Finding back in the queue and forgets its failed attempts, a cap that it did not fit in included. What a person rejected stays in memory. */
+export function retryFailed(db: Database, id: number, now = Date.now()): { ok: true; skill: string; kind: string } | { ok: false; reason: string } {
+  const row = db.query("SELECT skill, kind, status FROM proposals WHERE id = ?").get(id) as { skill: string; kind: string; status: string } | null;
+  if (!row) return { ok: false, reason: `there is no Finding #${id}` };
+  if (row.status !== "failed") return { ok: false, reason: `#${id} is ${row.status}, not failed` };
+  const open = db.query("SELECT id, status FROM proposals WHERE skill = ? AND kind = ? AND status IN ('queued', 'proposed')").get(row.skill, row.kind) as { id: number; status: string } | null;
+  if (open) return { ok: false, reason: `the Finding already came back as #${open.id}, which is ${open.status}` };
+  db.transaction(() => {
+    db.query("DELETE FROM finding_memory WHERE skill = ? AND kind = ? AND outcome = 'failed'").run(row.skill, row.kind);
+    db.query("UPDATE proposals SET status = 'queued', cap_usd = 0, updated_at = ? WHERE id = ?").run(now, id);
+  })();
+  return { ok: true, skill: row.skill, kind: row.kind };
+}
+
+/**
+ * Puts the Findings back in the queue that did not fit a lower cap than this one. Run it before the detection, which
+ * closes those that no longer hold. They keep the cap that they did not fit in, so a later run with that cap sets them aside again.
+ */
+export function retryWithCap(db: Database, capUsd: number, now = Date.now()): void {
+  const rows = db
+    .query(
+      `SELECT id, skill, kind, content_hash FROM proposals p WHERE status = 'failed' AND cap_usd > 0 AND cap_usd < ?
+       AND NOT EXISTS (SELECT 1 FROM proposals l WHERE l.skill = p.skill AND l.kind = p.kind AND l.id > p.id)`,
+    )
+    .all(capUsd) as { id: number; skill: string; kind: string; content_hash: string }[];
+  db.transaction(() => {
+    for (const r of rows) {
+      db.query("DELETE FROM finding_memory WHERE skill = ? AND kind = ? AND content_hash = ? AND outcome = 'failed'").run(r.skill, r.kind, r.content_hash);
+      db.query("UPDATE proposals SET status = 'queued', updated_at = ? WHERE id = ?").run(now, r.id);
+    }
+  })();
 }
 
 /**

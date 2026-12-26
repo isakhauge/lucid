@@ -7,6 +7,11 @@
 - Clearing a Mission and removing a worktree use the same check, so a branch that was squashed into main no longer blocks them.
 - A Mission that you dropped can be cleared while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
 - The README says how to uninstall Lucid, what stays on your computer, and how to remove it without losing work.
+- When you work on Lucid's own skills, `bun run harness improve` now sets a Finding aside only when its fix fails the checks. After any other error, such as a missing login or no network, the Finding stays in the queue. The next run also cleans up what a stopped run left behind, and keeps every branch with an open pull request.
+- When you work on Lucid's own skills, `bun run harness improve failed` lists the Findings that were set aside, and `bun run harness improve retry <id>` puts one back. A Finding whose checks cost more than the cap is set aside too, if possible before anything is paid, and `improve --cap <usd>` allows more.
+- When you work on Lucid's own skills, `bun run harness improve measure <skill>` shows what a short test of only the triggers would cost, and runs it with `--paid`. `bun run harness improve --measure` then compares a fix for a missed trigger with that score, so such a fix no longer has to wait for a full Eval of the skill.
+- When you work on Lucid's own skills, `bun run harness eval` now puts its result in your Store when it ends, so a confirmed drop is found without an import by hand. `store import` on a folder of Eval results no longer counts the runs in it as your own sessions.
+- When you work on Lucid's own skills, `bun run harness store install-hook` now corrects the path after you move the checkout, and `bun run harness store remove-hook` removes the hook.
 
 ## 0.12.0 - 2026-12-26
 

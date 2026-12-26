@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { handleMessage, SERVER_NAME } from "../src/mcp/protocol";
 import { VERSION } from "../src/commands";
@@ -82,12 +83,17 @@ describe("mcp protocol", () => {
   });
 
   describe("the eval tool", () => {
-    // A stand-in for claude, so that no test can start a paid run.
-    const before = process.env.HARNESS_CLAUDE;
-    beforeAll(() => { process.env.HARNESS_CLAUDE = JSON.stringify(["false"]); });
+    // A stand-in for claude, so that no test can start a paid run, and a Store of its own, because a run writes to it.
+    const home = mkdtempSync(join(tmpdir(), "harness-mcp-test-"));
+    const own: Record<string, string> = { HARNESS_CLAUDE: JSON.stringify(["false"]), LUCID_HARNESS_HOME: home, SKILLS_HARNESS_HOME: "" };
+    const before = Object.keys(own).map((k) => [k, process.env[k]] as const);
+    beforeAll(() => { Object.assign(process.env, own); });
     afterAll(() => {
-      if (before === undefined) delete process.env.HARNESS_CLAUDE;
-      else process.env.HARNESS_CLAUDE = before;
+      for (const [k, v] of before) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+      rmSync(home, { recursive: true, force: true });
     });
     const call = (args?: string[]) =>
       handleMessage({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "eval", arguments: args ? { args } : {} } });
