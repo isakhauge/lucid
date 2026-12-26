@@ -13,7 +13,7 @@
 // Needs Bun 1.3.8 or newer. No packages.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect, createServer, type AddressInfo } from 'node:net'
 import { homedir, networkInterfaces, tmpdir } from 'node:os'
 import { basename, delimiter, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -274,6 +274,26 @@ function mostProcesses(): number {
   return threads.reduce((sum, one) => sum + one, 2048)
 }
 
+/** Makes the lock of a version, or throws because another start has it. A lock that its start could not give back is taken over. */
+export function takeLock(lock: string, timeOf = bornOf) {
+  const busy = new Error(`another start of this version is under way. If there is none, delete ${lock}`)
+  const read = (path: string) => { try { return readFileSync(path, 'utf8') } catch { return '' } }
+  for (let isAgain = false; ; isAgain = true) {
+    try { writeFileSync(lock, JSON.stringify([process.pid, timeOf(process.pid)]), { flag: 'wx' }); return } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
+    const found = read(lock), [, pid, born] = /^\[(\d+),"(.*)"\]$/.exec(found) ?? []
+    if (isAgain || pid === undefined || timeOf(Number(pid)) === born) throw busy
+    // The start that made it was ended before it could give it back. Only the one that claims this very lock may delete it, and
+    // only while it is still there, because by now another start can have put its own in its place. Nothing is moved: that
+    // would take away a lock in use for a moment, and on Windows two starts can both move the same file.
+    const claim = `${lock}.${createHash('sha256').update(found).digest('hex').slice(0, 16)}`
+    try { writeFileSync(claim, '', { flag: 'wx' }) } catch { throw busy }
+    try {
+      if (read(lock) !== found) throw busy
+      rmSync(lock)
+    } finally { rmSync(claim, { force: true }) }
+  }
+}
+
 type Order = { note: string, folder: string, mode: Mode, command: string, isPast: boolean, yes?: string | undefined }
 async function start(order: Order): Promise<number> {
   if (!order.note.endsWith('.md') || !existsSync(order.note)) throw new Error(`${order.note} is not the note of a version`)
@@ -281,18 +301,7 @@ async function start(order: Order): Promise<number> {
   if (plain(order.command) !== order.command) throw new Error('the command holds a line break or another character that nobody can see. Put it in a file, and start that')
   const { at } = files(realpathSync(order.note)), lock = join(at, 'lock')
   mkdirSync(at, { recursive: true })
-  const busy = new Error(`another start of this version is under way. If there is none, delete ${lock}`)
-  const read = (path: string) => { try { return readFileSync(path, 'utf8') } catch { return '' } }
-  for (let isAgain = false; ; isAgain = true) {
-    try { writeFileSync(lock, JSON.stringify([process.pid, bornOf(process.pid)]), { flag: 'wx' }); break } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
-    const found = read(lock), [, pid, born] = /^\[(\d+),"(.*)"\]$/.exec(found) ?? []
-    if (isAgain || pid === undefined || bornOf(Number(pid)) === born) throw busy
-    // The start that made it was ended before it could give it back. Moved away first, because yet another one can be doing the same.
-    const old = `${lock}.${process.pid}`
-    try { renameSync(lock, old) } catch { throw busy }
-    if (read(old) !== found) { renameSync(old, lock); throw busy }
-    rmSync(old)
-  }
+  takeLock(lock)
   let isMine = true
   // Once, because after that it can be the one of another start.
   const release = () => { if (isMine) rmSync(lock, { force: true }); isMine = false }

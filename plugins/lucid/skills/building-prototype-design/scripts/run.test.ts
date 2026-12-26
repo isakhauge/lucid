@@ -233,6 +233,37 @@ test('of two starts at the same time only one runs, and a start that was cut off
   expect(existsSync(lock)).toBe(false)
 }, 60_000)
 
+// Two whole starts rarely meet at the lock, so this one lets processes meet there again and again.
+test('of the starts that find a lock left behind at the same moment, one takes it and the others say that a start is under way', async () => {
+  const at = realpathSync(mkdtempSync(join(tmpdir(), 'lock-'))), ROUNDS = 200
+  temps.push(at)
+  for (let round = 0; round < ROUNDS; round++) writeFileSync(join(at, `${round}`), '[1,"another time"]')
+  const program = `
+    const { takeLock } = await import(${JSON.stringify(join(import.meta.dir, 'run.ts'))})
+    console.log('ready')
+    const begin = Number(await new Response(Bun.stdin).text()), said = []
+    for (let round = 0; round < ${ROUNDS}; round++) {
+      while (Date.now() < begin + round * 8) {}
+      try { takeLock(require('path').join(${JSON.stringify(at)}, String(round)), () => 'now'); said.push('taken') } catch (error) { said.push(error.message) }
+    }
+    console.log(JSON.stringify(said))`
+  const starts = [0, 1, 2].map(() => Bun.spawn([process.execPath, '-e', program], { stdin: 'pipe', stdout: 'pipe', stderr: 'inherit' }))
+  const readers = starts.map(one => one.stdout.pipeThrough(new TextDecoderStream()).getReader())
+  for (const one of readers) expect((await one.read()).value).toContain('ready')
+  const begin = String(Date.now() + 100)
+  for (const one of starts) { one.stdin.write(begin); one.stdin.end() }
+  const said: string[][] = await Promise.all(readers.map(async one => {
+    let text = ''
+    for (let part = await one.read(); !part.done; part = await one.read()) text += part.value
+    return JSON.parse(text)
+  }))
+  for (let round = 0; round < ROUNDS; round++) {
+    const answers = said.map(one => one[round]!)
+    expect(answers.filter(one => one === 'taken')).toHaveLength(1)
+    for (const one of answers) if (one !== 'taken') expect(one).toContain('under way')
+  }
+}, 30_000)
+
 test.skipIf(process.platform !== 'darwin')('without a wall, an app that the prototype opened is left open and named, and one of its own is stopped', async () => {
   const { at, note, folder, run } = mission()
   // As `open` leaves it: a child of the system, with the environment of whoever opened it. Each ends by itself.
