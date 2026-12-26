@@ -15,6 +15,7 @@
 - When you work on Lucid's own skills, a Finding that no longer meets its limit now leaves the queue by itself, and the Store keeps the reason. A command and its own helper skill are no longer proposed for a merge, and `/lucid:ask` is no longer called weak because you go on to another command.
 - When you work on Lucid's own skills, `bun run harness store repair` shows which old rows of your Store and which false Findings it would clean up. Add `--apply` to do it. It costs nothing, and it saves a copy of the Store first.
 - When you work on Lucid's own skills, `bun run harness improve` can now change the skill it works on. Claude Code refused its edits before. If one is still refused, the report names it, and the model's answer is kept in `dist/improve/`.
+- When you work on Lucid's own skills, the daily pass that starts by itself after a session no longer calls a model, so it costs nothing. It still collects requests that may have needed a skill. Run `bun run harness store nightly` at least every 30 days to have a model judge them. It stops at $1 a run.
 
 ## 0.10.1 - 2026-12-23
 

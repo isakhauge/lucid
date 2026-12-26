@@ -211,6 +211,18 @@ export function missedTriggerHotspots(db: Database, cfg: QueryConfig, now = Date
     .all(since, cfg.missedTriggerMin) as { skill: string; misses: number; unjudged: number }[];
 }
 
+/** Skills whose judged misses are too few for a hotspot, but would be enough if the judge confirmed the unjudged ones: nobody knows yet. */
+export function undecidedMissedTriggers(db: Database, cfg: QueryConfig, now = Date.now()): string[] {
+  const since = now - cfg.missedTriggerWindowDays * DAY;
+  const rows = db
+    .query(
+      `SELECT candidate_skill AS skill, SUM(judge_verdict = 'plausible_miss') AS misses, SUM(judge_verdict IN ('plausible_miss', 'unjudged')) AS possible
+       FROM missed_trigger_candidates WHERE COALESCE(prompt_at, 0) >= ? GROUP BY candidate_skill HAVING misses < ? AND possible >= ?`,
+    )
+    .all(since, cfg.missedTriggerMin, cfg.missedTriggerMin) as { skill: string }[];
+  return rows.map((r) => r.skill);
+}
+
 /** Top uncovered workflows by session support. */
 export function uncoveredWorkflows(db: Database, limit = 20): { pattern: string; sessions: number; occurrences: number; status: string }[] {
   return db

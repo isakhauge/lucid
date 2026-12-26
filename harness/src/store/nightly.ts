@@ -141,9 +141,12 @@ export async function runNightly(db: Database, opts: NightlyOptions): Promise<Ni
 /** True when the last nightly pass is more than 24 hours old, or there was none. */
 export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMeta(db, "last_nightly") ?? 0) > NIGHTLY_EVERY_MS;
 
-/** Starts `harness store nightly` in the background, detached, so the hook returns at once. */
+/**
+ * Starts `harness store nightly --no-judge` in the background, detached, so the hook returns at once. The judge costs
+ * money, so it runs only when a person starts the pass. What this pass finds stays `unjudged` until then.
+ */
 export function startNightlyInBackground(cliPath: string): void {
-  const child = spawn("bun", [cliPath, "store", "nightly"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });
+  const child = spawn("bun", [cliPath, "store", "nightly", "--no-judge"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });
   child.unref();
 }
 
