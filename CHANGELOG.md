@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-### What changed
+- You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. It keeps its files until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
+- When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything.
+- Clearing a Mission and removing a worktree use the same check, so a branch that was squashed into main no longer blocks them.
+- A Mission that you dropped can be cleared while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
+- The README says how to uninstall Lucid, what stays on your computer, and how to remove it without losing work.
 - When you work on Lucid's own skills, `bun run harness improve` now sets a Finding aside only when its fix fails the checks. After any other error, such as a missing login or no network, the Finding stays in the queue. The next run also cleans up what a stopped run left behind, and keeps every branch with an open pull request.
 - When you work on Lucid's own skills, `bun run harness improve failed` lists the Findings that were set aside, and `bun run harness improve retry <id>` puts one back. A Finding whose checks cost more than the cap is set aside too, if possible before anything is paid, and `improve --cap <usd>` allows more.
 - When you work on Lucid's own skills, `bun run harness improve measure <skill>` shows what a short test of only the triggers would cost, and runs it with `--paid`. `bun run harness improve --measure` then compares a fix for a missed trigger with that score, so such a fix no longer has to wait for a full Eval of the skill.

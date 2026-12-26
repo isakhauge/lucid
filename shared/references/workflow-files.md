@@ -45,7 +45,9 @@ next: <the next step, in one line>
 ---
 ```
 
-`status` is `done` when the result is complete. While the Mission has open tickets, the `next` of `mission.md` is "take the next ready ticket, or check the goal when none is open". It names no ticket, because closing one does not change this file. `mission.md` goes on like this:
+`status` is `done` when the result is complete. In `mission.md`, that is when the goal is reached. A Mission whose goal the user gave up has `status: dropped` and `next: none` there, and its last log entry says why: `- <YYYY-MM-DD>: Dropped, because <the user's reason>`. Its other files stay as they are. When the user takes it up again, set `status: open` and a new `next`, and add `- <YYYY-MM-DD>: Open again, because <the user's reason>`.
+
+While the Mission has open tickets, the `next` of `mission.md` is "take the next ready ticket, or check the goal when none is open". It names no ticket, because closing one does not change this file. `mission.md` goes on like this:
 
 ```markdown
 # <the goal, in one sentence>

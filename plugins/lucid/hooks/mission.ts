@@ -128,7 +128,9 @@ export function readMission(files: File[]): Part[] | undefined {
   const stage = log && tagged(log.text, 'Stage', 'Leg').at(-1)
 
   add('Goal', (log && tagged(log.text, 'Goal')[0]) ?? heading)
-  if (stage !== undefined) add('Stage', stage)
+  // The user gave the goal up, so a Ticket or a stage that is still open is no next step.
+  if (field(main.text, 'status') === 'dropped') add('Next step', 'This Mission is dropped.')
+  else if (stage !== undefined) add('Stage', stage)
   else {
     const next = field((log ?? main).text, 'next')
     const tickets = log ? [] : nextTickets(files)
