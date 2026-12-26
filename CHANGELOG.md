@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 - 2026-12-26
 
+### What changed
 - You can give up a Mission: `/lucid:workspace drop the Mission <name>, because <reason>`. Lucid no longer offers it, and the Mission pane says that it is dropped. Its files stay until you clear it, and you can have it opened again. Until now, a Mission could end only when its goal was reached.
 - You can clear a dropped Mission while its branch is not merged. The branch stays in your repo. Uncommitted changes still stop the clearing.
 - When a pull request is merged on GitHub, `/lucid:workspace` now notices it, and offers to close the Mission and remove its worktree. It asks first, and keeps the branch. This works for squash and rebase merges too, when `gh` can show that the merged pull request holds the last commit of your branch. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. The check needs Bun.
@@ -14,6 +15,23 @@
 - When you work on Lucid's own skills, `bun run harness improve measure <skill>` shows what a short test of only the triggers would cost, and runs it with `--paid`. `bun run harness improve --measure --paid` then compares a fix for a missed trigger with that score, so such a fix no longer has to wait for a full Eval of the skill.
 - When you work on Lucid's own skills, `bun run harness eval --paid` now puts its result in your Store when it ends, so a confirmed drop is found without an import by hand. `store import` on a folder of Eval results no longer counts the runs in it as your own sessions.
 - When you work on Lucid's own skills, `bun run harness store install-hook` now corrects the path after you move the checkout, and `bun run harness store remove-hook` removes the hook.
+
+### Skill versions
+- ask-suggest-skills: 0.6.1 → 0.7.0 (minor: feature)
+- authoring-check-skill: 0.6.0 → 0.7.0 (breaking: wording; breaking change)
+- authoring-refine-skill: 0.8.0 → 0.9.0 (breaking: breaking change)
+- expedition-pursue-goal: 0.4.0 → 0.5.0 (minor: feature)
+- git: 0.2.1 → 0.3.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.3.1 → 0.4.0 (minor: new scripts/merged.test.ts, scripts/merged.ts)
+- git-trace-history: 0.1.3 → 0.2.0 (minor: new scripts/merged.ts)
+- workspace: 0.5.1 → 0.6.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.4.1 → 0.5.0 (minor: wording; feature)
+- workspace-resume-work: 0.3.0 → 0.4.0 (minor: new references/questions.md)
+- workspace-save-result: 0.3.0 → 0.4.0 (minor: wording; feature)
+- workspace-toss-version: 0.1.0 → 0.2.0 (minor: feature)
+
+### Standard
+- 0.6.0 (unchanged)
 
 ## 0.12.0 - 2026-12-26
 
