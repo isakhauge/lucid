@@ -14,7 +14,7 @@ next: the user picks the next question
 
 Goal: a small server at home that nobody hears
 
-Leg: 1, which part of a small server makes the most noise?
+Stage: 1, which part of a small server makes the most noise?
 Rival: the fan. Predicts that a fanless case is close to silent.
 Rival: the hard disk. Predicts that an SSD alone is enough.
 Finding: small fans dominate; the disk is heard only when the fan is off.

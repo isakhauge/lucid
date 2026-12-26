@@ -2,8 +2,8 @@
 import { expect, test } from 'claude-code/testing'
 
 const pane = { plugin: 'lucid', component: 'Pane', requestId: 'mission', props: { title: 'Mission', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
-const main = '---\nstatus: open\nnext: leg one\n---\n# Why the river rises\n\n## Log\n\n- 2026-12-20: gauge data\n'
-const log = '---\nstatus: open\nnext: pick\n---\nGoal: Why the river rises\nLeg: 1, is snowmelt enough?\nEvidence: gauge data, `research-gauge.md`\nCandidate: what about rain?\n'
+const main = '---\nstatus: open\nnext: stage one\n---\n# Why the river rises\n\n## Log\n\n- 2026-12-20: gauge data\n'
+const log = '---\nstatus: open\nnext: pick\n---\nGoal: Why the river rises\nStage: 1, is snowmelt enough?\nEvidence: gauge data, `research-gauge.md`\nCandidate: what about rain?\n'
 
 const setup = (on: any, opened: string[]) => {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))

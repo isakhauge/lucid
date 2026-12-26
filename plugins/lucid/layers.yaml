@@ -12,7 +12,7 @@
   status: active
 - id: expedition
   layer: 5
-  concern: Pursuing a goal over several legs, offering the next question after each. Its output is findings.
+  concern: Pursuing a goal over several stages, offering the next question after each. Its output is findings.
   status: active
 - id: inventory
   layer: 5

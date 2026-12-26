@@ -54,10 +54,12 @@ const lines = (text: string) => text.split('\n').map(line => line.trim())
 const field = (text: string, name: string) =>
   text.match(new RegExp(`^${name}: (.*)$`, 'm'))?.[1]?.trim()
 
-const tagged = (text: string, tag: string) =>
-  lines(text).filter(line => line.startsWith(`${tag}: `)).map(line => line.slice(tag.length + 2).trim())
+const tagged = (text: string, ...tags: string[]) => lines(text).flatMap(line => {
+  const tag = tags.find(t => line.startsWith(`${t}: `))
+  return tag === undefined ? [] : [line.slice(tag.length + 2).trim()]
+})
 
-// A closing line names its candidate first: `Rejected: <q>, because ...`. A later leg can offer the same candidate again.
+// A closing line names its candidate first: `Rejected: <q>, because ...`. A later stage can offer the same candidate again.
 function candidates(log: string): string[] {
   let open: string[] = []
   for (const line of lines(log)) {
@@ -122,10 +124,11 @@ export function readMission(files: File[]): Part[] | undefined {
   const parts: Part[] = []
   const add = (title: string, text?: string) => { if (text) parts.push({ title, body: [text] }) }
   const heading = main.text.match(/^# (.*)$/m)?.[1]?.trim()
-  const leg = log && tagged(log.text, 'Leg').at(-1)
+  // Logs from before Lucid called it a stage have `Leg:`.
+  const stage = log && tagged(log.text, 'Stage', 'Leg').at(-1)
 
   add('Goal', (log && tagged(log.text, 'Goal')[0]) ?? heading)
-  if (leg !== undefined) add('Leg', leg)
+  if (stage !== undefined) add('Stage', stage)
   else {
     const next = field((log ?? main).text, 'next')
     const tickets = log ? [] : nextTickets(files)
