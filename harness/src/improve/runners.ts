@@ -1,8 +1,9 @@
 import { realpathSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
+import { loadConfig } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
 import { PLUGIN_ROOT } from "../core/paths";
-import { TURN_LIMIT } from "../eval/run";
+import { type Budget, TURN_LIMIT } from "../eval/run";
 import type { Runners } from "./loop";
 import type { MeasureReport } from "./trigger-score";
 
@@ -10,6 +11,12 @@ async function run(cmd: string[], cwd: string, stdin?: string): Promise<{ code: 
   const p = Bun.spawn(cmd, { cwd, stdin: stdin === undefined ? "ignore" : new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } });
   const [stdout, stderr] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text()]);
   return { code: await p.exited, stdout, stderr };
+}
+
+/** The smallest Eval budget that holds the cap: `eval --cap` only lowers the cap of its budget, and a person can give the loop more than the local one. */
+function budgetFor(capUsd: number): Budget {
+  const { budgetUsd } = loadConfig();
+  return (["local", "ci", "nightly"] as const).find((b) => budgetUsd[b] >= capUsd) ?? "release";
 }
 
 const cli = (worktree: string) => ["bun", join(worktree, "harness", "src", "cli.ts")];
@@ -74,7 +81,7 @@ export function defaultRunners(claude: string[] = ["claude"], pluginRoot = PLUGI
       const j = reportOf<{
         spentUsd: number; partial: boolean; invocations: { status: string }[];
         skills: { skill: string; verdict: string; mean: number; cases: { passed: boolean; errors?: number; error?: string }[] }[];
-      }>(await run([...cli(worktree), "eval", skill, "--json", "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
+      }>(await run([...cli(worktree), "eval", skill, "--json", "--budget", budgetFor(capUsd), "--cap", capUsd.toFixed(4), ...(kind ? ["--kind", kind] : [])], worktree), "eval");
       const s = j.skills.find((x) => x.skill === skill);
       if (!s || s.cases.length === 0) return { verdict: "not run", passed: false, spentUsd: j.spentUsd };
       const partial = j.partial || j.invocations.some((i) => i.status === "failed") || s.cases.some((c) => c.errors && !TURN_LIMIT.test(c.error ?? ""));

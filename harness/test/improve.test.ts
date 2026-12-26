@@ -582,6 +582,17 @@ describe("the Eval runner of the loop", () => {
     expect(evalWith("no report")).rejects.toThrow("harness eval gave no report");
   }, SLOW);
 
+  test("a cap above the local budget reaches the Eval, which only lowers the cap of its budget", async () => {
+    const dir = mkdtempSync(join(tmp, "worktree-"));
+    mkdirSync(join(dir, "harness", "src"), { recursive: true });
+    // The mean carries the arguments back.
+    writeFileSync(join(dir, "harness", "src", "cli.ts"), `console.log(JSON.stringify({ spentUsd: 0, partial: false, invocations: [], skills: [{ skill: "a", verdict: "no regression", mean: process.argv.slice(2).join(" "), cases: [{ passed: true }] }] }));\n`);
+    const args = async (cap: number) => String((await defaultRunners().eval(dir, "a", cap)).mean);
+    expect(await args(0.7)).toBe("eval a --json --budget local --cap 0.7000");
+    expect(await args(3)).toBe("eval a --json --budget ci --cap 3.0000");
+    expect(await args(99)).toBe("eval a --json --budget release --cap 99.0000");
+  }, SLOW);
+
   test("reads the report of a command that failed, and does not take a crash for a result", async () => {
     const r = defaultRunners();
     expect(await r.lint(failing(JSON.stringify({ errors: 2, warnings: 1 })), ["a"])).toEqual({ errors: 2, warnings: 1 });
