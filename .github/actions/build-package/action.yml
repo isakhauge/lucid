@@ -1,0 +1,49 @@
+name: Build the npm package
+description: Tests the checkout, packs lucid-skills and keeps the package as the artifact npm-package. It publishes nothing.
+
+# release.yml runs this before it publishes, and package.yml on every pull request, so a pull request shows what
+# would stop a release. An action has the rights of the job that calls it, and no more.
+# The wall for prototypes is not installed here, so its tests are skipped. harness-test.yml runs them.
+outputs:
+  package:
+    description: The file name of the package.
+    value: ${{ steps.pack.outputs.package }}
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      with:
+        bun-version: 1.5.0
+    - name: Setup Node
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: 24.24.0
+        package-manager-cache: false
+    - name: Install dependencies
+      shell: bash
+      run: bun install --frozen-lockfile
+    - name: Test
+      shell: bash
+      run: |
+        bun run check
+        bun run harness lint
+        bun run test
+    - name: Build package
+      shell: bash
+      run: bun run npm:build
+    - name: Pack it
+      id: pack
+      shell: bash
+      run: |
+        mkdir dist/pack
+        npm pack ./dist/npm --pack-destination dist/pack
+        echo "package=$(basename dist/pack/*.tgz)" >> "$GITHUB_OUTPUT"
+    - name: Keep the package
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: npm-package
+        path: dist/pack/
+        if-no-files-found: error
+        overwrite: true

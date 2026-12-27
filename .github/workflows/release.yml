@@ -102,45 +102,11 @@ jobs:
             404) echo "publish=true" >> "$GITHUB_OUTPUT" ;;
             *) echo "npm answered $status, so it is not known whether lucid-skills $version is there." >&2; exit 1 ;;
           esac
-      - name: Setup Bun
-        if: steps.check.outputs.publish == 'true'
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: 1.5.0
-      - name: Setup Node
-        if: steps.check.outputs.publish == 'true'
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 24.24.0
-          package-manager-cache: false
-      - name: Install dependencies
-        if: steps.check.outputs.publish == 'true'
-        run: bun install --frozen-lockfile
-      - name: Test
-        if: steps.check.outputs.publish == 'true'
-        run: |
-          bun run check
-          bun run harness lint
-          bun run test
-      - name: Build package
-        if: steps.check.outputs.publish == 'true'
-        run: bun run npm:build
-      - name: Pack it
+      # The steps of the tag itself. package.yml runs the same ones on every pull request.
+      - name: Test, build and pack
         id: pack
         if: steps.check.outputs.publish == 'true'
-        shell: bash
-        run: |
-          mkdir dist/pack
-          npm pack ./dist/npm --pack-destination dist/pack
-          echo "package=$(basename dist/pack/*.tgz)" >> "$GITHUB_OUTPUT"
-      - name: Hand it to the publish job
-        if: steps.check.outputs.publish == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: npm-package
-          path: dist/pack/
-          if-no-files-found: error
-          overwrite: true
+        uses: ./.github/actions/build-package
 
   # npm trusts this workflow by its file name, release.yml, so no token is stored (npm Trusted Publishing).
   # This job may ask for that identity, so it takes the finished package and runs nothing of the repo.

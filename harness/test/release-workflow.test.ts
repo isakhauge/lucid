@@ -10,9 +10,14 @@ const tmp: string[] = [];
 afterAll(() => tmp.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
 type Step = { name?: string; run?: string; uses?: string; if?: string; with?: Record<string, string> };
-type Job = { steps: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; environment?: unknown };
+type Job = { "runs-on"?: string; steps: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; environment?: unknown };
 const TEXT = readFileSync(join(REPO_ROOT, ".github/workflows/release.yml"), "utf8");
 const workflow = Bun.YAML.parse(TEXT) as { permissions: Record<string, string>; jobs: { release: Job; build: Job; publish: Job } };
+const ACTION_TEXT = readFileSync(join(REPO_ROOT, ".github/actions/build-package/action.yml"), "utf8");
+const action = Bun.YAML.parse(ACTION_TEXT) as { runs: { steps: Step[] } };
+const PACKAGE_TEXT = readFileSync(join(REPO_ROOT, ".github/workflows/package.yml"), "utf8");
+const onPullRequest = Bun.YAML.parse(PACKAGE_TEXT) as { on: Record<string, unknown>; permissions: Record<string, string>; jobs: Record<string, Job> };
+const BUILD_ACTION = "./.github/actions/build-package";
 const SCRIPT = workflow.jobs.release.steps.find((s) => s.name === "Tag and publish")!.run!;
 const CHECK = workflow.jobs.build.steps.find((s) => s.name === "Check the version")!.run!;
 
@@ -234,18 +239,42 @@ describe("the jobs", () => {
     expect(build.steps[0]!.with!.ref).toStartWith("refs/tags/");
     const after = build.steps.slice(build.steps.findIndex((s) => s.name === "Check the version") + 1);
     expect(after.map((s) => s.if)).toEqual(after.map(() => "steps.check.outputs.publish == 'true'"));
-    const runs = after.flatMap((s) => s.run ?? []).join("\n");
+    expect(after.map((s) => s.uses)).toEqual([BUILD_ACTION]);
+    const steps = action.runs.steps;
+    expect(steps.filter((s) => s.if)).toEqual([]);
+    const runs = steps.flatMap((s) => s.run ?? []).join("\n");
     for (const check of ["bun run check", "bun run test", "bun run harness lint", "bun run npm:build", "npm pack"]) expect(runs).toContain(check);
+    expect(steps.at(-1)!.with!.name).toBe(publish.steps[0]!.with!.name!);
+  });
+
+  test("every pull request runs the same action on the same runner, and can publish nothing", () => {
+    expect(onPullRequest.on).toEqual({ pull_request: null });
+    expect(onPullRequest.permissions).toEqual({ contents: "read" });
+    const [job, ...others] = Object.values(onPullRequest.jobs) as [Job, ...Job[]];
+    expect(others).toEqual([]);
+    expect(job.permissions).toBeUndefined();
+    expect(job.if).toBeUndefined();
+    expect(job["runs-on"]).toBe(build["runs-on"]!);
+    // Before the action, only the checkout: a tool that is installed here but not in a release would hide a failure.
+    expect(job.steps.slice(0, 2).map((s) => s.uses?.split("@")[0])).toEqual(["actions/checkout", BUILD_ACTION]);
+    expect(job.steps[1]!.if).toBeUndefined();
+    // The same version of the action that takes the package.
+    expect(job.steps[2]!.uses).toBe(publish.steps[0]!.uses!);
   });
 
   test("every action is pinned to a commit, and every tool to a version", () => {
-    const uses = [...TEXT.matchAll(/^\s*(?:- )?uses: (.*)$/gm)].map((m) => m[1]!);
-    expect(uses).toHaveLength(all.flatMap((j) => j.steps).filter((s) => s.uses).length);
-    for (const one of uses) expect(one).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
-    for (const step of all.flatMap((j) => j.steps)) {
-      if (step.uses?.startsWith("oven-sh/setup-bun@")) expect(step.with!["bun-version"]).toMatch(/^\d+\.\d+\.\d+$/);
-      if (step.uses?.startsWith("actions/setup-node@")) expect(step.with!["node-version"]).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const text of [TEXT, ACTION_TEXT, PACKAGE_TEXT]) {
+      const uses = [...text.matchAll(/^\s*(?:- )?uses: (.*)$/gm)].map((m) => m[1]!).filter((one) => one !== BUILD_ACTION);
+      expect(uses).not.toEqual([]);
+      for (const one of uses) expect(one).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
     }
+    const versions = { "oven-sh/setup-bun": new Set<string>(), "actions/setup-node": new Set<string>() };
+    for (const step of [...all, ...Object.values(onPullRequest.jobs)].flatMap((j) => j.steps).concat(action.runs.steps)) {
+      if (step.uses?.startsWith("oven-sh/setup-bun@")) versions["oven-sh/setup-bun"].add(String(step.with!["bun-version"]));
+      if (step.uses?.startsWith("actions/setup-node@")) versions["actions/setup-node"].add(String(step.with!["node-version"]));
+    }
+    // One version each, so the package is packed and published with the same npm.
+    for (const found of Object.values(versions)) expect([...found]).toEqual([expect.stringMatching(/^\d+\.\d+\.\d+$/)]);
   });
 
   test("npm trusts the name of this file and no environment, so neither changes", () => {
