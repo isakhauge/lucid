@@ -70,13 +70,13 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 **Where.** Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, decision maps, tickets and mockups. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
 
-**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, or when helper agents did part of it. Otherwise it writes no file, and you can say "save this" to keep the result.
+**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result.
 
 **What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
 
 **Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
 
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` creates them inside the Mission when you ask it to build the whole set, and it asks you first.
 
 When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary.
 
