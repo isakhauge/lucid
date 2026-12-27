@@ -207,6 +207,29 @@ describe("an error that says nothing about the fix", () => {
     db.close();
   }, SLOW);
 
+  const crashes: [string, (f: Runners) => Partial<Runners>, number][] = [
+    ["a fix run without a result", () => ({ claude: async (_p, _w, max) => ({ ok: false, costUsd: max, unknownUsd: max, error: "no JSON from claude" }) }), 1],
+    ["an Eval that says that a run gave no result", () => ({ eval: async (_w, _s, cap) => ({ verdict: "partial", passed: false, spentUsd: cap - 0.1, unknownUsd: cap - 0.2 }) }), 0.7],
+    ["an Eval command that dies", () => ({ eval: boom }), 0.9],
+  ];
+  for (const [name, over, unknown] of crashes)
+    test(`${name} counts as what it could spend, and no other Finding starts`, async () => {
+      const { root, db, skillsDir } = setup();
+      mkdirSync(join(skillsDir, "writing-letters"), { recursive: true });
+      writeFileSync(join(skillsDir, "writing-letters", "SKILL.md"), "---\nname: writing-letters\n---\n1. Write. Done when written.\n");
+      sh(root, "add", "-A");
+      sh(root, "commit", "-qm", "two");
+      queueFindings(db, [finding(), finding({ skill: "writing-letters" })], (s) => skillHash(skillsDir, s), 0.5);
+      const r = await improve(db, opts(root, { ...fakes(), ...over(fakes()) }));
+      expect(r.unknownUsd).toBeCloseTo(unknown, 5);
+      expect(r.spentUsd).toBeLessThanOrEqual(1);
+      expect(r.attempts).toMatchObject([{ outcome: "error" }]);
+      expect(r).toMatchObject({ left: 2, needsHuman: [], stoppedAtCap: false });
+      expect(formatImprove(r)).toContain(`cost unknown, up to $${unknown.toFixed(2)}`);
+      expect(status(db)).toEqual(["queued", "queued"]);
+      db.close();
+    }, SLOW);
+
   test("the cost of a run that ended in an error still counts", async () => {
     const { root, db } = setup();
     const r = await improve(db, opts(root, { ...fakes(), eval: async () => ({ verdict: "partial", passed: false, spentUsd: 0.2 }) }));
@@ -755,7 +778,11 @@ describe("the Eval runner of the loop", () => {
       return defaultRunners(["bun", join(dir, "c.ts")]).claude("x", dir, 1);
     };
     expect(await say({ is_error: true, subtype: "error_max_budget_usd", total_cost_usd: 1.02 })).toMatchObject({ ok: false, capped: true, costUsd: 1.02 });
-    expect(await say({ is_error: true, subtype: "success", result: "Not logged in", total_cost_usd: 0 })).toMatchObject({ ok: false, capped: false });
+    expect(await say({ is_error: true, subtype: "success", result: "Not logged in", total_cost_usd: 0 })).toMatchObject({ ok: false, capped: false, costUsd: 0 });
+    // Nobody knows what a run cost that was killed before it said so.
+    expect(await say({ is_error: true })).toMatchObject({ ok: false, costUsd: 1, unknownUsd: 1 });
+    writeFileSync(join(dir, "c.ts"), "process.exit(137);\n");
+    expect(await defaultRunners(["bun", join(dir, "c.ts")]).claude("x", dir, 1)).toMatchObject({ ok: false, costUsd: 1, unknownUsd: 1 });
   }, SLOW);
 
   test("reads the report of a command that failed, and does not take a crash for a result", async () => {

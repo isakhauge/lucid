@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../core/config";
+import { unknownCost } from "../core/money";
 import { comparable, type JudgedEntry } from "../eval/baseline";
 import { estimateEvals } from "../eval/run";
 import { type Kind, KINDS as EVAL_KINDS } from "../eval/stage";
@@ -11,21 +12,27 @@ import { byPriority, type FindingKind, remember, suppressionKey } from "./findin
 import { casesHash, currentScore, triggerHash, type TriggerScore } from "./trigger-score";
 import { git, lockReason, LOOP_EMAIL, pullRequests, remoteTip, removeWorktree, settle, type Settled, settleLeftovers, WORKTREE_PREFIX } from "./leftovers";
 
+/** What a paid command cost. `unknownUsd` is the part that nobody knows: a run that gave no cost counts as all that it could spend. */
+interface Paid {
+  spentUsd: number;
+  unknownUsd?: number;
+}
+
 /** The outside commands the loop runs; tests pass fakes. One that throws gave no result, which says nothing about the fix. */
 export interface Runners {
   /** A headless `claude -p` run in the worktree; returns its cost, the tool calls that Claude Code refused, and all it printed. `capped`: the cost limit stopped it. */
-  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; error?: string; capped?: boolean; refused?: string[]; output?: string }>;
+  claude(prompt: string, worktree: string, maxCostUsd: number): Promise<{ ok: boolean; costUsd: number; unknownUsd?: number; error?: string; capped?: boolean; refused?: string[]; output?: string }>;
   gh(args: string[], cwd: string): Promise<{ ok: boolean; stdout: string; stderr?: string }>;
   lint(worktree: string, skills: string[]): Promise<{ errors: number; warnings: number }>;
   /**
    * Evals for one skill in the worktree, under the cap. The verdict is "not run" when no case ran, and "partial"
    * when a run crashed or the cap stopped it; `capped` tells the two apart. `passed` is true when every case passed.
    */
-  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<{ verdict: string; passed: boolean; mean?: number; spentUsd: number; capped?: boolean }>;
+  eval(worktree: string, skill: string, capUsd: number, kind?: "trigger"): Promise<Paid & { verdict: string; passed: boolean; mean?: number; capped?: boolean }>;
   /** Flagged collision pairs in the worktree. */
   collisions(worktree: string): Promise<number>;
   /** The short trigger test of one Front Door in the worktree, under the cap. No `score` when it did not finish, with the `reason`; `capped` when that is the cap. */
-  triggerScore(worktree: string, skill: string, capUsd: number): Promise<{ spentUsd: number; score?: Pick<TriggerScore, "mean" | "cases" | "runs" | "models">; reason?: string; capped?: boolean }>;
+  triggerScore(worktree: string, skill: string, capUsd: number): Promise<Paid & { score?: Pick<TriggerScore, "mean" | "cases" | "runs" | "models">; reason?: string; capped?: boolean }>;
 }
 
 export interface ImproveOptions {
@@ -54,6 +61,8 @@ export interface Attempt {
   reason?: string;
   prUrl?: string;
   costUsd: number;
+  /** The part of `costUsd` that nobody knows; that part is then the most it can be. */
+  unknownUsd?: number;
   /** What an attempt runs, known before anything is paid. */
   plan?: FixPlan;
   /** The tool calls of the fix run that Claude Code refused. */
@@ -84,6 +93,8 @@ export interface ImproveReport {
   /** Queued Findings left for a later run, by the rate limit or the cap. */
   left: number;
   spentUsd: number;
+  /** The part of `spentUsd` that nobody knows. No other Finding started after it. */
+  unknownUsd?: number;
   stoppedAtCap: boolean;
 }
 
@@ -178,7 +189,19 @@ function deprecated(worktree: string, skill: string): boolean {
 /** What is left to spend, and the place that every cost goes to at once, so that a later error does not lose it. */
 interface Budget {
   left(): number;
-  spend(usd: number): void;
+  /** `unknownUsd`: the part of it that nobody knows. */
+  spend(usd: number, unknownUsd?: number): void;
+}
+
+/** Runs a paid command and counts its cost. When it dies without a report, that is all that it could spend. */
+async function pay<T extends Paid>(budget: Budget, run: (capUsd: number) => Promise<T>): Promise<T> {
+  const capUsd = budget.left();
+  const r = await run(capUsd).catch((e: unknown) => {
+    budget.spend(capUsd, capUsd);
+    throw e;
+  });
+  budget.spend(r.spentUsd, r.unknownUsd);
+  return r;
 }
 
 /** The gate for each Finding kind (spec section 10.2). Every skill the fix changed goes through it. It throws when a check gave no result. */
@@ -207,8 +230,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
   const evals: { skill: string; verdict: string; passed: boolean; mean?: number; capped?: boolean }[] = [];
   for (const s of skills.filter((s) => own.includes(s) || !deprecated(worktree, s))) {
     if (before && triggerOnly(s)) {
-      const t = await r.triggerScore(worktree, s, budget.left());
-      budget.spend(t.spentUsd);
+      const t = await pay(budget, (capUsd) => r.triggerScore(worktree, s, capUsd));
       if (!t.score) throw new (t.capped ? OverCap : Error)(`the trigger test of the fix gave no score: ${t.reason ?? "no reason given"}`);
       const { models, runs, mean } = t.score;
       if (models.join() !== before.models.join() || runs !== before.runs)
@@ -216,8 +238,7 @@ async function runGate(row: Row, worktree: string, changedSkills: string[], r: R
       evals.push({ skill: s, verdict: `trigger score ${round(mean)}`, passed: true, mean });
       continue;
     }
-    const e = await r.eval(worktree, s, budget.left(), triggerOnly(s) ? "trigger" : undefined);
-    budget.spend(e.spentUsd);
+    const e = await pay(budget, (capUsd) => r.eval(worktree, s, capUsd, triggerOnly(s) ? "trigger" : undefined));
     evals.push({ skill: s, ...e });
   }
   if (evals.length === 0) return { ...g, reason: "no Eval ran" };
@@ -398,8 +419,8 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       report.left++;
       continue;
     }
-    if (report.spentUsd >= opts.capUsd) {
-      report.stoppedAtCap = true;
+    if (report.unknownUsd || report.spentUsd >= opts.capUsd) {
+      report.stoppedAtCap = !report.unknownUsd;
       report.left++;
       continue;
     }
@@ -439,9 +460,12 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
     const attempt: Attempt = { id: row.id, skill: row.skill, kind: row.kind, outcome: "error", plan, costUsd: 0 };
     const budget: Budget = {
       left: () => Math.max(0, opts.capUsd - report.spentUsd),
-      spend(usd) {
+      spend(usd, unknownUsd = 0) {
         attempt.costUsd += usd;
         report.spentUsd += usd;
+        if (unknownUsd === 0) return;
+        attempt.unknownUsd = (attempt.unknownUsd ?? 0) + unknownUsd;
+        report.unknownUsd = (report.unknownUsd ?? 0) + unknownUsd;
       },
     };
     let wt: { path: string; branch: string; pid: number; start: string } | undefined;
@@ -473,7 +497,7 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
       }
       opts.say?.(`${row.skill} ${row.kind}: ${plan.what}. ${mostItCosts(opts.capUsd)}`);
       const fix = await r.claude(fixPrompt(row), path, budget.left() - (before ? testReserve(before) : 0));
-      budget.spend(fix.costUsd);
+      budget.spend(fix.costUsd, fix.unknownUsd);
       if (fix.output) attempt.log = saveLog(opts.repoRoot, branch, now, fix.output);
       if (fix.refused?.length) attempt.refused = fix.refused;
       if (!fix.ok) throw new (fix.capped ? OverCap : Error)(`the fix run failed${fix.error ? `: ${fix.error}` : ""}`);
@@ -545,10 +569,12 @@ export async function improve(db: Database, opts: ImproveOptions): Promise<Impro
   return report;
 }
 
+const cost = (spentUsd: number, unknownUsd = 0) => `$${(spentUsd - unknownUsd).toFixed(4)}${unknownUsd ? ` and a run that gave no result (${unknownCost(unknownUsd)})` : ""}`;
+
 export function formatImprove(r: ImproveReport): string {
   const lines = [`Synced PRs: ${r.synced.merged} merged, ${r.synced.rejected} rejected.`];
   for (const l of r.leftovers) lines.push(`Branch ${l.branch} of an earlier run: ${l.removed ? "removed" : "kept"} (${l.reason})`);
-  for (const a of r.attempts) lines.push(`${a.skill} ${a.kind}: ${a.outcome}${a.prUrl ? ` ${a.prUrl}` : ""}${a.reason ? ` (${a.reason})` : ""}; $${a.costUsd.toFixed(4)}`);
+  for (const a of r.attempts) lines.push(`${a.skill} ${a.kind}: ${a.outcome}${a.prUrl ? ` ${a.prUrl}` : ""}${a.reason ? ` (${a.reason})` : ""}; ${cost(a.costUsd, a.unknownUsd)}`);
   for (const a of r.attempts) if (a.log) lines.push(`Output of the ${a.skill} ${a.kind} fix: ${a.log}`);
   const errors = r.attempts.filter((a) => a.outcome === "error");
   if (errors.length) lines.push(`Stopped by an error, still in the queue: ${errors.map((a) => `${a.skill} ${a.kind}`).join(", ")}`);
@@ -557,6 +583,6 @@ export function formatImprove(r: ImproveReport): string {
     const fixes = r.attempts.filter((a) => a.plan).length;
     return [...lines, `${fixes} fix(es) to pay for, of ${r.left} Finding(s) in the queue.${fixes ? ` ${mostItCosts(r.capUsd)}` : ""}`].join("\n");
   }
-  lines.push(`$${r.spentUsd.toFixed(4)} spent${r.stoppedAtCap ? ", stopped at the cap" : ""}; ${r.left} Finding(s) left in the queue.`);
+  lines.push(`${cost(r.spentUsd, r.unknownUsd)} spent${r.unknownUsd ? ", stopped because nobody knows the rest" : ""}${r.stoppedAtCap ? ", stopped at the cap" : ""}; ${r.left} Finding(s) left in the queue.`);
   return lines.join("\n");
 }

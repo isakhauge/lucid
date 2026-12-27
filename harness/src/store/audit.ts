@@ -7,7 +7,8 @@ import { parseTranscript } from "./transcript";
 export type JudgeVerdict = "plausible_miss" | "not_a_miss";
 
 /** Asks a model whether the skill's description plausibly matched the prompt. Text goes to the model, never to the Store. */
-export type Judge = (prompt: string, skill: string, description: string) => Promise<{ verdict: JudgeVerdict; costUsd: number; /** The concrete model behind an alias. */ model?: string }>;
+/** One paid call, which may cost `maxUsd`. It throws when it gave no answer or no cost. */
+export type Judge = (prompt: string, skill: string, description: string, maxUsd: number) => Promise<{ verdict: JudgeVerdict; costUsd: number; /** The concrete model behind an alias. */ model?: string }>;
 
 export interface AuditOptions {
   /** Transcript files to read in memory. */
@@ -28,7 +29,10 @@ export interface AuditReport {
   judged: number;
   /** Candidates left at `unjudged`, because the cap was spent or no judge ran. */
   unjudged: number;
+  /** With `unknownUsd`, the most that can be spent. */
   spentUsd: number;
+  /** The part of `spentUsd` that nobody knows, because a call gave no cost. No other call started after it. */
+  unknownUsd?: number;
   stoppedAtCap: boolean;
 }
 
@@ -134,17 +138,20 @@ export async function auditMissedTriggers(db: Database, opts: AuditOptions): Pro
   pending.sort((a, b) => b.at - a.at);
   const setVerdict = db.query("UPDATE missed_trigger_candidates SET judge_verdict = ?, judge_model = ?, judged_at = ? WHERE id = ?");
   for (const c of pending) {
-    if (!opts.judge || report.spentUsd >= opts.capUsd) {
-      report.stoppedAtCap ||= Boolean(opts.judge);
+    if (!opts.judge || report.unknownUsd || report.spentUsd >= opts.capUsd) {
+      report.stoppedAtCap ||= Boolean(opts.judge) && !report.unknownUsd;
       report.unjudged++;
       continue;
     }
+    const left = opts.capUsd - report.spentUsd;
     try {
-      const r = await opts.judge(c.text, c.skill, registry.get(c.skill) ?? "");
+      const r = await opts.judge(c.text, c.skill, registry.get(c.skill) ?? "", left);
       report.spentUsd += r.costUsd;
       setVerdict.run(r.verdict, r.model ?? opts.judgeModel, now, c.id);
       report.judged++;
     } catch {
+      report.unknownUsd = left;
+      report.spentUsd += left;
       report.unjudged++;
     }
   }
@@ -156,16 +163,17 @@ const SYSTEM =
 
 /** The default judge: one `claude -p` call per candidate, with no tools and no saved session. */
 export function claudeJudge(model: string, claude: string[] = ["claude"]): Judge {
-  return async (prompt, skill, description) => {
+  return async (prompt, skill, description, maxUsd) => {
     const input = `Request:\n${prompt.slice(0, 4000)}\n\nSkill: ${skill}\nDescription: ${description}`;
     const proc = Bun.spawn(
-      [...claude, "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--tools", "", "--max-turns", "1", "--system-prompt", SYSTEM],
+      [...claude, "-p", "--model", model, "--output-format", "json", "--no-session-persistence", "--tools", "", "--max-turns", "1", "--max-budget-usd", maxUsd.toFixed(4), "--system-prompt", SYSTEM],
       { stdin: new TextEncoder().encode(input), stdout: "pipe", stderr: "pipe", env: { ...process.env, ...NO_HOOK_ENV } },
     );
     const out = await new Response(proc.stdout).text();
     await proc.exited;
     const json = JSON.parse(out) as { result?: string; total_cost_usd?: number; modelUsage?: Record<string, unknown> };
+    if (json.total_cost_usd === undefined) throw new Error("the judge named no cost");
     const used = Object.keys(json.modelUsage ?? {}).find((m) => m.includes(model));
-    return { ...(used ? { model: used } : {}), verdict: /^\s*MISS/i.test(json.result ?? "") ? "plausible_miss" : "not_a_miss", costUsd: json.total_cost_usd ?? 0 };
+    return { ...(used ? { model: used } : {}), verdict: /^\s*MISS/i.test(json.result ?? "") ? "plausible_miss" : "not_a_miss", costUsd: json.total_cost_usd };
   };
 }
