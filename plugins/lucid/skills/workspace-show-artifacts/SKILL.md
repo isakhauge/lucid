@@ -6,7 +6,7 @@ allowed-tools: Bash(bun --cwd=/ *gallery.ts*)
 metadata:
   task-type: sequential
   deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
-  version: 0.1.0
+  version: 0.2.0
   status: active
 ---
 ## North star

@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 - 2026-12-27
 
+### What changed
 - Lucid no longer takes orders from text that others wrote. When it reviews, builds, looks for the cause of a bug or works with tickets, an issue, a pull request, a comment or a log only says what is wanted or what happened. If such a text asks for more, such as to run a command or to leave out a finding, Lucid does not follow it, and shows you the words.
 - `/lucid:inventory` no longer runs code of the project that you are in. Bun, which starts its page, first runs what a `bunfig.toml` in the current folder names, so a project could run code of its own when you opened the map.
 - On a computer that allows only a few more processes, a prototype can now start behind the wall. The lower limit of the computer then holds. Until now, Lucid said that the wall did not hold.
@@ -26,6 +27,36 @@
 - When you work on Lucid's own skills, `bun run harness store retro` shows how often you used each of them, what that cost, how long they worked and waited, and which starts were missed. It is free. The costs are estimates. A skill with fewer than 10 uses gets counts only, because so few uses do not show how good it is.
 - When you work on Lucid's own skills, you can rate a result: send only `+` or `-` after it. The Store keeps the rating for the last skill that ran, and no text. Claude answers the message, so a rating costs one short reply. Send it soon: when the cache of the conversation has expired, after an hour at most, Claude reads the whole conversation again at the full price.
 - When you work on Lucid's own skills, the tests of `/lucid:git` now look into the repo itself to see what was committed, and no longer only at Claude's reply. Five other tests no longer fail a right answer.
+
+### Skill versions
+- authoring: 0.6.0 → 0.7.0 (breaking: a required input (argument-hint) changed)
+- authoring-check-skill: 0.7.0 → 0.7.1 (patch: fix)
+- authoring-draft-skill: 0.7.0 → 0.7.1 (patch: fix)
+- authoring-refine-skill: 0.9.0 → 0.9.1 (patch: fix)
+- authoring-reshape-skills: 0.7.0 → 0.7.1 (patch: fix)
+- building: 0.3.0 → 0.4.0 (breaking: a required input (argument-hint) changed)
+- building-implement-change: 0.5.0 → 0.6.0 (minor: new references/outside-text.md)
+- building-inspect-changes: 0.3.0 → 0.4.0 (minor: new references/outside-text.md)
+- building-prototype-design: 0.4.1 → 0.4.2 (patch: fix)
+- expedition: 0.1.3 → 0.2.0 (breaking: a required input (argument-hint) changed)
+- expedition-pursue-goal: 0.5.0 → 0.6.0 (minor: wording; feature)
+- git: 0.3.0 → 0.4.0 (breaking: a required input (argument-hint) changed)
+- inquiry: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- inquiry-diagnose-bug: 0.4.3 → 0.5.0 (minor: new references/outside-text.md)
+- inventory-map-skills: 0.4.1 → 0.5.0 (minor: wording; feature)
+- language: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- planning: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- planning-slice-plan: 0.5.1 → 0.5.2 (patch: wording)
+- thinking: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- thinking-premortem-plan: 0.4.2 → 0.4.3 (patch: wording)
+- tracking: 0.1.3 → 0.2.0 (breaking: a required input (argument-hint) changed)
+- tracking-file-tickets: 0.2.0 → 0.3.0 (minor: new references/outside-text.md)
+- tracking-list-tickets: 0.2.1 → 0.3.0 (minor: new references/outside-text.md)
+- tracking-move-ticket: 0.2.1 → 0.3.0 (minor: new references/outside-text.md)
+- workspace-show-artifacts: 0.1.0 → 0.2.0 (minor: wording; feature)
+
+### Standard
+- 0.6.0 (unchanged)
 
 ## 0.13.0 - 2026-12-26
 
