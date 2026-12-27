@@ -6,7 +6,7 @@ allowed-tools: Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/gallery.ts" "*/arti
 metadata:
   task-type: sequential
   deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
-  version: 0.2.0
+  version: 0.2.1
   status: active
 ---
 ## North star

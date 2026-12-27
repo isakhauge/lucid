@@ -6,7 +6,7 @@ allowed-tools: Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/browse.ts" open "${
 metadata:
   task-type: sequential
   deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
-  version: 0.5.0
+  version: 0.5.1
   status: active
 ---
 ## North star

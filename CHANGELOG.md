@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-12-27
 
+### What changed
 - **Please update: Lucid allowed too much.** Until now, when you let Lucid show your mockups or its map of skills, Claude could also run other Bun code without asking you, until your next message. Now only the one script is allowed. This was so for the map since 0.5.0, and for the gallery of mockups since 0.10.0. The notes of 0.14.0 say that Lucid may open the gallery without asking you only with one safe command. That was not true then, and it is now.
 - Lucid now leaves fewer files behind. The cause of a bug, a map of some code, a list of concepts or a review of changes comes in full in the reply. Lucid saves it as a file only for a reason: a Mission for the work is open or you name one, you ask for it, you say that the work goes on later or goes to someone else, the work stops halfway, another skill needs the file, or helper agents did part of the work. Otherwise the reply ends with "Say 'save this' to keep it." Until now, Lucid always saved these. Plans, tickets and research are saved as before.
 - A small code change that you spell out in plain words no longer starts `/lucid:building` by itself, so Claude just makes it. You then get no promise of a test first or of a separate worktree. Type `/lucid:building` to have both. A bug whose cause is not known, a larger change and a ticket still start it.
@@ -11,6 +12,24 @@
 - When you work on Lucid's own skills, `bun run harness lint` now warns about a skill whose `allowed-tools` has a star before the path of a script, because such a rule allows other code too (`RUN-002`). This becomes an error in 0.16.0.
 - When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read the Store, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
 - When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
+
+### Skill versions
+- ask-suggest-skills: 0.7.0 → 0.8.0 (minor: feature)
+- authoring-check-skill: 0.7.1 → 0.8.0 (minor: feature)
+- authoring-draft-skill: 0.7.1 → 0.8.0 (minor: feature)
+- authoring-refine-skill: 0.9.1 → 0.10.0 (minor: feature)
+- authoring-reshape-skills: 0.7.1 → 0.8.0 (minor: feature)
+- building: 0.4.0 → 0.5.0 (minor: wording; feature)
+- building-inspect-changes: 0.4.0 → 0.5.0 (minor: wording; feature)
+- inquiry-diagnose-bug: 0.5.0 → 0.6.0 (minor: wording; feature)
+- inquiry-explore-codebase: 0.4.2 → 0.5.0 (minor: wording; feature)
+- inquiry-extract-concepts: 0.2.2 → 0.3.0 (minor: wording; feature)
+- inventory-map-skills: 0.5.0 → 0.5.1 (patch: wording)
+- workspace-save-result: 0.4.0 → 0.5.0 (minor: new references/by-hand.md, scripts/mission.test.ts, scripts/mission.ts)
+- workspace-show-artifacts: 0.2.0 → 0.2.1 (patch: wording)
+
+### Standard
+- 0.7.0 → 0.8.0
 
 ## 0.14.1 - 2026-12-27
 
