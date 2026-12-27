@@ -1,6 +1,7 @@
 import { locate } from "../corpus";
 import { defineRule, type CorpusViolation } from "../registry";
-import { skillMd, VALID } from "./fixture";
+import { violation } from "./util";
+import { files, skillMd, VALID, withFm } from "./fixture";
 
 const FLAG = "--cwd=/";
 
@@ -63,5 +64,49 @@ export const RUN_001 = defineRule({
       for (const words of unprotected(text, !/\.(?:md|sh)$/.test(path))) out.push({ ...locate(c, path), message: `\`${words}\` starts Bun without \`${FLAG}\`, so code of the user's project can run first` });
     }
     return out;
+  },
+});
+
+/** The inside of each `Bash(...)` in a list of allowed tools. */
+const BASH = /\bBash\(((?:[^()]|\([^()]*\))*)\)/g;
+const SCRIPT = /\.(?:[cm]?[jt]sx?|sh|py|rb|pl)\b/;
+/** Programs that run a script, or code from an argument. */
+const RUNS_CODE = /^\s*(?:\*|(?:bunx?|node|npx|deno|bash|sh|zsh|python3?|ruby|perl)\b)/;
+
+/** The Bash rules in a list of allowed tools with a `*` where the script, or a flag before it, stands. */
+export function openRules(allowedTools: string): string[] {
+  return [...allowedTools.matchAll(BASH)].filter(([, rule]) => {
+    const star = rule!.indexOf("*"), script = SCRIPT.exec(rule!);
+    if (star < 0) return false;
+    // A star that touches the path lets it go on to another file, so a space has to stand between them. `:*` counts as one.
+    return script ? !/[\s:]/.test(rule!.slice(script.index, star)) : RUNS_CODE.test(rule!);
+  }).map((m) => m[0]);
+}
+
+const allows = (rule: string) => files(withFm({ "allowed-tools": rule }));
+
+export const RUN_002 = defineRule({
+  id: "RUN-002",
+  severity: "warning",
+  promotesIn: "0.16.0",
+  profiles: ["claude-code", "portable"],
+  statement: "In `allowed-tools`, a Bash rule that starts a script has no `*` before the end of the path of that script, and none right after it.",
+  rationale: "A `*` stands for any text, so a rule with one before the path also allows other scripts and other flags, without a question to the user. A `*` that stands apart, after the path, is only for what the script itself is given.",
+  fixtures: {
+    pass: [
+      { note: "the full path, and a star for an argument", files: allows('Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/x.ts" "*/artifacts")') },
+      { note: "a program that is no script", files: allows("Read Bash(git status *)") },
+    ],
+    fail: [
+      { note: "a star for the path", files: allows("Bash(bun --cwd=/ *x.ts*)") },
+      { note: "a star for a part of the path", files: allows("Read Bash(bun --cwd=/ */a-skill/scripts/x.ts)") },
+      { note: "a star right after the path", files: allows('Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/x.ts*")') },
+      { note: "a star and no script", files: allows("Bash(bun --cwd=/ *)") },
+    ],
+  },
+  check(skill) {
+    const tools = (skill.frontmatter as Record<string, unknown> | undefined)?.["allowed-tools"];
+    if (typeof tools !== "string") return [];
+    return openRules(tools).map((rule) => violation(`\`${rule}\` has a \`*\` in the place of a script, or right after its path, so it also allows other code`));
   },
 });
