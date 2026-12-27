@@ -1,8 +1,7 @@
 # Changelog
 
-## 0.15.0 - 2026-12-27
+## Unreleased
 
-### What changed
 - Lucid now leaves fewer files behind. The cause of a bug, a map of some code, a list of concepts or a review of changes comes in full in the reply. Lucid saves it as a file only for a reason: a Mission for the work is open or you name one, you ask for it, you say that the work goes on later or goes to someone else, the work stops halfway, another skill needs the file, or helper agents did part of the work. Otherwise the reply ends with "Say 'save this' to keep it." Until now, Lucid always saved these. Plans, tickets and research are saved as before.
 - A small code change that you spell out in plain words no longer starts `/lucid:building` by itself, so Claude just makes it. You then get no promise of a test first or of a separate worktree. Type `/lucid:building` to have both. A bug whose cause is not known, a larger change and a ticket still start it.
 - Before Lucid edits code in a git repo, it opens a Mission and makes a worktree. A script now does both in one step, and also saves new results. Until now, Lucid went from skill to skill for this. The script overwrites no result, deletes nothing and leaves your own checkout as it is. It tells you which uncommitted changes stay there, and which ignored files, such as `.env`, the worktree does not have. If a branch or a name is taken, it changes nothing, and Lucid picks another one or asks you. The script needs Bun. Without Bun, Lucid says so and takes the single steps as before.
@@ -10,22 +9,6 @@
 - When you work on Lucid's own skills, `bun run harness lint` now fails on a command that starts a script with Bun but lacks `--cwd=/` (`RUN-001`). In 0.14.0, this was only a warning. Lucid's own skills already pass.
 - When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read the Store, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
 - When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
-
-### Skill versions
-- ask-suggest-skills: 0.7.0 → 0.8.0 (minor: feature)
-- authoring-check-skill: 0.7.1 → 0.8.0 (minor: feature)
-- authoring-draft-skill: 0.7.1 → 0.8.0 (minor: feature)
-- authoring-refine-skill: 0.9.1 → 0.10.0 (minor: feature)
-- authoring-reshape-skills: 0.7.1 → 0.8.0 (minor: feature)
-- building: 0.4.0 → 0.5.0 (minor: wording; feature)
-- building-inspect-changes: 0.4.0 → 0.5.0 (minor: wording; feature)
-- inquiry-diagnose-bug: 0.5.0 → 0.6.0 (minor: wording; feature)
-- inquiry-explore-codebase: 0.4.2 → 0.5.0 (minor: wording; feature)
-- inquiry-extract-concepts: 0.2.2 → 0.3.0 (minor: wording; feature)
-- workspace-save-result: 0.4.0 → 0.5.0 (minor: new references/by-hand.md, scripts/mission.test.ts, scripts/mission.ts)
-
-### Standard
-- 0.7.0 → 0.8.0
 
 ## 0.14.1 - 2026-12-27
 
