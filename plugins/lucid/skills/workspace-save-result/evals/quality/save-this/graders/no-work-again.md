@@ -2,7 +2,7 @@
 type: tool_used
 tag: Task
 tool: Bash
-input_match: '(\b|\\n)(node|bun)\b.{0,}total'
+input_match: '^\{"command": ?"((?!<<).)*(\b|\\n)(node|bun)\b((?!<<).)*total'
 min: 0
 max: 0
 ---

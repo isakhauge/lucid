@@ -1,6 +1,6 @@
 ---
 name: building
-description: Master builder that implements, tests, prototypes and reviews code, with proof for every claim. Use when the user wants to fix a bug, implement a change or tickets, add tests, build a mockup or prototype, review a diff or branch, or find weak architecture. Small changes they spell out need no Lucid.
+description: Master builder that implements, tests, prototypes and reviews code, every claim proven. Use when the user wants to fix a bug, implement a change or any ticket, add tests, make a mockup or prototype, review a diff or branch, or find weak architecture. Other small changes they spell out need no Lucid.
 argument-hint: "[such as: build ticket 01]"
 metadata:
   task-type: judgment
