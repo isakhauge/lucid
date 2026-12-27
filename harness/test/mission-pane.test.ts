@@ -30,6 +30,35 @@ test('an older log, with `Leg:` for a stage, still shows its current stage', () 
   expect(stage(`${old}Stage: 3, q3?\n`)).toEqual(['3, q3?'])
 })
 
+test('when a stage ends with candidates, it is the user\'s turn, with the recommended one', () => {
+  const turn = (text: string) => readMission([main, { ...log, text }])?.find(part => part.title === 'Next step')?.body
+  const waiting = `${log.text}Candidate: q4\nDropped: q5, too near q1\n`
+  expect(turn(waiting)).toEqual(['Your turn: pick the next question.'])
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\n`)).toEqual(['Your turn: pick the next question.', 'Recommended: q4'])
+  // Older logs give the reason in their own way, and say `Leg:`.
+  expect(turn(`${waiting}Recommended: q4 (gap). It is cheap.\n`.replaceAll('Stage: ', 'Leg: '))).toEqual(['Your turn: pick the next question.', 'Recommended: q4 (gap). It is cheap.'])
+  // The user picked, or the stage still runs: nothing waits for them, and the recommendation is of the stage before.
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\n`)).toBeUndefined()
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\n`)).toBeUndefined()
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\nCandidate: q6\n`)).toEqual(['Your turn: pick the next question.'])
+})
+
+test('a finished expedition says so beside its last stage, and then how the Mission goes on', () => {
+  const done = { ...log, text: `${log.text}Candidate: q4\n`.replace('status: open', 'status: done') }
+  const parts = (goal = main, ...files: { name: string; text: string }[]) => readMission([goal, done, ...files])?.slice(1, 3)
+  const stage = { title: 'Stage', body: ['2, q1?'] }
+  expect(parts()).toEqual([stage, { title: 'Next step', body: ['The expedition is finished.', 'start an expedition'] }])
+  expect(parts(main, ticket('tickets/01-invite.md', '01: Invite a member')))
+    .toEqual([stage, { title: 'Next step', body: ['The expedition is finished.', 'Ready: 01: Invite a member'] }])
+  expect(parts({ ...main, text: main.text.replace(/^next: .*$/m, 'next: none') })?.[1]?.body).toEqual(['The expedition is finished.'])
+  expect(parts({ ...main, text: main.text.replace('status: open', 'status: done') })).toEqual([stage, { title: 'Next step', body: ['Finished.'] }])
+})
+
+test('a Mission whose goal is reached is finished, also without an expedition', () => {
+  const done = { ...main, text: main.text.replace('status: open', 'status: done') }
+  expect(readMission([done])?.[1]).toEqual({ title: 'Next step', body: ['Finished.'] })
+})
+
 test('a candidate that a later stage offers again is open again, and shows once', () => {
   const again = { ...log, text: `${log.text}Candidate: q2\nCandidate: q3\n` }
   expect(open(again)?.body).toEqual(['q3', 'q2'])
@@ -158,9 +187,10 @@ test('reads the lines that expedition-pursue-goal writes', () => {
   const line = (tag: string) => written(text, new RegExp(`(?<=\`)${tag}: <[^\`]*(?=\`)`))
   const candidate = line('Candidate').slice('Candidate: '.length)
   const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
-  expect(readMission([main, file(line('Goal'), line('Stage'), line('Evidence'), line('Candidate'))])).toEqual([
+  expect(readMission([main, file(line('Goal'), line('Stage'), line('Evidence'), line('Candidate'), line('Recommended'))])).toEqual([
     { title: 'Goal', body: ['the goal in one sentence'] },
     { title: 'Stage', body: ['number, the question of the stage'] },
+    { title: 'Next step', body: ['Your turn: pick the next question.', 'Recommended: candidate'] },
     { title: 'Open questions (1)', body: [candidate] },
     { title: 'Latest evidence', body: ['claim, source'] },
   ])

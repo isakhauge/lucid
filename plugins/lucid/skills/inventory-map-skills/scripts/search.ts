@@ -17,7 +17,7 @@ export function search(nodes: Node[], domains: Domain[], query: string): Node[] 
   const found = nodes.flatMap(node => {
     const name = wordsOf(node.full ?? node.label)
     const concern = node.kind === 'door' ? node.concern ?? domains.find(domain => domain.id === node.domain)?.concern : ''
-    const about = wordsOf(`${node.about ?? ''} ${node.hint}`), rest = wordsOf([concern, ...node.asks ?? []].join(' '))
+    const about = wordsOf(`${node.about ?? ''} ${node.hint}`), rest = wordsOf([node.card, concern, ...node.asks ?? []].join(' '))
     let score = 0
     for (const word of words) {
       if (name.some(one => one.startsWith(word))) score += 1

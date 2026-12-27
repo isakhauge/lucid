@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { doc, open, PLUGIN, portFileOf, serve } from './browse.ts'
-import { escape, h, Hero } from './pages.tsx'
+import { escape, h, Hero, landing } from './pages.tsx'
 import { search } from './search.ts'
 import { named, situations, suite } from './suite.ts'
 
@@ -225,6 +225,12 @@ test('a document is rendered without its front matter; a path outside the skill 
   expect(html).toContain('<a href="scripts/run.ts">')
   expect(doc(plugin, 'skills/alpha-make-thing/scripts/run.ts')).toStartWith('<pre class="code"><code>')
   for (const path of ['../x', '.mcp.json', 'notes/private.md', 'skills/../.mcp.json', 'skills/alpha/../../.mcp.json', 'skills/missing/SKILL.md', 'skills', 'skills/alpha']) expect(doc(plugin, path)).toBeNull()
+})
+
+test('the page of Lucid itself shows no text that is written for Claude', () => {
+  const lucid = suite(PLUGIN), page = landing(lucid)
+  expect(lucid.nodes.filter(node => node.kind === 'door' && !node.card).map(node => node.id)).toEqual([])
+  expect(page).not.toContain('Use when')
 })
 
 test('the landing page puts the first sentence of the description on its own line', () => {

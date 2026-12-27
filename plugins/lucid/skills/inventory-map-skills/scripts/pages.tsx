@@ -126,8 +126,10 @@ export function Hero({ name, description, counts }: { name: string, description:
   )
 }
 
-/** A skill's description, without its first sentence when the group above it already says that. */
+/** What a skill says of itself: its card, which is written for users, or else its description, without its first sentence
+ *  when the group above it already says that. */
 export const said = (skill: Node, group: Group) => {
+  if (skill.card) return skill.card
   const about = skill.about ?? skill.hint
   return about.startsWith(group.text) ? about.slice(group.text.length).trim() : about
 }
@@ -137,7 +139,7 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** What a user types to start a skill. */
 const command = (skill: Node) => `/${skill.full ?? skill.label}`
 
-/** One group: its name and size on the left; what it is, the commands that start it, each with when to use it, and its internal skills folded away, since a user cannot start those. */
+/** One group: its name and size on the left; the commands that start it, each with what it gives the user, and its internal skills folded away, since a user cannot start those. */
 export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
   const typed = skills.filter(node => node.kind !== 'internal')
   const internal = skills.filter(node => node.kind === 'internal')
@@ -145,7 +147,7 @@ export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
     <section className="e-dom">
       <div className="e-l"><h2>{group.title}</h2><p className="e-say">{plural(skills.length, 'skill')}</p></div>
       <div className="e-r">
-        <p className="e-more">{group.text}</p>
+        {!group.card && <p className="e-more">{group.text}</p>}
         {typed.length > 0 && <dl className="e-doors">{typed.map(skill => (
           <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>{command(skill)}</a></dt>{said(skill, group) && <dd>{said(skill, group)}</dd>}</div>
         ))}</dl>}

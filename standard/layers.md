@@ -9,7 +9,7 @@ The [Layer Registry](../GLOSSARY.md#plugin), [layers.yaml](../layers.yaml), is t
 <!-- generated:rules REG -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [REG-001](#reg-001) | error | claude-code | `layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name` and a one-sentence `concern`. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`. |
+| [REG-001](#reg-001) | error | claude-code | `layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `card`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name`, a one-sentence `concern` and a `card`. A `card` is one line of at most 40 characters that tells a user what the Front Door gives them; an active Skill Domain and its doors need one. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`. |
 | [REG-002](#reg-002) | error | claude-code | No two entries in `layers.yaml` share an `id`. |
 | [REG-003](#reg-003) | error | claude-code | The first word of a name is a Skill Domain in `layers.yaml`, or a door that one lists, and that Skill Domain is not retired. |
 <!-- /generated -->
@@ -19,9 +19,9 @@ The [Layer Registry](../GLOSSARY.md#plugin), [layers.yaml](../layers.yaml), is t
 <!-- generated:rationale REG -->
 ### REG-001
 
-`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name` and a one-sentence `concern`. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`.
+`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `card`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name`, a one-sentence `concern` and a `card`. A `card` is one line of at most 40 characters that tells a user what the Front Door gives them; an active Skill Domain and its doors need one. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`.
 
-The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008).
+The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008). The skill map shows the `card` of each Front Door, because a description is written for Claude.
 
 ### REG-002
 
@@ -48,6 +48,9 @@ Every skill belongs to exactly one Skill Domain, which the first word of its nam
 - Fails: does not parse.
 - Fails: negative layer.
 - Fails: no concern.
+- Fails: an active Skill Domain without a card.
+- Fails: a card that is too long for the map.
+- Fails: a door without a card.
 - Fails: id of two words.
 - Fails: Skill Domain id not a Glossary term.
 - Fails: a door of two words.
