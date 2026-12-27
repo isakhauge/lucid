@@ -11,6 +11,9 @@
 - When you work on Lucid's own skills, `bun run harness store import` without a path leaves out headless sessions (`claude -p`), because nearly all of them are test runs. Give a path to import them.
 - When you work on Lucid's own skills, `bun run harness store retro` shows how often you used each of them, what that cost, how long they worked and waited, and which starts were missed. It is free. The costs are estimates. A skill with fewer than 10 uses gets counts only, because so few uses do not show how good it is.
 - When you work on Lucid's own skills, you can rate a result: send only `+` or `-` after it. The Store keeps the rating for the last skill that ran, and no text. Claude answers the message, so a rating costs one short reply. Send it soon: when the cache of the conversation has expired, after an hour at most, Claude reads the whole conversation again at the full price.
+- The README now puts the first commands to try right after the install, says for whom Lucid is, and shows a picture of the gallery with two versions side by side. How to update, uninstall or install from npm, and the details of Missions and prototypes, are now in [the guide](docs/guide.md).
+- The README now says when Lucid does touch your own checkout: when you ask for that or agree to it, when you start Claude Code in a worktree that you made, and, after a question, in a folder without git.
+- On a phone, the feature cards of the README now stand one to a row, so that their text can be read.
 
 ## 0.13.0 - 2026-12-26
 
