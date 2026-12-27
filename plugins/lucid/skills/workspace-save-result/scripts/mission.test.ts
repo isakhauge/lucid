@@ -1,0 +1,293 @@
+// The script that opens a Mission, on real repos in temporary folders whose names hold spaces.
+import { afterAll, describe, expect, test } from 'bun:test'
+import { spawn, spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parse, save } from './mission.ts'
+
+const SCRIPT = join(import.meta.dir, 'mission.ts')
+const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'mission ')))
+afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+writeFileSync(join(root, 'gitconfig'), '[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[core]\n\tautocrlf = false\n')
+const env = { ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_'))), GIT_CONFIG_GLOBAL: join(root, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' }
+const git = (at: string, ...args: string[]) => {
+  const { status, stdout, stderr } = spawnSync('git', args, { cwd: at, encoding: 'utf8', env })
+  if (status !== 0) throw new Error(`git ${args.join(' ')}: ${stderr}`)
+  return stdout.trimEnd()
+}
+const plain = (path: string) => path.replaceAll('\\', '/')
+const read = (...path: string[]) => readFileSync(join(...path), 'utf8')
+
+let count = 0
+/** A repo with one commit and an ignored `.env`, and a home for Missions that does not exist yet. */
+function setup() {
+  const at = join(root, `case ${++count}`), shop = join(at, 'my shop'), home = join(at, 'the home', 'missions'), mission = join(home, 'late-orders')
+  mkdirSync(shop, { recursive: true })
+  git(shop, 'init', '-q')
+  writeFileSync(join(shop, 'a.txt'), 'one\n')
+  writeFileSync(join(shop, '.gitignore'), '.env\n')
+  git(shop, 'add', '-A')
+  git(shop, 'commit', '-qm', 'Start')
+  writeFileSync(join(shop, '.env'), 'KEY=x\n')
+  return { at, shop, home, mission, tree: join(mission, 'my shop') }
+}
+/** Every file below a folder with its text, without what git keeps for itself. */
+const everything = (at: string) => existsSync(at) ? Object.fromEntries(readdirSync(at, { recursive: true, withFileTypes: true }).filter(one => one.isFile() && !/[\\/]\.git([\\/]|$)/.test(one.parentPath)).map(one => [join(one.parentPath, one.name), read(one.parentPath, one.name)])) : {}
+
+const TODAY = '2026-03-04'
+type Names = Record<string, string>
+const text = (names: Names, body = '') => `${Object.entries(names).map(([name, value]) => `${name}: ${value}`).join('\n')}\n\n${body}\n`
+const run = (file: string, names: Names, body = '', today = TODAY) => {
+  const { code, lines } = save(parse(file, text(names, body)), { today })
+  return { code, out: lines.map(plain).join('\n') }
+}
+const OPEN = { goal: 'Late orders stand out', next: 'mark them' }
+const RESULT = { status: 'done', next: 'fix it', log: 'Found the cause' }
+
+describe('a result', () => {
+  test('opens the Mission and is saved in the form of the reference, without a repo', () => {
+    const { at, mission } = setup()
+    const folder = join(at, 'no repo')
+    mkdirSync(folder)
+    const { code, out } = run(join(mission, 'diagnosis-late.md'), { ...OPEN, ...RESULT, repo: folder }, '# Cause\n\nA $1 `x` and "quotes".')
+    expect(code).toBe(0)
+    expect(out).toBe(`saved: ${plain(mission)}/diagnosis-late.md, done\nopened: ${plain(mission)}/mission.md`)
+    expect(read(mission, 'diagnosis-late.md')).toBe('---\nstatus: done\nupdated: 2026-03-04\nnext: fix it\n---\n\n# Cause\n\nA $1 `x` and "quotes".\n')
+    expect(read(mission, 'mission.md')).toBe(`---\nstatus: open\nupdated: 2026-03-04\nnext: fix it\n---\n\n# Late orders stand out\n\n## Repos\n\n- ${plain(folder)}\n\n## Log\n\n- 2026-03-04: Found the cause (diagnosis-late.md)\n`)
+  })
+
+  test('records the main checkout and the branch, and makes no worktree', () => {
+    const { shop, mission } = setup()
+    git(shop, 'worktree', 'add', '-q', '-b', 'other', join(shop, '..', 'linked'))
+    expect(run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, repo: join(shop, '..', 'linked') }, 'A plan').code).toBe(0)
+    expect(read(mission, 'mission.md')).toContain(`- ${plain(shop)}, branch \`main\`\n`)
+    expect(git(shop, 'worktree', 'list').split('\n')).toHaveLength(2)
+  })
+
+  test('in a Mission that is open adds its lines, and changes no other', () => {
+    const { shop, mission } = setup()
+    run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, repo: shop }, 'A plan')
+    const before = read(mission, 'mission.md')
+    const { out } = run(join(mission, 'research-x.md'), { ...RESULT, next: 'write $& it', log: 'Read the docs', repo: shop }, 'Facts', '2026-03-09')
+    expect(out).toContain('updated: ')
+    expect(read(mission, 'mission.md')).toBe(before.replace('updated: 2026-03-04', 'updated: 2026-03-09').replace('next: fix it', () => 'next: write $& it') + '- 2026-03-09: Read the docs (research-x.md)\n')
+  })
+
+  test('twice changes nothing the second time, also on another day', () => {
+    const { at, shop, mission } = setup()
+    const once = () => run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, repo: shop, 'new-branch': 'late', from: 'main' }, 'A plan', count++ % 2 ? TODAY : '2026-03-05')
+    expect(once().code).toBe(0)
+    const before = everything(at)
+    const { code, out } = once()
+    expect(code).toBe(0)
+    expect(out.split('\n').filter(line => !line.startsWith('kept: '))).toEqual([])
+    expect(everything(at)).toEqual(before)
+  })
+
+  test('never goes over a file, a link or another goal', () => {
+    const { at, mission } = setup()
+    run(join(mission, 'plan.md'), { ...OPEN, ...RESULT }, 'A plan')
+    if (process.platform !== 'win32') symlinkSync(join(at, 'nowhere'), join(mission, 'linked.md'))
+    const before = everything(at)
+    expect(run(join(mission, 'plan.md'), RESULT, 'Another plan').out).toMatch(/^refused: .*plan\.md exists already with another content.* Nothing was changed\.$/)
+    if (process.platform !== 'win32') expect(run(join(mission, 'linked.md'), RESULT, 'x').out).toStartWith('refused: ')
+    expect(run(join(mission, 'new.md'), { ...RESULT, goal: 'Something else' }, 'x').out).toContain('belongs to another goal: Late orders stand out')
+    expect(everything(at)).toEqual(before)
+  })
+
+  test('goes in no Mission that is dropped or done, or that is not there', () => {
+    const { mission, home } = setup()
+    expect(run(join(mission, 'plan.md'), RESULT, 'x').out).toContain('there is no Mission in')
+    expect(existsSync(mission)).toBe(false)
+    run(join(mission, 'mission.md'), OPEN)
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('status: open', 'status: dropped'))
+    expect(run(join(mission, 'plan.md'), RESULT, 'x').out).toContain('the Mission is dropped')
+    expect(readdirSync(mission)).toEqual(['mission.md'])
+    expect(read(home, '.lock')).toBe('')
+  })
+
+  test('leaves the next step to the open tickets', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    mkdirSync(join(mission, 'tickets'))
+    writeFileSync(join(mission, 'tickets', '01-a.md'), '---\nstatus: open\n---\n')
+    run(join(mission, 'plan.md'), RESULT, 'x')
+    expect(read(mission, 'mission.md')).toContain('next: take the next ready ticket, or check the goal when none is open\n')
+  })
+
+  test('keeps the line ends of Windows, and refuses a mission.md of another form', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replaceAll('\n', '\r\n'))
+    run(join(mission, 'plan.md'), RESULT, 'x')
+    expect(read(mission, 'mission.md').replaceAll('\r\n', '')).not.toContain('\n')
+    expect(read(mission, 'mission.md')).toContain('Found the cause (plan.md)\r\n')
+    writeFileSync(join(mission, 'mission.md'), '# Notes of my own\n')
+    expect(run(join(mission, 'b.md'), RESULT, 'x').out).toContain('does not have the form')
+    expect(read(mission, 'mission.md')).toBe('# Notes of my own\n')
+  })
+})
+
+describe('a worktree', () => {
+  const WORK = { ...OPEN, 'new-branch': 'late', from: 'main' }
+
+  test('comes from the start, and the checkout stays as it is, with its uncommitted changes', () => {
+    const { shop, mission, tree } = setup()
+    writeFileSync(join(shop, 'a.txt'), 'changed\n')
+    writeFileSync(join(shop, 'new.txt'), 'new\n')
+    git(shop, 'add', 'new.txt')
+    const before = { files: everything(shop), state: git(shop, 'status', '--porcelain'), branch: git(shop, 'branch', '--show-current') }
+    const { code, out } = run(join(mission, 'mission.md'), { ...WORK, repo: shop })
+    expect(code).toBe(0)
+    expect(out).toMatch(/^made: the worktree .*late-orders\/my shop, on the new branch `late`, from main \([0-9a-f]{7}\)\n/)
+    expect(out).toContain(`note: uncommitted changes stay in ${plain(shop)}: a.txt, new.txt`)
+    expect(out).toContain('the worktree does not have them: .env')
+    expect({ files: everything(shop), state: git(shop, 'status', '--porcelain'), branch: git(shop, 'branch', '--show-current') }).toEqual(before)
+    // With the line ends that the user's git writes, such as on Windows.
+    expect(read(tree, 'a.txt').replaceAll('\r\n', '\n')).toBe('one\n')
+    expect(git(tree, 'branch', '--show-current')).toBe('late')
+    expect(read(mission, 'mission.md')).toContain(`- ${plain(shop)}, branch \`late\`, worktree ${plain(tree)}\n`)
+  })
+
+  test('refuses a new branch whose name is taken, and goes on with it when told so', () => {
+    const { at, shop, mission, tree } = setup()
+    git(shop, 'branch', 'late')
+    const before = everything(at)
+    expect(run(join(mission, 'mission.md'), { ...WORK, repo: shop }).out).toMatch(/^refused: the branch `late` exists already.* Nothing was changed\.$/)
+    expect(existsSync(mission)).toBe(false)
+    expect(Object.keys(everything(at)).filter(path => !path.endsWith('.lock'))).toEqual(Object.keys(before))
+    expect(run(join(mission, 'mission.md'), { ...OPEN, branch: 'late', repo: shop }).code).toBe(0)
+    expect(git(tree, 'branch', '--show-current')).toBe('late')
+  })
+
+  test('refuses a branch that is checked out elsewhere, that is missing, a wrong name and a wrong start', () => {
+    const { shop, mission } = setup()
+    const why = (names: Names) => { const { code, out } = run(join(mission, 'mission.md'), { ...OPEN, repo: shop, ...names }); expect(code).toBe(1); return out }
+    expect(why({ branch: 'main' })).toContain(`the branch \`main\` is checked out in ${plain(shop)}`)
+    expect(why({ branch: 'gone' })).toContain('no branch `gone`')
+    expect(why({ 'new-branch': '-f', from: 'main' })).toContain('is no name for a branch')
+    expect(why({ 'new-branch': 'a..b', from: 'main' })).toContain('is no name for a branch')
+    expect(why({ 'new-branch': 'late', from: 'v9' })).toContain('no commit `v9`')
+    expect(why({ 'new-branch': 'late', from: '--force' })).toContain('no commit `--force`')
+    expect(existsSync(mission)).toBe(false)
+    expect(git(shop, 'branch', '--list')).toBe('* main')
+  })
+
+  test('refuses a folder without git, and a repo without a commit', () => {
+    const { at, mission } = setup()
+    const empty = join(at, 'empty')
+    mkdirSync(empty)
+    expect(run(join(mission, 'mission.md'), { ...WORK, repo: empty }).out).toContain('there is no git repo in')
+    expect(run(join(mission, 'mission.md'), { ...WORK, repo: join(at, 'missing') }).out).toContain('does not exist')
+    git(empty, 'init', '-q')
+    expect(run(join(mission, 'mission.md'), { ...WORK, repo: empty }).out).toContain('no commit `main`')
+    expect(existsSync(mission)).toBe(false)
+  })
+
+  test('takes the longer name when the short one is taken or belongs to the Mission', () => {
+    const { at, shop, mission } = setup()
+    run(join(mission, 'mission.md'), { ...WORK, repo: shop })
+    expect(run(join(mission, 'mission.md'), { 'new-branch': 'fix/two', from: 'main', repo: shop }).out).toContain('/my shop-fix-two, on the new branch')
+    const other = join(at, 'Artifacts')
+    git(at, 'clone', '-q', shop, other)
+    expect(run(join(mission, 'mission.md'), { 'new-branch': 'late', from: 'main', repo: other }).out).toContain('/Artifacts-late, on the new branch')
+  })
+
+  test('is made although a hook of the repo fails, and sets no branch to push to', () => {
+    const { at, shop, mission, tree } = setup()
+    const clone = join(at, 'clone')
+    git(at, 'clone', '-q', shop, clone)
+    if (process.platform !== 'win32') {
+      writeFileSync(join(clone, '.git', 'hooks', 'post-checkout'), '#!/bin/sh\necho no >&2\nexit 1\n')
+      chmodSync(join(clone, '.git', 'hooks', 'post-checkout'), 0o755)
+    }
+    const { code, out } = run(join(mission, 'mission.md'), { ...WORK, from: 'origin/main', repo: clone })
+    expect(code).toBe(0)
+    expect(out).toContain('made: ')
+    if (process.platform !== 'win32') expect(out).toContain('reported a failure')
+    expect(git(clone, 'config', '--get-regexp', '^branch\\.').includes('branch.late')).toBe(false)
+    expect(existsSync(tree)).toBe(false)
+  })
+
+  test('says so when its folder is gone, and leaves what git knows', () => {
+    const { shop, mission, tree } = setup()
+    run(join(mission, 'mission.md'), { ...WORK, repo: shop })
+    rmSync(tree, { recursive: true, maxRetries: 5 })
+    expect(run(join(mission, 'mission.md'), { branch: 'late', repo: shop }).out).toContain('its folder is gone')
+    expect(git(shop, 'worktree', 'list', '--porcelain')).toContain('refs/heads/late')
+  })
+})
+
+test('a home of Missions inside a repo is kept out of git', () => {
+  const { shop } = setup()
+  const home = join(shop, '.lucid', 'missions')
+  expect(run(join(home, 'x', 'mission.md'), { ...OPEN, repo: shop, branch: 'gone' }).code).toBe(1)
+  expect(git(shop, 'status', '--porcelain')).toBe('')
+  expect(run(join(home, 'x', 'mission.md'), { ...OPEN, repo: shop, 'new-branch': 'x', from: 'main' }).code).toBe(0)
+  expect(read(home, '.gitignore')).toBe('*\n')
+  expect(git(shop, 'status', '--porcelain')).toBe('')
+})
+
+describe('the request', () => {
+  const wrong = (names: Names, body = '', file = join(root, 'home', 'x', 'plan.md')) => { try { parse(file, text(names, body)); return '' } catch (error) { return (error as Error).message } }
+  test('is refused when a part is missing, unknown or in the wrong place', () => {
+    expect(wrong(RESULT, 'x')).toBe('')
+    expect(wrong(RESULT)).toContain('no result')
+    expect(wrong({ ...RESULT, force: 'yes' }, 'x')).toContain('is none of')
+    expect(wrong({ ...RESULT, status: 'dropped' }, 'x')).toContain('open or done')
+    expect(wrong(RESULT, '---\nstatus: done\n---')).toContain('opening lines of its own')
+    expect(wrong(RESULT, 'x', 'plan.md')).toContain('not a full path')
+    expect(wrong(RESULT, 'x', join(root, 'home', 'x', 'plan.sh'))).toContain('no name')
+    expect(wrong({ ...RESULT, repo: root, 'new-branch': 'x' }, 'x')).toContain('go together')
+    expect(wrong({ ...RESULT, repo: root, 'new-branch': 'x', from: 'y', branch: 'z' }, 'x')).toContain('not both')
+    expect(wrong({ status: 'done' }, '', join(root, 'home', 'x', 'mission.md'))).toContain('changes no status')
+  })
+  test('can hold lines like its own in the result', () => {
+    expect(parse(join(root, 'home', 'x', 'plan.md'), text(RESULT, 'goal: not a line of the request')).body).toBe('goal: not a line of the request')
+  })
+})
+
+/** The script as a skill starts it: from `/`, with the request on its standard input. */
+const start = (file: string, input: string) => new Promise<{ code: number | null, out: string }>(done => {
+  const child = spawn(process.execPath, ['--cwd=/', SCRIPT, file], { env, cwd: root })
+  let out = ''
+  child.stdout.on('data', data => { out += data })
+  child.stderr.on('data', data => { out += data })
+  child.on('close', code => done({ code, out: plain(out) }))
+  child.stdin.end(input)
+})
+
+describe('as a program', () => {
+  test('two at once with the same request do it once, and with two results keep both', async () => {
+    const { shop, mission } = setup()
+    const same = text({ ...OPEN, repo: shop, 'new-branch': 'late', from: 'main' })
+    const twins = await Promise.all([1, 2, 3, 4].map(() => start(join(mission, 'mission.md'), same)))
+    expect(twins.map(one => one.code)).toEqual([0, 0, 0, 0])
+    expect(twins.filter(one => one.out.includes('made: '))).toHaveLength(1)
+    expect(git(shop, 'worktree', 'list').split('\n')).toHaveLength(2)
+    const many = await Promise.all([1, 2, 3, 4, 5].map(n => start(join(mission, `research-${n}.md`), text({ ...RESULT, log: `Read source ${n}`, repo: shop }, `Fact ${n}`))))
+    expect(many.map(one => one.code)).toEqual([0, 0, 0, 0, 0])
+    for (const n of [1, 2, 3, 4, 5]) expect(read(mission, 'mission.md')).toContain(`Read source ${n} (research-${n}.md)`)
+    expect(readdirSync(mission).filter(name => name.endsWith('.tmp'))).toEqual([])
+  }, 60_000)
+
+  test('a wrong request ends with 2, and a refusal with 1', async () => {
+    const { mission } = setup()
+    expect(await start(join(mission, 'mission.md'), 'hello\n')).toMatchObject({ code: 2, out: expect.stringContaining('Nothing was changed.') })
+    expect(await start(join(mission, 'plan.md'), text(RESULT, 'x'))).toMatchObject({ code: 1, out: expect.stringContaining('refused: ') })
+    expect(existsSync(mission)).toBe(false)
+  }, 30_000)
+
+  test('a killed run leaves no lock behind', async () => {
+    const { home, mission } = setup()
+    mkdirSync(home, { recursive: true })
+    const holder = spawn(process.execPath, ['--cwd=/', '-e', `const { Database } = require('bun:sqlite'); const db = new Database(${JSON.stringify(join(home, '.lock'))}); db.run('BEGIN EXCLUSIVE'); console.log('held'); setInterval(() => db, 1000)`])
+    await new Promise(done => holder.stdout.once('data', done))
+    expect(save(parse(join(mission, 'mission.md'), text(OPEN)), { wait: 100 }).lines.join()).toContain('another run is still at work')
+    const ended = new Promise(done => holder.once('close', done))
+    holder.kill('SIGKILL')
+    await ended
+    expect(save(parse(join(mission, 'mission.md'), text(OPEN)), { wait: 5000 }).code).toBe(0)
+  }, 30_000)
+})

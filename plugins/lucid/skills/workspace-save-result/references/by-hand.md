@@ -1,0 +1,11 @@
+# The single steps
+
+What `scripts/mission.ts` does in one step, for when it cannot run. Do only what is missing: look first at what it did already. Read [the workflow file reference](workflow-files.md) for the names and forms.
+
+1. If the Mission has no `mission.md`, open it: write that file in the reference's form, with the goal and the repo, if there is one. Delegate to `lucid:git` for the path of the repo's main checkout and the current branch. If the home of Missions lies inside a repo and has no `.gitignore`, write one there with the one line `*`.
+2. For a worktree, Delegate it to `lucid:git`, at the path in the Mission that the reference gives, with the branch and the start that you settled. Then add the worktree to "Repos" and a line to the log.
+3. For a result, write its file in the reference's form.
+4. In a Mission that was open already, add the repo to "Repos" if its line is missing, set `updated` and `next`, and add one line to the log on what was found, decided or tried, with the file that holds it.
+5. Search each file you wrote for secrets and personal data, and redact what you find.
+
+Write over no file that exists, and leave every earlier entry as it is.

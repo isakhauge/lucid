@@ -55,6 +55,14 @@ describe.skipIf(process.platform === "win32")("from a project with a harmful bun
     expect(existsSync(mark)).toBe(false);
   }, 20_000);
 
+  test("the script that opens a Mission runs no code of the project", () => {
+    const dir = join(PLUGIN_ROOT, "skills", "workspace-save-result");
+    const command = /^ *(bun .*mission\.ts") /m.exec(readFileSync(join(dir, "SKILL.md"), "utf8"))![1]!;
+    const { out } = shell(`${command.replace("${CLAUDE_SKILL_DIR}", dir.replaceAll("\\", "/"))} ${quoted(join(data, "missions", "x", "mission.md"))} <<'END-OF-RESULT'\ngoal: $(touch ${mark}) stands out\nnext: go on\nEND-OF-RESULT`);
+    expect(out).toContain("opened: ");
+    expect(existsSync(mark)).toBe(false);
+  }, 20_000);
+
   test("the SessionEnd hook of the Harness runs no code of the project", () => {
     // The variable makes the importer stop at once, so the test touches no Store.
     const { out } = shell(hookCommand(join(REPO_ROOT, "harness", "src", "cli.ts")), { LUCID_HARNESS_NO_HOOK: "1" });
