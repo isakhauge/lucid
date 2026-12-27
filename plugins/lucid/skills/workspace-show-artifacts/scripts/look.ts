@@ -49,11 +49,14 @@ main{max-width:1560px;margin:0 auto;padding:36px 32px 80px}
 .top p{margin:10px 0 26px;color:var(--muted);max-width:110ch;text-wrap:pretty}
 code{font:500 .92em var(--mono)}
 
-/* versions: two side by side, one above the other when the window is narrow */
-.versions{display:grid;gap:24px;grid-template-columns:repeat(2,minmax(0,1fr))}
-.v{display:grid;grid-template-rows:auto auto auto;align-content:start;gap:16px;padding:18px;border-radius:20px;background:var(--v);color:var(--v-ink);border:1px solid var(--v-edge);box-shadow:var(--shadow)}
+/* versions: two side by side, one above the other when the window is narrow. Cards side by side share four rows, the
+   name, the verdict, the preview and the foot, so that the previews line up. The space between the parts is a margin,
+   because a gap would also stand beside the row of a verdict that no card has. An old browser has no subgrid. */
+.versions{display:grid;gap:0 24px;margin-bottom:-24px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.v{display:grid;grid-row:span 4;grid-template-rows:auto auto auto auto;grid-template-rows:subgrid;align-content:start;margin-bottom:24px;padding:18px;border-radius:20px;background:var(--v);color:var(--v-ink);border:1px solid var(--v-edge);box-shadow:var(--shadow)}
+.v>.name{grid-row:1}.v>.pick{grid-row:2}.v>.frame{grid-row:3}.v>.foot{grid-row:4}.v>*+*{margin-top:16px}
 .v a:focus-visible{outline-color:var(--v-focus)}
-.name{display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 12px;align-items:center}
+.name{display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 12px;align-items:center;align-content:start}
 .name i{grid-row:1/3;align-self:start;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--v-tile);font:600 17px var(--mono)}
 .name h2{font:600 18px/24px var(--sans);letter-spacing:-.01em}.name p{color:var(--v-muted);font-size:14px;line-height:21px}
 .frame{overflow:hidden;border-radius:10px;background:#fff;border:1px solid light-dark(#000,#C9C9D0)}
@@ -62,7 +65,7 @@ code{font:500 .92em var(--mono)}
    Everything behind it is hidden, so the keyboard stays with the version. The preview is the same frame and keeps its state. */
 .full{display:none}
 body:has(.frame:target){visibility:hidden;overflow:hidden}
-.frame:target{visibility:visible;position:fixed;inset:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr);border:0;border-radius:0;background:var(--v)}
+.v>.frame:target,.frame:target{visibility:visible;position:fixed;inset:0;margin:0;z-index:5;display:grid;grid-template-rows:auto minmax(0,1fr);border:0;border-radius:0;background:var(--v)}
 .frame:target iframe{height:100%}
 .frame:target .full{display:flex;align-items:center;gap:6px 24px;min-height:52px;padding:8px 24px;color:var(--v-ink);font-size:14px;line-height:20px}
 .full b{font-weight:600;font-size:15px}.full span{color:var(--v-muted);flex:1 0 auto}.full a{flex:none;padding:6px 0;font-weight:600}
@@ -74,7 +77,7 @@ body:has(.frame:target){visibility:hidden;overflow:hidden}
 
 /* one version, or the chosen one: words on the left, the preview on the right */
 .versions.one{grid-template-columns:minmax(0,1fr)}
-@media(min-width:1000px){.one .v{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:24px}.one .v>*{grid-column:1}.one .v>.frame{grid-column:2;grid-row:1/4}.one .foot{flex-direction:column;justify-content:flex-start;align-self:start}.one .reach{flex:none}}
+@media(min-width:1000px){.one .v{grid-template-columns:300px minmax(0,1fr);grid-row:auto;grid-template-rows:auto auto auto 1fr;column-gap:24px}.one .v>*{grid-column:1}.one .v>.frame{grid-column:2;grid-row:1/5;margin-top:0}.one .foot{flex-direction:column;justify-content:flex-start;align-self:start}.one .reach{flex:none}}
 
 /* what to say in the chat: plain text, because nothing on this page can be pressed to change a version */
 .say{margin-top:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 28px;color:var(--muted);font-size:14px;line-height:21px}

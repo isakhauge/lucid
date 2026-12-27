@@ -71,7 +71,7 @@ describe("a Release that removes an extra door", () => {
     expect(dropDoor(LAYERS, "memo")).toBe(without);
     const two = LAYERS.replace("    - name: memo\n", "    - name: post\n      concern: Mail.\n    - name: memo\n");
     expect(dropDoor(two, "post")).toBe(LAYERS);
-    expect(dropDoor(two, "memo")).toBe(LAYERS.replace("name: memo", "name: post").replace("Passing a note to somebody else.", "Mail."));
+    expect(dropDoor(two, "memo")).toBe(LAYERS.replace("name: memo", "name: post").replace("Passing a note to somebody else.\n      card: Send a note.", "Mail."));
     // A list may stand at the same indent as its key.
     expect(dropDoor(LAYERS.replace(/^ {4}(- name: memo\n) {2}/m, "  $1"), "memo")).toBe(without);
     expect(dropDoor(LAYERS, "notes")).toBe(LAYERS);

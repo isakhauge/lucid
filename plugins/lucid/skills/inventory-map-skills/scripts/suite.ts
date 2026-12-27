@@ -174,6 +174,8 @@ export type Node = {
   full?: string,
   /** From the Layer Registry: why an extra Front Door exists. Its Skill Domain has the concern of the main one. */
   concern?: string,
+  /** From the Layer Registry: what a Front Door gives a user, in words for them. Its description is written for Claude. */
+  card?: string,
   /** The situations a Front Door takes, the first column of its Match table. */
   asks?: string[],
 }
@@ -188,12 +190,14 @@ export type Domain = {
   layer?: number | null,
   /** From the Layer Registry: why the group exists, and what to say of an entry that has no skills. */
   concern?: string, note?: string,
+  /** The card of its main Front Door. */
+  card?: string,
   /** The commands of its extra Front Doors, with the slash and the prefix; absent when it has none. */
   also?: string[],
 }
 
-/** By id. `doors` holds the concern of each extra Front Door, by name. */
-export type Registry = Map<string, { layer: number, concern: string, status: string, doors: Map<string, string> }>
+/** By id. `doors` holds the concern and the card of each extra Front Door, by name. */
+export type Registry = Map<string, { layer: number, concern: string, card?: string, status: string, doors: Map<string, { concern: string, card?: string }> }>
 
 /** The Layer Registry in `root`, its `layers.yaml`. Null when there is none, and a warning too when it is not a list of
  *  ids with a Layer. */
@@ -209,8 +213,8 @@ export function registryOf(root: string, warnings: string[] = []): Registry | nu
     return null
   }
   const doorsOf = (value: unknown) => new Map((Array.isArray(value) ? value as (Record<string, unknown> | null)[] : [])
-    .flatMap(door => typeof door?.name === 'string' ? [[door.name, text(door.concern) ?? ''] as const] : []))
-  return new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', status: text(one!.status) ?? '', doors: doorsOf(one!.doors) }]))
+    .flatMap(door => typeof door?.name === 'string' ? [[door.name, { concern: text(door.concern) ?? '', card: text(door.card) }] as const] : []))
+  return new Map(list.map(one => [one!.id as string, { layer: one!.layer as number, concern: text(one!.concern) ?? '', card: text(one!.card), status: text(one!.status) ?? '', doors: doorsOf(one!.doors) }]))
 }
 
 /** The groups per row of the map without Layers; scripts and MCP servers share the last row. */
@@ -302,7 +306,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
   const skills = skillsIn(root, [])
   const names = new Set(skills.map(skill => skill.name))
   const registry = registryOf(root, warnings)
-  const extra = new Map([...registry ?? []].flatMap(([id, { doors }]) => [...doors].map(([name, concern]) => [name, { id, concern }] as const)))
+  const extra = new Map([...registry ?? []].flatMap(([id, { doors }]) => [...doors].map(([name, door]) => [name, { id, ...door }] as const)))
   const group = groupsOf(skills, place.containers, new Map([...[...extra].map(([name, { id }]) => [name, id] as const), ...[...registry?.keys() ?? []].map(id => [id, id] as const)]))
   // The prefix of a skill's name is the name of the plugin it is in; a folder that is no plugin gives none.
   const prefixes = place.plugins.flatMap(dir => { const name = text(manifest(dir, [])?.name); return name ? [{ dir, name }] : [] })
@@ -343,6 +347,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
       files, takes: /^Takes:\s*(.*)$/m.exec(skill.body)?.[1]?.trim(), intent: intentOf(skill.body), warnings: own,
       about: description || undefined, fields: fields(skill.text), full: fullName(skill),
       asks: isDoor ? situations(skill.body) : undefined, concern: isDoor && skill.name !== domain ? extra.get(skill.name)!.concern || undefined : undefined,
+      card: isDoor ? (skill.name === domain ? registry?.get(domain) : extra.get(skill.name))?.card : undefined,
     })
 
     // A Front Door routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.
@@ -407,7 +412,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
     const entry = registry.get(id)
     const also = nodes.filter(node => node.domain === id && node.kind === 'door' && node.id !== id).map(node => `/${node.full}`)
     return {
-      ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined, also: also.length ? also : undefined,
+      ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined, card: entry?.card, also: also.length ? also : undefined,
       note: count ? undefined : `No skills in this folder${entry?.status ? `, status ${entry.status}` : ''}.`,
       warnings: entry ? [] : ['Not listed in layers.yaml.'],
     }

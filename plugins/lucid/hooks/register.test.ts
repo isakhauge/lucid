@@ -19,7 +19,7 @@ const setup = (on: any, opened: string[]) => {
   on('fs.read', (_: any, e: any) => ({ value: e.path.endsWith('mission.md') ? main : log }))
 }
 
-test('shows the four parts on each surface once a Mission is read', async ($, on) => {
+test('shows the parts, and whose turn it is, on each surface once a Mission is read', async ($, on) => {
   const opened: string[] = []
   setup(on, opened)
   await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
@@ -27,7 +27,7 @@ test('shows the four parts on each surface once a Mission is read', async ($, on
   expect(opened.length).toBe(1)
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...pane, surface })
-    for (const text of [/Why the river rises/, /is snowmelt enough/, /what about rain/, /gauge data/])
+    for (const text of [/Why the river rises/, /is snowmelt enough/, /Your turn: pick the next question/, /what about rain/, /gauge data/])
       expect((await ui.find({ type: 'Text', text }))?.text === undefined).toBe(false)
     await ui.unmount()
   }

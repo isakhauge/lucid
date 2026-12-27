@@ -96,6 +96,9 @@ let said: string[] = [];
 let after = { address: "", tabs: 0, title: "", pwned: true, pictures: 0, frames: 0, warning: "", labels: [] as string[] };
 let large = { width: 0, height: 0, label: "", labelWidth: 0, starts: 0 };
 
+/** Where the parts of cards side by side begin, in a window of 1200 pixels: two open versions, and one of them outdated. */
+let rows: Record<string, { titles: number[]; frames: number[]; feet: number[]; gap: number }> = {};
+
 const secret = join(home, "secret.txt");
 const REPORTER = `<button id=b>b</button><a id=a href="#far">x</a><p id=far style="margin-top:3000px">far</p>${js(`
 const told=[],say=m=>told.push(m),tries=async()=>{
@@ -180,6 +183,19 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
     large = await view.evaluate<typeof large>(`(()=>{const f=document.querySelector('#full-reporter-a iframe').getBoundingClientRect();
       return {width:f.width,height:f.height,label:document.querySelector('#full-reporter-a .full').textContent,labelWidth:document.querySelector('#full-reporter-a .full span').getBoundingClientRect().width,starts:heard.starts.size}})()`);
 
+    for (const [name, first] of [["open", ""], ["outdated", "\n- 2026-12-23: Outdated: orders.html changed\n"]] as const) {
+      const side = join(home, name, "artifacts");
+      mkdirSync(side, { recursive: true });
+      writeFileSync(join(side, "..", "mission.md"), "# Side by side\n");
+      const long = "A description that takes more than one line in a card, because it says a lot about the version. ".repeat(3);
+      writeFileSync(join(side, "x-a.md"), note("Which?", long).replace("verdict: none", first ? "verdict: outdated" : "verdict: none") + first);
+      writeFileSync(join(side, "x-b.md"), note("Which?", "Short."));
+      for (const file of ["x-a.html", "x-b.html"]) writeFileSync(join(side, file), "<p>page</p>");
+      await view.navigate(pathToFileURL(show(side, () => {}).path).href);
+      rows[name] = await view.evaluate<(typeof rows)[string]>(`(()=>{const at=(q,edge='top')=>[...document.querySelectorAll(q)].map(e=>Math.round(e.getBoundingClientRect()[edge]));
+        return {titles:at('.v h2'),frames:at('.v .frame'),feet:at('.v .foot'),gap:Math.min(...at('.v .frame').map((top,i)=>top-at('.v .name','bottom')[i]))}})()`);
+    }
+
     await Promise.race([view.cdp("Browser.close").catch(() => {}), settle(2000)]);
     // Chrome writes the end of its network log while it closes.
     for (const until = Date.now() + 5000; !readFileSync(netLog, "utf8").trimEnd().endsWith("}") && Date.now() < until; ) await settle(100);
@@ -221,6 +237,15 @@ describe.skipIf(!hasChrome)("the gallery in Chrome", () => {
   test("the text of a note runs nothing and adds nothing to the gallery", () => {
     expect([after.pwned, after.pictures, after.frames]).toEqual([false, 0, Object.keys(PAGES).length + 1]);
     expect(after.title).toBe("mission: Mission gallery");
+  });
+
+  test("the previews of versions side by side begin and end on the same line, also when only one has a verdict", () => {
+    for (const { titles, frames, feet } of Object.values(rows)) {
+      expect([frames.length, feet.length]).toEqual([2, 2]);
+      expect([titles[1], frames[1], feet[1]]).toEqual([titles[0], frames[0], feet[0]]);
+    }
+    // Without a verdict, no empty row stands between the words and the preview.
+    expect(rows.open!.gap).toBe(16);
   });
 
   test("a version fills the window without starting again, and still has its label", () => {
