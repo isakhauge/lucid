@@ -4,7 +4,8 @@ import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, rea
 import { tmpdir } from "node:os";
 import { join, parse } from "node:path";
 import { REPO_ROOT } from "../src/core/paths";
-import { closeStore, openStore, setMeta } from "../src/store/db";
+import { closeStore, getMeta, openStore, setMeta } from "../src/store/db";
+import { passProblem } from "../src/store/nightly";
 import { homeEnv } from "./fixtures/home";
 
 const SRC = join(import.meta.dir, "..", "src");
@@ -185,13 +186,24 @@ describe("the hook at the start of a session", () => {
     expect(start()).toEqual({ code: 0, out: "" });
     expect(existsSync(join(h.new, "store.sqlite"))).toBe(false);
     fill(h.new);
-    const meta = () => h.js(`const { openStore, getMeta } = await import(${JSON.stringify(join(SRC, "store", "db.ts"))}); console.log(getMeta(openStore(), "last_nightly") ?? "none");`);
-    expect(meta()).toBe("none");
+    const pass = () => {
+      const db = new Database(join(h.new, "store.sqlite"), { readonly: true });
+      try {
+        return { finished: getMeta(db, "last_nightly"), problem: passProblem(db) };
+      } finally {
+        db.close();
+      }
+    };
+    expect(pass()).toEqual({ finished: undefined, problem: undefined });
     expect(h.spawn(["bun", CLI, "store", "import", "--hook", "--start"], { LUCID_HARNESS_NO_HOOK: "1" })).toEqual({ code: 0, out: "" });
+    const began = Date.now();
     expect(start()).toEqual({ code: 0, out: "" });
-    for (let n = 0; n < 60 && meta() === "none"; n++) await Bun.sleep(250);
-    expect(Number(meta())).toBeGreaterThan(Date.now() - 60_000);
-  }, 60_000);
+    // The pass runs git once for each skill that was never used, here all of them. On Windows a process in the background
+    // needs up to 20 seconds for that. So this waits for the pass, which `passProblem` gives up on after a minute.
+    while (!pass().finished && !pass().problem && Date.now() - began < 65_000) await Bun.sleep(100);
+    expect(pass().problem).toBeUndefined();
+    expect(Number(pass().finished)).toBeGreaterThanOrEqual(began);
+  }, 90_000);
 });
 
 describe("harness store move", () => {
