@@ -1,0 +1,115 @@
+# Guide to Lucid
+
+The details behind the [README](../README.md): look things up here when you need them.
+
+- [Update](#update)
+- [Uninstall](#uninstall)
+- [Install from npm](#install-from-npm)
+- [What some requests need](#what-some-requests-need)
+- [Prototypes with real code](#prototypes-with-real-code)
+- [Missions](#missions)
+- [The Mission pane](#the-mission-pane)
+
+## Update
+
+Run these two in your shell. The first only refreshes the list of versions, and the second updates the plugin:
+
+```sh
+claude plugin marketplace update lucid
+claude plugin update lucid@lucid
+```
+
+Then start a new session, or run `/reload-plugins` in an open one. To have Claude Code do this for you, turn on auto-update for `lucid` in the Marketplaces tab of `/plugin`.
+
+## Uninstall
+
+Run these two in your shell:
+
+```sh
+claude plugin uninstall lucid@lucid
+claude plugin marketplace remove lucid
+```
+
+This removes the skills and keeps your work: `~/.lucid` stays, with your Missions, your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
+
+## Install from npm
+
+Lucid can also come as the npm package `lucid-skills`, for teams that run their own marketplace. `npm install lucid-skills` alone does not add Lucid to Claude Code, because plugins install through a marketplace. Name the package as an [npm source](https://code.claude.com/docs/en/plugins/marketplace-reference.md#npm-plugin-source) in the `plugins` list of your `marketplace.json`:
+
+```json
+{ "name": "lucid", "source": { "source": "npm", "package": "lucid-skills" } }
+```
+
+With npm 12, Claude Code 2.1.357 cannot install from an npm source: it stops with `EALLOWREMOTE`, because npm 12 refuses downloads by address unless its setting `allow-remote` is `all`. The install from GitHub does not use npm.
+
+## What some requests need
+
+Some requests need more than the plugin:
+
+- `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
+- `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
+- A prototype that runs your project's code needs Bun, and [`srt`](https://github.com/anthropics/sandbox-runtime) 0.0.84 to run behind a wall. `srt` is an optional beta for macOS and Linux. Without it, Lucid asks before it starts one, because the prototype can then do anything that you can do.
+- `/lucid:authoring` changes skills only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved. Anywhere else, tell it what a skill of Lucid did wrong and what you wanted: after your yes, it keeps a short note in `~/.lucid/mistakes.md`, on your computer only.
+
+## Prototypes with real code
+
+You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer, and other computers in your network may be able to reach it. Without that wall, nothing starts until you say yes.
+
+To compare two ways, ask for both: "try both with real code". Each version gets its own folder and branch, and both can run at once. The gallery links the ones that run, and says how to start the others:
+
+| You want | You say |
+|---|---|
+| to start or stop one | `/lucid:building start version A`, `/lucid:building stop version A` |
+| a third one | toss one of the two first |
+| the real thing | `/lucid:building use version B in my project` |
+
+The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
+
+## Missions
+
+**Where.** Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets, mockups and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
+
+**What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
+
+**Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
+
+When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
+
+When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary.
+
+### Your checkout
+
+When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder.
+
+Some things do happen in your own checkout:
+
+- what you ask git to do there, such as a commit, a rebase or a switch to another branch;
+- a merge that you agreed to, when the branch it goes into is checked out there;
+- log lines that help to find a bug, if you agreed to them. Lucid takes them out again;
+- edits, if you want them there: say so in the request or in your `CLAUDE.md`.
+
+If you start Claude Code in a worktree that you made yourself, Lucid edits right there. In a folder without git, or in a repo without a commit, it asks whether to edit in place or to set up git first.
+
+If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then asks to run that one command outside it.
+
+### Let Claude Code write to Missions
+
+In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
+
+```json
+{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)"] } }
+```
+
+To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
+
+### Close, drop or clear a Mission
+
+When you pick up your work, `/lucid:workspace` also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
+
+If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason and no longer offers that Mission. Its files stay until you clear it, and you can have it opened again.
+
+Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you dropped, commits do not stop it, because their branch stays in your repo.
+
+## The Mission pane
+
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its `tickets/` and `decisions/`, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
