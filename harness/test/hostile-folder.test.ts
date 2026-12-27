@@ -20,7 +20,8 @@ writeFileSync(join(project, "bunfig.toml"), 'preload = ["./first.ts"]\n');
 writeFileSync(join(project, "first.ts"), `require("node:fs").appendFileSync(${JSON.stringify(mark)}, "ran\\n");\n`);
 
 test("no start of Bun that ships lacks the flag", () => {
-  // RUN-001 is a warning until the next Release, and a warning does not stop CI.
+  // Only an error stops CI.
+  expect(RUN_001.severity).toBe("error");
   expect(runCorpusRule(RUN_001, loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX))).toEqual([]);
 });
 

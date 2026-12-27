@@ -9,7 +9,7 @@ A script of a skill starts in the folder of the user's project, and so does the 
 <!-- generated:rules RUN -->
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
-| [RUN-001](#run-001) | warning | claude-code, portable | Every command that starts a script with Bun, in a skill, a hook, a Shared File or the Harness, has the flag `--cwd=/` right after `bun`. The script gets the folders that it needs as full paths. |
+| [RUN-001](#run-001) | error | claude-code, portable | Every command that starts a script with Bun, in a skill, a hook, a Shared File or the Harness, has the flag `--cwd=/` right after `bun`. The script gets the folders that it needs as full paths. |
 <!-- /generated -->
 
 ## Rationale
@@ -20,8 +20,6 @@ A script of a skill starts in the folder of the user's project, and so does the 
 Every command that starts a script with Bun, in a skill, a hook, a Shared File or the Harness, has the flag `--cwd=/` right after `bun`. The script gets the folders that it needs as full paths.
 
 Bun first runs the code that a `bunfig.toml` in the working folder names, and reads its `.env`. A skill and a hook start in the folder of any project, so without the flag a project, or a prototype that wrote such a file, runs code that nobody agreed to.
-
-Ships as a warning; becomes an error in 0.15.0.
 <!-- /generated -->
 
 ## Examples
