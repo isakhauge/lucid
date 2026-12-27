@@ -1,7 +1,7 @@
 ---
 name: tracking
 description: Ticket dispatcher that files, lists and moves pieces of work, in files or in an issue tracker, with no duplicates. Use when an issue must be filed, claimed, released, updated, closed or dropped, or to see which tickets are open or ready.
-argument-hint: "[the issue or ticket, and what should happen to it]"
+argument-hint: "[such as: which tickets are ready?]"
 metadata:
   task-type: judgment
   deliverable: the result of the tracking skill that fits the request
@@ -15,7 +15,7 @@ Every piece of work has one Ticket, in the right state, where the next person lo
 
 ## Moves
 
-Input: Tickets or issues to file, list or move. If it is none of these, no row fits.
+Input: Tickets or issues to file, list or move. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
@@ -23,7 +23,7 @@ Input: Tickets or issues to file, list or move. If it is none of these, no row f
 | a set of Tickets to look at, or a question which one is ready | `lucid:tracking-list-tickets` | the Tickets with their state, the ready ones first |
 | one Ticket or issue to claim, release, update, close or drop | `lucid:tracking-move-ticket` | the Ticket in its new state, and what became ready |
 
-1. Match the request to one row. If it asks for several in a clear order, such as to list and then claim the first, take the rows in that order. If two rows fit and the order is not clear, ask which result is wanted, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when each part of the request has its row, or the request is settled.
+1. Match the request to one row. If it asks for several in a clear order, such as to list and then claim the first, take the rows in that order. If two rows fit and the order is not clear, ask which result is wanted, in the rows' words. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when each part of the request has its row, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when each skill reaches its own end.
 3. Compose: check that the result is what the row expects back. If the skill stopped because the request fits another row, go back to step 1 with that row, once. Done when the result is complete.
 4. If another skill sent the request, give it the result and go on with that skill. Otherwise give the user the result. Done when the result is where it belongs.

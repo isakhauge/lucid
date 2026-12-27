@@ -1,7 +1,7 @@
 ---
 name: expedition
 description: Basecamp-to-summit expedition that pursues one goal stage by stage, and ends each stage with findings and candidates for the next question. Use when the user wants an expedition toward a goal, choosing each next question themselves.
-argument-hint: "[the goal to pursue]"
+argument-hint: "[a goal, such as: halve the food we throw away]"
 metadata:
   task-type: judgment
   deliverable: the result of the expedition skill that fits the request
@@ -15,7 +15,7 @@ The user is one stage closer to their goal, and the next question is theirs to p
 
 ## Moves
 
-Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits.
+Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|

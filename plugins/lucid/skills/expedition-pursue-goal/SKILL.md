@@ -15,7 +15,7 @@ Each stage changes what the user believes about the goal, or shows that it does 
 
 ## Terms
 
-- _Leg_: the work on one question, from its rival answers to the candidates for the next one.
+- _Stage_: the work on one question, from its rivals to the candidates for the next one.
 - _Thread_: a line of questions that follow from one another.
 
 ## Principles

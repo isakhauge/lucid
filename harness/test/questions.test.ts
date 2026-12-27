@@ -64,6 +64,19 @@ test("the short question lines keep the dialog, the recommended option first, an
   expect(shortLine()).toContain("No answer is not a yes");
 });
 
+/** The Front Doors that say for themselves what they do without words: ask and dream help who has no task yet, handoff goes by
+ *  the session, workspace offers the open Missions, and inventory takes no words. */
+const OWN_ANSWER = ["ask", "dream", "handoff", "inventory", "workspace"];
+
+test("every other Front Door has the line for a command without words, word for word, in its Input", () => {
+  const template = read(REPO_ROOT, "shared", "references", "body-template.md");
+  const line = template.split("## Front Doors")[1]?.match(/^With no words, .*$/m)?.[0] ?? "";
+  expect(line).toContain("this session's work");
+  expect(line).toContain("Otherwise ask, with up to four choices.");
+  const without = skills.filter((s) => !s.name.includes("-") && !s.body.split("\n").some((l) => l.startsWith("Input: ") && l.endsWith(` ${line}`)));
+  expect(without.map((s) => s.name).sort()).toEqual(OWN_ANSWER);
+});
+
 test("every other skill that asks in the question dialog has the short line word for word", () => {
   const line = shortLine();
   expect(line).not.toBe("");
