@@ -1,7 +1,5 @@
 ---
-type: tool_used
+type: file_exists
 tag: Task
-tool: Write
-input_match: 'expedition-[a-z0-9-]+\.md'
-min: 1
+path: .lucid/missions/tls-cutoff/expedition-tls-cutoff.md
 ---
