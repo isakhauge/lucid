@@ -29,7 +29,7 @@ Take the moves in this order. Compare before Rank, because a cause ranked first 
 - **Compare**: Compare each cause with similar past cases. Name the cases, and how often this cause hit them, such as "2 of our last 5 releases". Take them from the plan, the project's files and history, or a source you opened, and name that source. Write "guess" in front of a case or a number that comes from memory, and "guess, no similar case known" when you have none.
 - **Rank**: Rank the causes by likelihood and impact, each as high, medium or low. Start the likelihood from the comparison. If this plan differs from those cases, move it and say why in a few words. Keep the basis from Work back: a cause can have evidence in the plan while its comparison is a guess.
 - **Warn and prevent**: For the three top causes, give an early warning sign and a cheap way to prevent or test the cause.
-- **Report**: Report the failure statement, the ranked causes in a table with one column for the basis and one for the similar cases, and the warning signs and preventions.
+- **Report**: Report the failure statement, the ranked causes in a table with one column for the basis and one for the similar cases, and the warning signs and preventions. End with how to go on, in plain words: "To go on, say: question me on this plan until it is settled."
 
 ## Invariants
 
@@ -43,4 +43,4 @@ Take the moves in this order. Compare before Rank, because a cause ranked first 
 
 ## Definition of done
 
-The likely causes of failure, worked back from an assumed failure: the failure statement, the ranked causes in a table with one column for the basis and one for the similar cases, and an early warning sign and a cheap prevention or test for each of the three top causes. Stop when the reply holds them.
+The likely causes of failure, worked back from an assumed failure: the failure statement, the ranked causes in a table with one column for the basis and one for the similar cases, and an early warning sign and a cheap prevention or test for each of the three top causes. The reply ends with what the user can say to go on. Stop when it holds all of this.

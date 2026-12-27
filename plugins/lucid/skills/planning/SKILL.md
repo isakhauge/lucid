@@ -1,7 +1,7 @@
 ---
 name: planning
 description: Wayfinder that charts the route to a goal as settled decisions, maps, tickets and ADRs. Use when a plan needs questioning or tickets, a goal needs decisions mapped or settled, a choice between options needs weighing, or a decision already made needs a record.
-argument-hint: "[what you want to plan or decide]"
+argument-hint: "[such as: turn plan.md into tickets]"
 metadata:
   task-type: judgment
   deliverable: the result of the planning skill that fits the request
@@ -11,24 +11,24 @@ metadata:
 ---
 ## North star
 
-The user gets the one decision result their request calls for, from the skill that owns it, complete, and can act on it.
+The user gets the one decision result they asked for, complete, and can act on it.
 
 ## Moves
 
-Input: a goal, a plan or a decision. If it is none of these, no row fits.
+Input: a goal, a plan or a decision. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| a plan, idea or design the user wants to be questioned on until it is settled | `lucid:planning-grill-plan` | the summary the user confirmed |
+| a plan, idea or design the user wants to be questioned on until settled | `lucid:planning-grill-plan` | the summary the user confirmed |
 | a goal or plan with several decisions still open, also when the user asks to slice it anyway | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
 | a saved decision map whose next ticket should be settled | `lucid:planning-resolve-ticket` | one closed decision, the updated map and the tickets that are ready |
 | an approved plan, with every decision made, that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and the checkout to build it in |
 | one decision between options | `lucid:planning-weigh-options` | a comparison table and one recommendation |
 | a decision that is made and needs a record | `lucid:planning-record-decision` | the ADR's path, or why the decision needs no ADR |
 
-1. Match the request to one row. If two rows fit, ask the user which result they want, or which comes first, in the words of the two rows. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
-2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row or none, go back to step 1, once; after that, ask the user which result they want. If a part is missing, say which. Done when the user has the result.
+1. Match the request to one row. If two rows fit, ask which result they want, or which comes first, in the rows' words. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
+2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when it reaches its own end.
+3. Compose: check the result against what the row expects, then give it to the user. If the skill stopped because another row or none fits, go back to step 1, once; then ask which result they want. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
@@ -37,7 +37,7 @@ Input: a goal, a plan or a decision. If it is none of these, no row fits.
 
 ## Definition of done
 
-The user holds the result that the row expects back. Stop when the result is given or the request is settled.
+The user holds the row's result, or the request is settled. Stop then.
 
 ## Boundaries
 
