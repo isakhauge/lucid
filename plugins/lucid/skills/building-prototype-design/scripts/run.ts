@@ -274,6 +274,12 @@ function mostProcesses(): number {
   return threads.reduce((sum, one) => sum + one, 2048)
 }
 
+/**
+ * Sets that limit in the shell, or ends the shell. Nobody can go above the hard limit of the computer, so a lower one stays:
+ * it holds the prototype back even more.
+ */
+const limitProcesses = (most: number) => `most=$(ulimit -Hu); [ "$most" != unlimited ] && [ "$most" -lt ${most} ] || most=${most}; ulimit -u "$most" || exit`
+
 /** Makes the lock of a version, or throws because another start has it. A lock that its start could not give back is taken over. */
 export function takeLock(lock: string, timeOf = bornOf) {
   const busy = new Error(`another start of this version is under way. If there is none, delete ${lock}`)
@@ -346,7 +352,7 @@ async function begin({ note, folder: named, mode, command, isPast, yes }: Order,
   const isWindows = process.platform === 'win32'
   const bare: Wrap = one => ({ file: isWindows ? 'cmd' : '/bin/sh', args: isWindows ? ['/d', '/s', '/c', `"${one}"`] : ['-c', one], env: { ...process.env, ...forRun } })
   const walled = (file: string): Wrap => one => ({
-    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ulimit -u ${mostProcesses()} || exit; ${one}`], env: { ...wallEnv(outside(folder), own), ...forRun },
+    file, args: ['--settings', at.settings, '-c', `export TMPDIR=${quote(join(own, 'tmp'))}; ${limitProcesses(mostProcesses())}; ${one}`], env: { ...wallEnv(outside(folder), own), ...forRun },
   })
 
   const ask = (why: Why, detail = '') => {

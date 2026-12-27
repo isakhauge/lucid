@@ -78,7 +78,7 @@ if (import.meta.main) {
   const registry = Bun.YAML.parse(readFileSync(LAYERS_FILE, "utf8")) as { id: string; layer: number }[];
   const layers = new Map(registry.map(({ id, layer }) => [id, layer]));
   const data = mkdtempSync(join(tmpdir(), "lucid-pictures-"));
-  const server = Bun.spawn([process.execPath, join(SKILLS_DIR, "inventory-map-skills", "scripts", "browse.ts"), "serve", PLUGIN_ROOT, data], { stdio: ["ignore", "ignore", "inherit"] });
+  const server = Bun.spawn([process.execPath, "--cwd=/", join(SKILLS_DIR, "inventory-map-skills", "scripts", "browse.ts"), "serve", PLUGIN_ROOT, data], { stdio: ["ignore", "ignore", "inherit"] });
   let failed = false;
   try {
     const base = await address(data);

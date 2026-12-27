@@ -2,7 +2,9 @@
 // script and declared MCP server, read live from disk on every request. It listens on 127.0.0.1 only and writes nothing
 // of the user's, only its port file in the data folder.
 //
-//   bun browse.ts open <data folder>   reuse the running server, or start one; open the browser if there is one; print the URL
+//   bun --cwd=/ browse.ts open <the full path of the data folder>   reuse the running server, or start one; open the browser if there is one; print the URL
+//
+// `--cwd=/` matters: Bun runs the code that a bunfig.toml in the working folder names.
 //
 // Needs Bun 1.3.8 or newer (Bun.markdown). No packages.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -110,7 +112,7 @@ function launch(url: string) {
 export async function open(root: string, dataDir: string, browser: (url: string) => void = launch): Promise<string> {
   let port = await live(root, dataDir)
   if (!port) {
-    Bun.spawn([process.execPath, join(HERE, 'browse.ts'), 'serve', root, dataDir], { stdio: ['ignore', 'ignore', 'ignore'], detached: true, windowsHide: true }).unref()
+    Bun.spawn([process.execPath, '--cwd=/', join(HERE, 'browse.ts'), 'serve', root, dataDir], { stdio: ['ignore', 'ignore', 'ignore'], detached: true, windowsHide: true }).unref()
     for (const until = Date.now() + 5000; !port && Date.now() < until;) {
       await Bun.sleep(100)
       port = await live(root, dataDir)
@@ -132,7 +134,7 @@ if (import.meta.main) {
     process.on('SIGTERM', stop)
   }
   else {
-    console.error('usage: bun browse.ts open <data folder>')
+    console.error('usage: bun --cwd=/ browse.ts open <the full path of the data folder>')
     process.exit(2)
   }
 }

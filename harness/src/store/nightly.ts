@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
+import { unknownCost } from "../core/money";
 import { type AuditReport, auditMissedTriggers, type Judge } from "./audit";
 import { checkPrices, type PriceCheck, formatPrices } from "./cost";
 import { getMeta, setMeta } from "./db";
@@ -151,7 +152,7 @@ export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMe
  * money, so it runs only when a person starts the pass with `--paid`. What this pass finds stays `unjudged` until then.
  */
 export function startNightlyInBackground(cliPath: string): void {
-  const child = spawn("bun", [cliPath, "store", "nightly", "--no-judge"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });
+  const child = spawn("bun", ["--cwd=/", cliPath, "store", "nightly", "--no-judge"], { detached: true, stdio: "ignore", env: { ...process.env, ...NO_HOOK_ENV } });
   child.unref();
 }
 
@@ -161,7 +162,7 @@ export function formatNightly(r: NightlyReport): string {
     `Nightly pass ${r.startedAt}`,
     `transcripts read again: ${r.refreshed}. ${formatPrices(r.prices)}`,
     `registry: ${r.registry} skill(s); rollups: ${r.rollupRows} skill-day row(s); uncovered workflows: ${r.workflows}`,
-    `missed-trigger audit: ${a.prompts} prompt(s) without a skill, ${a.candidates} new candidate(s), ${a.judged} judged, $${a.spentUsd.toFixed(4)} spent` +
+    `missed-trigger audit: ${a.prompts} prompt(s) without a skill, ${a.candidates} new candidate(s), ${a.judged} judged, $${(a.spentUsd - (a.unknownUsd ?? 0)).toFixed(4)} spent${a.unknownUsd ? `, and a call gave no answer (${unknownCost(a.unknownUsd)})` : ""}` +
       (a.unjudged ? `; ${a.unjudged} left unjudged${a.stoppedAtCap ? " (stopped at the judge cap)" : ""}` : ""),
     `named queries: ${Object.entries(r.queries).map(([q, n]) => `${q} ${n}`).join(", ")}`,
     r.recalibration.status === "measured"

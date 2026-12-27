@@ -1,6 +1,7 @@
 import { chmodSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { HarnessConfig } from "../core/config";
+import { unknownCost } from "../core/money";
 import { BASELINE_FILE, comparable, judgedEntry, parseBaseline, uplift, verdict, type JudgedEntry, type Uplift, type Verdict } from "./baseline";
 import { gitEnv } from "./mac-git";
 import { type GraderTag, gradersOf, isChosen, KINDS, type Kind, parseCaseName, STAGED_DIR, type Stage, stage, stageControl, stageTriggers } from "./stage";
@@ -61,7 +62,10 @@ export interface Invocation {
   smoke?: true;
   /** "ran", "partial" (the cap stopped it inside, or a chosen case is not in its result) or "skipped" (the cap was spent before it started). */
   status: "ran" | "partial" | "skipped" | "failed";
+  /** With `unknownUsd`, the most it can have cost. */
   costUsd: number;
+  /** The part of `costUsd` that nobody knows: a call that gave no cost counts as all that it could spend. */
+  unknownUsd?: number;
   exitCode?: number;
   /** What the tool said when it gave no result, or left a case out. */
   error?: string;
@@ -114,7 +118,10 @@ export interface EvalReport {
   startedAt: string;
   budget: Budget;
   capUsd: number;
+  /** With `unknownUsd`, the most that can be spent. */
   spentUsd: number;
+  /** The part of `spentUsd` that nobody knows, because a call gave no cost. No other call started after it. */
+  unknownUsd?: number;
   /** True when a chosen case did not run, or the cap stopped or skipped an invocation; scores are then incomplete. */
   partial: boolean;
   /** Present when the caller chose cases, a run count or models. The Verdicts then say too little to be stored. */
@@ -151,6 +158,15 @@ interface RunJson {
   costUsd?: number;
   partial?: boolean;
   cases?: { name: string; arms?: { with?: RunJsonRun[] }; aggregates?: { score?: number } }[];
+}
+
+/** The result that a call left. Undefined when there is none, or when it was cut off. */
+function resultOf(file: string): RunJson | undefined {
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as RunJson;
+  } catch {
+    return undefined;
+  }
 }
 
 interface RunJsonRun {
@@ -381,7 +397,18 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const planned = new Map<string, number>();
   const missing: string[] = [];
   let spent = 0;
+  /** The part of `spent` that is a guess, at its highest. Once there is one, nothing else starts, so that the cap holds. */
+  let unknown = 0;
   let capped = false;
+  /** Counts what a call cost. A call that gave no cost can have spent all that it was allowed to. */
+  const pay = (to: Invocation, costUsd: number | undefined, limitUsd: number) => {
+    const cost = costUsd ?? limitUsd;
+    spent += cost;
+    to.costUsd += cost;
+    if (costUsd !== undefined) return;
+    unknown += cost;
+    to.unknownUsd = (to.unknownUsd ?? 0) + cost;
+  };
   try {
     stages.skill = opts.triggerTurns === undefined
       ? stage(opts.pluginRoot, opts.skills, kinds, opts.repoRoot, opts.cases)
@@ -406,9 +433,9 @@ export function runEvals(opts: EvalOptions): EvalReport {
       // Trigger cases come first, so without a limit of their own they could leave nothing for the quality cases.
       const limit = kind === "trigger" && !step.smoke && hasQuality ? capUsd * (1 - (opts.qualityShare ?? 0)) : capUsd;
       const remaining = limit - spent;
-      if (remaining <= 0) {
+      if (remaining <= 0 || unknown > 0) {
         invocations.push({ ...step, status: "skipped", costUsd: 0 });
-        capped = true;
+        capped ||= unknown === 0;
         miss(() => false);
         continue;
       }
@@ -437,15 +464,16 @@ export function runEvals(opts: EvalOptions): EvalReport {
         "--allow-tools", ...grants(staged.cases.filter((c) => c.kind === kind)),
       ];
       const r = Bun.spawnSync([...claude, ...args], { stdout: "pipe", stderr: "pipe", env });
-      if (!existsSync(resultFile)) {
-        invocations.push({ ...step, status: "failed", costUsd: 0, exitCode: r.exitCode, error: toolMessage(r.stderr.toString(), staged.root) });
+      const json = resultOf(resultFile);
+      if (!json) {
+        const failed: Invocation = { ...step, status: "failed", costUsd: 0, exitCode: r.exitCode, error: toolMessage(r.stderr.toString(), staged.root) };
+        pay(failed, undefined, remaining);
+        invocations.push(failed);
         miss(() => false);
         continue;
       }
-      const json = JSON.parse(readFileSync(resultFile, "utf8")) as RunJson;
-      const cost = json.costUsd ?? 0;
-      spent += cost;
-      const invocation: Invocation = { ...step, status: json.partial ? "partial" : "ran", costUsd: cost, exitCode: r.exitCode, resultFile, transcripts: 0, tracesMissing: 0 };
+      const invocation: Invocation = { ...step, status: json.partial ? "partial" : "ran", costUsd: 0, exitCode: r.exitCode, resultFile, transcripts: 0, tracesMissing: 0 };
+      pay(invocation, json.costUsd, remaining);
       invocations.push(invocation);
       if (json.partial) capped = true;
       const tagsOf = (name: string) => staged.cases.find((x) => x.name === name)?.graders ?? {};
@@ -479,10 +507,10 @@ export function runEvals(opts: EvalOptions): EvalReport {
         for (const [name, rs] of mixed) {
           const left = limit - spent;
           // A first call that stopped at the cap already spent it: every mixed case stays at 3 and the report names it.
-          if (json.partial || left <= 0) {
+          if (json.partial || left <= 0 || unknown > 0) {
             (invocation.stepUpSkipped ??= []).push(name);
             invocation.status = "partial";
-            capped = true;
+            capped ||= unknown === 0;
             continue;
           }
           const extraFile = join(opts.outDir, `${invName}.stepup-${stepped.size + 1}.json`);
@@ -490,15 +518,14 @@ export function runEvals(opts: EvalOptions): EvalReport {
           const extraDir = join(opts.outDir, invName, "_tool", `stepup-${name}`);
           const extraArgs = args.map((a, i) => (args[i - 1] === "--runs" ? String(stepUpRunsOf(runs)) : args[i - 1] === "--max-cost-usd" ? left.toFixed(4) : args[i - 1] === "--json" ? extraFile : args[i - 1] === "--output-dir" ? extraDir : a));
           const extra = Bun.spawnSync([...claude, ...extraArgs, "--case", name], { stdout: "pipe", stderr: "pipe", env });
-          if (!existsSync(extraFile)) {
+          const more = resultOf(extraFile);
+          pay(invocation, more?.costUsd, left);
+          if (!more) {
             (invocation.stepUpSkipped ??= []).push(name);
             invocation.status = "partial";
             invocation.error = toolMessage(extra.stderr.toString(), staged.root);
             continue;
           }
-          const more = JSON.parse(readFileSync(extraFile, "utf8")) as RunJson;
-          spent += more.costUsd ?? 0;
-          invocation.costUsd += more.costUsd ?? 0;
           if (more.partial) {
             invocation.status = "partial";
             capped = true;
@@ -572,7 +599,7 @@ export function runEvals(opts: EvalOptions): EvalReport {
   const scope = opts.scope ?? opts.skills;
   const reached = new Set([...cases, ...smokeResults].filter((c) => c.runs > 0).map((c) => parseCaseName(c.name)!.skill));
   const report: EvalReport = {
-    startedAt, budget: opts.budget, capUsd, spentUsd: spent, partial, ...(opts.cases || opts.runs !== undefined || opts.otherModels ? { narrowed: true as const } : {}),
+    startedAt, budget: opts.budget, capUsd, spentUsd: spent, ...(unknown > 0 ? { unknownUsd: unknown } : {}), partial, ...(opts.cases || opts.runs !== undefined || opts.otherModels ? { narrowed: true as const } : {}),
     ...(opts.triggerTurns === undefined ? {} : { triggersOnly: true as const }), capped, missing, invocations, kinds: [...new Set(kinds)], skills,
     ...(smoke.length > 0 ? { smoke: { planned: smoke, cases: smokeResults } } : {}),
     scope: scope.length, notRun: scope.filter((s) => !reached.has(s)), reportFile,
@@ -611,6 +638,14 @@ const reason = (error: string) => {
   const lines = error.split("\n"), named = lines.filter((l) => l.startsWith("✗"));
   return named.length > 0 ? named.join("; ") : lines.at(-1)!;
 };
+/** What a run spent. When nobody knows a part of it, the known part, and the most that the rest can be. */
+const spend = (r: EvalReport) => {
+  const of = `of the $${r.capUsd} ${r.budget} cap`;
+  if (!r.unknownUsd) return `$${r.spentUsd.toFixed(2)} ${of}`;
+  if (r.spentUsd === r.unknownUsd) return `A run gave no result: ${unknownCost(r.unknownUsd)} ${of}`;
+  return `$${(r.spentUsd - r.unknownUsd).toFixed(2)} ${of} is known to be spent, and a run gave no result: ${unknownCost(r.unknownUsd)}`;
+};
+
 /** The chosen cases without a run, and the calls that did not run to their end, with the reason. */
 const unfinished = (r: EvalReport) => [
   ...(r.missing.length > 0 ? [`${r.missing.length} chosen case(s) did not run: ${r.missing.join(", ")}`] : []),
@@ -622,7 +657,7 @@ export function formatSummary(r: EvalReport): string {
   const cell = (text: string) => text.replace(/\|/g, "\\|");
   const failed = r.invocations.some((i) => i.status === "failed");
   const status = failed ? "Incomplete: a call failed" : r.capped ? "Partial: the cap stopped the run" : r.partial ? "Partial: not every chosen case ran" : "Complete: every chosen case ran";
-  const lines = ["## Paid Evals", "", `**${status}.** $${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap spent. ${coverageLine(r)}`, ""];
+  const lines = ["## Paid Evals", "", `**${status}.** ${spend(r)}${r.unknownUsd ? "" : " spent"}. ${coverageLine(r)}`, ""];
   if (r.skills.length > 0) {
     lines.push("| Skill | Cases | Mean | Verdict |", "|---|---|---|---|");
     for (const s of r.skills) {
@@ -651,7 +686,7 @@ export function formatEvalReport(r: EvalReport): string {
   const up = r.skills.flatMap((s) => s.cases).filter((c) => c.steppedUp);
   if (up.length > 0) lines.push(`${up.length} case(s) stepped up from ${STEP_UP_FROM} to ${STEP_UP_TO} runs (mixed results): ${up.map((c) => c.name).join(", ")}.`);
   const left = r.invocations.flatMap((i) => i.stepUpSkipped ?? []);
-  if (left.length > 0) lines.push(`the cap left ${left.length} mixed case(s) at ${STEP_UP_FROM} runs: ${left.join(", ")}.`);
+  if (left.length > 0) lines.push(`${r.unknownUsd ? "a run that gave no result" : "the cap"} left ${left.length} mixed case(s) at ${STEP_UP_FROM} runs: ${left.join(", ")}.`);
   const noTrace = r.invocations.reduce((n, i) => n + (i.tracesMissing ?? 0), 0);
   if (noTrace > 0) lines.push(`${noTrace} run(s) have no trace file to keep (no \`tracePath\`, or the file is gone).`);
   const errored = [...r.skills.flatMap((s) => s.cases), ...(r.smoke?.cases ?? [])].filter((c) => c.errors > 0);
@@ -663,6 +698,6 @@ export function formatEvalReport(r: EvalReport): string {
   if (resolved.length > 0) lines.push(`Models: ${resolved.join(", ")}.`);
   lines.push(...unfinished(r));
   if (r.notRun.length > 0) lines.push(coverageLine(r));
-  lines.push(`$${r.spentUsd.toFixed(2)} of the $${r.capUsd} ${r.budget} cap${r.capped ? ", stopped at the cap: results are partial" : r.partial ? ": results are partial" : ""}. Report: ${r.reportFile}`);
+  lines.push(`${spend(r)}${r.capped ? ", stopped at the cap: results are partial" : r.partial ? ": results are partial" : ""}. Report: ${r.reportFile}`);
   return lines.join("\n");
 }

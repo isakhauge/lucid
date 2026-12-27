@@ -2,6 +2,7 @@ import type { Database } from "bun:sqlite";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { HarnessConfig } from "../core/config";
+import { unknownCost } from "../core/money";
 import { type EvalReport, runEvals, TURN_LIMIT } from "../eval/run";
 import { stageTriggers } from "../eval/stage";
 import { contentHash } from "../store/fingerprint";
@@ -107,7 +108,10 @@ export interface MeasureOptions extends PlanOptions {
 export interface MeasureReport {
   results: { skill: string; score?: TriggerScore; /** Why there is no score. */ reason?: string; /** The cap is the reason. */ capped?: true }[];
   capUsd: number;
+  /** With `unknownUsd`, the most that can be spent. */
   spentUsd: number;
+  /** The part of `spentUsd` that nobody knows, because a run gave no cost. */
+  unknownUsd?: number;
   outDir: string;
 }
 
@@ -126,6 +130,10 @@ export function measureTriggers(o: MeasureOptions): MeasureReport {
   const report: MeasureReport = { results: [], capUsd: o.capUsd, spentUsd: 0, outDir: o.outDir };
   const skillsDir = join(o.pluginRoot, "skills");
   for (const skill of o.skills) {
+    if (report.unknownUsd) {
+      report.results.push({ skill, reason: "nobody knows what an earlier run cost, so no other one started" });
+      continue;
+    }
     const left = o.capUsd - report.spentUsd;
     if (left <= 0) {
       report.results.push({ skill, reason: "the cap was spent before its turn", capped: true });
@@ -137,6 +145,7 @@ export function measureTriggers(o: MeasureOptions): MeasureReport {
       kinds: ["trigger"], runs: RUNS, triggerTurns: TRIGGER_TURNS, outDir: join(o.outDir, skill), claude: o.claude,
     });
     report.spentUsd += r.spentUsd;
+    if (r.unknownUsd) report.unknownUsd = r.unknownUsd;
     const reason = flaw(r) ?? (triggerHash(skillsDir, skill) === textHash ? undefined : "its text changed during the test");
     if (reason) {
       report.results.push({ skill, reason, ...(r.capped ? { capped: true as const } : {}) });
@@ -159,7 +168,7 @@ export function formatMeasure(r: MeasureReport): string {
   return [
     ...r.results.map(({ skill, score, reason }) =>
       score ? `${skill}: trigger score ${score.mean.toFixed(2)} over ${score.cases} case(s), ${score.runs} run(s), on ${score.models.join(", ")}; $${score.costUsd.toFixed(4)}` : `${skill}: no score: ${reason}`),
-    `$${r.spentUsd.toFixed(4)} spent of the ${usd(r.capUsd)} cap.`,
+    `$${(r.spentUsd - (r.unknownUsd ?? 0)).toFixed(4)} spent of the ${usd(r.capUsd)} cap${r.unknownUsd ? `, and a run gave no result: ${unknownCost(r.unknownUsd)}` : ""}.`,
     `Results: ${r.outDir}`,
   ].join("\n");
 }

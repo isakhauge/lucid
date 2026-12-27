@@ -8,6 +8,7 @@ import { FM_001, FM_002, FM_003, FM_004, FM_005, FM_006, FM_007, FM_008, FM_009,
 import { LANG_001, LANG_002, LANG_003, LANG_004, LANG_005, LANG_006, LANG_007 } from "./lang";
 import { LAY_001, LAY_002 } from "./lay";
 import { PRIV_001, PRIV_002 } from "./priv";
+import { RUN_001 } from "./run";
 import { REQ_001, REQ_002, REQ_003 } from "./req";
 import { SHARE_001, SHARE_002, SHARE_003 } from "./share";
 import { STD_001, STD_002, useRegistry } from "./std";
@@ -28,6 +29,7 @@ export const RULES = createRegistry([
   SIZE_001, SIZE_002, SIZE_003, SIZE_004, SIZE_005, SIZE_006,
   SHARE_001, SHARE_002, SHARE_003,
   REQ_001, REQ_002, REQ_003,
+  RUN_001,
   REG_001, REG_002, REG_003,
   FD_001, FD_002, FD_003, FD_004, FD_005,
   INT_001, INT_002, INT_003,
