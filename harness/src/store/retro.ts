@@ -208,7 +208,7 @@ export function formatRetro(r: Retro): string {
     out.push(
       "",
       ...table([
-        ["HIGHEST COST", "uses", "cost", "work per use", "waiting", "stopped", "good / bad"],
+        [`HIGHEST COST, of the skills with ${r.minUses} uses or more`, "uses", "cost", "work per use", "waiting", "stopped", "good / bad"],
         ...r.skills.map((s) => [bare(s.skill), String(s.uses), usd(s.estimatedUsd), s.medianWorkMs === undefined ? "-" : time(s.medianWorkMs), time(s.waitMs), String(s.stopped), `${s.good} / ${s.bad}`]),
       ]),
       "The order says what a skill cost, not how good it is. Work per use is the median.",

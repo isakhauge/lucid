@@ -106,6 +106,7 @@ describe("store retro", () => {
     // One slow use says nothing about a skill with few, so no median is given.
     expect(r.tooFew[0]).not.toHaveProperty("medianWorkMs");
     const out = formatRetro(r);
+    expect(out).toContain("HIGHEST COST, of the skills with 10 uses or more");
     expect(out).toContain("TOO FEW TO JUDGE");
     expect(out).toContain("2 of 4 skills have fewer than 10 uses");
     expect(out).toMatch(/building +3 .*0 \/ 3/);
