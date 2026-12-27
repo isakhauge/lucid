@@ -341,6 +341,32 @@ test('the pages load from an installed plugin, with no tsconfig.json above them 
   expect(run.exitCode).toBe(0)
 })
 
+test('the skill may run its own command without a question, and nothing else', () => {
+  const skill = readFileSync(join(import.meta.dir, '..', 'SKILL.md'), 'utf8')
+  const dir = '/h/.claude/plugins/cache/lucid/lucid/1.2.3/skills/inventory-map-skills'
+  const fill = (text: string) => text.replaceAll('${CLAUDE_SKILL_DIR}', dir).replaceAll('${CLAUDE_PLUGIN_DATA}', '/h/.claude/plugins/data/lucid')
+  const command = fill(/^ *(bun .*)$/m.exec(skill)![1]!), rule = fill(/^allowed-tools: Bash\((.*)\)\r?$/m.exec(skill)![1]!)
+  // As Claude Code reads the rule: a star stands for any text, and the rest is word for word.
+  const isApproved = (text: string) => new RegExp(`^${rule.split('*').map(part => part.replace(/[.\\/()+?$^|[\]{}]/g, '\\$&')).join('.*')}$`).test(text)
+  const rest = `"${dir}/scripts/browse.ts" open "/h/.claude/plugins/data/lucid"`
+  expect(command).toBe(`bun --cwd=/ ${rest}`)
+  expect(isApproved(command)).toBe(true)
+  for (const other of [
+    `bun ${rest}`,
+    `bun --cwd=/h/project ${rest}`,
+    `bun --cwd=/ --cwd=/h/project ${rest}`,
+    `bun --preload "/h/other.ts" ${rest}`,
+    `bun --cwd=/ --preload "/h/other.ts" ${rest}`,
+    `bun --cwd=/ -e "1" ${rest}`,
+    `bun --cwd=/ "/h/other.ts" open "/h/.claude/plugins/data/lucid"`,
+    `bun --cwd=/ "/h/other.ts" ${rest}`,
+    `bun --cwd=/ "/h/browse.ts" open "/h/.claude/plugins/data/lucid"`,
+    `bun --cwd=/ "${dir}/scripts/../../other/scripts/browse.ts" open "/h/.claude/plugins/data/lucid"`,
+    `bun x a-package ${rest}`,
+    `bun --cwd=/ x a-package ${rest}`,
+  ]) expect(isApproved(other), other).toBe(false)
+})
+
 test('the command takes the data folder only, and starts no server with anything more', () => {
   const data = temp()
   for (const args of [[], ['open'], ['open', data, 'alpha'], ['open', plugin, data, 'alpha']]) {

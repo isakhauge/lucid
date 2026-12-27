@@ -1,13 +1,35 @@
 # Changelog
 
-## Unreleased
+## 0.15.0 - 2026-12-27
 
-- Lucid now leaves fewer files behind. The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply, and Lucid saves them only for a reason: a Mission for the work is open or you name one, you ask or say that the work goes on later or goes to someone else, the work stops halfway, or helper agents did part of it. Otherwise it ends with "Say 'save this' to keep it." Until now, it always saved them. Plans, tickets and research are saved as before.
-- A small change that you spell out in plain words, such as a new name for a function, no longer starts `/lucid:building` by itself, so Claude just makes it. You then get no promise of a test first or of a separate worktree. Type `/lucid:building` to have both. A bug whose cause is not known, a larger change and a ticket still start it.
-- When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read it, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
+### What changed
+- **Please update: Lucid allowed too much.** Until now, when you let Lucid show your mockups or its map of skills, Claude could also run other Bun code without asking you, until your next message. Now only the one script is allowed. This was so for the map since 0.5.0, and for the gallery of mockups since 0.10.0. The notes of 0.14.0 say that Lucid may open the gallery without asking you only with one safe command. That was not true then, and it is now.
+- Lucid now leaves fewer files behind. The cause of a bug, a map of some code, a list of concepts or a review of changes comes in full in the reply. Lucid saves it as a file only for a reason: a Mission for the work is open or you name one, you ask for it, you say that the work goes on later or goes to someone else, the work stops halfway, another skill needs the file, or helper agents did part of the work. Otherwise the reply ends with "Say 'save this' to keep it." Until now, Lucid always saved these. Plans, tickets and research are saved as before.
+- A small code change that you spell out in plain words no longer starts `/lucid:building` by itself, so Claude just makes it. You then get no promise of a test first or of a separate worktree. Type `/lucid:building` to have both. A bug whose cause is not known, a larger change and a ticket still start it.
+- Before Lucid edits code in a git repo, it opens a Mission and makes a worktree. A script now does both in one step, and also saves new results. Until now, Lucid went from skill to skill for this. The script overwrites no result, deletes nothing and leaves your own checkout as it is. It tells you which uncommitted changes stay there, and which ignored files, such as `.env`, the worktree does not have. If a branch or a name is taken, it changes nothing, and Lucid picks another one or asks you. The script needs Bun. Without Bun, Lucid says so and takes the single steps as before.
+- **Claude Code may ask you one more question.** Even if you have allowed it to write to Missions, it may still ask before it runs this script. A yes for this one command is enough. [The guide](https://github.com/isakhauge/lucid/blob/main/docs/guide.md#let-claude-code-write-to-missions) says what the script does. If you copied a line that starts with `Bash(bun --cwd=/` from the guide on 27 December 2026, remove it from your settings, because it allows any Bun code to run without a question.
+- When you work on Lucid's own skills, `bun run harness lint` now fails on a command that starts a script with Bun but lacks `--cwd=/` (`RUN-001`). In 0.14.0, this was only a warning. Lucid's own skills already pass.
+- When you work on Lucid's own skills, `bun run harness lint` now warns about a skill whose `allowed-tools` has a star before the path of a script, because such a rule allows other code too (`RUN-002`). This becomes an error in 0.16.0.
+- When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read the Store, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
 - When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
-- Lucid now opens a Mission, makes its worktree and saves a new result in one step, with a script, instead of going from skill to skill. The script overwrites no result, deletes nothing and leaves your own checkout as it is. It names what stays there uncommitted, and which ignored files, such as `.env`, the worktree does not have. If a branch or a name is taken, it stops before it changes anything, and Lucid asks you. It needs Bun. Without it, Lucid says so and takes the single steps as before.
-- If you have allowed Claude Code to write to Missions without asking, it may now ask before this script runs. The guide shows [the line to add](docs/guide.md#let-claude-code-write-to-missions).
+
+### Skill versions
+- ask-suggest-skills: 0.7.0 → 0.8.0 (minor: feature)
+- authoring-check-skill: 0.7.1 → 0.8.0 (minor: feature)
+- authoring-draft-skill: 0.7.1 → 0.8.0 (minor: feature)
+- authoring-refine-skill: 0.9.1 → 0.10.0 (minor: feature)
+- authoring-reshape-skills: 0.7.1 → 0.8.0 (minor: feature)
+- building: 0.4.0 → 0.5.0 (minor: wording; feature)
+- building-inspect-changes: 0.4.0 → 0.5.0 (minor: wording; feature)
+- inquiry-diagnose-bug: 0.5.0 → 0.6.0 (minor: wording; feature)
+- inquiry-explore-codebase: 0.4.2 → 0.5.0 (minor: wording; feature)
+- inquiry-extract-concepts: 0.2.2 → 0.3.0 (minor: wording; feature)
+- inventory-map-skills: 0.5.0 → 0.5.1 (patch: wording)
+- workspace-save-result: 0.4.0 → 0.5.0 (minor: new references/by-hand.md, scripts/mission.test.ts, scripts/mission.ts)
+- workspace-show-artifacts: 0.2.0 → 0.2.1 (patch: wording)
+
+### Standard
+- 0.7.0 → 0.8.0
 
 ## 0.14.1 - 2026-12-27
 

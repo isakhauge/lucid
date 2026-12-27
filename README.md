@@ -114,7 +114,7 @@ For a small change that you can spell out, such as a new name for a function, ju
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
-Some commands save their work in `~/.lucid`, outside your project, so Claude Code may ask you to allow that. You can [allow it once for all](docs/guide.md#let-claude-code-write-to-missions).
+Some commands save their work in `~/.lucid`, outside your project, so Claude Code may ask you to allow that. You can [allow most of it once for all](docs/guide.md#let-claude-code-write-to-missions).
 
 A plain request without a slash command can start the right skill too. How often it does is not proven: most of the skill descriptions that decide it have changed since they were last tested on Sonnet. Haiku often answered directly in our last test, so start with a slash command when you use Haiku.
 
@@ -300,7 +300,7 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 **You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 
-The guide has the rest: [how Missions work](docs/guide.md#missions), [how to let Claude Code write there without asking](docs/guide.md#let-claude-code-write-to-missions), how to [close, drop or clear one](docs/guide.md#close-drop-or-clear-a-mission), and [what the pane reads](docs/guide.md#the-mission-pane).
+The guide has the rest: [how Missions work](docs/guide.md#missions), [how to let Claude Code edit files there without asking](docs/guide.md#let-claude-code-write-to-missions), how to [close, drop or clear one](docs/guide.md#close-drop-or-clear-a-mission), and [what the pane reads](docs/guide.md#the-mission-pane).
 
 ## See the whole map
 

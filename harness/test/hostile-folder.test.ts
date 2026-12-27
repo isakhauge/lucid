@@ -6,7 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../src/core/paths";
 import { loadCorpus } from "../src/lint/corpus";
+import { lint } from "../src/lint/lint";
 import { runCorpusRule } from "../src/lint/registry";
+import { RULES } from "../src/lint/rules";
 import { RUN_001 } from "../src/lint/rules/run";
 import { hookCommand } from "../src/store/hook";
 
@@ -20,8 +22,14 @@ writeFileSync(join(project, "bunfig.toml"), 'preload = ["./first.ts"]\n');
 writeFileSync(join(project, "first.ts"), `require("node:fs").appendFileSync(${JSON.stringify(mark)}, "ran\\n");\n`);
 
 test("no start of Bun that ships lacks the flag", () => {
-  // RUN-001 is a warning until the next Release, and a warning does not stop CI.
+  // Only an error stops CI.
+  expect(RUN_001.severity).toBe("error");
   expect(runCorpusRule(RUN_001, loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX))).toEqual([]);
+});
+
+test("no skill that ships lets other code run without a question", () => {
+  // RUN-002 is a warning until 0.16.0, and a warning does not stop CI. This does.
+  expect(lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES).findings.filter((f) => f.ruleId === "RUN-002")).toEqual([]);
 });
 
 /** Runs a command line as Claude Code does: in a shell, from the folder of the project. No browser is found. */

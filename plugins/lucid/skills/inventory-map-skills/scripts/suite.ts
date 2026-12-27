@@ -364,7 +364,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
       link(skill.name, id, 'runs')
     }
   }
-  // A skill may run another skill's script: its `allowed-tools` names it as Bash(bun */<folder>/<script> ...).
+  // A skill may run another skill's script: its `allowed-tools` names it as Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/../<folder>/scripts/<script>" ...).
   for (const skill of skills) {
     const head = skill.text.split(/\r?\n---\r?\n/)[0]!
     for (const match of head.matchAll(/Bash\(\w+ [^)]*?\/([\w.-]+\/(?:scripts\/)?[\w.-]+\.\w+)/g)) {
