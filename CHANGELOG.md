@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Lucid now opens a Mission, makes its worktree and saves a new result in one step, with a script, instead of going from skill to skill. The script overwrites no result, deletes nothing and leaves your own checkout as it is. It names what stays there uncommitted, and which ignored files, such as `.env`, the worktree does not have. If a branch or a name is taken, it stops before it changes anything, and Lucid asks you. It needs Bun. Without it, Lucid says so and takes the single steps as before.
-- If you have allowed Claude Code to write to Missions without asking, it may now ask before this script runs. The guide shows [the line to add](docs/guide.md#let-claude-code-write-to-missions).
 - When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read it, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
 - When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
+- Lucid now opens a Mission, makes its worktree and saves a new result in one step, with a script, instead of going from skill to skill. The script overwrites no result, deletes nothing and leaves your own checkout as it is. It names what stays there uncommitted, and which ignored files, such as `.env`, the worktree does not have. If a branch or a name is taken, it stops before it changes anything, and Lucid asks you. It needs Bun. Without it, Lucid says so and takes the single steps as before.
+- If you have allowed Claude Code to write to Missions without asking, it may now ask before this script runs. The guide shows [the line to add](docs/guide.md#let-claude-code-write-to-missions).
 
 ## 0.14.1 - 2026-12-27
 

@@ -144,7 +144,8 @@ describe('a worktree', () => {
     expect(out).toContain(`note: uncommitted changes stay in ${plain(shop)}: a.txt, new.txt`)
     expect(out).toContain('the worktree does not have them: .env')
     expect({ files: everything(shop), state: git(shop, 'status', '--porcelain'), branch: git(shop, 'branch', '--show-current') }).toEqual(before)
-    expect(read(tree, 'a.txt')).toBe('one\n')
+    // With the line ends that the user's git writes, such as on Windows.
+    expect(read(tree, 'a.txt').replaceAll('\r\n', '\n')).toBe('one\n')
     expect(git(tree, 'branch', '--show-current')).toBe('late')
     expect(read(mission, 'mission.md')).toContain(`- ${plain(shop)}, branch \`late\`, worktree ${plain(tree)}\n`)
   })
