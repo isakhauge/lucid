@@ -17,6 +17,24 @@ export function frontDoors(db: Database): Set<string> {
   return new Set(rows.filter((r) => isOwnSkill(r.skill_name) && !isInternalDescription(r.description)).map((r) => r.skill_name));
 }
 
+/**
+ * The skills that suggest Front Doors: an Internal Skill that declares more than half of the other Front Doors in
+ * `metadata.requires`, and its own Front Door. The Linter keeps that list complete (FD-003), and every other skill
+ * declares a few at most. Not all of them, because an older installed version can leave a Front Door here that no skill declares any more.
+ */
+export function suggesters(db: Database): Set<string> {
+  const doors = frontDoors(db);
+  const rows = db.query("SELECT skill_name AS skill, description, requires FROM skill_registry WHERE requires IS NOT NULL").all() as { skill: string; description: string; requires: string }[];
+  const out = new Set<string>();
+  for (const r of rows) {
+    const door = internalTo(r.description);
+    if (!door || !doors.has(door)) continue;
+    const named = new Set(r.requires.split(" ").filter((s) => s !== door && doors.has(s)));
+    if (named.size * 2 > doors.size - 1) out.add(r.skill).add(door);
+  }
+  return out;
+}
+
 export interface SkillSource {
   /** The plugin name, or "user" for ~/.claude/skills. */
   source: string;

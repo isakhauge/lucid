@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadConfig } from "../src/core/config";
+import { SKILLS_DIR } from "../src/core/paths";
+import { detectFindings } from "../src/improve/findings";
 import { auditMissedTriggers, claudeJudge, type Judge } from "../src/store/audit";
 import { closeStore, openStore } from "../src/store/db";
 import { importFiles } from "../src/store/import";
@@ -381,6 +383,22 @@ describe("merge-candidates", () => {
     const pairs = (runQuery(db, "merge-candidates", qcfg, NOW) as { a: string; b: string }[]).map((p) => `${p.a} ${p.b}`);
     expect(pairs).toContain(`${OWN}:drafting-notes ${OWN}:writing-notes`);
     expect(pairs).not.toContain(`${OWN}:planning ${OWN}:planning-grill-plan`);
+    db.close();
+  });
+
+  test("the skill that suggests Front Doors is never one of a pair; two ordinary skills in the same sessions still are", () => {
+    const db = openStore(":memory:");
+    // The repo's own skills: what `ask` declares decides, and not its name.
+    syncRegistry(db, [{ source: OWN, namespace: OWN, skillsDir: SKILLS_DIR }]);
+    // A Front Door that only an older installed version has, so no current skill declares it.
+    db.run(`INSERT INTO skill_registry (skill_name, description, requires, source, registered_at) VALUES ('${OWN}:zebra', 'Counts stripes. Use when a zebra needs counting.', '', '${OWN}', 0)`);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
+       VALUES (?, 'src', ?, ?, 'user', 'typed_command', ?, ?, 'turn_end', 'success', 1000)`,
+    );
+    for (let i = 0; i < 10; i++) ["ask", "ask-suggest-skills", "workspace", "thinking"].forEach((s, k) => inv.run(`s${i}`, k, `${OWN}:${s}`, NOW + k, NOW + k));
+    const merges = detectFindings(db, { config: qcfg, now: NOW }).filter((f) => f.kind === "merge");
+    expect(merges.map((f) => f.skill)).toEqual(["thinking+workspace"]);
     db.close();
   });
 
