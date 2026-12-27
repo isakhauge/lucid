@@ -58,6 +58,24 @@ function marks(folder: string): string[] {
   }
 }
 
+/**
+ * Reads the Store while another process may be writing to it. SQLite refuses a reader at once with SQLITE_BUSY while that
+ * process closes the Store, and it can do so at any statement. So this starts again from the opening, until `end`.
+ */
+function readWhenFree<T>(path: string, end: number, read: (db: Database) => T): T {
+  for (; ; Bun.sleepSync(20)) {
+    let db: Database | undefined;
+    try {
+      db = new Database(path, { readonly: true });
+      return read(db);
+    } catch (err) {
+      if (!String((err as { code?: string }).code).startsWith("SQLITE_BUSY") || Date.now() >= end) throw err;
+    } finally {
+      db?.close();
+    }
+  }
+}
+
 const isLink = (path: string) => lstatSync(path).isSymbolicLink();
 const link = (target: string, path: string) => symlinkSync(target, path, "junction");
 
@@ -186,23 +204,21 @@ describe("the hook at the start of a session", () => {
     expect(start()).toEqual({ code: 0, out: "" });
     expect(existsSync(join(h.new, "store.sqlite"))).toBe(false);
     fill(h.new);
-    const pass = () => {
-      const db = new Database(join(h.new, "store.sqlite"), { readonly: true });
-      try {
-        return { finished: getMeta(db, "last_nightly"), problem: passProblem(db) };
-      } finally {
-        db.close();
-      }
-    };
+    const end = Date.now() + 70_000;
+    const pass = () => readWhenFree(join(h.new, "store.sqlite"), end, (db) => ({ finished: getMeta(db, "last_nightly"), problem: passProblem(db) }));
     expect(pass()).toEqual({ finished: undefined, problem: undefined });
     expect(h.spawn(["bun", CLI, "store", "import", "--hook", "--start"], { LUCID_HARNESS_NO_HOOK: "1" })).toEqual({ code: 0, out: "" });
     const began = Date.now();
     expect(start()).toEqual({ code: 0, out: "" });
     // The pass runs git once for each skill that was never used, here all of them. On Windows a process in the background
     // needs up to 20 seconds for that. So this waits for the pass, which `passProblem` gives up on after a minute.
-    while (!pass().finished && !pass().problem && Date.now() - began < 65_000) await Bun.sleep(100);
-    expect(pass().problem).toBeUndefined();
-    expect(Number(pass().finished)).toBeGreaterThanOrEqual(began);
+    let last = pass();
+    while (!last.finished && !last.problem && Date.now() < end) {
+      await Bun.sleep(100);
+      last = pass();
+    }
+    expect(last.problem).toBeUndefined();
+    expect(Number(last.finished)).toBeGreaterThanOrEqual(began);
   }, 90_000);
 });
 
