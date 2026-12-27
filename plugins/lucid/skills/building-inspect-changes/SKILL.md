@@ -27,7 +27,7 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 
    Done when both axes have read the whole diff, and every requirement of the spec has its judgment.
 6. Check each finding against the code around it, and drop the ones that do not hold. For wrong behavior, give an input and the wrong result it leads to. Done when each finding has its `file:line` and its evidence.
-7. Deliver the two lists under "Standards" and "Spec", worst first in each. End with the count and the worst finding of each, and with how many requirements of the spec are met, out of how many. Save the same lists to the Workflow File `review-<branch>.md` through `lucid:workspace`. Done when the reply and the file hold both lists.
+7. Deliver the two lists under "Standards" and "Spec", worst first in each. End with the count and the worst finding of each, and with how many requirements of the spec are met, out of how many. Save the same lists to the Workflow File `review-<branch>.md` through `lucid:workspace`, when the rule on saving below asks for it. Done when the reply holds both lists, and so does the Workflow File, if one is saved.
 
 ## Invariants
 
@@ -36,9 +36,10 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 - Keep the two lists apart: do not merge them or rank one against the other, because a change can pass one and fail the other.
 - Each finding has its `file:line` and its evidence.
 - A documented rule wins over a smell, and each smell is marked as a judgment call.
+- Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
 - Change no code.
 - Post to a pull request only when the user asks, through `lucid:git`.
 
 ## Definition of done
 
-Two separate lists of findings on a diff, one under "Standards" and one under "Spec", worst first in each, with the count and the worst finding of each, and how many requirements are met. Stop when the reply and the Workflow File hold both lists.
+Two separate lists of findings on a diff, one under "Standards" and one under "Spec", worst first in each, with the count and the worst finding of each, and how many requirements are met. Stop when the reply holds both lists, and so does the Workflow File, if one is saved.

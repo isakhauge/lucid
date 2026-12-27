@@ -46,6 +46,14 @@ Otherwise, use these lines word for word, and do not link the file, because each
 
 A Front Door takes only the first line. So does a body near its size limit whose moves already say what each question holds.
 
+## Saving a result
+
+A plan, tickets, research and the log of an expedition are always saved, because a later step needs them. A skill whose result is complete in its reply, such as a diagnosis, saves only for a reason. It has this line under Invariants, word for word, and its step says "when the rule on saving below asks for it":
+
+```markdown
+- Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
+```
+
 ## Front Doors
 
 A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Match says what to do when no row fits: say in one line that this command does not cover the request, then, when it came from the user, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Its `Input: …` line ends with these sentences, word for word, unless the Front Door has an answer of its own for a user who types only the command:

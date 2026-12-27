@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Lucid now leaves fewer files behind. The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply, and Lucid saves them only for a reason: a Mission for the work is open or you name one, you ask or say that the work goes on later or goes to someone else, the work stops halfway, or helper agents did part of it. Otherwise it ends with "Say 'save this' to keep it." Until now, it always saved them. Plans, tickets and research are saved as before.
+- A small change that you spell out in plain words, such as a new name for a function, no longer starts `/lucid:building` by itself, so Claude just makes it. You then get no promise of a test first or of a separate worktree. Type `/lucid:building` to have both. A bug whose cause is not known, a larger change and a ticket still start it.
 - When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read it, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
 - When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
 
