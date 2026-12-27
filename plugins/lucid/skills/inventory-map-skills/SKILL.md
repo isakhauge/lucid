@@ -2,7 +2,7 @@
 name: inventory-map-skills
 description: Maps Lucid's skills. Internal to lucid:inventory.
 user-invocable: false
-allowed-tools: Bash(bun --cwd=/ *browse.ts* open*)
+allowed-tools: Bash(bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/browse.ts" open "${CLAUDE_PLUGIN_DATA}")
 metadata:
   task-type: sequential
   deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them

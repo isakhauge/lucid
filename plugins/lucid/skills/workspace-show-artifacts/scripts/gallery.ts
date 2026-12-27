@@ -204,7 +204,7 @@ function launch(path: string) {
 if (import.meta.main) {
   const [folder, ...rest] = process.argv.slice(2)
   if (!folder || rest.length > 0) {
-    console.error('usage: bun gallery.ts <the full path of artifacts/>')
+    console.error('usage: bun --cwd=/ gallery.ts <the full path of artifacts/>')
     process.exit(2)
   }
   try {
