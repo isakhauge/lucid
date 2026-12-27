@@ -110,6 +110,8 @@ These need something to work on:
 | `/lucid:git commit my changes and open a pull request` | changes in a git repo |
 | `/lucid:language make this paragraph easier to read` | a paragraph |
 
+For a small change that you can spell out, such as a new name for a function, just ask Claude: Lucid stays out of it unless you type a command.
+
 Not sure which one fits? `/lucid:ask` suggests where to start.
 
 Some commands save their work in `~/.lucid`, outside your project, so Claude Code may ask you to allow that. You can [allow it once for all](docs/guide.md#let-claude-code-write-to-missions).
@@ -294,7 +296,7 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 **Your checkout stays as it is.** When Lucid edits files in a git repo, it works in a separate copy (a worktree) on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. Your own checkout changes only when you ask for that or agree to it, such as with a commit, a merge, or log lines that help to find a bug. Two cases differ: if you start Claude Code in a worktree that you made, Lucid edits right there, and in a folder without git it asks first.
 
-**Your work is kept.** Plans, research, tickets and mockups go into one folder per goal, called a Mission: `~/.lucid/missions/<goal>/`. A later session can go on from the files alone, from any folder.
+**Your work is kept.** Plans, research, tickets and mockups go into one folder per goal, called a Mission: `~/.lucid/missions/<goal>/`. A later session can go on from the files alone, from any folder. A short result, such as the cause of a bug, stays in the reply, and you can say "save this" to keep it.
 
 **You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 

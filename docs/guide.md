@@ -67,7 +67,9 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 ## Missions
 
-**Where.** Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets, mockups and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
+**Where.** Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, decision maps, tickets and mockups. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
+
+**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, or when helper agents did part of it. Otherwise it writes no file, and you can say "save this" to keep the result.
 
 **What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
 
