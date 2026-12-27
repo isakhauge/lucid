@@ -1,3 +1,4 @@
+import { noUsage, type Usage, USAGE_KEYS } from "./cost";
 import { simhash } from "./fingerprint";
 
 /**
@@ -6,7 +7,7 @@ import { simhash } from "./fingerprint";
  * and Fingerprints, and no prompt, file or tool-argument text.
  */
 
-export interface ParsedInvocation {
+export interface ParsedInvocation extends Usage {
   seq: number;
   skill: string;
   /** Index into `invocations` of the span open in the same turn when this one anchored, or undefined. */
@@ -18,8 +19,14 @@ export interface ParsedInvocation {
   endedAt: number;
   endKind: "next_anchor" | "turn_end" | "session_end";
   outcome: "success" | "error" | "denied" | "interrupted";
-  inputTokens: number;
-  outputTokens: number;
+  /** The model of its replies. Undefined without a reply, and with replies of more than one model: no one price fits them. */
+  model?: string;
+  /** The version of the plugin that the skill was loaded from, or "unversioned" for any other folder, such as a checkout. */
+  pluginVersion?: string;
+  /** Time in which the skill stood still for the user: a question, or a permission prompt with the call that it was about. */
+  waitUserMs: number;
+  /** Time in which the session stood still for something else: watched checks, a pause, a helper agent or a background job. */
+  waitBackgroundMs: number;
   toolCalls: number;
   errors: number;
   denials: number;
@@ -60,12 +67,22 @@ export interface ParsedTranscript {
   startedAt?: number;
   endedAt?: number;
   lastUuid?: string;
-  totals: { costUsd?: number; toolMs?: number; linesAdded?: number; linesRemoved?: number; inputTokens: number; outputTokens: number };
+  totals: Usage & { costUsd?: number; toolMs?: number; linesAdded?: number; linesRemoved?: number };
+  /** The tokens of the replies outside every span, and their model by the rule of an Invocation's. */
+  outside: Usage & { model?: string };
+  /** What Claude Code itself says that the session cost, per model. */
+  modelCosts: ModelCost[];
   invocations: ParsedInvocation[];
   toolCalls: ParsedToolCall[];
   feedback: ParsedFeedback[];
   agents: ParsedAgent[];
   prompts: ParsedPrompt[];
+}
+
+export interface ModelCost extends Usage {
+  model: string;
+  webSearches: number;
+  costUsd: number;
 }
 
 export interface ParsedPrompt {
@@ -99,12 +116,21 @@ type TranscriptRecord = {
   attachment?: { type?: string; names?: unknown; isInitial?: boolean };
   attributionSkill?: string | null;
   toolDenialKind?: unknown;
+  /** Who or what let a tool call run. Its source starts with "user" when a person answered the permission prompt. */
+  permissionDecision?: { source?: unknown } | null;
   toolUseResult?: unknown;
   totalCostUSD?: number;
   totalToolDuration?: number;
   totalLinesAdded?: number;
   totalLinesRemoved?: number;
-  message?: { content?: string | Block[]; usage?: { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number } };
+  modelUsage?: Record<string, { inputTokens?: number; outputTokens?: number; cacheReadInputTokens?: number; cacheCreationInputTokens?: number; cacheCreationEphemeral1hInputTokens?: number; webSearchRequests?: number; costUSD?: number }>;
+  message?: {
+    id?: string;
+    model?: string;
+    stop_reason?: string | null;
+    content?: string | Block[];
+    usage?: { input_tokens?: number; output_tokens?: number; cache_creation_input_tokens?: number; cache_read_input_tokens?: number; cache_creation?: { ephemeral_1h_input_tokens?: number } | null };
+  };
 };
 
 const COMMAND = /<command-name>\/?([^<\s]+)<\/command-name>/;
@@ -113,6 +139,18 @@ const AGENT_TOOLS = new Set(["Agent", "Task"]);
 const INTERRUPT = /^\[Request interrupted by user/;
 /** Text Claude Code writes into user records that the user did not type as a prompt. */
 const NOT_A_PROMPT = /^\s*<(local-command-|command-|system-reminder|bash-|task-notification)/;
+
+/** Claude Code's own messages, such as an error, carry this in place of a model. */
+const NO_MODEL = "<synthetic>";
+/** The first line of the record that holds a started skill's text. */
+const SKILL_FOLDER = /^Base directory for this skill: (.+)/;
+/** The end of a skill's folder in an installed plugin: its version, `skills` and the skill. */
+const VERSIONED = /[\\/](\d+\.\d+\.\d+)[\\/]skills[\\/][^\\/]+[\\/]?$/;
+/** The tools that ask the user something. */
+const QUESTION_TOOLS = new Set(["AskUserQuestion", "ExitPlanMode"]);
+/** A shell command that only waits: for the checks on GitHub, or for ten seconds or more. */
+const WAITING_COMMAND = /\bgh\s+run\s+watch\b|\bgh\s+pr\s+checks\b[^\n;|&]*\s--watch\b|\bsleep\s+\d{2,}/;
+const NOTIFICATION = /^\s*<task-notification/;
 
 /** What Claude Code writes around text that a person pasted into a prompt. */
 const PASTED = /<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content\b[^>]*>/g;
@@ -135,10 +173,50 @@ export function sameSkill(attribution: string | null | undefined, skill: string)
   return attribution === skill || bare(attribution) === bare(skill);
 }
 
+/** The tokens in a reply's usage record. */
+function usageOf(u: NonNullable<NonNullable<TranscriptRecord["message"]>["usage"]>): Usage {
+  const written = u.cache_creation_input_tokens ?? 0;
+  const hour = Math.min(written, u.cache_creation?.ephemeral_1h_input_tokens ?? 0);
+  const read = u.cache_read_input_tokens ?? 0;
+  return { inputTokens: (u.input_tokens ?? 0) + written + read, cacheWrite5mTokens: written - hour, cacheWrite1hTokens: hour, cacheReadTokens: read, outputTokens: u.output_tokens ?? 0 };
+}
+
+function modelCosts(r: TranscriptRecord): ModelCost[] {
+  return Object.entries(r.modelUsage ?? {}).map(([model, m]) => ({
+    model,
+    ...usageOf({
+      input_tokens: m.inputTokens, output_tokens: m.outputTokens, cache_read_input_tokens: m.cacheReadInputTokens, cache_creation_input_tokens: m.cacheCreationInputTokens,
+      cache_creation: { ephemeral_1h_input_tokens: m.cacheCreationEphemeral1hInputTokens },
+    }),
+    webSearches: m.webSearchRequests ?? 0,
+    costUsd: m.costUSD ?? 0,
+  }));
+}
+
+interface Wait {
+  from: number;
+  to: number;
+}
+
+/** The time that the waits cover between two moments. Waits that overlap count once. */
+function covered(waits: Wait[], start: number, end: number): number {
+  let ms = 0;
+  let upTo = start;
+  for (const w of [...waits].sort((a, b) => a.from - b.from)) {
+    const from = Math.max(w.from, upTo);
+    const to = Math.min(w.to, end);
+    if (to > from) ms += to - from;
+    upTo = Math.max(upTo, to);
+  }
+  return ms;
+}
+
 export function parseTranscript(text: string, opts: { isSubagent?: boolean; withText?: boolean } = {}): ParsedTranscript {
   const out: ParsedTranscript = {
     isSubagent: opts.isSubagent ?? false,
-    totals: { inputTokens: 0, outputTokens: 0 },
+    totals: noUsage(),
+    outside: noUsage(),
+    modelCosts: [],
     invocations: [],
     toolCalls: [],
     feedback: [],
@@ -146,8 +224,18 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     prompts: [],
   };
   const byToolUseId = new Map<string, ParsedToolCall>();
+  /** Per reply: Claude Code writes one record for each block of it, and repeats the usage of the whole reply in each. */
+  const replies = new Map<string, { usage: Usage; model?: string; span?: ParsedInvocation }>();
+  const waits = new Map<ParsedInvocation, { user: Wait[]; background: Wait[] }>();
+  const wait = (span: ParsedInvocation | undefined, kind: "user" | "background", from: number, to: number) => {
+    if (span) (waits.get(span) ?? waits.set(span, { user: [], background: [] }).get(span)!)[kind].push({ from, to });
+  };
+  /** The calls whose command only waits. */
+  const waiting = new Set<ParsedToolCall>();
+  /** Claude ended its turn, and nothing came after it yet. */
+  let idle = false;
   let open: ParsedInvocation | undefined;
-  let pendingCommand: { skill: string; at: number } | undefined;
+  let pendingCommand: { skill: string; at: number; version?: string } | undefined;
   let lastAt = 0;
   let seq = 0;
   let skills: ReadonlySet<string> | undefined;
@@ -166,9 +254,10 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     close("next_anchor");
     open = {
       seq: seq++, skill, parent, invokedBy, anchor, confirmed, startedAt: at, endedAt: at, endKind: "session_end", outcome: "success",
-      inputTokens: 0, outputTokens: 0, toolCalls: 0, errors: 0, denials: 0, corrections: 0, interrupted: false,
+      ...noUsage(), waitUserMs: 0, waitBackgroundMs: 0, toolCalls: 0, errors: 0, denials: 0, corrections: 0, interrupted: false,
     };
     out.invocations.push(open);
+    return open;
   };
   const feedback = (kind: ParsedFeedback["kind"], at: number, invocation = current()) => out.feedback.push({ kind, at, invocation });
 
@@ -185,6 +274,7 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
       out.totals.toolMs = r.totalToolDuration ?? out.totals.toolMs;
       out.totals.linesAdded = r.totalLinesAdded ?? out.totals.linesAdded;
       out.totals.linesRemoved = r.totalLinesRemoved ?? out.totals.linesRemoved;
+      if (r.modelUsage) out.modelCosts = modelCosts(r);
       continue;
     }
     if (opts.withText && r.type === "attachment" && r.attachment?.type === "skill_listing" && Array.isArray(r.attachment.names)) {
@@ -195,6 +285,7 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     }
     if (r.type !== "user" && r.type !== "assistant") continue;
     const at = r.timestamp ? Date.parse(r.timestamp) : lastAt;
+    const before = lastAt;
     lastAt = Number.isFinite(at) ? at : lastAt;
     out.sessionId ??= r.sessionId;
     out.cwd ??= r.cwd;
@@ -213,34 +304,54 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
     if (r.type === "assistant") {
       unanswered = [];
       if (pendingCommand) {
-        if (sameSkill(r.attributionSkill, pendingCommand.skill)) start(pendingCommand.skill, "user", "typed_command", pendingCommand.at, true);
+        if (sameSkill(r.attributionSkill, pendingCommand.skill)) start(pendingCommand.skill, "user", "typed_command", pendingCommand.at, true).pluginVersion = pendingCommand.version;
         pendingCommand = undefined;
       }
-      const usage = r.message?.usage;
-      const inTokens = (usage?.input_tokens ?? 0) + (usage?.cache_creation_input_tokens ?? 0) + (usage?.cache_read_input_tokens ?? 0);
-      const outTokens = usage?.output_tokens ?? 0;
-      out.totals.inputTokens += inTokens;
-      out.totals.outputTokens += outTokens;
       for (const b of blocks) {
         if (b.type !== "tool_use" || !b.name) continue;
         const skill = b.name === "Skill" ? b.input?.skill : undefined;
         if (typeof skill === "string" && skill) start(skill, "claude", "skill_tool_use", lastAt, false);
         const call: ParsedToolCall = { seq: out.toolCalls.length, invocation: current(), tool: b.name, isError: false, denied: false, at: lastAt };
         out.toolCalls.push(call);
+        // Read here and kept nowhere, like all text.
+        if (AGENT_TOOLS.has(b.name) || (b.name === "Bash" && WAITING_COMMAND.test(String(b.input?.command ?? "")))) waiting.add(call);
         if (b.id) byToolUseId.set(b.id, call);
         if (open) open.toolCalls++;
       }
       if (open) {
         if (sameSkill(r.attributionSkill, open.skill)) open.confirmed = true;
-        open.inputTokens += inTokens;
-        open.outputTokens += outTokens;
         open.endedAt = lastAt;
+      }
+      idle = r.message?.stop_reason === "end_turn";
+      if (r.message?.usage && r.message.model !== NO_MODEL) {
+        const id = r.message.id ?? r.uuid ?? `record ${replies.size}`;
+        const reply = replies.get(id) ?? { usage: noUsage() };
+        replies.set(id, reply);
+        const now = usageOf(r.message.usage);
+        for (const k of USAGE_KEYS) reply.usage[k] = Math.max(reply.usage[k], now[k]);
+        reply.model = r.message.model;
+        // The reply that starts a skill belongs to that skill, also when a text comes before the start.
+        reply.span = open;
       }
       continue;
     }
 
     // A user record: tool results, a typed command, an interrupt, or a prompt.
-    if (r.isMeta) continue;
+    if (r.isMeta) {
+      const folder = blocks.map((b) => SKILL_FOLDER.exec(b.text ?? "")?.[1]).find(Boolean);
+      if (folder) {
+        const version = VERSIONED.exec(folder)?.[1] ?? "unversioned";
+        const skill = folder.split(/[\\/]/).filter(Boolean).at(-1);
+        if (pendingCommand) pendingCommand.version = version;
+        else {
+          const span = out.invocations.findLast((i) => i.pluginVersion === undefined && sameSkill(skill, i.skill));
+          if (span) span.pluginVersion = version;
+        }
+      }
+      continue;
+    }
+    if (idle && (r.origin?.kind === "task-notification" || NOTIFICATION.test(blocks[0]?.text ?? ""))) wait(open, "background", before, lastAt);
+    idle = false;
     let prompt = false;
     for (const b of blocks) {
       if (b.type === "tool_result") {
@@ -266,6 +377,11 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
           feedback("interrupt", lastAt, call?.invocation);
         }
         if (inv) inv.endedAt = lastAt;
+        if (call) {
+          const asked = QUESTION_TOOLS.has(call.tool) || r.toolDenialKind === "user-rejected" || String(r.permissionDecision?.source ?? "").startsWith("user");
+          if (asked) wait(inv, "user", call.at, lastAt);
+          else if (waiting.has(call)) wait(inv, "background", call.at, lastAt);
+        }
         continue;
       }
       if (b.type !== "text" || typeof b.text !== "string") continue;
@@ -298,6 +414,20 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
   }
   close("session_end");
 
+  const models = new Map<Usage, Set<string | undefined>>();
+  for (const { usage, model, span } of replies.values()) {
+    const owner = span ?? out.outside;
+    for (const k of USAGE_KEYS) {
+      out.totals[k] += usage[k];
+      owner[k] += usage[k];
+    }
+    (models.get(owner) ?? models.set(owner, new Set()).get(owner)!).add(model);
+  }
+  for (const [owner, used] of models) if (used.size === 1) (owner as ParsedTranscript["outside"]).model = [...used][0];
+  for (const [inv, w] of waits) {
+    inv.waitUserMs = covered(w.user, inv.startedAt, inv.endedAt);
+    inv.waitBackgroundMs = covered([...w.user, ...w.background], inv.startedAt, inv.endedAt) - inv.waitUserMs;
+  }
   for (const inv of out.invocations) {
     inv.outcome = inv.interrupted ? "interrupted" : inv.denials > 0 ? "denied" : inv.errors > 0 ? "error" : "success";
   }

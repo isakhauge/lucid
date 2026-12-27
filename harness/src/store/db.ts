@@ -313,6 +313,46 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_trigger_scores ON trigger_scores(skill, text_hash);
   `,
+  // 10: what a use ran on, used and waited for. The older rows count each reply once per record, so `store repair --apply` reads their transcripts again.
+  // No foreign key to skill_invocations: the importer of an older checkout deletes its rows first, and would fail on it.
+  `
+  ALTER TABLE skill_invocations ADD COLUMN model TEXT;                      -- NULL: no reply, more than one model, or imported by an older checkout
+  ALTER TABLE skill_invocations ADD COLUMN plugin_version TEXT;             -- "unversioned" for a skill outside an installed plugin, such as one of a checkout
+  ALTER TABLE skill_invocations ADD COLUMN cache_write_5m_tokens INTEGER;   -- this and the next two are a part of input_tokens
+  ALTER TABLE skill_invocations ADD COLUMN cache_write_1h_tokens INTEGER;
+  ALTER TABLE skill_invocations ADD COLUMN cache_read_tokens INTEGER;
+  ALTER TABLE skill_invocations ADD COLUMN wait_user_ms INTEGER;            -- this and the next are a part of duration_ms
+  ALTER TABLE skill_invocations ADD COLUMN wait_background_ms INTEGER;
+  -- The content_hash that this importer read. An older checkout changes content_hash alone, so the two then differ.
+  ALTER TABLE transcript_ingest_state ADD COLUMN read_hash TEXT;
+  -- What a helper agent used outside its own skill uses, which skill_invocations holds. subagent_links names the use that started it.
+  CREATE TABLE helper_usage (
+    agent_id TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    model TEXT,
+    input_tokens INTEGER NOT NULL,
+    cache_write_5m_tokens INTEGER NOT NULL,
+    cache_write_1h_tokens INTEGER NOT NULL,
+    cache_read_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL
+  );
+  CREATE INDEX idx_helper_usage_source ON helper_usage(source);
+  -- What Claude Code itself says that a session cost, to check the prices in the config.
+  CREATE TABLE session_model_costs (
+    source TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    cache_write_5m_tokens INTEGER NOT NULL,
+    cache_write_1h_tokens INTEGER NOT NULL,
+    cache_read_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    web_searches INTEGER NOT NULL,
+    cost_usd REAL NOT NULL,
+    PRIMARY KEY (source, model)
+  );
+  DELETE FROM transcript_ingest_state;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

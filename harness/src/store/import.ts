@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { harnessVar } from "../core/home";
+import { type Usage, USAGE_KEYS } from "./cost";
 import { getMeta, setMeta } from "./db";
 import { contentHash, hashId } from "./fingerprint";
 import { parseTranscript } from "./transcript";
@@ -44,11 +45,13 @@ export interface ImportSummary {
   imported: number;
   unchanged: number;
   failed: number;
+  /** Transcripts of headless runs that an import of everything left out. */
+  headless: number;
   invocations: number;
   evalRuns: number;
 }
 
-const empty = (): ImportSummary => ({ files: 0, imported: 0, unchanged: 0, failed: 0, invocations: 0, evalRuns: 0 });
+const empty = (): ImportSummary => ({ files: 0, imported: 0, unchanged: 0, failed: 0, headless: 0, invocations: 0, evalRuns: 0 });
 
 /** Every .jsonl file under a folder, subagent transcripts included, and every Eval report.json. The traces that an Eval keeps beside its report are no sessions of a user. */
 function walk(dir: string, out: string[] = []): string[] {
@@ -61,16 +64,20 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-/** The files to import: the given paths (files or folders), or the whole transcripts root. */
-export function importFiles(db: Database, paths: string[] = [transcriptsRoot()]): ImportSummary {
+/**
+ * The files to import: the given paths (files or folders), or the whole transcripts root. Only the root leaves headless
+ * sessions out, because nearly all of them are test runs of skills; a path is the choice of a person or of the hook.
+ */
+export function importFiles(db: Database, paths?: string[]): ImportSummary {
   const summary = empty();
-  for (const p of paths) {
+  for (const p of paths ?? [transcriptsRoot()]) {
     if (!existsSync(p)) continue;
     for (const file of statSync(p).isDirectory() ? walk(p) : [p]) {
       summary.files++;
       try {
-        const r = file.endsWith(".jsonl") ? importTranscript(db, file) : file.endsWith(EXTERNAL_FILE) ? importExternal(db, file) : importEvalReport(db, file);
+        const r = file.endsWith(".jsonl") ? importTranscript(db, file, { skipHeadless: !paths }) : file.endsWith(EXTERNAL_FILE) ? importExternal(db, file) : importEvalReport(db, file);
         if (r === "unchanged") summary.unchanged++;
+        else if (r === "headless") summary.headless++;
         else {
           summary.imported++;
           if (file.endsWith(".jsonl")) summary.invocations += r;
@@ -90,18 +97,28 @@ export function sessionFiles(transcriptPath: string): string[] {
   return [transcriptPath, ...(existsSync(sub) ? walk(sub).filter((f) => f.endsWith(".jsonl")) : [])];
 }
 
-const TRANSCRIPT_TABLES = ["subagent_links", "feedback_events", "invocation_tool_calls", "prompt_fingerprints", "skill_invocations", "sessions"];
+const TRANSCRIPT_TABLES = ["session_model_costs", "helper_usage", "subagent_links", "feedback_events", "invocation_tool_calls", "prompt_fingerprints", "skill_invocations", "sessions"];
+
+/** The tables that show that the Store holds a transcript, also when its checkpoint is gone. */
+const HELD = ["sessions", "skill_invocations", "invocation_tool_calls", "prompt_fingerprints", "helper_usage"].map((t) => `SELECT source FROM ${t}`).join(" UNION ");
+
+/** How Claude Code marks the sessions of `claude -p`. */
+const HEADLESS = "sdk-cli";
+
+/** The values of a `Usage` in the order of its columns: input, cache write 5m, cache write 1h, cache read, output. */
+const usageValues = (u: Usage) => USAGE_KEYS.map((k) => u[k]);
 
 /**
  * Imports one transcript. The checkpoint is the last record uuid plus a content hash of the file: an
  * unchanged file is skipped, and a changed one (appended or rewritten by a compaction) replaces all
  * the rows that came from it. So a re-import adds no rows. Returns the Invocations written, or "unchanged".
+ * With `skipHeadless`, a headless session that the Store does not hold is left out: "headless".
  */
-export function importTranscript(db: Database, file: string): number | "unchanged" {
+export function importTranscript(db: Database, file: string, opts: { skipHeadless?: boolean } = {}): number | "unchanged" | "headless" {
   const s = salt(db);
   const source = hashId(s, file);
   const stat = statSync(file);
-  const state = db.query("SELECT content_hash, size, mtime_ms FROM transcript_ingest_state WHERE source = ?").get(source) as
+  const state = db.query("SELECT content_hash, size, mtime_ms FROM transcript_ingest_state WHERE source = ? AND read_hash = content_hash").get(source) as
     | { content_hash: string; size: number; mtime_ms: number }
     | null;
   if (state && state.size === stat.size && state.mtime_ms === Math.trunc(stat.mtimeMs)) return "unchanged";
@@ -115,6 +132,7 @@ export function importTranscript(db: Database, file: string): number | "unchange
 
   const isSubagent = file.split(sep).includes("subagents") || file.includes("/subagents/");
   const t = parseTranscript(text, { isSubagent });
+  if (opts.skipHeadless && t.entrypoint === HEADLESS && !db.query(`SELECT 1 FROM (${HELD}) WHERE source = ?`).get(source)) return "headless";
   const agentId = t.isSubagent ? (t.agentId ?? /^agent-(.+)\.jsonl$/.exec(basename(file))?.[1]) : undefined;
   const floor = purgeFloor(db);
   const keep = (at: number) => at >= floor;
@@ -137,12 +155,23 @@ export function importTranscript(db: Database, file: string): number | "unchange
         t.totals.costUsd ?? null, t.totals.toolMs ?? null, t.totals.linesAdded ?? null, t.totals.linesRemoved ?? null,
         t.totals.inputTokens, t.totals.outputTokens,
       );
+      const insCost = db.query(
+        `INSERT INTO session_model_costs (source, model, input_tokens, cache_write_5m_tokens, cache_write_1h_tokens, cache_read_tokens, output_tokens, web_searches, cost_usd)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      );
+      for (const c of t.modelCosts) insCost.run(source, c.model, ...usageValues(c), c.webSearches, c.costUsd);
+      if (agentId)
+        db.query(
+          `INSERT OR REPLACE INTO helper_usage (agent_id, source, started_at, model, input_tokens, cache_write_5m_tokens, cache_write_1h_tokens, cache_read_tokens, output_tokens)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        ).run(agentId, source, t.startedAt, t.outside.model ?? null, ...usageValues(t.outside));
     }
     const session = t.sessionId ?? source;
     const ids: (number | undefined)[] = [];
     const insInv = db.query(
-      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, input_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count, parent_invocation_id, agent_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, is_subagent, confirmed, started_at, ended_at, end_kind, outcome, duration_ms, wait_user_ms, wait_background_ms, model, plugin_version,
+         input_tokens, cache_write_5m_tokens, cache_write_1h_tokens, cache_read_tokens, output_tokens, tool_call_count, error_count, denial_count, correction_count, parent_invocation_id, agent_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING invocation_id`,
     );
     for (const i of t.invocations) {
       if (!keep(i.startedAt)) {
@@ -151,7 +180,8 @@ export function importTranscript(db: Database, file: string): number | "unchange
       }
       const row = insInv.get(
         session, source, i.seq, i.skill, i.invokedBy, i.anchor, t.isSubagent ? 1 : 0, i.confirmed ? 1 : 0,
-        i.startedAt, i.endedAt, i.endKind, i.outcome, i.endedAt - i.startedAt, i.inputTokens, i.outputTokens,
+        i.startedAt, i.endedAt, i.endKind, i.outcome, i.endedAt - i.startedAt, i.waitUserMs, i.waitBackgroundMs, i.model ?? null, i.pluginVersion ?? null,
+        ...usageValues(i),
         i.toolCalls, i.errors, i.denials, i.corrections, i.parent === undefined ? null : (ids[i.parent] ?? null), agentId ?? null,
       ) as { invocation_id: number };
       ids.push(row.invocation_id);
@@ -178,30 +208,41 @@ export function importTranscript(db: Database, file: string): number | "unchange
     const insPrompt = db.query("INSERT INTO prompt_fingerprints (session_id, source, seq, fingerprint, at) VALUES (?, ?, ?, ?, ?)");
     for (const p of t.prompts) if (keep(p.at)) insPrompt.run(session, source, p.seq, p.fingerprint, p.at);
     db.query(
-      `INSERT INTO transcript_ingest_state (source, last_uuid, content_hash, size, mtime_ms, imported_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(source) DO UPDATE SET last_uuid = excluded.last_uuid, content_hash = excluded.content_hash, size = excluded.size,
+      `INSERT INTO transcript_ingest_state (source, last_uuid, content_hash, read_hash, size, mtime_ms, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(source) DO UPDATE SET last_uuid = excluded.last_uuid, content_hash = excluded.content_hash, read_hash = excluded.read_hash, size = excluded.size,
          mtime_ms = excluded.mtime_ms, imported_at = excluded.imported_at`,
-    ).run(source, t.lastUuid ?? null, hash, stat.size, Math.trunc(stat.mtimeMs), Date.now());
+    ).run(source, t.lastUuid ?? null, hash, hash, stat.size, Math.trunc(stat.mtimeMs), Date.now());
   })();
   return written;
 }
 
 /**
- * Reads again the transcripts whose rows the Store holds without a checkpoint. A migration clears the checkpoints
- * when old rows lack something, such as their parent links. A session that the Store never held stays out.
+ * Reads again the transcripts whose rows the Store holds without a current checkpoint. A migration clears the checkpoints
+ * when old rows lack something, such as their parent links, and an older checkout's import leaves one that is not current.
+ * A session that the Store never held stays out.
  */
 export function rereadHeld(db: Database, files: string[]): { reread: number; gone: number; failed: number } {
   const s = salt(db);
   const held = db
     .query(
-      `SELECT source FROM (SELECT source FROM sessions UNION SELECT source FROM skill_invocations UNION SELECT source FROM invocation_tool_calls UNION SELECT source FROM prompt_fingerprints)
-       WHERE source NOT IN (SELECT source FROM transcript_ingest_state)`,
+      `SELECT source FROM (${HELD}) WHERE source NOT IN (SELECT source FROM transcript_ingest_state WHERE read_hash = content_hash)`,
     )
     .all() as { source: string }[];
   const wanted = new Set(held.map((h) => h.source));
   const found = files.filter((f) => wanted.has(hashId(s, f)));
   const { failed } = importFiles(db, found);
   return { reread: found.length - failed, gone: wanted.size - found.length, failed };
+}
+
+/**
+ * Reads again the transcripts with a checkpoint that changed since, and returns how many. Claude Code writes a session's cost
+ * after the SessionEnd hook has started, so the hook can miss it. What an older checkout imported is read again too. Rows
+ * without a checkpoint wait for `store repair`, which shows its changes and keeps a copy first.
+ */
+export function refreshHeld(db: Database, files: string[]): number {
+  const s = salt(db);
+  const known = new Set((db.query("SELECT source FROM transcript_ingest_state").all() as { source: string }[]).map((r) => r.source));
+  return importFiles(db, files.filter((f) => known.has(hashId(s, f)))).imported;
 }
 
 interface EvalReportJson {
@@ -259,6 +300,8 @@ export function purge(db: Database, before: Date): Record<string, number> {
     db.query("UPDATE skill_invocations SET parent_invocation_id = NULL WHERE parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     db.query("DELETE FROM subagent_links WHERE parent_invocation_id IN (SELECT invocation_id FROM skill_invocations WHERE started_at < ?)").run(ms);
     del("skill_invocations", "started_at < ?", ms);
+    del("helper_usage", "started_at < ?", ms);
+    del("session_model_costs", "source IN (SELECT source FROM sessions WHERE started_at < ?)", ms);
     del("sessions", "started_at < ?", ms);
     del("missed_trigger_candidates", "COALESCE(prompt_at, 0) < ?", ms);
     del("skill_metrics_daily", "day < ?", day);
