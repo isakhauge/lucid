@@ -1,5 +1,6 @@
 // What run.ts does without a wall, on every computer. The wall itself is tried in harness/test/prototype-wall.test.ts.
-import { afterAll, expect, test } from 'bun:test'
+import { afterAll, expect, mock, test } from 'bun:test'
+import * as fs from 'node:fs'
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
@@ -78,9 +79,31 @@ test.skipIf(process.platform === 'win32')('the wall opens only the package regis
   expect([script, serve, install].map(one => one.network.allowedDomains)).toEqual([[], [], ['registry.npmjs.org']])
   expect([script, serve, install].map(one => one.network.allowLocalBinding)).toEqual([false, true, false])
   const denied = JSON.stringify(script.filesystem.denyWrite)
-  for (const path of ['/m/shop/.git', '/m/shop/.husky', '/tmp/claude']) expect(denied).toContain(`"${path}"`)
+  for (const path of ['/m/shop/.git', '/m/shop/.husky']) expect(denied).toContain(`"${path}"`)
   const hidden = JSON.stringify(script.filesystem.denyRead)
   for (const path of ['/h/.ssh', '/h/Library/Keychains', '/m/shop/**/.env', '/r/shop/**/.env', '/r/shop/.git/config']) expect(hidden).toContain(path)
+})
+
+// srt opens this folder by default. On Linux the wall can only deny a folder that exists, and one computer has it and another
+// has not. So this makes up both the system and the folder, and never touches the real one, which Claude Code may be using.
+test.each([
+  ['linux', true, true], ['linux', false, false],
+  ['darwin', true, true], ['darwin', false, true],
+  ['win32', true, true], ['win32', false, true],
+] as const)('on %s, with /tmp/claude there: %p, the wall denies writing to it: %p', (platform, isThere, isDenied) => {
+  const real = { ...fs }, own = Object.getOwnPropertyDescriptor(process, 'platform')!
+  const folder = join('/m', 'shop')
+  let paths: unknown[]
+  try {
+    mock.module('node:fs', () => ({ ...real, existsSync: (path: fs.PathLike) => path === '/tmp/claude' ? isThere : real.existsSync(path) }))
+    Object.defineProperty(process, 'platform', { ...own, value: platform })
+    paths = settings({ folder, home: '/h', marker: '/m/x', mode: 'script' }).filesystem.denyWrite.map(one => typeof one === 'string' ? one : one.path)
+  } finally {
+    Object.defineProperty(process, 'platform', own)
+    mock.module('node:fs', () => real)
+  }
+  expect(paths).toContain(join(folder, '.git'))
+  expect(paths.filter(path => String(path).endsWith('/tmp/claude'))).toEqual(isDenied ? ['/tmp/claude', '/private/tmp/claude'] : [])
 })
 
 test('reach goes into the opening lines once, and the rest of the note stays', () => {

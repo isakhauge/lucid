@@ -1,0 +1,30 @@
+name: package
+
+# Does on every pull request what the build job of release.yml does before it publishes, with the same action.
+# So a test that fails only on the release machine fails here first. It publishes nothing: no job here has an npm identity.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Test, build and pack
+        id: pack
+        uses: ./.github/actions/build-package
+      # The publish job of a release takes the package from here.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: npm-package
+          path: dist/taken
+      - name: The package arrives unchanged
+        shell: bash
+        env:
+          PACKAGE: ${{ steps.pack.outputs.package }}
+        run: cmp "dist/pack/$PACKAGE" "dist/taken/$PACKAGE"

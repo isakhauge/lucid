@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.1 - 2026-12-27
+
+### What changed
+- This version brings you the same as 0.14.0, and it is the first of the two on npm. Version 0.14.0 is on GitHub, but its release stopped before npm, because one of our own tests was wrong. If you install or update Lucid from npm, you go from 0.13.0 straight to 0.14.1, so read the changes of 0.14.0 below as well.
+- When you work on Lucid itself, every pull request now also runs the steps that a release runs before it publishes. So a problem like this one shows before the release.
+
+### Skill versions
+- building-prototype-design: 0.4.2 → 0.4.3 (patch: fix)
+
+### Standard
+- 0.7.0 (unchanged)
+
 ## 0.14.0 - 2026-12-27
 
 ### What changed
