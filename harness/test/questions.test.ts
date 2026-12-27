@@ -73,6 +73,7 @@ test("every other Front Door has the line for a command without words, word for 
   const line = template.split("## Front Doors")[1]?.match(/^With no words, .*$/m)?.[0] ?? "";
   expect(line).toContain("this session's work");
   expect(line).toContain("Otherwise ask, with up to four choices.");
+  expect(line).toContain("Before that work changes, publishes or deletes anything, say what and ask.");
   const without = skills.filter((s) => !s.name.includes("-") && !s.body.split("\n").some((l) => l.startsWith("Input: ") && l.endsWith(` ${line}`)));
   expect(without.map((s) => s.name).sort()).toEqual(OWN_ANSWER);
 });

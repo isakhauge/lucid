@@ -15,7 +15,7 @@ The user is one stage closer to their goal, and the next question is theirs to p
 
 ## Moves
 
-Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|

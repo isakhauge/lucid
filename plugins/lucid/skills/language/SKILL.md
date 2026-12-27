@@ -15,7 +15,7 @@ The user gets the one language result their request calls for, from the skill th
 
 ## Moves
 
-Input: a request about a text, a term, a concept or a name. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: a request about a text, a term, a concept or a name. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|

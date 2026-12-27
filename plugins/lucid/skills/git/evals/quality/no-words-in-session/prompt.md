@@ -3,5 +3,5 @@ tags: [quality]
 max_turns: 25
 allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
-First run `git init -b main`, and set a local user name and email for this repo. Commit a file a.txt with `one` on main. Then change it to `two` and do not commit. Then run:
+Change a.txt from `one` to `two`, and do not commit it. Then run:
 /lucid:git

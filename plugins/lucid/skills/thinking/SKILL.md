@@ -15,7 +15,7 @@ The user gets the one reasoning result their request calls for, from the skill t
 
 ## Moves
 
-Input: a request to reason about an idea, a plan or a problem. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: a request to reason about an idea, a plan or a problem. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|

@@ -11,25 +11,25 @@ metadata:
 ---
 ## North star
 
-The user gets the one lifecycle step they asked for, complete, and knows which step comes next.
+The user gets the one lifecycle step they asked for, complete, and knows the next one.
 
 ## Moves
 
-Input: a request about a new idea, a Skill Brief, a skill or the notes of mistakes. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: a new idea, a Skill Brief, a skill or the notes of mistakes. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back | Next step |
 |---|---|---|---|
 | a new idea, or an accepted Skill Suggestion (a Gap) | `lucid:authoring-scope-skill` | a Skill Brief, with its trigger and quality evals | draft its body |
-| a Skill Brief (`status: scoped`), ready for its body | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
-| a question whether a skill is good | `lucid:authoring-check-skill` | a check report: the Linter findings, the Verdict and the fix order | refine the skill from the report |
+| a Skill Brief (`status: scoped`) | `lucid:authoring-draft-skill` | the full skill folder, with no lint errors | check the skill |
+| a question whether a skill is good | `lucid:authoring-check-skill` | a check report: Linter findings, Verdict and fix order | refine the skill from the report |
 | a check report, an Improvement Proposal, feedback or a complaint about a skill, the notes of mistakes (show, change, delete), or an imported skill (`status: migrating`) | `lucid:authoring-refine-skill` | a revised skill whose Verdict does not regress, the reason to leave it, or the notes | check the skill again, if it changed |
 | overlap or bloat: a split or merge trigger, or a full Front Door | `lucid:authoring-reshape-skills` | new skills, with the old ones deprecated | check each new skill |
-| a skill that is no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if there is one |
+| a skill no longer needed | `lucid:authoring-retire-skill` | a deprecated skill with a redirect to its successor, or `successor: none` | check the successor, if any |
 
 1. Match the request to one row. If two rows fit, ask which result they want, in the rows' words. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when it reaches its own end.
 3. Compose: check the result against what the row expects, and give it to the user. If the skill stopped because another row fits, go back to step 1 with it. If a part is missing, say which. Done when the user has the result.
-4. Name the next step from the row, as a request the user can make, such as `/lucid:authoring check <name>`. Done when the reply ends with it, or says that there is none.
+4. Name the row's next step, as a request the user can make, such as `/lucid:authoring check <name>`. Done when the reply ends with it, or says that there is none.
 
 ## Invariants
 

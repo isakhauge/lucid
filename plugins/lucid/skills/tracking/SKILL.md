@@ -15,7 +15,7 @@ Every piece of work has one Ticket, in the right state, where the next person lo
 
 ## Moves
 
-Input: Tickets or issues to file, list or move. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: Tickets or issues to file, list or move. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|

@@ -15,21 +15,21 @@ The user gets the one finding their question calls for, with evidence they can c
 
 ## Moves
 
-Input: something the user wants to find out, from sources, code, material or a person. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices.
+Input: something the user wants to find out, from sources, code, material or a person. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | one question, narrow or broad, whose answer lies in docs, standards, papers or data | `lucid:inquiry-research-question` | the answer, with cited findings |
 | a whole field or topic to survey, then read in depth | `lucid:inquiry-research-field` | a map and picks to confirm, then findings, each labeled by band |
-| code whose workings the user needs to understand | `lucid:inquiry-explore-codebase` | a map of the code, step by `file:line` step |
+| code the user needs to understand | `lucid:inquiry-explore-codebase` | a map of the code, step by `file:line` step |
 | something broken, and the user needs the cause | `lucid:inquiry-diagnose-bug` | the root cause with its evidence chain, and no fix |
 | text, code or data whose concepts the user wants listed | `lucid:inquiry-extract-concepts` | the concepts, each with its evidence, and the open questions |
-| concepts that sit in the user's own head, to draw out by asking | `lucid:inquiry-elicit-concepts` | the concept list the user confirmed |
+| concepts in the user's own head, to draw out by asking | `lucid:inquiry-elicit-concepts` | the concept list the user confirmed |
 | answers that another person holds, outside this session | `lucid:inquiry-elicit-answers` | a questionnaire to send, or what its answers settle |
 
 1. Match the request to one row. If two rows fit, ask which result they want, or which comes first, in the rows' words. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
-2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when it reaches its own end.
-3. Compose: check that the result is what the row expects back, then give it to the user. If the skill stopped because the request fits another row or none, go back to step 1, once; after that, ask which result they want. If a part is missing, say which. Done when the user has the result.
+2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when it reaches its own end.
+3. Compose: check the result against what the row expects, then give it to the user. If the skill stopped because another row or none fits, go back to step 1, once; then ask which result they want. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
@@ -38,7 +38,7 @@ Input: something the user wants to find out, from sources, code, material or a p
 
 ## Definition of done
 
-The user holds the result that the row expects back, or the request is settled. Stop then.
+The user holds the row's result, or the request is settled. Stop then.
 
 ## Boundaries
 
