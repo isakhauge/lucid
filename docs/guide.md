@@ -47,6 +47,7 @@ With npm 12, Claude Code 2.1.357 cannot install from an npm source: it stops wit
 Some requests need more than the plugin:
 
 - `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
+- With Bun, Lucid opens a Mission, makes its worktree and saves a result in one step. Without it, Lucid says so and takes the steps one by one, which takes longer.
 - `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
 - A prototype that runs your project's code needs Bun, and [`srt`](https://github.com/anthropics/sandbox-runtime) 0.0.84 to run behind a wall. `srt` is an optional beta for macOS and Linux. Without it, Lucid asks before it starts one, because the prototype can then do anything that you can do.
 - `/lucid:authoring` changes skills only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved. Anywhere else, tell it what a skill of Lucid did wrong and what you wanted: after your yes, it keeps a short note in `~/.lucid/mistakes.md`, on your computer only.
@@ -97,8 +98,10 @@ If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then
 In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
 
 ```json
-{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)"] } }
+{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)", "Bash(bun --cwd=/ *workspace-save-result/scripts/mission.ts*)"] } }
 ```
+
+The last one is the script that opens a Mission, makes its worktree and saves a new result. It writes only in the home of Missions, apart from the new branch in your repo. Git can run a hook of the repo when it makes a worktree. Leave the line out if you want to be asked each time.
 
 To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
 
