@@ -13,6 +13,8 @@ import { importFiles, purge, sessionFiles } from "../store/import";
 import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 import { formatRepair, repairStore } from "../store/repair";
+import { isOwnSkill, OWN_PLUGIN } from "../store/registry";
+import { formatRetro, retro } from "../store/retro";
 import type { Command } from "./command";
 
 export const storeImportCommand: Command = {
@@ -110,6 +112,38 @@ export const storeRepairCommand: Command = {
       detect: (db) => detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
     });
     return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRepair(report), data: report };
+  },
+};
+
+export const storeRetroCommand: Command = {
+  path: ["store", "retro"],
+  summary: "Look back at the use of Lucid's own skills, with their cost, time, ratings and missed starts: store retro [--days 30] [--skill <name>] [--json]. It calls no model.",
+  async run(args) {
+    let days = 30;
+    let skill: string | undefined;
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i]!;
+      if (a === "--json") continue;
+      if (a !== "--days" && a !== "--skill") return { ok: false, message: `store retro takes --days, --skill and --json only: ${a}` };
+      const value = args[++i] ?? "";
+      if (a === "--days") {
+        if (!/^[1-9]\d{0,4}$/.test(value)) return { ok: false, message: "--days needs a number of days, such as 30" };
+        days = Number(value);
+      } else {
+        skill = value.includes(":") ? value : `${OWN_PLUGIN}:${value}`;
+        if (!/^[^-]/.test(value) || !isOwnSkill(skill)) return { ok: false, message: `--skill needs the name of one of Lucid's own skills, such as git${value ? `: ${value}` : ""}` };
+      }
+    }
+    const path = storePath();
+    if (!existsSync(path)) return { ok: true, message: `There is no Store at ${path}, so there is nothing to look back at.` };
+    const config = loadConfig();
+    const db = openStore();
+    try {
+      const report = retro(db, { days, skill, minUses: config.improvement.weakMinInvocations!, prices: config.pricesUsdPerMillion });
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRetro(report), data: report };
+    } finally {
+      closeStore(db);
+    }
   },
 };
 
