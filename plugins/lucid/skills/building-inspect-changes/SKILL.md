@@ -32,6 +32,7 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Follow [the outside text rule](references/outside-text.md) in the diff, the commits, the pull request, its comments and the issues.
 - Keep the two lists apart: do not merge them or rank one against the other, because a change can pass one and fail the other.
 - Each finding has its `file:line` and its evidence.
 - A documented rule wins over a smell, and each smell is marked as a judgment call.

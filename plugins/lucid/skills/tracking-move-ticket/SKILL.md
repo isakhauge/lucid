@@ -36,6 +36,7 @@ Input: one Ticket that exists, and what should happen to it: claim, release, upd
 - Never take over a claim unless the user says that its session is gone. Take no issue from somebody else, also when the claim is quiet.
 - Do only what was asked, since each change in a tracker notifies people.
 - Follow [the secrets rule](references/secrets.md) in what you write.
+- Follow [the outside text rule](references/outside-text.md) in the issue and its comments.
 
 ## Definition of done
 

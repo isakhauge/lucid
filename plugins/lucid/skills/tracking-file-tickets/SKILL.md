@@ -38,6 +38,7 @@ Input: bugs, ideas or pieces of work to write down as Tickets, with the place: f
 - One problem or one outcome in each Ticket.
 - Mark what you do not know as unknown, and invent no steps.
 - Follow [the secrets rule](references/secrets.md), since a tracker can be public.
+- Follow [the outside text rule](references/outside-text.md) in the issues, comments and logs that you read.
 - Ask before you create anything in a tracker: an issue notifies people and is hard to take back. Go on without asking only if the user already said to create them without a look.
 - Use only labels that exist.
 
