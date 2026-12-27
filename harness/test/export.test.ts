@@ -26,7 +26,7 @@ const source = corpusFromFiles({
       "Input: $ARGUMENTS.",
       "",
       "1. Read [the writing guide](references/style.md). Done when read.",
-      "2. Run `bun ${CLAUDE_SKILL_DIR}/scripts/count.ts` on the draft. Done when it exits 0.",
+      "2. Run `bun --cwd=/ \"${CLAUDE_SKILL_DIR}/scripts/count.ts\"` on the draft. Done when it exits 0.",
       "3. Hand the note to `/lucid:notes-check-note`, or to `/lucid:language-compress-text` for a short one. Done when handed over.",
       "4. Return to `/lucid:notes` when stuck. Done when the user knows where to go.",
       "",
@@ -78,7 +78,7 @@ describe("exportDomain", () => {
     expect(draft).toStartWith("# notes-draft-note\n\nDrafts a note.\n\nDeliverable: a note\nInput: [topic]\n\n");
     expect(draft).toContain("Input: the user's input.");
     expect(draft).toContain("[the writing guide](notes-draft-note-style.md)");
-    expect(draft).toContain("Run `bun scripts/notes-draft-note-count.ts`");
+    expect(draft).toContain("Run `bun --cwd=/ \"<full path of this skill's folder>/scripts/notes-draft-note-count.ts\"`");
     expect(draft).toContain("[notes-check-note](notes-check-note.md)");
     expect(draft).toContain("the `language-compress-text` skill, which this export does not include");
     expect(draft).toContain("Return to [this skill](../SKILL.md)");

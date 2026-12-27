@@ -38,6 +38,7 @@ Each area file has four sections: **Intent**, **Rules**, **Rationale** and **Exa
 | [Language and style](language.md) | `LANG` | LANG-001, LANG-002, LANG-003, LANG-004, LANG-005, LANG-006, LANG-007 |
 | [Shared Files](shared-files.md) | `SHARE` | SHARE-001, SHARE-002, SHARE-003 |
 | [Cross-skill references](requires.md) | `REQ` | REQ-001, REQ-002, REQ-003 |
+| [Running scripts](running.md) | `RUN` | RUN-001 |
 | [The Standard itself](standard.md) | `STD` | STD-001, STD-002 |
 | [Privacy](privacy.md) | `PRIV` | PRIV-001, PRIV-002 |
 | [Evals](evals.md) | `EVAL` | EVAL-001, EVAL-002, EVAL-003, EVAL-004, EVAL-005 |

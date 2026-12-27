@@ -79,7 +79,8 @@ export function rewrite(text: string, o: { at: string; moved: Map<string, string
     // A path in prose or code: relative to the skill folder.
     out = out.replace(new RegExp(`(?<![\\w/.-])${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w/-])`, "g"), to);
   }
-  return out;
+  // Bun looks for the script from `/`, so there its path has to be a full one.
+  return out.replace(/( --cwd=\/ "?)(?=scripts\/)/g, "$1<full path of this skill's folder>/");
 }
 
 const CATALOG_ROW = /^- `[a-z0-9-]+:([a-z0-9]+)`: (.*)/;

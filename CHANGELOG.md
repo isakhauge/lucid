@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `/lucid:inventory` no longer runs code of the project that you are in. Bun, which starts its page, first runs what a `bunfig.toml` in the current folder names, so a project could run code of its own when you opened the map.
+- On a computer that allows only a few more processes, a prototype can now start behind the wall. The lower limit of the computer then holds. Until now, Lucid said that the wall did not hold.
+- When you work on Lucid's own skills, the Harness hook that runs when a session ends could also run code of the project. **If you installed the hook, run `bun run harness store install-hook` again to correct it.**
+- When you work on Lucid's own skills, a paid run that ends without saying what it cost no longer counts as $0. It counts as all that it could spend, the report says `cost unknown, up to $…`, and no other paid run starts, so the cap holds.
 - When you work on Lucid's own skills, the Store now counts the tokens of each reply once. Until now it counted them once for every part of the reply, so the numbers were far too high. It also keeps the model, the Lucid version, each kind of token, the time that a skill waited, and what its helper agents used. **Run `bun run harness store repair` to see what this changes in your older sessions, and add `--apply` to fill them in.** Claude Code deletes transcripts after 30 days by default, and a session without its transcript cannot be filled in.
 - When you work on Lucid's own skills, a skill that waited for you or for the checks on GitHub is no longer called slow.
 - When you work on Lucid's own skills, `bun run harness store import` without a path leaves out headless sessions (`claude -p`), because nearly all of them are test runs. Give a path to import them.

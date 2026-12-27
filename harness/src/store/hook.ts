@@ -8,10 +8,11 @@ export const userSettingsPath = () => join(process.env.CLAUDE_CONFIG_DIR || join
 /** Marks the Harness's hook, so a second install finds it. */
 export const HOOK_MARK = "store import --hook";
 
-export const hookCommand = (cliPath: string) => `bun "${cliPath.replace(/\\/g, "/")}" ${HOOK_MARK}`;
+/** `--cwd=/` matters: a session ends in any project, and Bun runs the code that a bunfig.toml in the working folder names. */
+export const hookCommand = (cliPath: string) => `bun --cwd=/ "${cliPath.replace(/\\/g, "/")}" ${HOOK_MARK}`;
 
-/** The exact command that `installHook` writes, with any path. A command that a person wrote around it does not match. */
-const OWN_COMMAND = new RegExp(`^bun "[^"]*harness/src/cli\\.ts" ${HOOK_MARK}$`);
+/** The exact command that `installHook` writes, with any path, or wrote up to 0.13.0, without `--cwd=/`. A command that a person wrote around it does not match. */
+const OWN_COMMAND = new RegExp(`^bun (?:--cwd=/ )?"[^"]*harness/src/cli\\.ts" ${HOOK_MARK}$`);
 
 interface HookEntry {
   matcher?: string;

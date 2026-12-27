@@ -339,7 +339,7 @@ test('the command takes the data folder only, and starts no server with anything
   const data = temp()
   for (const args of [[], ['open'], ['open', data, 'alpha'], ['open', plugin, data, 'alpha']]) {
     const run = Bun.spawnSync([process.execPath, join(import.meta.dir, 'browse.ts'), ...args])
-    expect(run.stderr.toString()).toBe('usage: bun browse.ts open <data folder>\n')
+    expect(run.stderr.toString()).toBe('usage: bun --cwd=/ browse.ts open <the full path of the data folder>\n')
     expect(run.exitCode).toBe(2)
   }
   expect(readdirSync(data)).toEqual([])
