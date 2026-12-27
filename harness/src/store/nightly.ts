@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
 import { type AuditReport, auditMissedTriggers, type Judge } from "./audit";
+import { checkPrices, type PriceCheck, formatPrices } from "./cost";
 import { getMeta, setMeta } from "./db";
-import { transcriptsRoot } from "./import";
+import { refreshHeld, transcriptsRoot } from "./import";
 import { mineWorkflows } from "./mining";
 import { NAMED_QUERIES, type QueryConfig, type QueryName, runQuery } from "./queries";
 import { skillSources, syncRegistry } from "./registry";
@@ -26,6 +27,9 @@ export interface Recalibration {
 export interface NightlyReport {
   startedAt: string;
   registry: number;
+  /** Transcripts that changed after their import and were read again. */
+  refreshed: number;
+  prices: PriceCheck[];
   rollupRows: number;
   audit: AuditReport;
   workflows: number;
@@ -107,14 +111,16 @@ export interface NightlyOptions {
   now?: number;
 }
 
-/** The nightly pass: registry, rollups, missed-trigger audit, workflow mining, the named queries and token recalibration. */
+/** The nightly pass: late changes of transcripts, registry, rollups, missed-trigger audit, workflow mining, the named queries and token recalibration. */
 export async function runNightly(db: Database, opts: NightlyOptions): Promise<NightlyReport> {
   const now = opts.now ?? Date.now();
   const cfg = opts.config;
   const registry = syncRegistry(db, skillSources(opts.pluginRoot));
+  const files = opts.files ?? transcriptFiles(transcriptsRoot());
+  const refreshed = refreshHeld(db, files);
   const rollupRows = rollup(db);
   const audit = await auditMissedTriggers(db, {
-    files: opts.files ?? transcriptFiles(transcriptsRoot()),
+    files,
     windowDays: cfg.improvement.missedTriggerWindowDays!,
     capUsd: cfg.budgetUsd.storeJudge,
     judge: opts.judge,
@@ -134,7 +140,7 @@ export async function runNightly(db: Database, opts: NightlyOptions): Promise<Ni
     (e: Error): Recalibration => ({ status: "skipped", reason: e.message, configured: cfg.tokens.charsPerToken }),
   );
   setMeta(db, "last_nightly", String(now));
-  return { startedAt: new Date(now).toISOString(), registry, rollupRows, audit, workflows, queries, recalibration };
+  return { startedAt: new Date(now).toISOString(), registry, refreshed, prices: checkPrices(db, cfg.pricesUsdPerMillion), rollupRows, audit, workflows, queries, recalibration };
 }
 
 /** True when the last nightly pass is more than 24 hours old, or there was none. */
@@ -153,6 +159,7 @@ export function formatNightly(r: NightlyReport): string {
   const a = r.audit;
   const lines = [
     `Nightly pass ${r.startedAt}`,
+    `transcripts read again: ${r.refreshed}. ${formatPrices(r.prices)}`,
     `registry: ${r.registry} skill(s); rollups: ${r.rollupRows} skill-day row(s); uncovered workflows: ${r.workflows}`,
     `missed-trigger audit: ${a.prompts} prompt(s) without a skill, ${a.candidates} new candidate(s), ${a.judged} judged, $${a.spentUsd.toFixed(4)} spent` +
       (a.unjudged ? `; ${a.unjudged} left unjudged${a.stoppedAtCap ? " (stopped at the judge cap)" : ""}` : ""),

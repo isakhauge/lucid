@@ -234,6 +234,9 @@ describe("Store", () => {
     const { db, dir, main } = setup();
     importFiles(db, [dir]);
     // Back to schema 4: no subagent links, no parent column, and the checkpoints of the first import.
+    for (const t of ["helper_usage", "session_model_costs"]) db.run(`DROP TABLE ${t}`);
+    for (const c of ["model", "plugin_version", "cache_write_5m_tokens", "cache_write_1h_tokens", "cache_read_tokens", "wait_user_ms", "wait_background_ms"]) db.run(`ALTER TABLE skill_invocations DROP COLUMN ${c}`);
+    db.run("ALTER TABLE transcript_ingest_state DROP COLUMN read_hash");
     db.run("DROP TABLE trigger_scores");
     db.run("ALTER TABLE proposals DROP COLUMN cap_usd");
     db.run("ALTER TABLE skill_registry DROP COLUMN requires");

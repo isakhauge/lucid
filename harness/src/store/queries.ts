@@ -25,6 +25,7 @@ export interface WeakSkill {
   invocations: number;
   /** An Internal Skill's RATES, or a Front Door's `routingMiss` alone. */
   rates: Partial<Record<(typeof RATES)[number] | "routingMiss", number>>;
+  /** Of the working time: the duration without the time that it waited for the user, for checks or for helpers. */
   medianDurationMs: number;
   medianTokens: number;
   /** What is above the multiple of the Plugin median: a rate name, "duration" or "tokens". */
@@ -35,7 +36,7 @@ export interface WeakSkill {
 
 /**
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
- * Plugin median, plus duration and token outliers, over `weakWindowDays`. A median of 0 is
+ * Plugin median, plus outliers in working time and tokens, over `weakWindowDays`. A median of 0 is
  * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Only the Plugin's own
  * skills make the medians: another plugin's skill is compared with them, but never moves them. With fewer than
  * `MIN_FOR_MEDIAN` own skills, a rate is compared with the floor alone, and duration and tokens flag nothing. Front Doors are
@@ -56,7 +57,7 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
     )
     .all(since, since, cfg.weakMinInvocations) as ({ skill: string; n: number } & Record<(typeof RATES)[number], number>)[];
   const doors = frontDoors(db);
-  const per = db.query("SELECT duration_ms, input_tokens + output_tokens AS tokens FROM skill_invocations WHERE skill_name = ? AND started_at >= ?");
+  const per = db.query("SELECT duration_ms - COALESCE(wait_user_ms, 0) - COALESCE(wait_background_ms, 0) AS duration_ms, input_tokens + output_tokens AS tokens FROM skill_invocations WHERE skill_name = ? AND started_at >= ?");
   const skills = rows.filter((r) => !doors.has(r.skill)).map((r) => {
     const spans = per.all(r.skill, since) as { duration_ms: number; tokens: number }[];
     return {

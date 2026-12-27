@@ -78,7 +78,7 @@ function oldStore() {
   const detect = (d: typeof db) => queueFindings(d, detectFindings(d, { config: cfg }), () => "hash", 0.5);
   detect(db);
   closeStore(db);
-  return { root, path, opts: { pluginRoot, detect, files: [...held, prompts, never] } };
+  return { root, path, opts: { pluginRoot, detect, files: [...held, prompts, never], prices: loadConfig().pricesUsdPerMillion } };
 }
 
 const queue = (path: string) => {

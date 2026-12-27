@@ -17,7 +17,7 @@ import type { Command } from "./command";
 
 export const storeImportCommand: Command = {
   path: ["store", "import"],
-  summary: "Import transcripts and Eval reports into the Store: store import [path...] [--json]. With no path it reads every transcript; --hook reads the SessionEnd hook input.",
+  summary: "Import transcripts and Eval reports into the Store: store import [path...] [--json]. With no path it reads every transcript, except those of headless runs (`claude -p`) that the Store does not hold; --hook reads the SessionEnd hook input.",
   tool: "store_import",
   async run(args) {
     const json = args.includes("--json");
@@ -34,7 +34,7 @@ export const storeImportCommand: Command = {
     try {
       const s = importFiles(db, paths.length ? paths : undefined);
       if (hook && nightlyDue(db)) startNightlyInBackground(join(REPO_ROOT, "harness", "src", "cli.ts"));
-      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}${!hook && canMove() ? `\nThe data is still in ${oldHome()}. Run \`bun run harness store move\` to move it.` : ""}`;
+      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.headless ? `${s.headless} headless left out, ` : ""}${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}${!hook && canMove() ? `\nThe data is still in ${oldHome()}. Run \`bun run harness store move\` to move it.` : ""}`;
       return { ok: s.failed === 0, message: json ? JSON.stringify(s) : message, data: s };
     } finally {
       closeStore(db);
@@ -97,7 +97,7 @@ export const storeNightlyCommand: Command = {
 
 export const storeRepairCommand: Command = {
   path: ["store", "repair"],
-  summary: "Repair old Store rows and close the Findings that no longer hold: store repair [--apply] [--json]. Without --apply it only shows what it would change. It calls no model.",
+  summary: "Repair old Store rows, with their tokens, cost and waiting time, and close the Findings that no longer hold: store repair [--apply] [--json]. Without --apply it only shows what it would change. It calls no model.",
   async run(args) {
     const unknown = args.filter((a) => a !== "--apply" && a !== "--json");
     if (unknown.length > 0) return { ok: false, message: `store repair takes --apply and --json only: ${unknown.join(" ")}` };
@@ -106,6 +106,7 @@ export const storeRepairCommand: Command = {
     const config = loadConfig();
     const report = repairStore(path, args.includes("--apply"), {
       pluginRoot: PLUGIN_ROOT,
+      prices: config.pricesUsdPerMillion,
       detect: (db) => detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
     });
     return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRepair(report), data: report };

@@ -4,6 +4,18 @@ import { join } from "node:path";
 /** Claude Code's model aliases: each means the latest version of its family, so a new release needs no edit here. */
 export const MODEL_ALIASES = ["fable", "opus", "sonnet", "haiku"] as const;
 
+/** US dollars per million tokens. */
+export interface Price {
+  /** Input that is not in the cache. */
+  input: number;
+  cacheWrite5m: number;
+  cacheWrite1h: number;
+  cacheRead: number;
+  output: number;
+}
+
+export type Prices = Record<string, Price>;
+
 export interface HarnessConfig {
   /** Models are named by alias (`MODEL_ALIASES`), never by version. */
   targetModels: string[];
@@ -14,6 +26,8 @@ export interface HarnessConfig {
   /** `harness eval --changed`: the share of the cap kept for quality cases, and the Smoke Set as `<Front Door>/<trigger case>`. */
   changedEvals: { qualityShare: number; smokeCases: string[] };
   tokens: { charsPerToken: number };
+  /** By the exact model id in a transcript, because each version has its own price. The nightly pass checks them against Claude Code's own cost. */
+  pricesUsdPerMillion: Prices;
   density: { sequential: number; mixed: number; judgment: number };
   /** LANG-004: a prose metric warns above factor x the Plugin median, once there are minSkills skills. */
   prose: { minSkills: number; factor: number };
@@ -66,6 +80,12 @@ export function validateConfig(raw: unknown): string[] {
   const tokens = c.tokens as Record<string, unknown> | undefined;
   if (tokens && !(isNum(tokens.charsPerToken) && tokens.charsPerToken > 0))
     errors.push("tokens.charsPerToken: positive number required");
+  const prices = c.pricesUsdPerMillion;
+  if (typeof prices !== "object" || prices === null || Array.isArray(prices)) errors.push("pricesUsdPerMillion: object required");
+  else
+    for (const [model, price] of Object.entries(prices as Record<string, Record<string, unknown> | null>))
+      if (!["input", "cacheWrite5m", "cacheWrite1h", "cacheRead", "output"].every((k) => isNum(price?.[k]) && (price[k] as number) >= 0))
+        errors.push(`pricesUsdPerMillion.${model}: input, cacheWrite5m, cacheWrite1h, cacheRead and output, as numbers of 0 or more, required`);
   const density = c.density as Record<string, unknown> | undefined;
   for (const k of ["sequential", "mixed", "judgment"]) {
     if (density && !isNum(density[k])) errors.push(`density.${k}: number required`);
