@@ -100,10 +100,10 @@ If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then
 In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
 
 ```json
-{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)", "Bash(bun --cwd=/ *workspace-save-result/scripts/mission.ts*)"] } }
+{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)"] } }
 ```
 
-The last one is the script that opens a Mission, makes its worktree and saves a new result. It writes only in the home of Missions, apart from the new branch in your repo. Git can run a hook of the repo when it makes a worktree. Leave the line out if you want to be asked each time.
+Claude Code may still ask before it runs the script that opens a Mission, makes its worktree and saves a new result. A yes for that one command is enough. The script writes to the path that the skill gives it, which is in the home of Missions, and makes a branch in your repo. Git can run a hook of the repo when it makes the worktree.
 
 To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
 
