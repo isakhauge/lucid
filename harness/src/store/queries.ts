@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { median } from "./rollup";
-import { frontDoors, internalTo, isOwnSkill, OWN_PLUGIN } from "./registry";
+import { frontDoors, internalTo, isOwnSkill, OWN_PLUGIN, suggesters } from "./registry";
 
 export interface QueryConfig {
   weakRateMultiple: number;
@@ -159,7 +159,8 @@ export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): 
  * the sessions with both over the sessions of the less-used skill; each skill needs `mergeMinSpans` spans.
  * A pair joined by `parent_invocation_id`, directly or through a chain of parents, in more than half of the
  * sessions with both is skipped: a Delegation always co-occurs, so it is no merge signal (ADR 0015). A Front Door and
- * its own Internal Skill are always skipped, because rows from before the parent links hold no link.
+ * its own Internal Skill are always skipped, because rows from before the parent links hold no link. So is a skill that
+ * suggests Front Doors: the one that it suggests follows it by design.
  */
 export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b: string; share: number; together: number }[] {
   const rows = db.query("SELECT skill_name, session_id, COUNT(*) AS n FROM skill_invocations GROUP BY skill_name, session_id").all() as {
@@ -192,7 +193,8 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
     }
   }
   const doorOf = new Map((db.query("SELECT skill_name AS skill, description FROM skill_registry").all() as { skill: string; description: string }[]).map((r) => [r.skill, internalTo(r.description)]));
-  const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans).sort();
+  const guides = suggesters(db);
+  const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans && !guides.has(s)).sort();
   const out: { a: string; b: string; share: number; together: number }[] = [];
   for (let i = 0; i < names.length; i++) {
     for (let j = i + 1; j < names.length; j++) {
