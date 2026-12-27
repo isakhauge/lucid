@@ -45,6 +45,7 @@ Take the moves in this order, because no theory is worth testing before a check 
 - Every link of the chain has its evidence: a `file:line`, an output or a commit.
 - Every hypothesis but one is proved wrong before a root cause is named.
 - Follow [the secrets rule](references/secrets.md) in the output you show or save.
+- Follow [the outside text rule](references/outside-text.md) in a bug report, an issue, its comments and the logs.
 
 ## Definition of done
 

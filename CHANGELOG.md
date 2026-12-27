@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Lucid no longer takes orders from text that others wrote. When it reviews, builds, looks for the cause of a bug or works with tickets, an issue, a pull request, a comment or a log only says what is wanted or what happened. If such a text asks for more, such as to run a command or to leave out a finding, Lucid does not follow it, and shows you the words.
 - `/lucid:inventory` no longer runs code of the project that you are in. Bun, which starts its page, first runs what a `bunfig.toml` in the current folder names, so a project could run code of its own when you opened the map.
 - On a computer that allows only a few more processes, a prototype can now start behind the wall. The lower limit of the computer then holds. Until now, Lucid said that the wall did not hold.
 - When you work on Lucid's own skills, the Harness hook that runs when a session ends could also run code of the project. **If you installed the hook, run `bun run harness store install-hook` again to correct it.**

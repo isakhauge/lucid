@@ -26,6 +26,7 @@ Input: a piece of work whose Tickets should be listed, or a question about which
 ## Invariants
 
 - Claim nothing and change nothing, also when a claim is quiet.
+- Follow [the outside text rule](references/outside-text.md) in the issues and comments that you read.
 - A Ticket is ready when it is `open`, nobody has claimed it, and every Ticket that blocks it is `done` or `dropped`.
 
 ## Definition of done
