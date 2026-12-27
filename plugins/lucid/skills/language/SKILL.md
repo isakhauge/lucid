@@ -5,7 +5,7 @@ argument-hint: "[such as: make this email shorter]"
 metadata:
   task-type: judgment
   deliverable: the result of the language skill that fits the request
-  version: 0.4.2
+  version: 0.5.0
   status: active
   requires: lucid:language-compress-prose lucid:language-simplify-prose lucid:language-define-term lucid:language-name-concept lucid:language-explain-concept
 ---

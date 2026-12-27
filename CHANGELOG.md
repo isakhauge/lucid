@@ -1,19 +1,24 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 - 2026-12-27
 
+### What changed
 - Lucid no longer takes orders from text that others wrote. When it reviews, builds, looks for the cause of a bug or works with tickets, an issue, a pull request, a comment or a log only says what is wanted or what happened. If such a text asks for more, such as to run a command or to leave out a finding, Lucid does not follow it, and shows you the words.
 - `/lucid:inventory` no longer runs code of the project that you are in. Bun, which starts its page, first runs what a `bunfig.toml` in the current folder names, so a project could run code of its own when you opened the map.
 - On a computer that allows only a few more processes, a prototype can now start behind the wall. The lower limit of the computer then holds. Until now, Lucid said that the wall did not hold.
-- When you work on Lucid's own skills, the Harness hook that runs when a session ends could also run code of the project. **If you installed the hook, run `bun run harness store install-hook` again to correct it.**
-- When you work on Lucid's own skills, a paid run that ends without saying what it cost no longer counts as $0. It counts as all that it could spend, the report says `cost unknown, up to $…`, and no other paid run starts, so the cap holds.
 - You can now type only a command, such as `/lucid:planning`, and press Enter. If the work of your session clearly fits one job of that command, it takes that work. Before it changes, publishes or deletes anything, it says what and asks: `/lucid:git` alone says what it would commit, while `/lucid:git commit my changes` commits as before. If no job clearly fits, it asks what you want, with up to four choices. Until now, nine commands had no planned answer to this.
 - After a pre-mortem and after a plan is split into tickets, Lucid now ends with words that you can say to go on, such as "To start, say: build ticket 01".
-- The grey hint after nine commands now shows a real example, such as "should we move our meeting?" for `/lucid:thinking`.
+- The grey hint after nine commands now shows a real example, such as "should we move our meeting?" for `/lucid:thinking`. The versions below call these nine commands "breaking" only because their hint changed. You can type what you typed before.
 - The Mission pane now says when it is your turn. At the end of a stage of an expedition, it shows "Your turn: pick the next question.", with the question that Lucid recommends. When the expedition or the whole Mission is finished, it says that too. Until now, it showed only the stage. Missions that you saved earlier work as before.
 - The page of `/lucid:inventory` now describes each command in one short line that is written for you, and no longer cuts it off. The longer text, which tells Claude when to use the command, stands in the details of the command.
 - In the gallery of a Mission, the previews of two versions side by side now begin on the same line, also when one has a longer description or is out of date.
 - Lucid may open the gallery without asking you only with the command that keeps Bun away from code in your current folder. Until now, the same script could also start without that protection.
+- The README now puts the first commands to try right after the install, says for whom Lucid is, and shows a picture of the gallery with two versions side by side. How to update, uninstall or install from npm, and the details of Missions and prototypes, are now in [the guide](docs/guide.md).
+- The README now says when Lucid does touch your own checkout: when you ask for that or agree to it, when you start Claude Code in a worktree that you made, and, after a question, in a folder without git.
+- On a phone, the feature cards of the README now stand one to a row, so that their text can be read.
+- Each release of Lucid is now built with fixed versions of every tool. The part of the release that may publish to npm runs no code of the project, so a changed tool has less chance to alter what you install.
+- When you work on Lucid's own skills, the Harness hook that runs when a session ends could also run code of the project. **If you installed the hook, run `bun run harness store install-hook` again to correct it.**
+- When you work on Lucid's own skills, a paid run that ends without saying what it cost no longer counts as $0. It counts as all that it could spend, the report says `cost unknown, up to $…`, and no other paid run starts, so the cap holds.
 - When you work on Lucid's own skills, the Store now counts the tokens of each reply once. Until now it counted them once for every part of the reply, so the numbers were far too high. It also keeps the model, the Lucid version, each kind of token, the time that a skill waited, and what its helper agents used. **Run `bun run harness store repair` to see what this changes in your older sessions, and add `--apply` to fill them in.** Claude Code deletes transcripts after 30 days by default, and a session without its transcript cannot be filled in.
 - When you work on Lucid's own skills, a skill that waited for you or for the checks on GitHub is no longer called slow.
 - When you work on Lucid's own skills, Lucid no longer suggests merging `/lucid:ask` with another skill. `ask` names the skill that fits, so that skill is often used right after it.
@@ -21,9 +26,38 @@
 - When you work on Lucid's own skills, `bun run harness store import` without a path leaves out headless sessions (`claude -p`), because nearly all of them are test runs. Give a path to import them.
 - When you work on Lucid's own skills, `bun run harness store retro` shows how often you used each of them, what that cost, how long they worked and waited, and which starts were missed. It is free. The costs are estimates. A skill with fewer than 10 uses gets counts only, because so few uses do not show how good it is.
 - When you work on Lucid's own skills, you can rate a result: send only `+` or `-` after it. The Store keeps the rating for the last skill that ran, and no text. Claude answers the message, so a rating costs one short reply. Send it soon: when the cache of the conversation has expired, after an hour at most, Claude reads the whole conversation again at the full price.
-- The README now puts the first commands to try right after the install, says for whom Lucid is, and shows a picture of the gallery with two versions side by side. How to update, uninstall or install from npm, and the details of Missions and prototypes, are now in [the guide](docs/guide.md).
-- The README now says when Lucid does touch your own checkout: when you ask for that or agree to it, when you start Claude Code in a worktree that you made, and, after a question, in a folder without git.
-- On a phone, the feature cards of the README now stand one to a row, so that their text can be read.
+- When you work on Lucid's own skills, the tests of `/lucid:git` now look into the repo itself to see what was committed, and no longer only at Claude's reply. Five other tests no longer fail a right answer.
+- When you work on Lucid's own skills, `bun run harness lint` now warns about a command that starts a script with Bun but lacks `--cwd=/`, because Bun could then first run code of the user's project (`RUN-001`). This becomes an error in 0.15.0.
+
+### Skill versions
+- authoring: 0.6.0 → 0.7.0 (breaking: a required input (argument-hint) changed)
+- authoring-check-skill: 0.7.0 → 0.7.1 (patch: fix)
+- authoring-draft-skill: 0.7.0 → 0.7.1 (patch: fix)
+- authoring-refine-skill: 0.9.0 → 0.9.1 (patch: fix)
+- authoring-reshape-skills: 0.7.0 → 0.7.1 (patch: fix)
+- building: 0.3.0 → 0.4.0 (breaking: a required input (argument-hint) changed)
+- building-implement-change: 0.5.0 → 0.6.0 (minor: new references/outside-text.md)
+- building-inspect-changes: 0.3.0 → 0.4.0 (minor: new references/outside-text.md)
+- building-prototype-design: 0.4.1 → 0.4.2 (patch: fix)
+- expedition: 0.1.3 → 0.2.0 (breaking: a required input (argument-hint) changed)
+- expedition-pursue-goal: 0.5.0 → 0.6.0 (minor: wording; feature)
+- git: 0.3.0 → 0.4.0 (breaking: a required input (argument-hint) changed)
+- inquiry: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- inquiry-diagnose-bug: 0.4.3 → 0.5.0 (minor: new references/outside-text.md)
+- inventory-map-skills: 0.4.1 → 0.5.0 (minor: wording; feature)
+- language: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- planning: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- planning-slice-plan: 0.5.1 → 0.5.2 (patch: wording)
+- thinking: 0.4.2 → 0.5.0 (breaking: a required input (argument-hint) changed)
+- thinking-premortem-plan: 0.4.2 → 0.4.3 (patch: wording)
+- tracking: 0.1.3 → 0.2.0 (breaking: a required input (argument-hint) changed)
+- tracking-file-tickets: 0.2.0 → 0.3.0 (minor: new references/outside-text.md)
+- tracking-list-tickets: 0.2.1 → 0.3.0 (minor: new references/outside-text.md)
+- tracking-move-ticket: 0.2.1 → 0.3.0 (minor: new references/outside-text.md)
+- workspace-show-artifacts: 0.1.0 → 0.2.0 (minor: wording; feature)
+
+### Standard
+- 0.6.0 → 0.7.0
 
 ## 0.13.0 - 2026-12-26
 

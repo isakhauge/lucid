@@ -38,7 +38,7 @@ const step = (command: string) => ({ "SKILL.md": skillMd({ ...VALID, name: "a-sk
 export const RUN_001 = defineRule({
   id: "RUN-001",
   severity: "warning",
-  promotesIn: "0.14.0",
+  promotesIn: "0.15.0",
   profiles: ["claude-code", "portable"],
   statement: `Every command that starts a script with Bun, in a skill, a hook, a Shared File or the Harness, has the flag \`${FLAG}\` right after \`bun\`. The script gets the folders that it needs as full paths.`,
   rationale:

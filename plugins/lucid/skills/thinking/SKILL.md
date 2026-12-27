@@ -5,7 +5,7 @@ argument-hint: "[such as: should we move our meeting?]"
 metadata:
   task-type: judgment
   deliverable: the result of the thinking skill that fits the request
-  version: 0.4.2
+  version: 0.5.0
   status: active
   requires: lucid:thinking-critique-idea lucid:thinking-premortem-plan lucid:thinking-decompose-problem
 ---
