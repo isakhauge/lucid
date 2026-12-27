@@ -11,7 +11,7 @@ describe("the doors of a Skill Domain in layers.yaml", () => {
   test("are read with their concern, and a Skill Domain without any has an empty list", () => {
     const { taxonomy, layerErrors, taxonomyErrors } = registry();
     expect([...layerErrors, ...taxonomyErrors]).toEqual([]);
-    expect(taxonomy!.domains.map((d) => [d.id, d.doors])).toEqual([["ask", []], ["top", []], ["notes", [{ name: "memo", concern: "Passing a note to somebody else." }]], ["ground", []]]);
+    expect(taxonomy!.domains.map((d) => [d.id, d.doors])).toEqual([["ask", []], ["top", []], ["notes", [{ name: "memo", concern: "Passing a note to somebody else.", card: "Send a note." }]], ["ground", []]]);
     expect(doorNames(taxonomy)).toEqual(["ask", "top", "notes", "memo", "ground"]);
   });
 
@@ -21,11 +21,13 @@ describe("the doors of a Skill Domain in layers.yaml", () => {
     expect(domainOfName("memo-draft-letter", undefined)).toBe("memo");
   });
 
-  const memo = "    - name: memo\n      concern: Passing a note to somebody else.\n";
+  const memo = "    - name: memo\n      concern: Passing a note to somebody else.\n      card: Send a note.\n";
   test.each([
     ["a name of two words", LAYERS.replace("name: memo", "name: memo-box"), "one lowercase word"],
     ["a name of 13 letters", LAYERS.replace("name: memo", "name: abcdefghijklm"), "at most 12 letters"],
     ["no concern", LAYERS.replace("      concern: Passing a note to somebody else.\n", ""), "one-sentence `concern`"],
+    ["no card", LAYERS.replace("      card: Send a note.\n", ""), "needs a `card`"],
+    ["a card of 41 characters", LAYERS.replace("Send a note.", "x".repeat(41)), "at most 40 characters"],
     ["no name", LAYERS.replace("    - name: memo\n      concern", "    - concern"), "needs a `name`"],
     ["an unknown key", LAYERS.replace(memo, `${memo}      layer: 2\n`), "unknown key `layer`"],
     ["no list", LAYERS.replace(`doors:\n${memo}`, "doors: memo\n"), "`doors` must be a list"],

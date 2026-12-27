@@ -10,6 +10,7 @@ import { fm, isFrontDoor } from "./util";
 const LAYERS = `- id: widget
   layer: 0
   concern: Parts that each do one job.
+  card: Get a part that works.
   status: active
 - id: gadget
   layer: 1
@@ -17,7 +18,7 @@ const LAYERS = `- id: widget
   status: retired
 `;
 /** The fixture Layer Registry with an extra Front Door of `widget`. */
-const withDoor = (name: string) => LAYERS.replace("job.\n", `job.\n  doors:\n    - name: ${name}\n      concern: Tools for parts.\n`);
+const withDoor = (name: string) => LAYERS.replace("job.\n", `job.\n  doors:\n    - name: ${name}\n      concern: Tools for parts.\n      card: Get a tool.\n`);
 /** A fixture Taxonomy: one planned capability, two verbs. */
 const TAXONOMY = `capabilities:
   widget:
@@ -53,9 +54,9 @@ export const REG_001 = defineRule({
   severity: "error",
   profiles: ["claude-code"],
   statement:
-    "`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name` and a one-sentence `concern`. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`.",
+    "`layers.yaml` validates: a list of Skill Domains, each with an `id` (one lowercase word of at most 12 letters), a `layer` (an integer, 0 or higher), a one-sentence `concern`, a `card`, a `status`, an optional `export` and an optional `doors`; every id is a Glossary term. `doors` lists the extra Front Doors, each with a `name`, a one-sentence `concern` and a `card`. A `card` is one line of at most 40 characters that tells a user what the Front Door gives them; an active Skill Domain and its doors need one. A door's name is one lowercase word of at most 12 letters, and it is no id, no other door and no verb of `taxonomy.yaml`.",
   rationale:
-    "The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008).",
+    "The Layer Registry is the single source of Skill Domains and their Layers; the naming and Domain Layering rules read it, so it must be well formed (spec section 5.3, ADR 0008). The skill map shows the `card` of each Front Door, because a description is written for Claude.",
   fixtures: {
     pass: [
       { note: "a valid Layer Registry", files: BASE },
@@ -67,6 +68,9 @@ export const REG_001 = defineRule({
       { note: "does not parse", files: { ...BASE, [LAYERS_PATH]: "- id: [\n" } },
       { note: "negative layer", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("layer: 0", "layer: -1") } },
       { note: "no concern", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("  concern: Parts that each do one job.\n", "") } },
+      { note: "an active Skill Domain without a card", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("  card: Get a part that works.\n", "") } },
+      { note: "a card that is too long for the map", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("Get a part that works.", "Get a part that works, with every detail of how it does so.") } },
+      { note: "a door without a card", files: { ...BASE, [LAYERS_PATH]: withDoor("tool").replace("      card: Get a tool.\n", "") } },
       { note: "id of two words", files: { ...BASE, [LAYERS_PATH]: LAYERS.replace("id: gadget", "id: gadget-box") } },
       { note: "Skill Domain id not a Glossary term", files: { ...BASE, [GLOSSARY_PATH]: "**widget**:\nThe Skill Domain of parts.\n" } },
       { note: "a door of two words", files: { ...BASE, [LAYERS_PATH]: withDoor("tool-box") } },

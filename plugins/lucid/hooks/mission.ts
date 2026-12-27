@@ -71,6 +71,17 @@ function candidates(log: string): string[] {
   return open
 }
 
+const PICK = 'Your turn: pick the next question.'
+
+// Whether the last stage has ended with candidates and waits for the user's pick, and what it recommends.
+// While a stage runs, the `next` of the log is still that of the stage before, so it says nothing here.
+function awaitedPick(log: string): string[] {
+  const stage = lines(log).slice(lines(log).findLastIndex(line => /^(?:Stage|Leg): /.test(line)) + 1)
+  if (!stage.some(line => line.startsWith('Candidate: ')) || stage.some(line => line.startsWith('Picked: '))) return []
+  const recommended = tagged(stage.join('\n'), 'Recommended').at(-1)?.replace(/, because .*$/, '')
+  return recommended ? [PICK, `Recommended: ${recommended}`] : [PICK]
+}
+
 // `- <date>: Open: <question>`, until the entry, or an indented line under it, says that it is superseded.
 const questions = (plan: string) =>
   [...plan.matchAll(/^ *- (?:\d{4}-\d{2}-\d{2}: )?Open: (.*(?:\n[ \t]+(?!- \d{4})\S.*)*)/gm)]
@@ -112,6 +123,22 @@ function nextTickets(files: File[]): string[] {
   return work.length > 0 ? work : ['No open Ticket is ready.']
 }
 
+function nextStep(files: File[], main: File, log?: File, stage?: string): string[] {
+  const status = field(main.text, 'status')
+  // The user gave the goal up, so a Ticket or a stage that is still open is no next step.
+  if (status === 'dropped') return ['This Mission is dropped.']
+  if (status === 'done') return ['Finished.']
+  const isLogDone = log !== undefined && field(log.text, 'status') === 'done'
+  if (log && !isLogDone && stage !== undefined) return awaitedPick(log.text)
+  const tickets = log && !isLogDone ? [] : nextTickets(files)
+  const isOver = tickets.length === 0 || tickets[0] === CLOSED
+  const next = field((isLogDone ? main : log ?? main).text, 'next')
+  return [
+    ...(isLogDone ? ['The expedition is finished.'] : []), ...tickets,
+    ...(isOver && next && next !== 'none' ? [next] : []),
+  ]
+}
+
 // A part that has no source in the files is left out.
 export function readMission(files: File[]): Part[] | undefined {
   const main = files.find(f => f.name === 'mission.md')
@@ -128,16 +155,9 @@ export function readMission(files: File[]): Part[] | undefined {
   const stage = log && tagged(log.text, 'Stage', 'Leg').at(-1)
 
   add('Goal', (log && tagged(log.text, 'Goal')[0]) ?? heading)
-  // The user gave the goal up, so a Ticket or a stage that is still open is no next step.
-  if (field(main.text, 'status') === 'dropped') add('Next step', 'This Mission is dropped.')
-  else if (stage !== undefined) add('Stage', stage)
-  else {
-    const next = field((log ?? main).text, 'next')
-    const tickets = log ? [] : nextTickets(files)
-    const isOver = tickets.length === 0 || tickets[0] === CLOSED
-    const body = [...tickets, ...(isOver && next ? [next] : [])]
-    if (body.length > 0) parts.push({ title: 'Next step', body })
-  }
+  if (field(main.text, 'status') !== 'dropped') add('Stage', stage)
+  const next = nextStep(files, main, log, stage)
+  if (next.length > 0) parts.push({ title: 'Next step', body: next })
   if (log ?? dream ?? plan) {
     const open = [
       ...(log ? candidates(log.text) : dream ? conditions(dream.text) : []),

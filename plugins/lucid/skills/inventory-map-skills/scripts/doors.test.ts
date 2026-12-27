@@ -9,7 +9,7 @@ import { suite } from './suite.ts'
 // A plugin where the Skill Domain `notes` has two Front Doors: its main one, `notes`, and the extra one, `memo`. By name, `memo` comes first.
 const root = mkdtempSync(join(tmpdir(), 'inventory-doors-'))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
-const LAYERS = '- id: top\n  layer: 2\n  concern: The apex.\n  status: active\n- id: notes\n  layer: 1\n  concern: Pages that are kept.\n  doors:\n    - name: memo\n      concern: Envelopes for somebody else.\n  status: active\n'
+const LAYERS = '- id: top\n  layer: 2\n  concern: The apex.\n  status: active\n- id: notes\n  layer: 1\n  concern: Pages that are kept.\n  card: Keep a page.\n  doors:\n    - name: memo\n      concern: Envelopes for somebody else.\n      card: Post a letter.\n  status: active\n'
 const skill = (name: string, body = 'Body.', front = '') => ({ [`skills/${name}/SKILL.md`]: `---\nname: ${name}\ndescription: ${name} works.\n${front}---\n${body}\n` })
 for (const [path, text] of Object.entries({
   '.claude-plugin/plugin.json': '{ "name": "kit" }', 'layers.yaml': LAYERS,
@@ -43,6 +43,19 @@ test('an extra Front Door routes, has its situations and its own concern, and ma
 test('the search finds an extra Front Door by its own concern, and not by that of the main one', () => {
   expect(search(found.nodes, found.domains, 'envelopes').map(node => node.id)).toEqual(['memo'])
   expect(search(found.nodes, found.domains, 'kept').map(node => node.id)).toEqual(['notes'])
+})
+
+test('a Front Door says what its card in the Layer Registry says, and without one what its description says', () => {
+  expect(['notes', 'memo', 'top', 'memo-draft-letter'].map(id => of(id).card)).toEqual(['Keep a page.', 'Post a letter.', undefined, undefined])
+  const page = landing(found)
+  expect(page).toContain('>/kit:notes</a></dt><dd>Keep a page.</dd>')
+  expect(page).toContain('>/kit:memo</a></dt><dd>Post a letter.</dd>')
+  for (const text of ['notes works.', 'memo works.']) expect(page).not.toContain(text)
+  expect(page).toContain('<p class="e-more">top works.</p>')
+})
+
+test('the search finds a Front Door by the words on its card', () => {
+  expect(search(found.nodes, found.domains, 'post').map(node => node.id)).toEqual(['memo'])
 })
 
 test('the landing page shows both commands under the Skill Domain, the main one first', () => {

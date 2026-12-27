@@ -6,21 +6,26 @@ import { skillFromFiles } from "../src/lint/skill";
 export const LAYERS = `- id: ask
   layer: 7
   concern: Suggesting a Front Door.
+  card: Find a command.
   status: active
 - id: top
   layer: 2
   concern: The apex.
+  card: Get the whole.
   status: active
 - id: notes
   layer: 1
   concern: Notes that are kept.
+  card: Keep a note.
   doors:
     - name: memo
       concern: Passing a note to somebody else.
+      card: Send a note.
   status: active
 - id: ground
   layer: 0
   concern: The foundation.
+  card: Get the ground.
   status: active
 `;
 

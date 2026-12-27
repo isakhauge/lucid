@@ -19,6 +19,7 @@ export interface Door {
   name: string;
   /** One sentence: what the user starts it for. */
   concern: string;
+  card?: string;
 }
 
 export interface Domain {
@@ -27,6 +28,8 @@ export interface Domain {
   layer: number;
   /** One sentence: what the Skill Domain is about. */
   concern: string;
+  /** What the main Front Door gives a user, in words for them. The skill map shows it; no description repeats it. */
+  card?: string;
   /** The Front Doors besides the main one, which is named with the id. */
   doors: Door[];
   status: (typeof DOMAIN_STATUSES)[number];
@@ -90,10 +93,21 @@ const parseYaml = (text: string): { raw?: unknown; error?: string } => {
 
 type Entry = Omit<Domain, "capabilities">;
 
-const DOOR_KEYS = ["name", "concern"];
+const DOOR_KEYS = ["name", "concern", "card"];
 
-/** The `doors` of one Skill Domain: a list of extra Front Doors, each with `name` and `concern`. */
-function parseDoors(raw: unknown, at: string, errors: string[]): Door[] {
+/** The most characters of a `card`, so that a card on the skill map shows all of it. */
+export const CARD_MAX = 40;
+
+/** The `card` of a Front Door that users can start. A planned or retired Skill Domain needs none. */
+function parseCard(raw: unknown, at: string, isNeeded: boolean, errors: string[]): { card?: string } {
+  if (raw === undefined && !isNeeded) return {};
+  if (!isStr(raw)) errors.push(`${at} needs a \`card\`: what it gives a user, in one short line`);
+  else if (/\n/.test(raw) || raw.length > CARD_MAX) errors.push(`${at}: \`card\` is one line of at most ${CARD_MAX} characters`);
+  return isStr(raw) ? { card: raw } : {};
+}
+
+/** The `doors` of one Skill Domain: a list of extra Front Doors, each with `name`, `concern` and `card`. */
+function parseDoors(raw: unknown, at: string, isActive: boolean, errors: string[]): Door[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
     errors.push(`${at}: \`doors\` must be a list of extra Front Doors`);
@@ -108,11 +122,11 @@ function parseDoors(raw: unknown, at: string, errors: string[]): Door[] {
     for (const key of Object.keys(x)) if (!DOOR_KEYS.includes(key)) errors.push(`${door}: unknown key \`${key}\``);
     if (!DOMAIN_ID.test(x.name)) errors.push(`${door}: a name is one lowercase word of at most 12 letters`);
     if (!isStr(x.concern) || /\n/.test(x.concern)) errors.push(`${door} needs a one-sentence \`concern\``);
-    return [{ name: x.name, concern: isStr(x.concern) ? x.concern : "" }];
+    return [{ name: x.name, concern: isStr(x.concern) ? x.concern : "", ...parseCard(x.card, door, isActive, errors) }];
   });
 }
 
-/** Parses and validates layers.yaml: a list of Skill Domains, each with `id`, `layer`, `concern`, `doors`, `status` and `export`. */
+/** Parses and validates layers.yaml: a list of Skill Domains, each with `id`, `layer`, `concern`, `card`, `doors`, `status` and `export`. */
 export function parseLayers(text: string): { entries?: Entry[]; errors: string[] } {
   const { raw, error } = parseYaml(text);
   if (error) return { errors: [error] };
@@ -125,7 +139,7 @@ export function parseLayers(text: string): { entries?: Entry[]; errors: string[]
       continue;
     }
     const at = `Skill Domain \`${d.id}\``;
-    for (const key of Object.keys(d)) if (!["id", "layer", "concern", "doors", "status", "export"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
+    for (const key of Object.keys(d)) if (!["id", "layer", "concern", "card", "doors", "status", "export"].includes(key)) errors.push(`${at}: unknown key \`${key}\``);
     if (!DOMAIN_ID.test(d.id)) errors.push(`${at}: an id is one lowercase word of at most 12 letters`);
     if (!Number.isInteger(d.layer) || (d.layer as number) < 0) errors.push(`${at}: \`layer\` must be an integer, 0 or higher`);
     if (!isStr(d.concern) || /\n/.test(d.concern)) errors.push(`${at} needs a one-sentence \`concern\``);
@@ -135,7 +149,8 @@ export function parseLayers(text: string): { entries?: Entry[]; errors: string[]
       id: d.id,
       layer: Number.isInteger(d.layer) ? (d.layer as number) : 0,
       concern: isStr(d.concern) ? d.concern : "",
-      doors: parseDoors(d.doors, at, errors),
+      ...parseCard(d.card, at, d.status === "active", errors),
+      doors: parseDoors(d.doors, at, d.status === "active", errors),
       status: d.status as Domain["status"],
       export: d.export !== false,
     });

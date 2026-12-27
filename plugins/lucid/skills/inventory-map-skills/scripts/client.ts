@@ -90,7 +90,7 @@ let far = false, farK = 1
 /** Where domain arrows run on the level that shows: how far apart their lanes are, the space between two bands, and the part of a box they start and end on. */
 let paths = { lane: 14, outer: 30, gap: 56, pad: 20, w: 280 }
 
-const header = (d: Domain) => `<div class="gh"><h2>${esc(d.title)}</h2><p>${esc(d.concern ?? d.text)}</p>${d.note ? `<span class="chip">${esc(d.note)}</span>` : ''}${d.warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>`
+const header = (d: Domain) => `<div class="gh"><h2>${esc(d.title)}</h2><p>${esc(d.card ?? d.concern ?? d.text)}</p>${d.note ? `<span class="chip">${esc(d.note)}</span>` : ''}${d.warnings.map(w => `<span class="chip warn">${esc(w)}</span>`).join('')}</div>`
 /** The group header's real height at the group's width, measured, so wrapped text never runs into the cards. */
 function headerHeight(d: Domain, w: number) {
   const probe = document.createElement('div')
@@ -104,8 +104,8 @@ function headerHeight(d: Domain, w: number) {
 }
 /** The main front door of a group, the one named as the group is. */
 const mainDoor = (d: Domain) => N[d.id]?.kind === 'door' ? N[d.id] : undefined
-/** Why a front door exists: its own concern, or that of its Skill Domain for the main one. */
-const concernOf = (n: Node) => n.concern ?? D[n.domain]?.concern ?? n.hint
+/** What a front door gives the user: its card, or without one its own concern, or that of its Skill Domain for the main one. */
+const saysOf = (n: Node) => n.card ?? n.concern ?? D[n.domain]?.concern ?? n.hint
 /** The cards of a group, its front doors first, and the main one before the others. */
 const membersOf = (d: Domain) => nodes.filter(n => n.domain === d.id).sort((a, b) => Number(b.id === d.id) - Number(a.id === d.id) || Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label))
 
@@ -286,8 +286,8 @@ const sample = (k: string, line = 'e-ln') => `<svg class="ln" viewBox="0 0 36 10
 function card(n: Node) {
   const p = P[n.id]
   if (!p) return ''
-  const also = D[n.domain]?.also, small = far ? `${also ? `also ${also.join(', ')} · ` : ''}${concernOf(n)}` : KIND[n.kind], warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
-  return `<button type="button" class="node ${FAMILY[n.kind]}${called(n) === n.label ? '' : ' cmd'}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" data-domain="${esc(n.domain)}" title="${esc(far ? small : n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${esc(small)}</small></span>${warn}</button>`
+  const also = D[n.domain]?.also, small = far ? `${also ? `also ${also.join(', ')} · ` : ''}${saysOf(n)}` : KIND[n.kind], warn = n.warnings.length ? `<span class="warn" title="${esc(n.warnings.join('\n'))}">!</span>` : ''
+  return `<button type="button" class="node ${FAMILY[n.kind]}${called(n) === n.label ? '' : ' cmd'}" style="left:${p.x}px;top:${p.y}px" data-id="${esc(n.id)}" data-domain="${esc(n.domain)}" title="${esc(far ? small : n.card ?? n.hint)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${esc(small)}</small></span>${warn}</button>`
 }
 
 /** A link of the selected card, red when it breaks the Layer rule. */
@@ -332,7 +332,7 @@ function draw() {
     bands.filter(b => b.label).map(b => `<div class="band${b.label === 'No Layer' ? ' none' : ''}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px"><span>${b.label}</span></div>`).join('')
   }${
     // In the overview a Skill Domain is its main Front Door's card; one without it has only its name.
-    far ? boxes.filter(b => !mainDoor(b.d)).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
+    far ? boxes.filter(b => !mainDoor(b.d)).map(b => `<div class="node none" ${box(b)}><span class="nm"><span>${esc(b.d.title)}</span><small>${esc(b.d.note ?? b.d.card ?? b.d.concern ?? b.d.text)}</small></span></div>`).join('')
       : boxes.map(b => `<div class="k-glass" ${box(b)}>${header(b.d)}</div>`).join('')
   }<svg id="edges" aria-hidden="true"></svg>${
     // In the order they are laid out, so Tab goes through them as they are read.
@@ -512,10 +512,10 @@ function panAndZoom() {
 // stay at the panel's top while the rest scrolls, so the band's parts are the panel's own children.
 function panel(n: Node) {
   const d = D[n.domain]
-  const rows: [string, string[]][] = [['Takes', n.takes ? [n.takes] : []], ...n.fields ?? []]
+  const rows: [string, string[]][] = [['Text for Claude', n.card && n.about ? [n.about] : []], ['Takes', n.takes ? [n.takes] : []], ...n.fields ?? []]
   const list = rows.filter(([, values]) => values.length).map(([label, values]) =>
     `<dt>${esc(label)}</dt><dd>${values.map(value => `<span>${esc(value)}</span>`).join('')}</dd>`).join('')
-  const lead = n.about ?? (n.kind === 'script' ? n.hint : '')
+  const lead = n.card ?? n.about ?? (n.kind === 'script' ? n.hint : '')
   const warnings = n.warnings.length ? `<ul class="warns">${n.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul>` : ''
   const over = `<div class="p-band p-over">${ico(n.kind)}<span>${esc(KIND[n.kind])}</span>${d ? `<i aria-hidden="true"></i><span>${esc(d.title)}</span>` : ''}</div>`
   const base = n.path?.replace(/[^/]*$/, '') ?? ''
@@ -667,7 +667,7 @@ function search() {
   const asked = !!field.value.trim() && nodes.length > 0
   found = asked ? matches(nodes, domains, field.value).slice(0, 8) : []
   at = 0
-  list.innerHTML = found.map((n, i) => `<div class="qr-i" role="option" id="q-${i}" aria-selected="false" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? concernOf(n) : D[n.domain]?.title)}</small></span></div>`).join('')
+  list.innerHTML = found.map((n, i) => `<div class="qr-i" role="option" id="q-${i}" aria-selected="false" data-q="${esc(n.id)}"><span class="tile">${ico(n.kind)}</span><span class="nm"><span>${esc(called(n))}</span><small>${KIND[n.kind]} · ${esc(n.kind === 'door' ? saysOf(n) : D[n.domain]?.title)}</small></span></div>`).join('')
   list.hidden = !found.length
   $('#qn').hidden = found.length > 0
   $('#qs').textContent = !asked ? '' : found.length ? `${found.length} result${found.length === 1 ? '' : 's'}` : 'Nothing matches.'

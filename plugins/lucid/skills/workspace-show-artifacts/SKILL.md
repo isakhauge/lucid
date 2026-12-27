@@ -2,7 +2,7 @@
 name: workspace-show-artifacts
 description: Shows a Mission's gallery. Internal to lucid:workspace.
 user-invocable: false
-allowed-tools: Bash(bun *gallery.ts*)
+allowed-tools: Bash(bun --cwd=/ *gallery.ts*)
 metadata:
   task-type: sequential
   deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
