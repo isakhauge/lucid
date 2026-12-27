@@ -9,11 +9,12 @@ import { git } from "../src/release/plan";
 const tmp: string[] = [];
 afterAll(() => tmp.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-type Step = { name?: string; run?: string; if?: string; with?: Record<string, string> };
-type Job = { steps: Step[]; permissions?: Record<string, string> };
-const workflow = Bun.YAML.parse(readFileSync(join(REPO_ROOT, ".github/workflows/release.yml"), "utf8")) as { permissions: Record<string, string>; jobs: { release: Job; publish: Job } };
+type Step = { name?: string; run?: string; uses?: string; if?: string; with?: Record<string, string> };
+type Job = { steps: Step[]; permissions?: Record<string, string>; needs?: string | string[]; if?: string; environment?: unknown };
+const TEXT = readFileSync(join(REPO_ROOT, ".github/workflows/release.yml"), "utf8");
+const workflow = Bun.YAML.parse(TEXT) as { permissions: Record<string, string>; jobs: { release: Job; build: Job; publish: Job } };
 const SCRIPT = workflow.jobs.release.steps.find((s) => s.name === "Tag and publish")!.run!;
-const CHECK = workflow.jobs.publish.steps.find((s) => s.name === "Check the version")!.run!;
+const CHECK = workflow.jobs.build.steps.find((s) => s.name === "Check the version")!.run!;
 
 /** Stands in for `gh`: a published Release is a file in $GH_STATE, and $GH_FAIL makes `create` fail. */
 const FAKE_GH = `#!/usr/bin/env bash
@@ -36,7 +37,7 @@ printf %s "$NPM_STATUS"
 `;
 
 /** A checkout of a merged Release 0.2.0 with its remote, and a way to run the workflow's step in it. */
-function setup() {
+function setup(files: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), "release-workflow-"));
   tmp.push(root);
   const [origin, repo, bin, state] = ["origin.git", "repo", "bin", "state"].map((d) => join(root, d)) as [string, string, string, string];
@@ -51,6 +52,7 @@ function setup() {
   mkdirSync(dirname(plugin), { recursive: true });
   writeFileSync(plugin, JSON.stringify({ version: "0.2.0" }));
   writeFileSync(join(repo, "CHANGELOG.md"), "# Changelog\n\n## 0.2.0 - 2026-01-02\n\n- second\n\n## 0.1.0 - 2026-01-01\n\n- first\n");
+  for (const [path, text] of Object.entries(files)) writeFileSync(join(repo, path), text);
   run("add", "-A");
   run("commit", "-q", "-m", "release: v0.2.0");
   const gh = join(bin, "gh");
@@ -69,12 +71,34 @@ function setup() {
     });
     return { code: r.exitCode, said: r.stdout.toString() + r.stderr.toString(), output: readFileSync(output, "utf8") };
   };
+  const write = (path: string, text: string) => writeFileSync(join(repo, path), text);
   return {
     repo,
+    /** Commits these files, and gives the commit. */
+    commit: (files: Record<string, string>) => {
+      for (const [path, text] of Object.entries(files)) write(path, text);
+      run("add", "-A");
+      run("commit", "-q", "-m", "some files");
+      return git(repo, "rev-parse", "HEAD").out.trim();
+    },
+    /** Commits these files on a branch, and merges it as GitHub's merge button does. Gives the merge. */
+    merge: (files: Record<string, string>) => {
+      run("switch", "-q", "-c", "work");
+      for (const [path, text] of Object.entries(files)) {
+        write(path, text);
+        run("add", "-A");
+        run("commit", "-q", "-m", path);
+      }
+      run("switch", "-q", "main");
+      run("merge", "-q", "--no-ff", "-m", "merge", "work");
+      run("branch", "-D", "work");
+      return git(repo, "rev-parse", "HEAD").out.trim();
+    },
+    head: () => git(repo, "rev-parse", "HEAD").out.trim(),
     commitAgain: () => run("commit", "-q", "--allow-empty", "-m", "later"),
     published: () => (existsSync(join(state, "v0.2.0")) ? readFileSync(join(state, "v0.2.0"), "utf8") : undefined),
     creates: () => readFileSync(join(state, "calls"), "utf8").split("\n").filter((l) => l.startsWith("release create")),
-    remoteTag: () => Bun.spawnSync(["git", "rev-parse", "-q", "--verify", "refs/tags/v0.2.0"], { cwd: origin }).stdout.toString().trim(),
+    remoteTag: (tag = "v0.2.0") => Bun.spawnSync(["git", "rev-parse", "-q", "--verify", `refs/tags/${tag}`], { cwd: origin }).stdout.toString().trim(),
     step: (fail = false) => shell(SCRIPT, { GH_FAIL: fail ? "1" : "" }).code,
     output: () => readFileSync(output, "utf8"),
     check: (tag: string, status: string) => shell(CHECK, { TAG: tag, NPM_STATUS: status }),
@@ -94,6 +118,44 @@ describe.skipIf(process.platform === "win32")("the release workflow", () => {
     expect(r.step()).toBe(0);
     expect(r.published()).toBe("\n- second\n\n");
     expect(r.remoteTag()).toBe(tag);
+  });
+
+  const PLUGIN_JSON = "plugins/lucid/.claude-plugin/plugin.json";
+  const section = (version: string) => `## ${version} - 2026-01-03\n\n- notes of ${version}\n\n`;
+
+  test("a run that comes late tags the commit that changed the version, not its own", () => {
+    const r = setup();
+    const release = r.head();
+    r.commit({ "later.txt": "after the Release\n", "CHANGELOG.md": `# Changelog\n\n## Unreleased\n\n- later\n\n${section("0.2.0")}` });
+    expect(r.step()).toBe(0);
+    expect(r.remoteTag()).toBe(release);
+    expect(r.published()).toContain("- notes of 0.2.0");
+  });
+
+  test("for a merged Release PR that is the merge, also when its commits changed the files one by one", () => {
+    const r = setup();
+    const merge = r.merge({ [PLUGIN_JSON]: JSON.stringify({ version: "0.3.0" }), "CHANGELOG.md": `# Changelog\n\n${section("0.3.0")}` });
+    r.merge({ "later.txt": "x\n" });
+    expect(r.step()).toBe(0);
+    expect(r.remoteTag("v0.3.0")).toBe(merge);
+  });
+
+  test("a change of plugin.json that leaves the version alone is not the Release", () => {
+    const text = (about: string) => JSON.stringify({ version: "0.2.0", description: about }, null, 2);
+    const r = setup({ [PLUGIN_JSON]: text("old") });
+    const release = r.head();
+    r.commit({ [PLUGIN_JSON]: text("new") });
+    expect(r.step()).toBe(0);
+    expect(r.remoteTag()).toBe(release);
+  });
+
+  test("the first Release keeps its version, so its commit is the one that added the section", () => {
+    const r = setup({ "CHANGELOG.md": "# Changelog\n\n## Unreleased\n\n- first\n" });
+    r.commit({ "work.txt": "x\n" });
+    const release = r.commit({ "CHANGELOG.md": `# Changelog\n\n${section("0.2.0")}` });
+    r.commit({ "later.txt": "x\n" });
+    expect(r.step()).toBe(0);
+    expect(r.remoteTag()).toBe(release);
   });
 
   test("a rerun after a complete Release changes nothing", () => {
@@ -150,12 +212,43 @@ describe.skipIf(process.platform === "win32")("the release workflow", () => {
   });
 });
 
-test("only the publish job may ask for an npm identity, and every step after the check waits for its answer", () => {
-  const { release, publish } = workflow.jobs;
-  expect(workflow.permissions).toEqual({ contents: "write" });
-  expect(release.permissions).toBeUndefined();
-  expect(publish.permissions).toEqual({ "id-token": "write", contents: "read" });
-  expect(publish.steps[0]!.with!.ref).toStartWith("refs/tags/");
-  expect(publish.steps.slice(2).map((step) => step.if)).toEqual(publish.steps.slice(2).map(() => "steps.check.outputs.publish == 'true'"));
-  expect(publish.steps.at(-1)!.run).toBe("npm publish ./dist/npm");
+describe("the jobs", () => {
+  const { release, build, publish } = workflow.jobs;
+  const all = Object.values(workflow.jobs) as Job[];
+
+  test("only the publish job may ask for an npm identity, and only the release job may write", () => {
+    expect(workflow.permissions).toEqual({ contents: "read" });
+    expect(release.permissions).toEqual({ contents: "write" });
+    expect(build.permissions).toEqual({ contents: "read" });
+    expect(publish.permissions).toEqual({ "id-token": "write" });
+  });
+
+  test("the publish job runs nothing of the repo and installs nothing: it takes the package that the build job tested", () => {
+    expect(publish.steps.map((s) => s.uses?.split("@")[0] ?? s.name)).toEqual(["actions/download-artifact", "actions/setup-node", "Publish to npm"]);
+    expect(publish.needs).toEqual(["release", "build"]);
+    expect(publish.if).toContain("needs.build.outputs.publish == 'true'");
+    expect(publish.steps.at(-1)!.run).toContain('npm publish --ignore-scripts "./$PACKAGE"');
+  });
+
+  test("the build job takes the tag, and every step after the check waits for its answer", () => {
+    expect(build.steps[0]!.with!.ref).toStartWith("refs/tags/");
+    const after = build.steps.slice(build.steps.findIndex((s) => s.name === "Check the version") + 1);
+    expect(after.map((s) => s.if)).toEqual(after.map(() => "steps.check.outputs.publish == 'true'"));
+    const runs = after.flatMap((s) => s.run ?? []).join("\n");
+    for (const check of ["bun run check", "bun run test", "bun run harness lint", "bun run npm:build", "npm pack"]) expect(runs).toContain(check);
+  });
+
+  test("every action is pinned to a commit, and every tool to a version", () => {
+    const uses = [...TEXT.matchAll(/^\s*(?:- )?uses: (.*)$/gm)].map((m) => m[1]!);
+    expect(uses).toHaveLength(all.flatMap((j) => j.steps).filter((s) => s.uses).length);
+    for (const one of uses) expect(one).toMatch(/^[\w-]+\/[\w-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/);
+    for (const step of all.flatMap((j) => j.steps)) {
+      if (step.uses?.startsWith("oven-sh/setup-bun@")) expect(step.with!["bun-version"]).toMatch(/^\d+\.\d+\.\d+$/);
+      if (step.uses?.startsWith("actions/setup-node@")) expect(step.with!["node-version"]).toMatch(/^\d+\.\d+\.\d+$/);
+    }
+  });
+
+  test("npm trusts the name of this file and no environment, so neither changes", () => {
+    for (const job of all) expect(job.environment).toBeUndefined();
+  });
 });

@@ -588,6 +588,81 @@ describe("K=5 step-up", () => {
   });
 });
 
+describe("a paid call that gives no result", () => {
+  /** Stands in for a tool that dies in the call with this number, and leaves `left` as its result file. It keeps the cap that each call got. */
+  const dies = (nth: number, left?: string) => {
+    const dir = mkdtempSync(join(tmp, "dies-")), file = join(dir, "claude.ts"), log = join(dir, "caps");
+    writeFileSync(
+      file,
+      `import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+const args = process.argv.slice(2), opt = (name) => args[args.indexOf(name) + 1];
+appendFileSync(${JSON.stringify(log)}, opt("--max-cost-usd") + "\\n");
+if (readFileSync(${JSON.stringify(log)}, "utf8").trim().split("\\n").length === ${nth}) {
+  ${left === undefined ? "" : `writeFileSync(opt("--json"), ${JSON.stringify(left)});`}
+  process.exit(137);
+}
+await import(${JSON.stringify(FAKE[1])});
+`,
+    );
+    return { claude: ["bun", file], caps: () => readFileSync(log, "utf8").trim().split("\n").map(Number) };
+  };
+  const run = (claude: string[], cap: number, extra: object = {}) =>
+    runEvals({ pluginRoot: plugin(), skills: ["a-skill"], config: config(["m1"], cap), budget: "local", outDir: mkdtempSync(join(tmp, "out-dies-")), claude, ...extra });
+
+  test("counts as all that it could spend, and no other call starts", () => {
+    const { claude, caps } = dies(1);
+    const r = run(claude, 1);
+    expect(caps()).toEqual([1]);
+    expect(r).toMatchObject({ spentUsd: 1, unknownUsd: 1, partial: true, capped: false });
+    expect(r.invocations.map((i) => `${i.kind}/${i.status}/${i.costUsd}`)).toEqual(["trigger/failed/1", "quality/skipped/0"]);
+    for (const text of [formatEvalReport(r), formatSummary(r)]) {
+      expect(text).toContain("cost unknown, up to $1.00");
+      expect(text).not.toContain("$0.00 of");
+    }
+  });
+
+  test("stops the run also when the trigger cases left a part of the cap for the quality cases", () => {
+    const { claude, caps } = dies(1);
+    const r = run(claude, 1, { qualityShare: 0.4 });
+    expect(caps()).toEqual([0.6]);
+    expect(r).toMatchObject({ spentUsd: 0.6, unknownUsd: 0.6 });
+  });
+
+  test("keeps the known cost of the calls before it apart", () => {
+    const { claude, caps } = dies(2);
+    const r = run(claude, 2);
+    expect(caps()).toEqual([2, 1.5]);
+    expect(r).toMatchObject({ spentUsd: 2, unknownUsd: 1.5 });
+    expect(formatEvalReport(r)).toContain("$0.50 of the $2 local cap is known to be spent, and a run gave no result: cost unknown, up to $1.50");
+  });
+
+  test("a result file that was cut off, or that names no cost, is no known cost either", () => {
+    for (const left of ['{"schemaVersion":1,"costUsd":0.', '{"schemaVersion":1,"cases":[]}']) {
+      const { claude, caps } = dies(1, left);
+      expect(run(claude, 1)).toMatchObject({ spentUsd: 1, unknownUsd: 1 });
+      expect(caps()).toEqual([1]);
+    }
+  });
+
+  test("a step-up that dies counts too, and the next mixed case and the next call do not start", () => {
+    process.env.FAKE_SCORES = JSON.stringify({ "a-skill--trigger--one": [1, 0, 1], "a-skill--trigger--two": [1, 0, 1] });
+    try {
+      const { claude, caps } = dies(2);
+      const r = run(claude, 3);
+      expect(caps()).toEqual([3, 2.5]);
+      expect(r).toMatchObject({ spentUsd: 3, unknownUsd: 2.5, capped: false });
+      expect(r.invocations.map((i) => `${i.kind}/${i.status}/${i.costUsd}`)).toEqual(["trigger/partial/3", "quality/skipped/0"]);
+      expect(r.invocations[0]!.stepUpSkipped).toEqual(["a-skill--trigger--one", "a-skill--trigger--two"]);
+    } finally {
+      delete process.env.FAKE_SCORES;
+    }
+  });
+
+  test("a complete run has no unknown cost", () => {
+    expect(run(FAKE, 10)).not.toHaveProperty("unknownUsd");
+  });
+});
+
 describe("Control and Uplift", () => {
   /** An Internal Skill with a plain case, a repo case and a case that only the Skill tool can pass; and a Front Door. */
   function controlPlugin(): string {

@@ -304,3 +304,18 @@ test.skipIf(process.platform === 'win32')('a key behind a link in a folder with 
   expect(hidden).toContain(join(home, 'dotfiles', 'id'))
   for (const one of [home, '/usr/bin']) expect(hidden).not.toContain(one)
 })
+
+test.skipIf(process.platform === 'win32')('on a computer that allows fewer processes than the wall asks for, the lower limit holds and the start goes on', () => {
+  const { at, note, folder, run } = mission()
+  pretend(join(at, 'home'), SRT)
+  // The pretended wall holds nothing back, so a start that gets past the limit is refused for what it could write.
+  const past = 'did not hold when Lucid tried it. (it could write to'
+  expect(run('start', note, folder, '--', 'bun', 'hello.js').out).toContain(past)
+  // Enough for what runs now and for the test, but fewer than the 512 more, or 2048 on Linux, that the wall asks for.
+  const inUse = Number(Bun.spawnSync(['bash', '-c', process.platform === 'darwin' ? 'ps -axo pid= | wc -l' : 'cat /proc/[0-9]*/status 2>/dev/null | awk "/^Threads:/ { n += \\$2 } END { print n }"']).stdout.toString())
+  const line = [process.execPath, '--cwd=/', join(import.meta.dir, 'run.ts'), 'start', note, folder, '--', 'bun', 'hello.js'].map(one => `'${one}'`).join(' ')
+  const low = Bun.spawnSync(['bash', '-c', `ulimit -u ${inUse + 300} && ${line}`], { env: { ...process.env, HOME: join(at, 'home'), PATH: [join(at, 'home'), dirname(process.execPath), '/usr/bin', '/bin', '/usr/sbin', '/sbin'].join(delimiter) } })
+  const out = low.stdout.toString() + low.stderr.toString()
+  expect(out).not.toContain('ulimit')
+  expect(out).toContain(past)
+}, 30_000)

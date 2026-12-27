@@ -122,6 +122,14 @@ describe("the trigger test", () => {
     expect(r.results[1]!.reason).toContain("the cap was spent");
   });
 
+  test("a run that gives no result takes what was left of the cap, and the next skill does not start", () => {
+    const r = measure(plugin(), { skills: ["a-door", "b-door"], capUsd: 2, claude: ["bun", "-e", "process.exit(137)"] });
+    expect(r).toMatchObject({ spentUsd: 2, unknownUsd: 2 });
+    expect(r.results.map((x) => Boolean(x.score))).toEqual([false, false]);
+    expect(r.results[1]!.capped).toBeUndefined();
+    expect(formatMeasure(r)).toContain("cost unknown, up to $2.00");
+  });
+
   test("its report cannot pass for an Eval of the skill", () => {
     process.env.FAKE_MODEL = "m-1";
     const root = plugin();

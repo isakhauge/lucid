@@ -2,7 +2,7 @@
 name: inventory-map-skills
 description: Maps Lucid's skills. Internal to lucid:inventory.
 user-invocable: false
-allowed-tools: Bash(bun *browse.ts* open*)
+allowed-tools: Bash(bun --cwd=/ *browse.ts* open*)
 metadata:
   task-type: sequential
   deliverable: a local page that maps Lucid's skills, their scripts and MCP servers, and the links between them
@@ -20,8 +20,10 @@ Input: none. Leave out any folder or skill that the request names.
 1. Open the page with [browse.ts](scripts/browse.ts). It reuses the server that runs, or starts one in the background. Run this command:
 
    ```bash
-   bun "${CLAUDE_SKILL_DIR}/scripts/browse.ts" open "${CLAUDE_PLUGIN_DATA}"
+   bun --cwd=/ "${CLAUDE_SKILL_DIR}/scripts/browse.ts" open "${CLAUDE_PLUGIN_DATA}"
    ```
+
+   Keep `--cwd=/`: without it, Bun can run code of the project in the working folder.
 
    Done when the command prints a URL. If it fails, show its error and stop.
 2. Report only the URL, or the command's error. Done when the reply holds the URL or the error.

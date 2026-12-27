@@ -157,11 +157,11 @@ describe("the variables", () => {
     // Stands in for `claude`: it answers with the two names that it was given.
     const fake = join(h.root, "fake.ts");
     writeFileSync(fake, `const both = [process.env.LUCID_HARNESS_NO_HOOK, process.env.SKILLS_HARNESS_NO_HOOK].join();
-      console.log(JSON.stringify({ result: both === "1,1" ? "MISS" : "NOT", is_error: true }));`);
+      console.log(JSON.stringify({ result: both === "1,1" ? "MISS" : "NOT", is_error: true, total_cost_usd: 0 }));`);
     expect(
       h.js(`const audit = await import(${JSON.stringify(join(SRC, "store", "audit.ts"))}), runners = await import(${JSON.stringify(join(SRC, "improve", "runners.ts"))});
         const claude = ["bun", ${JSON.stringify(fake)}];
-        console.log((await audit.claudeJudge("m", claude)("p", "s", "d")).verdict, (await runners.defaultRunners(claude).claude("p", ${JSON.stringify(h.root)}, 1)).error);`),
+        console.log((await audit.claudeJudge("m", claude)("p", "s", "d", 1)).verdict, (await runners.defaultRunners(claude).claude("p", ${JSON.stringify(h.root)}, 1)).error);`),
     ).toBe("plausible_miss MISS");
     // The nightly pass runs detached and shows nothing, so its stand-in writes a file.
     const seen = join(h.root, "seen.txt");

@@ -15,6 +15,7 @@ export const AREAS: Record<string, { file: string; title: string }> = {
   LANG: { file: "language.md", title: "Language and style" },
   SHARE: { file: "shared-files.md", title: "Shared Files" },
   REQ: { file: "requires.md", title: "Cross-skill references" },
+  RUN: { file: "running.md", title: "Running scripts" },
   STD: { file: "standard.md", title: "The Standard itself" },
   PRIV: { file: "privacy.md", title: "Privacy" },
   EVAL: { file: "evals.md", title: "Evals" },

@@ -1,11 +1,13 @@
 name: release
 
 # A merged Release PR changes CHANGELOG.md, and plugin.json unless the version stays,
-# as in the first Release. When the version has no GitHub Release yet, tag the merge commit,
-# unless the tag exists, and publish one GitHub Release with the CHANGELOG.md section.
-# So a run that failed halfway can be run again.
+# as in the first Release. When the version has no GitHub Release yet, tag the commit that changed
+# the version, unless the tag exists, and publish one GitHub Release with the CHANGELOG.md section.
+# So a run that failed halfway can be run again, also by a later merge.
 # The tag then goes to npm as lucid-skills, in the same run: GitHub starts no workflow for a tag
 # that a workflow pushed with its own token. A tag pushed by hand only goes to npm.
+# Every action is pinned to a commit and every tool to a version, because a tag of an action can be
+# moved to other code. Raise them in a commit of their own.
 on:
   push:
     branches: [main]
@@ -16,16 +18,18 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
     if: github.ref_type == 'branch'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
       tag: ${{ steps.release.outputs.tag }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
       - name: Tag and publish
@@ -52,28 +56,37 @@ jobs:
           fi
           # A run that failed after this point left the tag: publish from it, and never move it.
           if ! git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
-            git tag "$tag"
+            # This run can be the one of a later merge, when the run of the Release failed before this point.
+            # So look for the commit that changed the version. The first Release keeps its version: there, it is
+            # the commit that added the section to CHANGELOG.md.
+            section="^## ${version//./\\.}( |\$)"
+            commit=$(git log -1 --first-parent --format=%H -G'"version"' -- plugins/lucid/.claude-plugin/plugin.json)
+            if ! git grep -qE "$section" "$commit" -- CHANGELOG.md; then
+              commit=$(git log -1 --first-parent --format=%H -G"$section" -- CHANGELOG.md)
+            fi
+            git tag "$tag" "$commit"
             git push origin "$tag"
           fi
           gh release create "$tag" --verify-tag --title "$tag" --notes-file notes.md
 
-  # npm trusts this workflow by its file name, release.yml, so no token is stored (npm Trusted Publishing).
-  publish:
+  # Runs the code of the repo and of its packages, so it may not ask for an npm identity.
+  build:
     needs: release
     if: ${{ !cancelled() && (needs.release.result == 'success' || github.ref_type == 'tag') }}
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
       contents: read
-    # Two runs for one tag wait for each other, so the second one sees the version on npm.
-    concurrency: npm-${{ needs.release.outputs.tag || github.ref_name }}
     env:
       TAG: ${{ needs.release.outputs.tag || github.ref_name }}
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      package: ${{ steps.pack.outputs.package }}
     steps:
       - name: Checkout the tag
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
       - name: Check the version
         id: check
         shell: bash
@@ -91,21 +104,73 @@ jobs:
           esac
       - name: Setup Bun
         if: steps.check.outputs.publish == 'true'
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+      - name: Setup Node
+        if: steps.check.outputs.publish == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
+          package-manager-cache: false
       - name: Install dependencies
         if: steps.check.outputs.publish == 'true'
         run: bun install --frozen-lockfile
+      - name: Test
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          bun run check
+          bun run harness lint
+          bun run test
       - name: Build package
         if: steps.check.outputs.publish == 'true'
         run: bun run npm:build
-      # Node 24 brings an npm that knows Trusted Publishing (11.5.1 or newer).
-      - name: Setup Node for publish
+      - name: Pack it
+        id: pack
         if: steps.check.outputs.publish == 'true'
-        uses: actions/setup-node@v6
+        shell: bash
+        run: |
+          mkdir dist/pack
+          npm pack ./dist/npm --pack-destination dist/pack
+          echo "package=$(basename dist/pack/*.tgz)" >> "$GITHUB_OUTPUT"
+      - name: Hand it to the publish job
+        if: steps.check.outputs.publish == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          node-version: '24.x'
+          name: npm-package
+          path: dist/pack/
+          if-no-files-found: error
+          overwrite: true
+
+  # npm trusts this workflow by its file name, release.yml, so no token is stored (npm Trusted Publishing).
+  # This job may ask for that identity, so it takes the finished package and runs nothing of the repo.
+  publish:
+    needs: [release, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    # Two runs for one tag wait for each other, so the second one sees the version on npm.
+    concurrency: npm-${{ needs.release.outputs.tag || github.ref_name }}
+    env:
+      TAG: ${{ needs.release.outputs.tag || github.ref_name }}
+      PACKAGE: ${{ needs.build.outputs.package }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: npm-package
+      # Node 24 brings an npm that knows Trusted Publishing (11.5.1 or newer).
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 24.24.0
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
       - name: Publish to npm
-        if: steps.check.outputs.publish == 'true'
-        run: npm publish ./dist/npm
+        shell: bash
+        run: |
+          version=${TAG#v}
+          if [ "$(npm view "lucid-skills@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "lucid-skills $version is on npm by now: nothing to do."
+            exit 0
+          fi
+          npm publish --ignore-scripts "./$PACKAGE"

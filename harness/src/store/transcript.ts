@@ -46,7 +46,8 @@ export interface ParsedToolCall {
 
 export interface ParsedFeedback {
   invocation?: number;
-  kind: "interrupt" | "denial" | "correction" | "retry";
+  /** `good` and `bad` are what the user said of the result; the others are read from what happened. */
+  kind: "interrupt" | "denial" | "correction" | "retry" | "good" | "bad";
   at: number;
 }
 
@@ -151,6 +152,8 @@ const QUESTION_TOOLS = new Set(["AskUserQuestion", "ExitPlanMode"]);
 /** A shell command that only waits: for the checks on GitHub, or for ten seconds or more. */
 const WAITING_COMMAND = /\bgh\s+run\s+watch\b|\bgh\s+pr\s+checks\b[^\n;|&]*\s--watch\b|\bsleep\s+\d{2,}/;
 const NOTIFICATION = /^\s*<task-notification/;
+/** The whole message with which a person rates the last skill use. */
+const RATINGS = new Map<string, "good" | "bad">([["+", "good"], ["-", "bad"]]);
 
 /** What Claude Code writes around text that a person pasted into a prompt. */
 const PASTED = /<pasted_content\b[^>]*>[\s\S]*?<\/pasted_content\b[^>]*>/g;
@@ -399,6 +402,15 @@ export function parseTranscript(text: string, opts: { isSubagent?: boolean; with
       }
       if (NOT_A_PROMPT.test(b.text)) continue;
       prompt = true;
+    }
+    const rating = prompt && r.origin?.kind === "human" && !out.isSubagent && blocks.length === 1 ? RATINGS.get(blocks[0]!.text!.trim()) : undefined;
+    if (rating && out.invocations.length > 0) {
+      // A rating is no request, so it leaves no prompt behind. The last one for a use counts.
+      close("turn_end");
+      const rated = out.invocations.length - 1;
+      out.feedback = out.feedback.filter((f) => f.invocation !== rated || (f.kind !== "good" && f.kind !== "bad"));
+      feedback(rating, lastAt, rated);
+      continue;
     }
     if (prompt) {
       close("turn_end");

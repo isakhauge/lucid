@@ -8,7 +8,7 @@ import { auditMissedTriggers, claudeJudge, type Judge } from "../src/store/audit
 import { closeStore, openStore } from "../src/store/db";
 import { importFiles } from "../src/store/import";
 import { mineWorkflows } from "../src/store/mining";
-import { newestModel, nightlyDue, runNightly } from "../src/store/nightly";
+import { formatNightly, newestModel, nightlyDue, runNightly } from "../src/store/nightly";
 import { syncRegistry } from "../src/store/registry";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, runQuery, toPublic } from "../src/store/queries";
 
@@ -119,6 +119,22 @@ describe("nightly pass", () => {
     closeStore(db);
   });
 
+  test("a judge call that gives no cost counts as what was left, and no other call starts", async () => {
+    const db = openStore(":memory:");
+    seed(db);
+    const limits: number[] = [];
+    const judge: Judge = async (_prompt, _skill, _description, maxUsd) => {
+      limits.push(maxUsd);
+      if (limits.length === 2) throw new Error("killed");
+      return { verdict: "plausible_miss", costUsd: 0.4 };
+    };
+    const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, now: NOW });
+    expect(limits).toEqual([1, 0.6]);
+    expect(r.audit).toMatchObject({ judged: 1, unjudged: 4, spentUsd: 1, unknownUsd: 0.6, stoppedAtCap: false });
+    expect(formatNightly(r)).toContain("cost unknown, up to $0.60");
+    closeStore(db);
+  });
+
   test("with no judge, every candidate stays unjudged and is reported", async () => {
     const db = openStore(":memory:");
     const r = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), now: NOW });
@@ -156,7 +172,15 @@ describe("the default judge", () => {
   test("names the concrete model behind the alias", async () => {
     const fake = join(tmp, "judge.ts");
     writeFileSync(fake, 'console.log(JSON.stringify({ result: "MISS", total_cost_usd: 0.01, modelUsage: { "claude-haiku-5-5": {} } }));');
-    expect(await claudeJudge("haiku", ["bun", fake])("p", "s", "d")).toEqual({ model: "claude-haiku-5-5", verdict: "plausible_miss", costUsd: 0.01 });
+    expect(await claudeJudge("haiku", ["bun", fake])("p", "s", "d", 1)).toEqual({ model: "claude-haiku-5-5", verdict: "plausible_miss", costUsd: 0.01 });
+  });
+
+  test("passes what is left of the cap on, and takes an answer without a cost for no answer", async () => {
+    const fake = join(tmp, "judge-args.ts");
+    writeFileSync(fake, 'console.log(JSON.stringify({ result: process.argv[process.argv.indexOf("--max-budget-usd") + 1], total_cost_usd: 0.01 }));');
+    expect((await claudeJudge("haiku", ["bun", fake])("p", "s", "d", 0.25)).verdict).toBe("not_a_miss");
+    writeFileSync(fake, 'if (process.argv[process.argv.indexOf("--max-budget-usd") + 1] !== "0.2500") process.exit(1); console.log(JSON.stringify({ result: "MISS" }));');
+    expect(claudeJudge("haiku", ["bun", fake])("p", "s", "d", 0.25)).rejects.toThrow("no cost");
   });
 });
 

@@ -417,10 +417,12 @@ describe("install-hook", () => {
     const s = JSON.parse(readFileSync(settings, "utf8"));
     expect(s.model).toBe("x");
     expect(s.hooks.SessionEnd).toHaveLength(2);
-    expect(s.hooks.SessionEnd[1].hooks[0].command).toBe(`bun "C:/repo/harness/src/cli.ts" ${HOOK_MARK}`);
+    expect(s.hooks.SessionEnd[1].hooks[0].command).toBe(`bun --cwd=/ "C:/repo/harness/src/cli.ts" ${HOOK_MARK}`);
   });
 
-  const OWN = (path: string) => ({ type: "command", command: `bun "${path}" ${HOOK_MARK}`, timeout: 60 });
+  const OWN = (path: string) => ({ type: "command", command: `bun --cwd=/ "${path}" ${HOOK_MARK}`, timeout: 60 });
+  /** As the Harness wrote it up to 0.13.0. */
+  const OLD = (path: string) => ({ type: "command", command: `bun "${path}" ${HOOK_MARK}`, timeout: 60 });
   const file = (sessionEnd: unknown, more: object = {}) => {
     const settings = join(mkdtempSync(join(tmp, "cfg-")), "settings.json");
     writeFileSync(settings, JSON.stringify({ model: "x", hooks: { SessionEnd: sessionEnd, ...more } }));
@@ -429,10 +431,16 @@ describe("install-hook", () => {
   const hooksOf = (settings: string) => JSON.parse(readFileSync(settings, "utf8")).hooks;
 
   test("points an older hook at this checkout, and changes nothing else in it", () => {
-    const settings = file([{ matcher: "clear", hooks: [{ type: "command", command: "other" }, { ...OWN("/old/harness/src/cli.ts"), timeout: 90 }] }]);
+    const settings = file([{ matcher: "clear", hooks: [{ type: "command", command: "other" }, { ...OLD("/old/harness/src/cli.ts"), timeout: 90 }] }]);
     expect(installHook("/new/harness/src/cli.ts", settings)).toEqual({ result: "updated", before: ['bun "/old/harness/src/cli.ts" store import --hook'] });
     expect(hooksOf(settings).SessionEnd).toEqual([{ matcher: "clear", hooks: [{ type: "command", command: "other" }, { ...OWN("/new/harness/src/cli.ts"), timeout: 90 }] }]);
     expect(installHook("/new/harness/src/cli.ts", settings).result).toBe("already installed");
+  });
+
+  test("gives an older hook of this very checkout the flag that keeps the code of a project out", () => {
+    const settings = file([{ hooks: [OLD("/here/harness/src/cli.ts")] }]);
+    expect(installHook("/here/harness/src/cli.ts", settings).result).toBe("updated");
+    expect(hooksOf(settings).SessionEnd).toEqual([{ hooks: [OWN("/here/harness/src/cli.ts")] }]);
   });
 
   test("leaves a command alone that a person wrote around the hook", () => {
@@ -446,7 +454,7 @@ describe("install-hook", () => {
 
   test("remove-hook takes out only the Harness's hook, and the lists that it empties", () => {
     const start = { type: "command", command: "start" };
-    const shared = file([{ hooks: [{ type: "command", command: "other" }, OWN("/a/harness/src/cli.ts")] }, { hooks: [OWN("C:/b/harness/src/cli.ts")] }]);
+    const shared = file([{ hooks: [{ type: "command", command: "other" }, OWN("/a/harness/src/cli.ts")] }, { hooks: [OLD("C:/b/harness/src/cli.ts")] }]);
     expect(removeHook(shared).result).toBe("removed");
     expect(hooksOf(shared)).toEqual({ SessionEnd: [{ hooks: [{ type: "command", command: "other" }] }] });
     const alone = file([{ hooks: [OWN("/a/harness/src/cli.ts")] }], { SessionStart: [{ hooks: [start] }] });
@@ -464,7 +472,7 @@ describe("install-hook", () => {
   test("the commands say which path they changed", () => {
     const dir = mkdtempSync(join(tmp, "cfg-"));
     const cli = join(import.meta.dir, "..", "src", "cli.ts");
-    writeFileSync(join(dir, "settings.json"), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [OWN("/old/harness/src/cli.ts")] }] } }));
+    writeFileSync(join(dir, "settings.json"), JSON.stringify({ hooks: { SessionEnd: [{ hooks: [OLD("/old/harness/src/cli.ts")] }] } }));
     const run = (name: string) => Bun.spawnSync(["bun", cli, "store", name], { env: { ...process.env, CLAUDE_CONFIG_DIR: dir } }).stdout.toString();
     expect(run("install-hook")).toContain('bun "/old/harness/src/cli.ts" store import --hook');
     expect(run("install-hook")).toContain("already installed");
