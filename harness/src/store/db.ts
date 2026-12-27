@@ -358,7 +358,10 @@ const MIGRATIONS: string[] = [
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
 /** How long a statement waits for another process that holds the Store. */
-const BUSY_MS = 5000;
+export const BUSY_MS = 5000;
+
+/** Whether SQLite gave up because another process holds the Store. */
+export const isBusy = (err: unknown) => String((err as { code?: string }).code).startsWith("SQLITE_BUSY");
 
 /** Switches the Store into or out of WAL mode. While another process is in the way, SQLite reports busy at once and skips `busy_timeout`, so this waits itself. */
 function setJournalMode(db: Database, mode: "WAL" | "DELETE"): void {
@@ -367,7 +370,7 @@ function setJournalMode(db: Database, mode: "WAL" | "DELETE"): void {
       db.run(`PRAGMA journal_mode = ${mode}`);
       return;
     } catch (err) {
-      if (!String((err as { code?: string }).code).startsWith("SQLITE_BUSY") || Date.now() >= end) throw err;
+      if (!isBusy(err) || Date.now() >= end) throw err;
     }
 }
 
@@ -408,7 +411,7 @@ export function releaseStore(folder: string): void {
     check.finalize();
     if (result !== "ok") throw new Error(result);
   } catch (err) {
-    if (String((err as { code?: string }).code).startsWith("SQLITE_BUSY")) throw new Error("another process has the Store open. Wait until it is done, then run this again");
+    if (isBusy(err)) throw new Error("another process has the Store open. Wait until it is done, then run this again");
     throw new Error(`the Store cannot be read: ${(err as Error).message}`);
   } finally {
     db.close();

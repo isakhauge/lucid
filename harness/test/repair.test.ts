@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -107,6 +108,23 @@ describe("store repair", () => {
     expect(queue(path)).toEqual(state);
     expect(readdirSync(root).filter((f) => f.startsWith("store-before-repair"))).toEqual([]);
   });
+
+  test("a preview waits while another session holds the Store, then says so in plain words and changes nothing", () => {
+    const { path, opts } = oldStore();
+    // As SQLite does while the last process closes the Store: nobody else may even read.
+    const holder = new Database(path);
+    holder.run("PRAGMA locking_mode = EXCLUSIVE");
+    holder.run("BEGIN EXCLUSIVE");
+    const before = readFileSync(path);
+    const began = performance.now();
+    expect(() => repairStore(path, false, opts)).toThrow("Another session is writing to the Store, so it could not be read. Nothing was changed. Run this again in a moment.");
+    // It ends only after the whole wait, however slow the computer is.
+    expect(performance.now() - began).toBeGreaterThan(4500);
+    expect(readFileSync(path).equals(before)).toBe(true);
+    holder.run("ROLLBACK");
+    holder.close();
+    expect(repairStore(path, false, opts)).toMatchObject({ applied: false });
+  }, 30_000);
 
   test("--apply changes the Store as the preview said, keeps a copy, and leaves nothing for a second run", () => {
     const { root, path, opts } = oldStore();

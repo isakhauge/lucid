@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GLOSSARY_FILE, LAYERS_FILE, TAXONOMY_FILE } from "../src/core/paths";
 import { parseRegistry } from "../src/lint/taxonomy";
-import { openStore } from "../src/store/db";
+import { openStore, setMeta } from "../src/store/db";
 import { simhash } from "../src/store/fingerprint";
 import { accept, addCapability, defer, reject } from "../src/suggest/accept";
 import { allCandidates, ingest, type Incoming, rankCandidates, rankGaps, score, scopeBar, storeCandidates } from "../src/suggest/candidates";
@@ -30,6 +30,29 @@ function files() {
 }
 
 describe("sources and dedupe", () => {
+  test("another process cannot write between what this reads and what it writes", () => {
+    const path = join(mkdtempSync(join(tmp, "ingest-")), "store.sqlite");
+    const [db, other] = [openStore(path), openStore(path)];
+    other.run("PRAGMA busy_timeout = 0");
+    let refused: unknown;
+    const idea: Incoming = {
+      ...manual("plan a weekly meal menu"),
+      // Asked for after the first read, for the row. A write that got in here would end this with SQLITE_BUSY_SNAPSHOT.
+      get title() {
+        try {
+          setMeta(other, "import", "x");
+        } catch (err) {
+          refused = (err as { code?: string }).code;
+        }
+        return "menu";
+      },
+    };
+    expect(ingest(db, [idea], OWN, DOMAINS, NOW)).toMatchObject({ added: 1 });
+    expect(refused).toBe("SQLITE_BUSY");
+    other.close();
+    db.close();
+  });
+
   test("a manual idea is added; a near twin merges; one that an own skill covers goes to the Improvement Loop", () => {
     const db = openStore(":memory:");
     expect(ingest(db, [manual("Summarize meeting transcripts into decisions and owners")], OWN, DOMAINS, NOW)).toMatchObject({ added: 1 });

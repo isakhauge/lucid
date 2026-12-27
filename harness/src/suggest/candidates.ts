@@ -81,6 +81,7 @@ export interface IngestResult {
  */
 export function ingest(db: Database, items: Incoming[], own: OwnSkill[], doors: string[], now = Date.now()): IngestResult {
   const r: IngestResult = { added: 0, merged: 0, toImprovement: 0, stillRejected: 0, reopened: 0 };
+  // The write lock comes before the first read: SQLite refuses a write at once when another process wrote since that read.
   db.transaction(() => {
     for (const item of items) {
       const fingerprint = simhash(item.text || item.title);
@@ -128,7 +129,7 @@ export function ingest(db: Database, items: Incoming[], own: OwnSkill[], doors: 
       if (collision) r.toImprovement++;
       else r.added++;
     }
-  })();
+  }).immediate();
   return r;
 }
 

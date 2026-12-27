@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- When you work on Lucid's own skills, `bun run harness store repair` without `--apply` now waits up to 5 seconds when another session is writing to the Store. If it still cannot read it, it says so, and that nothing was changed. Until now, it stopped at once with "Out of memory".
+- When you work on Lucid's own skills, the daily check of the Store no longer stops at its last step when another session writes to the Store at the same moment. The same holds for `bun run harness suggest`.
+
 ## 0.14.1 - 2026-12-27
 
 ### What changed

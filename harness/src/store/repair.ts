@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import type { Prices } from "../core/config";
 import { excludeMisses } from "./audit";
 import { checkPrices, costUsd, formatPrices, type PriceCheck, type Usage, USAGE_COLUMNS } from "./cost";
-import { closeStore, openStore } from "./db";
+import { BUSY_MS, closeStore, isBusy, openStore } from "./db";
 import { rereadHeld, transcriptsRoot } from "./import";
 import { transcriptFiles } from "./nightly";
 import { skillSources, syncRegistry } from "./registry";
@@ -80,6 +80,29 @@ function repairRows(db: Database, opts: RepairOptions): Omit<RepairReport, "appl
   return { transcripts, sessionsLost, usage: { before: before.usage, after: usageTotals(db, opts.prices) }, prices: checkPrices(db, opts.prices), links: { before: before.links, after: links() }, excluded, closed, added: after.filter((q) => !before.queue.has(q.id)).map(named), queued: after.map(named) };
 }
 
+/** Another process held the Store for the whole wait. The message is for the user. */
+export class StoreInUse extends Error {}
+
+/** The whole Store as it is now. It waits for its turn like `openStore`, but migrates and changes nothing. */
+function readWhole(path: string): Uint8Array {
+  // Not `readonly`: SQLite cannot read a Store in WAL mode that way when no other process has it open.
+  const db = new Sqlite(path, { readwrite: true, create: false });
+  try {
+    db.run(`PRAGMA busy_timeout = ${BUSY_MS}`);
+    db.run("PRAGMA query_only = ON");
+    // `serialize` says "Out of memory" when the Store is locked. So the waiting is done by a read before it, in the same transaction.
+    return db.transaction(() => {
+      db.query("SELECT COUNT(*) FROM sqlite_schema").get();
+      return db.serialize();
+    })();
+  } catch (err) {
+    if (isBusy(err)) throw new StoreInUse("Another session is writing to the Store, so it could not be read. Nothing was changed. Run this again in a moment.");
+    throw err;
+  } finally {
+    db.close();
+  }
+}
+
 /**
  * Repairs old rows: it reads the transcripts behind them again, for what the rows lack, sets aside the missed triggers
  * that the audit would not raise today, and closes the Findings that then no longer hold. It calls no model.
@@ -103,15 +126,8 @@ export function repairStore(path: string, apply: boolean, opts: RepairOptions): 
   }
   const dir = mkdtempSync(join(tmpdir(), "harness-repair-"));
   try {
-    // Not `readonly`: SQLite cannot read a Store in WAL mode that way when no other process has it open.
-    const original = new Sqlite(path, { readwrite: true, create: false });
     const copy = join(dir, "store.sqlite");
-    try {
-      original.run("PRAGMA query_only = ON");
-      writeFileSync(copy, original.serialize());
-    } finally {
-      original.close();
-    }
+    writeFileSync(copy, readWhole(path));
     const db = openStore(copy);
     try {
       return { applied: false, ...repairRows(db, opts) };
