@@ -260,3 +260,13 @@ test('the report has the path, what a page can reach, that a mockup is a copy, a
   ])
   expect(report({ path: '/m/index.html', pages: 0, problems: [] })).toEqual(['/m/index.html'])
 })
+
+test('the skill may run its own command without a question, and no form of it that lacks --cwd=/', () => {
+  const skill = readFileSync(join(import.meta.dir, '..', 'SKILL.md'), 'utf8')
+  const command = /^ *(bun .*)$/m.exec(skill)![1]!, rule = /^allowed-tools: Bash\((.*)\)\r?$/m.exec(skill)![1]!
+  // As Claude Code reads the rule: a star stands for any text, and the rest is word for word.
+  const isApproved = (text: string) => new RegExp(`^${rule.split('*').map(part => part.replace(/[.\\/()+?$^|[\]{}]/g, '\\$&')).join('.*')}$`).test(text)
+  const run = command.replace('${CLAUDE_SKILL_DIR}', '/h/.claude/plugins/lucid/skills/workspace-show-artifacts').replace('<full path of artifacts/>', '/h/.lucid/missions/x/artifacts')
+  expect(isApproved(run)).toBe(true)
+  for (const flag of ['', '--cwd=/h/project ', '--preload ./evil.ts ']) expect(isApproved(run.replace('--cwd=/ ', flag))).toBe(false)
+})
