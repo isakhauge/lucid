@@ -5,6 +5,8 @@
 - When you work on Lucid's own skills, the Store now counts the tokens of each reply once. Until now it counted them once for every part of the reply, so the numbers were far too high. It also keeps the model, the Lucid version, each kind of token, the time that a skill waited, and what its helper agents used. **Run `bun run harness store repair` to see what this changes in your older sessions, and add `--apply` to fill them in.** Claude Code deletes transcripts after 30 days by default, and a session without its transcript cannot be filled in.
 - When you work on Lucid's own skills, a skill that waited for you or for the checks on GitHub is no longer called slow.
 - When you work on Lucid's own skills, `bun run harness store import` without a path leaves out headless sessions (`claude -p`), because nearly all of them are test runs. Give a path to import them.
+- When you work on Lucid's own skills, `bun run harness store retro` shows how often you used each of them, what that cost, how long they worked and waited, and which starts were missed. It is free. The costs are estimates. A skill with fewer than 10 uses gets counts only, because so few uses do not show how good it is.
+- When you work on Lucid's own skills, you can rate a result: send only `+` or `-` after it. The Store keeps the rating for the last skill that ran, and no text. Claude answers the message, so a rating costs one short reply. Send it soon: when the cache of the conversation has expired, after an hour at most, Claude reads the whole conversation again at the full price.
 
 ## 0.13.0 - 2026-12-26
 
