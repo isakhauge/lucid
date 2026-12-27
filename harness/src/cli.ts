@@ -23,7 +23,7 @@ export async function main(argv: string[]): Promise<number> {
     if (err instanceof HomeError) return { ok: false, message: err.message };
     throw err;
   });
-  (result.ok ? console.log : console.error)(result.message);
+  if (result.message) (result.ok ? console.log : console.error)(result.message);
   return result.ok ? 0 : 1;
 }
 

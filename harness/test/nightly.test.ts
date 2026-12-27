@@ -10,7 +10,7 @@ import { auditMissedTriggers, claudeJudge, type Judge } from "../src/store/audit
 import { closeStore, openStore } from "../src/store/db";
 import { importFiles } from "../src/store/import";
 import { mineWorkflows } from "../src/store/mining";
-import { formatNightly, newestModel, nightlyDue, runNightly } from "../src/store/nightly";
+import { formatNightly, newestModel, nightlyDue, passProblem, runNightly } from "../src/store/nightly";
 import { syncRegistry } from "../src/store/registry";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, runQuery, toPublic } from "../src/store/queries";
 
@@ -119,6 +119,34 @@ describe("nightly pass", () => {
     const again = await runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), judge, countTokens: async () => 1, now: NOW + 2 * DAY });
     expect(again.audit).toMatchObject({ candidates: 0, judged: 2, unjudged: 0 });
     closeStore(db);
+  });
+
+  test("a pass that stops with an error, or is ended, stays due and says where it stopped", async () => {
+    const db = openStore(":memory:");
+    const pass = (now: number, more: object = {}) => runNightly(db, { config, pluginRoot: plugin(), files: transcripts(), now, ...more });
+    const zebra = Object.assign(new Error("/home/zebra/secret.jsonl is gone"), { code: "ENOENT" });
+    expect(passProblem(db, NOW)).toBeUndefined();
+    await expect(pass(NOW, { detect: () => { throw zebra; } })).rejects.toThrow("is gone");
+    expect(nightlyDue(db, NOW)).toBe(true);
+    expect(passProblem(db, NOW)).toContain("stopped with ENOENT at its step findings");
+    // The Store keeps no path, so it keeps no message either.
+    expect(passProblem(db, NOW)).not.toContain("zebra");
+
+    // A step that never comes back is a pass that something ended from outside.
+    let reached = () => {};
+    const there = new Promise<void>((r) => (reached = r));
+    void pass(NOW, { judge: () => (reached(), new Promise(() => {})) });
+    await there;
+    // While it can still be at work, no second one starts and nothing is wrong.
+    expect(nightlyDue(db, NOW + 30_000)).toBe(false);
+    expect(passProblem(db, NOW + 30_000)).toBeUndefined();
+    expect(nightlyDue(db, NOW + 61_000)).toBe(true);
+    expect(passProblem(db, NOW + 61_000)).toContain("did not finish: something ended it at its step missed starts");
+
+    await pass(NOW + 120_000);
+    expect(passProblem(db, NOW + DAY)).toBeUndefined();
+    expect(nightlyDue(db, NOW + 121_000)).toBe(false);
+    db.close();
   });
 
   test("a judge call that gives no cost counts as what was left, and no other call starts", async () => {

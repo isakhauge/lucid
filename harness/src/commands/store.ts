@@ -1,3 +1,4 @@
+import type { Database } from "bun:sqlite";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { claudeCommand } from "../core/claude";
@@ -8,9 +9,9 @@ import { detectAndQueue } from "../improve/local";
 import { parseDenylist } from "../lint/privacy";
 import { claudeJudge } from "../store/audit";
 import { closeStore, openStore, releaseStore, storePath } from "../store/db";
-import { hookCommand, installHook, removeHook, transcriptFromHookInput, userSettingsPath } from "../store/hook";
+import { hookCommands, installHook, removeHook, START_FLAG, transcriptFromHookInput, userSettingsPath } from "../store/hook";
 import { importFiles, purge, sessionFiles } from "../store/import";
-import { formatNightly, nightlyDue, runNightly, startNightlyInBackground } from "../store/nightly";
+import { formatNightly, nightlyDue, passProblem, runNightly, startNightlyInBackground } from "../store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
 import { formatRepair, repairStore } from "../store/repair";
 import { isOwnSkill, OWN_PLUGIN } from "../store/registry";
@@ -19,12 +20,17 @@ import type { Command } from "./command";
 
 export const storeImportCommand: Command = {
   path: ["store", "import"],
-  summary: "Import transcripts and Eval reports into the Store: store import [path...] [--json]. With no path it reads every transcript, except those of headless runs (`claude -p`) that the Store does not hold; --hook reads the SessionEnd hook input.",
+  summary: "Import transcripts and Eval reports into the Store: store import [path...] [--json]. With no path it reads every transcript, except those of headless runs (`claude -p`) that the Store does not hold; --hook reads the SessionEnd hook input, and with --start it only starts a nightly pass that is due.",
   tool: "store_import",
   async run(args) {
     const json = args.includes("--json");
     let paths = args.filter((a) => !a.startsWith("--"));
     const hook = args.includes("--hook");
+    if (hook && args.includes(START_FLAG)) {
+      startDuePass();
+      // Claude Code gives Claude all that a hook prints at the start of a session, so this prints nothing.
+      return { ok: true, message: "" };
+    }
     if (hook) {
       // A judge run or a nightly pass sets this, so their own sessions do not start another pass.
       if (noHook()) return { ok: true, message: "hook skipped inside a Harness run" };
@@ -36,13 +42,30 @@ export const storeImportCommand: Command = {
     try {
       const s = importFiles(db, paths.length ? paths : undefined);
       if (hook && nightlyDue(db)) startNightlyInBackground(join(REPO_ROOT, "harness", "src", "cli.ts"));
-      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.headless ? `${s.headless} headless left out, ` : ""}${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}${!hook && canMove() ? `\nThe data is still in ${oldHome()}. Run \`bun run harness store move\` to move it.` : ""}`;
+      const message = `${s.files} file(s): ${s.imported} imported, ${s.unchanged} unchanged, ${s.headless ? `${s.headless} headless left out, ` : ""}${s.failed} failed; ${s.invocations} Invocation(s), ${s.evalRuns} Eval run(s). Store: ${storePath()}${!hook && canMove() ? `\nThe data is still in ${oldHome()}. Run \`bun run harness store move\` to move it.` : ""}${withProblem(db)}`;
       return { ok: s.failed === 0, message: json ? JSON.stringify(s) : message, data: s };
     } finally {
       closeStore(db);
     }
   },
 };
+
+/** The line about a nightly pass that did not finish, or nothing. */
+const withProblem = (db: Database) => {
+  const p = passProblem(db);
+  return p ? `\n${p}` : "";
+};
+
+/** Starts the nightly pass when it is due. Without a Store there is nothing to look at. */
+function startDuePass(): void {
+  if (noHook() || !existsSync(storePath())) return;
+  const db = openStore();
+  try {
+    if (nightlyDue(db)) startNightlyInBackground(join(REPO_ROOT, "harness", "src", "cli.ts"));
+  } finally {
+    closeStore(db);
+  }
+}
 
 /** The commands that undo a move, for the shell that reads them. */
 const GO_BACK =
@@ -80,11 +103,15 @@ export const storeNightlyCommand: Command = {
     const db = openStore();
     try {
       const config = loadConfig();
-      const report = await runNightly(db, { config, pluginRoot: PLUGIN_ROOT, judge: paid ? claudeJudge(config.storeJudgeModel, claudeCommand()) : undefined });
-      const queue = detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config);
-      const data = { ...report, findings: queue };
-      const text = `${formatNightly(report)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.closed.length} closed, ${queue.suppressed} suppressed`;
-      const waiting = report.audit.unjudged;
+      const data = await runNightly(db, {
+        config,
+        pluginRoot: PLUGIN_ROOT,
+        judge: paid ? claudeJudge(config.storeJudgeModel, claudeCommand()) : undefined,
+        detect: (d) => detectAndQueue(d, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
+      });
+      const queue = data.findings!;
+      const text = `${formatNightly(data)}\nImprovement Loop: ${queue.findings} Finding(s); ${queue.queued} queued, ${queue.updated} updated, ${queue.closed.length} closed, ${queue.suppressed} suppressed`;
+      const waiting = data.audit.unjudged;
       const cap = `$${config.budgetUsd.storeJudge.toFixed(2)}`;
       const offer =
         paid || waiting === 0
@@ -140,7 +167,7 @@ export const storeRetroCommand: Command = {
     const db = openStore();
     try {
       const report = retro(db, { days, skill, minUses: config.improvement.weakMinInvocations!, prices: config.pricesUsdPerMillion });
-      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRetro(report), data: report };
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : `${formatRetro(report)}${withProblem(db)}`, data: report };
     } finally {
       closeStore(db);
     }
@@ -175,28 +202,28 @@ export const storeQueryCommand: Command = {
 
 export const storeInstallHookCommand: Command = {
   path: ["store", "install-hook"],
-  summary: "Install the user-level SessionEnd hook that imports each session into the Store. When it already runs another checkout, it is pointed at this one.",
+  summary: "Install the user-level hooks: the SessionEnd hook imports each session into the Store, and the SessionStart hook starts the nightly pass when it is due. Hooks that run another checkout are pointed at this one.",
   async run() {
     const cli = join(REPO_ROOT, "harness", "src", "cli.ts");
     const { result, before } = installHook(cli);
     if (result === "custom") return customHook(before);
-    return { ok: true, message: `SessionEnd hook ${result}.${result === "updated" ? `\nBefore: ${before.join("; ")}\nNow: ${hookCommand(cli)}` : ""}` };
+    return { ok: true, message: `SessionStart and SessionEnd hook ${result}.${result === "updated" ? `\nBefore: ${before.join("; ")}\nNow: ${hookCommands(cli).join("; ")}` : ""}` };
   },
 };
 
 /** A hook that a person changed is theirs: the commands only show it. */
 const customHook = (commands: string[]) => ({
   ok: false,
-  message: `The SessionEnd hook in ${userSettingsPath()} was changed by hand, so it stays as it is. Change or remove it there: ${commands.join("; ")}`,
+  message: `The Harness hook in ${userSettingsPath()} was changed by hand, so it stays as it is. Change or remove it there: ${commands.join("; ")}`,
 });
 
 export const storeRemoveHookCommand: Command = {
   path: ["store", "remove-hook"],
-  summary: "Remove the SessionEnd hook that `store install-hook` added. Every other hook and setting stays, and so does the Store.",
+  summary: "Remove the hooks that `store install-hook` added. Every other hook and setting stays, and so does the Store.",
   async run() {
     const { result, before } = removeHook();
     if (result === "custom") return customHook(before);
-    return { ok: true, message: result === "removed" ? `SessionEnd hook removed: ${before.join("; ")}` : "The SessionEnd hook is not installed." };
+    return { ok: true, message: result === "removed" ? `SessionStart and SessionEnd hook removed: ${before.join("; ")}` : "The Harness hooks are not installed." };
   },
 };
 
