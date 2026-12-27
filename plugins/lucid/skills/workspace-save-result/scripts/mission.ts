@@ -169,6 +169,11 @@ function work(request: Request, today: string, lines: string[]): void {
   const mission = dirname(request.file), home = dirname(mission), index = join(mission, 'mission.md')
   const isResult = basename(request.file) !== 'mission.md'
 
+  // First of all, because the lock lies there too.
+  if (!isTaken(join(home, '.gitignore')) && git(home, 'rev-parse', '--is-inside-work-tree').out === 'true') {
+    writeFileSync(join(home, '.gitignore'), '*\n', { flag: 'wx' })
+    lines.push(`made: ${plain(join(home, '.gitignore'))}, because the home of Missions lies in a repo`)
+  }
   // Everything that can be in the way is looked at first, so that a refusal leaves nothing half done.
   if (existsSync(join(mission, '.git'))) refuse(`${mission} is a checkout of a repo, and not a Mission`)
   const raw = isTaken(index) ? lstatSync(index).isFile() ? readFileSync(index, 'utf8') : refuse(`${index} is no plain file`) : undefined
@@ -190,10 +195,6 @@ function work(request: Request, today: string, lines: string[]): void {
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
   const tree = repo !== undefined && branch !== undefined ? place(mission, repo, request) : undefined
 
-  if (!isTaken(join(home, '.gitignore')) && git(home, 'rev-parse', '--is-inside-work-tree').out === 'true') {
-    writeFileSync(join(home, '.gitignore'), '*\n', { flag: 'wx' })
-    lines.push(`made: ${plain(join(home, '.gitignore'))}, because the home of Missions lies in a repo`)
-  }
   const isFresh = !existsSync(mission)
   mkdirSync(mission, { recursive: true })
   if (tree?.isThere) lines.push(`kept: the worktree ${plain(tree.path)}, on the branch \`${tree.branch}\``)

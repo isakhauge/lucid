@@ -221,6 +221,8 @@ describe('a worktree', () => {
 test('a home of Missions inside a repo is kept out of git', () => {
   const { shop } = setup()
   const home = join(shop, '.lucid', 'missions')
+  expect(run(join(home, 'x', 'mission.md'), { ...OPEN, repo: shop, branch: 'gone' }).code).toBe(1)
+  expect(git(shop, 'status', '--porcelain')).toBe('')
   expect(run(join(home, 'x', 'mission.md'), { ...OPEN, repo: shop, 'new-branch': 'x', from: 'main' }).code).toBe(0)
   expect(read(home, '.gitignore')).toBe('*\n')
   expect(git(shop, 'status', '--porcelain')).toBe('')
