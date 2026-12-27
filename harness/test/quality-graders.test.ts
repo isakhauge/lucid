@@ -9,8 +9,10 @@ import { PLUGIN_ROOT } from "../src/core/paths";
  * The right answers come from a paid run, shortened.
  */
 const caseDir = (skill: string, name: string) => join(PLUGIN_ROOT, "skills", skill, "evals", "quality", name);
+/** A grader file. Git for Windows writes CRLF at a checkout. */
+const graderText = (skill: string, name: string, grader: string) => readFileSync(join(caseDir(skill, name), "graders", `${grader}.md`), "utf8").replace(/\r\n/g, "\n");
 function passes(skill: string, name: string, grader: string, text: string): boolean {
-  const [, frontmatter] = readFileSync(join(caseDir(skill, name), "graders", `${grader}.md`), "utf8").replace(/\r\n/g, "\n").split(/---\n/);
+  const [, frontmatter] = graderText(skill, name, grader).split(/---\n/);
   const { pattern, flags } = Bun.YAML.parse(frontmatter!) as { pattern: string; flags?: string };
   return new RegExp(pattern, flags).test(text);
 }
@@ -51,7 +53,7 @@ describe("a Front Door says that it does not cover the request, in any message",
 });
 
 test("first-stage looks for the saved log and not for the tool that wrote it", () => {
-  const read = (grader: string) => readFileSync(join(caseDir("expedition-pursue-goal", "first-stage"), "graders", `${grader}.md`), "utf8");
+  const read = (grader: string) => graderText("expedition-pursue-goal", "first-stage", grader);
   const path = ".lucid/missions/tls-cutoff/expedition-tls-cutoff.md";
   expect(read("saves-log")).toContain(`type: file_exists\ntag: Task\npath: ${path}\n`);
   expect(read("line-starts-goal")).toContain(path);
@@ -71,7 +73,7 @@ describe.skipIf(process.platform === "win32")("the git cases read the end state 
       if (r.exitCode !== 0) throw new Error(r.stderr.toString());
     }
     return (grader: string) => {
-      const text = readFileSync(join(caseDir("git", name), "graders", `${grader}.md`), "utf8");
+      const text = graderText("git", name, grader);
       const path = /path: '([^']+)'/.exec(text)![1]!;
       let file = "";
       try {
