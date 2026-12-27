@@ -13,7 +13,7 @@ import { hookCommands, installHook, removeHook, START_FLAG, transcriptFromHookIn
 import { importFiles, purge, sessionFiles } from "../store/import";
 import { formatNightly, nightlyDue, passProblem, runNightly, startNightlyInBackground } from "../store/nightly";
 import { boundaryViolations, NAMED_QUERIES, type QueryConfig, type QueryName, runQuery, toPublic } from "../store/queries";
-import { formatRepair, repairStore } from "../store/repair";
+import { formatRepair, repairStore, StoreInUse } from "../store/repair";
 import { isOwnSkill, OWN_PLUGIN } from "../store/registry";
 import { formatRetro, retro } from "../store/retro";
 import type { Command } from "./command";
@@ -133,12 +133,17 @@ export const storeRepairCommand: Command = {
     const path = storePath();
     if (!existsSync(path)) return { ok: true, message: `There is no Store at ${path}, so there is nothing to repair.` };
     const config = loadConfig();
-    const report = repairStore(path, args.includes("--apply"), {
-      pluginRoot: PLUGIN_ROOT,
-      prices: config.pricesUsdPerMillion,
-      detect: (db) => detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
-    });
-    return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRepair(report), data: report };
+    try {
+      const report = repairStore(path, args.includes("--apply"), {
+        pluginRoot: PLUGIN_ROOT,
+        prices: config.pricesUsdPerMillion,
+        detect: (db) => detectAndQueue(db, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX, config),
+      });
+      return { ok: true, message: args.includes("--json") ? JSON.stringify(report) : formatRepair(report), data: report };
+    } catch (err) {
+      if (err instanceof StoreInUse) return { ok: false, message: err.message };
+      throw err;
+    }
   },
 };
 

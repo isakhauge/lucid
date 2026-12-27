@@ -206,6 +206,7 @@ export function queueFindings(db: Database, findings: Finding[], contentHash: (s
   );
   const update = db.query("UPDATE proposals SET value = ?, gap = ?, evidence = ?, content_hash = ?, updated_at = ? WHERE id = ?");
   const close = db.query("UPDATE proposals SET status = 'closed', note = ?, updated_at = ? WHERE id = ?");
+  // The write lock comes before the first read: SQLite refuses a write at once when another process wrote since that read.
   db.transaction(() => {
     const queued = db.query("SELECT id, skill, kind, threshold, value FROM proposals WHERE status = 'queued' ORDER BY id").all() as { id: number; skill: string; kind: string; threshold: string; value: number }[];
     for (const q of queued.filter((q) => !still.has(`${q.kind} ${q.skill}`))) {
@@ -231,7 +232,7 @@ export function queueFindings(db: Database, findings: Finding[], contentHash: (s
         r.queued++;
       }
     }
-  })();
+  }).immediate();
   return r;
 }
 

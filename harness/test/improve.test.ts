@@ -11,7 +11,7 @@ import { defaultRunners } from "../src/improve/runners";
 import { saveScore, triggerHash } from "../src/improve/trigger-score";
 import { loadConfig } from "../src/core/config";
 import { judgedEntry } from "../src/eval/baseline";
-import { openStore } from "../src/store/db";
+import { openStore, setMeta } from "../src/store/db";
 import type { QueryConfig } from "../src/store/queries";
 
 const tmp = mkdtempSync(join(tmpdir(), "harness-improve-test-"));
@@ -120,6 +120,26 @@ describe("Improvement Loop", () => {
     expect(queueFindings(db, [finding()], hash, 0.5)).toMatchObject({ queued: 1, suppressed: 0 });
     db.close();
   }, SLOW);
+
+  test("another process cannot write between what the queue reads and what it writes", () => {
+    const path = join(mkdtempSync(join(tmp, "queue-")), "store.sqlite");
+    const [db, other] = [openStore(path), openStore(path)];
+    other.run("PRAGMA busy_timeout = 0");
+    let refused: unknown;
+    // The queue asks for the hash after its first read. A write that got in here would end it with SQLITE_BUSY_SNAPSHOT.
+    const hash = () => {
+      try {
+        setMeta(other, "import", "x");
+      } catch (err) {
+        refused = (err as { code?: string }).code;
+      }
+      return "hash";
+    };
+    expect(queueFindings(db, [finding()], hash, 0.5)).toMatchObject({ queued: 1 });
+    expect(refused).toBe("SQLITE_BUSY");
+    other.close();
+    db.close();
+  });
 
   test("nobody agreed to pay: it says what the fix would run, and nothing starts", async () => {
     const { root, skillsDir } = repo();
