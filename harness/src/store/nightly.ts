@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { type HarnessConfig, MODEL_ALIASES } from "../core/config";
 import { NO_HOOK_ENV } from "../core/home";
 import { unknownCost } from "../core/money";
+import type { QueueResult } from "../improve/findings";
 import { type AuditReport, auditMissedTriggers, type Judge } from "./audit";
 import { checkPrices, type PriceCheck, formatPrices } from "./cost";
 import { getMeta, setMeta } from "./db";
@@ -36,6 +37,8 @@ export interface NightlyReport {
   workflows: number;
   queries: Record<QueryName, number>;
   recalibration: Recalibration;
+  /** What the free detection did with the queue, when `detect` ran. */
+  findings?: QueueResult & { findings: number };
 }
 
 export type CountTokens = (text: string) => Promise<number>;
@@ -109,43 +112,97 @@ export interface NightlyOptions {
   /** It costs money, so without it every candidate stays unjudged. */
   judge?: Judge;
   countTokens?: CountTokens;
+  /** The free detection of Findings: the last step of the pass. */
+  detect?: (db: Database) => QueueResult & { findings: number };
   now?: number;
 }
 
-/** The nightly pass: late changes of transcripts, registry, rollups, missed-trigger audit, workflow mining, the named queries and token recalibration. */
+/** A pass that is under way, or that did not come to its end. A pass that did leaves none. */
+interface PassState {
+  startedAt: number;
+  step: string;
+  /** The code or the name of the error. Never its message: that can hold a path, and the Store keeps none. */
+  error?: string;
+}
+
+const PASS = "nightly_pass";
+/** A pass takes a few seconds, so one that began longer ago than this and has no end was ended from outside. */
+const PASS_MS = 60_000;
+
+const passState = (db: Database): PassState | undefined => {
+  const s = getMeta(db, PASS);
+  return s ? (JSON.parse(s) as PassState) : undefined;
+};
+const underWay = (s: PassState | undefined, now: number) => s !== undefined && !s.error && now - s.startedAt < PASS_MS;
+
+/** What went wrong with the last nightly pass, or undefined when it came to its end or can still be at work. */
+export function passProblem(db: Database, now = Date.now()): string | undefined {
+  const s = passState(db);
+  // An older checkout ends its pass without a word about this one.
+  if (!s || underWay(s, now) || s.startedAt < Number(getMeta(db, "last_nightly") ?? 0)) return undefined;
+  const at = `at its step ${s.step}`;
+  return `The nightly pass of ${new Date(s.startedAt).toISOString().slice(0, 16).replace("T", " ")} UTC ${s.error ? `stopped with ${s.error} ${at}` : `did not finish: something ended it ${at}`}. To run it now, for free: bun run harness store nightly`;
+}
+
+/**
+ * The nightly pass: late changes of transcripts, registry, rollups, missed-trigger audit, workflow mining, the named queries,
+ * token recalibration and the Findings. The Store keeps the step that it is at, so a pass that does not finish can be seen.
+ */
 export async function runNightly(db: Database, opts: NightlyOptions): Promise<NightlyReport> {
   const now = opts.now ?? Date.now();
   const cfg = opts.config;
-  const registry = syncRegistry(db, skillSources(opts.pluginRoot));
-  const files = opts.files ?? transcriptFiles(transcriptsRoot());
-  const refreshed = refreshHeld(db, files);
-  const rollupRows = rollup(db);
-  const audit = await auditMissedTriggers(db, {
-    files,
-    windowDays: cfg.improvement.missedTriggerWindowDays!,
-    capUsd: cfg.budgetUsd.storeJudge,
-    judge: opts.judge,
-    judgeModel: cfg.storeJudgeModel,
-    now,
-  });
-  const workflows = mineWorkflows(db, {
-    minSessions: cfg.suggestion.minSessions!,
-    minDays: cfg.suggestion.minDays!,
-    minProjects: cfg.suggestion.minProjects!,
-  }).length;
-  const qcfg = cfg.improvement as unknown as QueryConfig;
-  const queries = Object.fromEntries(NAMED_QUERIES.map((q) => [q, runQuery(db, q, qcfg, now).length])) as Record<QueryName, number>;
-  const key = process.env.ANTHROPIC_API_KEY;
-  const count = opts.countTokens ?? (key ? apiCountTokens(cfg.targetModels[0]!, key) : undefined);
-  const recalibration = await recalibrate(db, join(opts.pluginRoot, "skills"), cfg.tokens.charsPerToken, count).catch(
-    (e: Error): Recalibration => ({ status: "skipped", reason: e.message, configured: cfg.tokens.charsPerToken }),
-  );
-  setMeta(db, "last_nightly", String(now));
-  return { startedAt: new Date(now).toISOString(), registry, refreshed, prices: checkPrices(db, cfg.pricesUsdPerMillion), rollupRows, audit, workflows, queries, recalibration };
+  const state: PassState = { startedAt: now, step: "" };
+  const step = (name: string) => {
+    state.step = name;
+    setMeta(db, PASS, JSON.stringify(state));
+  };
+  try {
+    step("transcripts");
+    const registry = syncRegistry(db, skillSources(opts.pluginRoot));
+    const files = opts.files ?? transcriptFiles(transcriptsRoot());
+    const refreshed = refreshHeld(db, files);
+    const rollupRows = rollup(db);
+    step("missed starts");
+    const audit = await auditMissedTriggers(db, {
+      files,
+      windowDays: cfg.improvement.missedTriggerWindowDays!,
+      capUsd: cfg.budgetUsd.storeJudge,
+      judge: opts.judge,
+      judgeModel: cfg.storeJudgeModel,
+      now,
+    });
+    step("workflows and queries");
+    const workflows = mineWorkflows(db, {
+      minSessions: cfg.suggestion.minSessions!,
+      minDays: cfg.suggestion.minDays!,
+      minProjects: cfg.suggestion.minProjects!,
+    }).length;
+    const qcfg = cfg.improvement as unknown as QueryConfig;
+    const queries = Object.fromEntries(NAMED_QUERIES.map((q) => [q, runQuery(db, q, qcfg, now).length])) as Record<QueryName, number>;
+    step("token count");
+    const key = process.env.ANTHROPIC_API_KEY;
+    const count = opts.countTokens ?? (key ? apiCountTokens(cfg.targetModels[0]!, key) : undefined);
+    const recalibration = await recalibrate(db, join(opts.pluginRoot, "skills"), cfg.tokens.charsPerToken, count).catch(
+      (e: Error): Recalibration => ({ status: "skipped", reason: e.message, configured: cfg.tokens.charsPerToken }),
+    );
+    step("findings");
+    const findings = opts.detect?.(db);
+    setMeta(db, "last_nightly", String(now));
+    db.query("DELETE FROM meta WHERE key = ?").run(PASS);
+    return { startedAt: new Date(now).toISOString(), registry, refreshed, prices: checkPrices(db, cfg.pricesUsdPerMillion), rollupRows, audit, workflows, queries, recalibration, ...(findings ? { findings } : {}) };
+  } catch (err) {
+    state.error = String((err as { code?: string }).code ?? (err as Error).name);
+    try {
+      step(state.step);
+    } catch {
+      // A Store that takes no more writes. The first error says why.
+    }
+    throw err;
+  }
 }
 
-/** True when the last nightly pass is more than 24 hours old, or there was none. */
-export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMeta(db, "last_nightly") ?? 0) > NIGHTLY_EVERY_MS;
+/** True when the last nightly pass that finished is more than 24 hours old, or there was none, and no pass is under way. */
+export const nightlyDue = (db: Database, now = Date.now()) => now - Number(getMeta(db, "last_nightly") ?? 0) > NIGHTLY_EVERY_MS && !underWay(passState(db), now);
 
 /**
  * Starts `harness store nightly --no-judge` in the background, detached, so the hook returns at once. The judge costs

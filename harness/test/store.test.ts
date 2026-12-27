@@ -418,9 +418,11 @@ describe("install-hook", () => {
     expect(s.model).toBe("x");
     expect(s.hooks.SessionEnd).toHaveLength(2);
     expect(s.hooks.SessionEnd[1].hooks[0].command).toBe(`bun --cwd=/ "C:/repo/harness/src/cli.ts" ${HOOK_MARK}`);
+    expect(s.hooks.SessionStart).toEqual([{ hooks: [START("C:/repo/harness/src/cli.ts")] }]);
   });
 
   const OWN = (path: string) => ({ type: "command", command: `bun --cwd=/ "${path}" ${HOOK_MARK}`, timeout: 60 });
+  const START = (path: string) => ({ type: "command", command: `bun --cwd=/ "${path}" ${HOOK_MARK} --start`, timeout: 10 });
   /** As the Harness wrote it up to 0.13.0. */
   const OLD = (path: string) => ({ type: "command", command: `bun "${path}" ${HOOK_MARK}`, timeout: 60 });
   const file = (sessionEnd: unknown, more: object = {}) => {
@@ -441,6 +443,16 @@ describe("install-hook", () => {
     const settings = file([{ hooks: [OLD("/here/harness/src/cli.ts")] }]);
     expect(installHook("/here/harness/src/cli.ts", settings).result).toBe("updated");
     expect(hooksOf(settings).SessionEnd).toEqual([{ hooks: [OWN("/here/harness/src/cli.ts")] }]);
+  });
+
+  test("adds the hook for the start of a session where only the one for its end is there", () => {
+    const start = { type: "command", command: "start" };
+    const settings = file([{ hooks: [OWN("/here/harness/src/cli.ts")] }], { SessionStart: [{ hooks: [start] }] });
+    expect(installHook("/here/harness/src/cli.ts", settings).result).toBe("updated");
+    expect(hooksOf(settings)).toEqual({ SessionEnd: [{ hooks: [OWN("/here/harness/src/cli.ts")] }], SessionStart: [{ hooks: [start] }, { hooks: [START("/here/harness/src/cli.ts")] }] });
+    expect(installHook("/here/harness/src/cli.ts", settings).result).toBe("already installed");
+    expect(removeHook(settings).result).toBe("removed");
+    expect(hooksOf(settings)).toEqual({ SessionStart: [{ hooks: [start] }] });
   });
 
   test("leaves a command alone that a person wrote around the hook", () => {

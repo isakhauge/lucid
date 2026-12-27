@@ -177,6 +177,23 @@ describe("the variables", () => {
   }, SLOW);
 });
 
+describe("the hook at the start of a session", () => {
+  test("starts a pass that is due, imports nothing and says nothing, because its output would reach Claude", async () => {
+    const h = home();
+    const start = () => h.spawn(["bun", CLI, "store", "import", "--hook", "--start"]);
+    // Without a Store there is nothing to look at.
+    expect(start()).toEqual({ code: 0, out: "" });
+    expect(existsSync(join(h.new, "store.sqlite"))).toBe(false);
+    fill(h.new);
+    const meta = () => h.js(`const { openStore, getMeta } = await import(${JSON.stringify(join(SRC, "store", "db.ts"))}); console.log(getMeta(openStore(), "last_nightly") ?? "none");`);
+    expect(meta()).toBe("none");
+    expect(h.spawn(["bun", CLI, "store", "import", "--hook", "--start"], { LUCID_HARNESS_NO_HOOK: "1" })).toEqual({ code: 0, out: "" });
+    expect(start()).toEqual({ code: 0, out: "" });
+    for (let n = 0; n < 60 && meta() === "none"; n++) await Bun.sleep(250);
+    expect(Number(meta())).toBeGreaterThan(Date.now() - 60_000);
+  }, 60_000);
+});
+
 describe("harness store move", () => {
   test("moves the data; an older checkout and this one then share it, and the printed command undoes it", () => {
     const h = home();
