@@ -120,7 +120,7 @@ describe("mcp protocol", () => {
       expect(r?.error).toBeUndefined();
       const text = (r?.result as { content: { text: string }[] }).content[0]!.text;
       expect(JSON.parse(text)).toHaveProperty("invocations");
-    }, 15_000); // It starts a whole Eval run, which can pass 5 seconds on a Windows runner.
+    }, 60_000); // It starts a whole Eval run, which copies the plugin. On a Windows runner that took up to 12 seconds.
   });
 });
 

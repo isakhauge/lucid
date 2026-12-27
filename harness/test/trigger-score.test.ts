@@ -179,6 +179,12 @@ describe("a trigger score", () => {
 });
 
 describe("harness improve measure", () => {
+  /**
+   * Each start copies the whole plugin, about 2,800 files, to a temporary folder and deletes it again. That is nearly all of its time:
+   * 1 second on a Mac. On GitHub's Windows machines, the test with two starts took 8 to 15 seconds in 23 runs, and in one it ran into the
+   * old limit of 20. The tests with one start took up to 13.
+   */
+  const COPIES = 60_000;
   const run = (args: string[], home = mkdtempSync(join(tmp, "home-")), env: Record<string, string> = {}) => {
     const r = Bun.spawnSync(["bun", CLI, "improve", "measure", ...args], {
       env: { ...process.env, LUCID_HARNESS_NO_HOOK: "", SKILLS_HARNESS_NO_HOOK: "", HARNESS_CLAUDE: JSON.stringify(FAKE), LUCID_HARNESS_HOME: home, FAKE_MODEL: "m-1", ...env },
@@ -202,7 +208,7 @@ describe("harness improve measure", () => {
     expect(r.out).toContain(`Nothing was started. To pay for it: bun run harness improve measure ask --cap ${loadConfig().budgetUsd.triggerTest} --paid`);
     expect(r.saved()).toEqual([]);
     expect(run(["--front-doors"]).out).toContain("workspace: ");
-  }, 20_000);
+  }, COPIES);
 
   test("with --paid it shows the plan first, and keeps the score", () => {
     const r = run(["ask", "--paid"]);
@@ -210,11 +216,11 @@ describe("harness improve measure", () => {
     expect(r.err).toContain("agent run(s) in all");
     expect(r.out).toContain("ask: trigger score 1.00");
     expect(r.saved()).toMatchObject([{ skill: "ask" }]);
-  }, 20_000);
+  }, COPIES);
 
   test("inside the Improvement Loop the score of an unmerged fix is not kept", () => {
     expect(run(["ask", "--paid"], undefined, NO_HOOK_ENV).saved()).toEqual([]);
-  }, 20_000);
+  }, COPIES);
 
   test("refuses what it cannot measure", () => {
     expect(run([]).err).toContain("needs a Front Door");
