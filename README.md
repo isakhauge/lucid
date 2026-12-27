@@ -19,7 +19,9 @@
 
 </div>
 
-Lucid is a plugin. You type a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
+Lucid is for people who use Claude Code for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. To plain Claude, it adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
+
+It is a plugin. You type a command and say what you want in your own words, and it hands the work to the skill made for it. This one finds the weak points of an idea, in any folder:
 
 ```
 /lucid:thinking is it a good idea to move our weekly meeting to Friday?
@@ -32,43 +34,47 @@ Lucid is a plugin. You type a command and say what you want in your own words, a
 <p align="center">
   <picture>
     <source srcset="docs/assets/card-front-doors-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-front-doors-light.svg" width="49%" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
+    <img src="docs/assets/card-front-doors-light.svg" width="400" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-dream-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-dream-light.svg" width="49%" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
+    <img src="docs/assets/card-dream-light.svg" width="400" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-expedition-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-expedition-light.svg" width="49%" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
+    <img src="docs/assets/card-expedition-light.svg" width="400" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-thinking-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-thinking-light.svg" width="49%" alt="Thinking. Find the weak link. See how a plan could fail. Change it before you start.">
+    <img src="docs/assets/card-thinking-light.svg" width="400" alt="Thinking. Find the weak link. See how a plan could fail. Change it before you start.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-planning-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-planning-light.svg" width="400" alt="Planning. Settle it first. Answer a few questions. Get a plan you can build.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-inquiry-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-inquiry-light.svg" width="49%" alt="Inquiry. Get the facts. Ask a question. See the answer and its sources.">
+    <img src="docs/assets/card-inquiry-light.svg" width="400" alt="Inquiry. Get the facts. Ask a question. See the answer and its sources.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-building-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-building-light.svg" width="49%" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
+    <img src="docs/assets/card-building-light.svg" width="400" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-prototypes-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-prototypes-light.svg" width="49%" alt="Prototypes. Try it first. See two ways side by side. Pick one, and Lucid makes it real.">
+    <img src="docs/assets/card-prototypes-light.svg" width="400" alt="Prototypes. Try it first. See two ways side by side. Pick one, and Lucid makes it real.">
+  </picture>
+  <picture>
+    <source srcset="docs/assets/card-language-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-language-light.svg" width="400" alt="Language. Say it plainly. Shorter or simpler. Every fact stays.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-worktrees-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-worktrees-light.svg" width="49%" alt="Worktrees. Main stays clean. Lucid works in its own copy. You decide what goes in.">
+    <img src="docs/assets/card-worktrees-light.svg" width="400" alt="Worktrees. Main stays clean. Lucid works in its own copy. You decide what goes in.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-missions-light.svg" width="49%" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
-  </picture>
-  <picture>
-    <source srcset="docs/assets/card-domain-layering-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-domain-layering-light.svg" width="49%" alt="Domain Layering. It all stacks up. Every skill stands on what’s below. Never the other way around.">
+    <img src="docs/assets/card-missions-light.svg" width="400" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
   </picture>
 </p>
 
@@ -81,31 +87,7 @@ In Claude Code, add the marketplace from GitHub, then install the plugin:
 /plugin install lucid@lucid
 ```
 
-To update later, run these two in your shell. The first only refreshes the list of versions, and the second updates the plugin:
-
-```sh
-claude plugin marketplace update lucid
-claude plugin update lucid@lucid
-```
-
-Then start a new session, or run `/reload-plugins` in an open one. To have Claude Code do this for you, turn on auto-update for `lucid` in the Marketplaces tab of `/plugin`.
-
-**From npm.** Lucid can also come as the npm package `lucid-skills`, for teams that run their own marketplace. `npm install lucid-skills` alone does not add Lucid to Claude Code, because plugins install through a marketplace. Name the package as an [npm source](https://code.claude.com/docs/en/plugins/marketplace-reference.md#npm-plugin-source) in the `plugins` list of your `marketplace.json`:
-
-```json
-{ "name": "lucid", "source": { "source": "npm", "package": "lucid-skills" } }
-```
-
-With npm 12, Claude Code 2.1.357 cannot install from an npm source: it stops with `EALLOWREMOTE`, because npm 12 refuses downloads by address unless its setting `allow-remote` is `all`. The install from GitHub does not use npm.
-
-**Uninstall.** Run these two in your shell:
-
-```sh
-claude plugin uninstall lucid@lucid
-claude plugin marketplace remove lucid
-```
-
-This removes the skills and keeps your work: `~/.lucid` stays, with your Missions, your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
+The [guide](docs/guide.md) says how to [update](docs/guide.md#update), how to [uninstall](docs/guide.md#uninstall) without losing work, and how to install [from npm](docs/guide.md#install-from-npm).
 
 ## Start here
 
@@ -129,6 +111,8 @@ These need something to work on:
 | `/lucid:language make this paragraph easier to read` | a paragraph |
 
 Not sure which one fits? `/lucid:ask` suggests where to start.
+
+Some commands save their work in `~/.lucid`, outside your project, so Claude Code may ask you to allow that. You can [allow it once for all](docs/guide.md#let-claude-code-write-to-missions).
 
 A plain request without a slash command can start the right skill too. How often it does is not proven: most of the skill descriptions that decide it have changed since they were last tested on Sonnet. Haiku often answered directly in our last test, so start with a slash command when you use Haiku.
 
@@ -233,12 +217,11 @@ Each command is an entry point. You say what you want, and it picks the right he
 | `/lucid:inventory` | a page in your browser that shows every skill of Lucid and how they connect |
 | `/lucid:authoring` | a skill of Lucid scoped, written, checked, improved or retired, one step per request |
 
-Some requests need more than the plugin:
+**Thinking or planning?** Thinking shows you what is weak, and settles nothing. Planning settles something: a decision, a plan or its tickets.
 
-- `/lucid:inventory` runs a Bun script, so it needs [Bun](https://bun.sh) 1.3.8 or newer.
-- `/lucid:workspace show the artifacts` needs Bun too. Without it, you get the mockups one by one, and nothing blocks their internet requests.
-- A prototype that runs your project's code needs Bun, and [`srt`](https://github.com/anthropics/sandbox-runtime) 0.0.84 to run behind a wall. `srt` is an optional beta for macOS and Linux. Without it, Lucid asks before it starts one, because the prototype can then do anything that you can do.
-- `/lucid:authoring` changes skills only inside a checkout of this repo, with Bun installed and the project MCP server `lucid-harness` approved. Anywhere else, tell it what a skill of Lucid did wrong and what you wanted: after your yes, it keeps a short note in `~/.lucid/mistakes.md`, on your computer only.
+**Inquiry or expedition?** Inquiry answers your question and stops. An expedition goes on: each stage ends with candidates for the next question, and you pick one.
+
+A few requests need [Bun](https://bun.sh) or another program. The guide [lists them](docs/guide.md#what-some-requests-need).
 
 ## Try a design before you build it
 
@@ -249,6 +232,14 @@ Some requests need more than the plugin:
 You get one page that opens with a double click. It copies the look of your project and shows made-up data, so small details can differ from your real components. Your code and your checkout stay as they are.
 
 The page opens in the gallery, a local page with every version you asked for. There you can see two versions side by side, and what to type next:
+
+<p>
+<picture>
+  <source srcset="docs/assets/gallery-dark.webp" media="(prefers-color-scheme: dark)">
+  <img src="docs/assets/gallery-light.webp" alt="Two versions of an orders page, side by side in the gallery: A puts a label on each late order, B puts the late orders at the top">
+</picture>
+</p>
+
 
 | You want | You say |
 |---|---|
@@ -269,17 +260,7 @@ When only your project's own code can answer the question, ask for that:
 /lucid:building try this with real code: does the orders page still work when its rows come from orders.json?
 ```
 
-You get a version in a worktree, and Lucid says what it can reach when it runs. With the optional program `srt` installed, it runs behind a wall: it can change only its own folder and has no internet, but it can read most of your files, and on macOS a server can use the other servers on your computer, and other computers in your network may be able to reach it. Without that wall, nothing starts until you say yes.
-
-To compare two ways, ask for both: "try both with real code". Each version gets its own folder and branch, and both can run at once. The gallery links the ones that run, and says how to start the others:
-
-| You want | You say |
-|---|---|
-| to start or stop one | `/lucid:building start version A`, `/lucid:building stop version A` |
-| a third one | toss one of the two first |
-| the real thing | `/lucid:building use version B in my project` |
-
-The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
+You get a version in a worktree, and Lucid says what it can reach when it runs. Unless you have the optional program `srt`, which puts a wall around it, nothing starts until you say yes, because it can then do anything that you can do. [Prototypes with real code](docs/guide.md#prototypes-with-real-code) in the guide says what the wall holds back and what it does not, and how to compare two versions.
 
 ## Find a goal, then pursue it
 
@@ -311,35 +292,17 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 ### Where the work is saved
 
-Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`: plan summaries, research, concept lists, decision maps, tickets, mockups and reviews. A Mission can span several repos, and its `mission.md` names each one with its path and branch. When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder. If you use Claude Code's sandbox, it can refuse to make the worktree. Lucid then asks to run that one command outside it. If you want the edits in your own checkout, say so in the request or in your `CLAUDE.md`. What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
+**Your checkout stays as it is.** When Lucid edits files in a git repo, it works in a separate copy (a worktree) on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. Your own checkout changes only when you ask for that or agree to it, such as with a commit, a merge, or log lines that help to find a bug. Two cases differ: if you start Claude Code in a worktree that you made, Lucid edits right there, and in a folder without git it asks first.
 
-In its default mode, Claude Code asks before it writes outside your project. To allow it for Missions, add this to `~/.claude/settings.json`:
+**Your work is kept.** Plans, research, tickets and mockups go into one folder per goal, called a Mission: `~/.lucid/missions/<goal>/`. A later session can go on from the files alone, from any folder.
 
-```json
-{ "permissions": { "allow": ["Read(~/.lucid/missions/**)", "Edit(~/.lucid/missions/**)"] } }
-```
+**You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 
-To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
-
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` has `/lucid:git` create them inside the Mission, when you ask it to build the whole set, and it asks you first.
-
-When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary.
-
-`/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
-
-It also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
-
-If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason and no longer offers that Mission. Its files stay until you clear it, and you can have it opened again.
-
-Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you dropped, commits do not stop it, because their branch stays in your repo.
-
-### The Mission pane
-
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its `tickets/` and `decisions/`, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+The guide has the rest: [how Missions work](docs/guide.md#missions), [how to let Claude Code write there without asking](docs/guide.md#let-claude-code-write-to-missions), how to [close, drop or clear one](docs/guide.md#close-drop-or-clear-a-mission), and [what the pane reads](docs/guide.md#the-mission-pane).
 
 ## See the whole map
 
-`/lucid:inventory` opens a local page that shows every skill, and how the skills link. It takes no arguments.
+`/lucid:inventory` opens a local page that shows every skill, and how the skills link. It takes no arguments, and needs [Bun](https://bun.sh) 1.3.8 or newer.
 
 <picture>
   <source srcset="docs/assets/map-dark.webp" media="(prefers-color-scheme: dark)">

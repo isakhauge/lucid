@@ -63,6 +63,7 @@ shared/                  Shared Files, vendored into skills by the Harness
 harness/                 Bun package: core library, CLI, MCP stdio server, config.json
 docs/adr/                ADRs
 docs/spec.md             this document
+docs/guide.md            the details behind the README: update, uninstall, npm, prototypes, Missions
 dist/portable/<sd>/      Portable Export output (gitignored)
 dist/npm/                the npm package, made by `bun run npm:build` (gitignored)
 ```
