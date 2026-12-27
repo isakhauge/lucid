@@ -27,6 +27,7 @@
 - When you work on Lucid's own skills, `bun run harness store retro` shows how often you used each of them, what that cost, how long they worked and waited, and which starts were missed. It is free. The costs are estimates. A skill with fewer than 10 uses gets counts only, because so few uses do not show how good it is.
 - When you work on Lucid's own skills, you can rate a result: send only `+` or `-` after it. The Store keeps the rating for the last skill that ran, and no text. Claude answers the message, so a rating costs one short reply. Send it soon: when the cache of the conversation has expired, after an hour at most, Claude reads the whole conversation again at the full price.
 - When you work on Lucid's own skills, the tests of `/lucid:git` now look into the repo itself to see what was committed, and no longer only at Claude's reply. Five other tests no longer fail a right answer.
+- When you work on Lucid's own skills, `bun run harness lint` now warns about a command that starts a script with Bun but lacks `--cwd=/`, because Bun could then first run code of the user's project (`RUN-001`). This becomes an error in 0.15.0.
 
 ### Skill versions
 - authoring: 0.6.0 → 0.7.0 (breaking: a required input (argument-hint) changed)
@@ -56,7 +57,7 @@
 - workspace-show-artifacts: 0.1.0 → 0.2.0 (minor: wording; feature)
 
 ### Standard
-- 0.6.0 (unchanged)
+- 0.6.0 → 0.7.0
 
 ## 0.13.0 - 2026-12-26
 

@@ -21,7 +21,7 @@ Every command that starts a script with Bun, in a skill, a hook, a Shared File o
 
 Bun first runs the code that a `bunfig.toml` in the working folder names, and reads its `.env`. A skill and a hook start in the folder of any project, so without the flag a project, or a prototype that wrote such a file, runs code that nobody agreed to.
 
-Ships as a warning; becomes an error in 0.14.0.
+Ships as a warning; becomes an error in 0.15.0.
 <!-- /generated -->
 
 ## Examples
