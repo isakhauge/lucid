@@ -1,11 +1,14 @@
 // Whether a branch counts as merged, on real repos in temporary folders. What `gh` says is made up, in the form that
 // `gh pr list` and `gh pr view` give.
-import { afterAll, expect, test } from 'bun:test'
+import { afterAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Answer, check, untilItFails } from './merged.ts'
+
+// Each test makes real repos with many git commands. On a slow Windows runner, that once took more than the 5 seconds of Bun.
+setDefaultTimeout(30_000)
 
 const home = mkdtempSync(join(tmpdir(), 'merged-'))
 afterAll(() => rmSync(home, { recursive: true, force: true }))
