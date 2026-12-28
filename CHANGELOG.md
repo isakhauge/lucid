@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Work that starts outside an expedition can now be kept.** A critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill are saved by the same rule as a review: only for a reason, such as when you say that the work goes on later, or when a Mission for it is open. Otherwise nothing is saved, and the reply ends with "Say 'save this' to keep it."
+- **One goal keeps one Mission, also when you use other words for it.** Before Lucid opens a new Mission, it looks at the open ones of the same repo, and saves in the one that has the same goal.
+- **"Save this" has names for four more results:** `explanation-<concept>.md` and `history-<topic>.md` in `research/`, `names-<concept>.md` in `planning/`, and `check-<skill>.md` in `building/`.
+- **Each Mission lists its sessions.** `mission.md` now holds the ID of each Claude Code session that opened the Mission or saved something in it, with the date. It holds no text from the chat. If you share a `mission.md`, these IDs go along. The Mission pane shows the newest three.
+- **After a resume or a compaction, Lucid tells Claude which open Mission the session works in.** To find it, Lucid reads the `mission.md` of each Mission in `~/.lucid/missions/`. It does not find a Mission that you keep somewhere else.
+- Your older Missions work as before. The list of sessions is added when a session next saves something in one.
+- **Not tested yet:** we have not tried the new instructions in a paid test with a model.
+
 ## 0.17.0 - 2026-12-28
 
 ### What changed
