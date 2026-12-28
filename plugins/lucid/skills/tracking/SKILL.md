@@ -1,6 +1,6 @@
 ---
 name: tracking
-description: Ticket dispatcher that files, lists and moves pieces of work, in files or in an issue tracker, with no duplicates. Use when an issue must be filed, claimed, released, updated, closed or dropped, or to see which tickets are open or ready.
+description: Ticket dispatcher that files, lists and moves work, in files or an issue tracker, with no duplicates. Use when an issue must be filed, claimed, given back, released, updated, closed, given up or dropped, or to see open or ready tickets.
 argument-hint: "[such as: which tickets are ready?]"
 metadata:
   task-type: judgment
@@ -21,7 +21,7 @@ Input: Tickets or issues to file, list or move. Otherwise no row fits. With no w
 |---|---|---|
 | bugs, ideas or pieces of work to write down as Tickets or issues | `lucid:tracking-file-tickets` | the path or link of each, and the duplicates that were skipped |
 | a set of Tickets to look at, or a question which one is ready | `lucid:tracking-list-tickets` | the Tickets with their state, the ready ones first |
-| one Ticket or issue to claim, release, update, close, drop or open again | `lucid:tracking-move-ticket` | the Ticket in its new state, and what became ready |
+| one Ticket or issue to claim, give back ("release"), update, close, give up ("drop") or open again | `lucid:tracking-move-ticket` | the Ticket in its new state, and what became ready |
 
 1. Match the request to one row. If it asks for several in a clear order, such as to list and then claim the first, take the rows in that order. If two rows fit and the order is not clear, ask which result is wanted, in the rows' words. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when each part of the request has its row, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when each skill reaches its own end.
@@ -33,6 +33,7 @@ Input: Tickets or issues to file, list or move. Otherwise no row fits. With no w
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Every Ticket of the Plugin, in a file or in an issue tracker, goes through here, from a user or from another skill.
 - This Front Door only routes and composes. It changes no Ticket itself.
+- To the user, say "give back" and "give up", also when they said "release" and "drop".
 
 ## Definition of done
 
