@@ -2,25 +2,18 @@
 
 ## Unreleased
 
-- **"Continue" now gets the same short answer each time.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer. If you name the step yourself, such as "do ticket 3", it goes on without the question. With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended.
-- **Lucid can find your work in a new chat.** Its description now holds the word "continue". When you start Claude Code in a folder with open Missions, Claude also gets one short line about them. You do not see it, and other folders get none.
-- **The Mission pane and Lucid now give the same next step**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. A stage that was cut off shows as "Stage 2 is not finished."
-- **After you resume a session, `/mission` shows its Mission at once.** If the session worked in several, the one with the latest work comes first. After `/clear`, Claude knows which Mission the pane still shows.
-- **A session is listed in its Mission as soon as it goes on with it**, also when it saves nothing, and with the date of its latest work. If another session is on the same Mission that day, Lucid says so.
-- **A finished Mission is no longer forgotten.** When a new goal comes up in a repo, Lucid also looks at the Missions there that have ended, so that you can go on with one instead of starting a second.
-- **A damaged worktree is no longer used.** Lucid stops when git was cut off while it made the worktree, when most files would be deleted by the next commit, or when git does not work there. It now also knows how to repair a worktree that was deleted or whose repo was moved.
-- **A damaged `mission.md` is named, and can be repaired** from the other files. The damaged one is kept.
-- When a repo was moved, Lucid no longer says that git is not installed.
+- **"Continue" now gets the same short answer each time, also in a new chat.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer, unless you name the step yourself, such as "do ticket 3". With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended. When you start Claude Code in a folder with open Missions, Claude also gets one short line about them, which you do not see.
 - **"Stop" now means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
-- **Nothing ends without a word.** Before Lucid closes or drops a Mission, it names what is still open in it and asks. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
-- **What has ended can be opened again**: a Mission, an expedition or a ticket, each with the date and your reason. You can also change the goal of a Mission, and its log keeps the old one.
+- **Nothing ends without a word.** Before Lucid closes or drops a Mission, it names what is still open in it and asks. Before it drops a ticket that others wait for, it asks what happens with each of them. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
+- **What has ended can be opened again**: a Mission, an expedition or a ticket, each with the date and your reason. When a new goal comes up in a repo, Lucid also looks at the Missions there that have ended, so that you can go on with one instead of starting a second. You can change the goal of a Mission too, and its log keeps the old one.
 - **Less is lost when a session is cut off.** Research saves each source as soon as it is read, a search for a bug saves each suspect that it ruled out, and a dream saves its four goals when it shows them. A question that the first source settles, or a bug whose first suspect is the cause, is saved as before.
 - **Lucid asks before it builds against an earlier decision.** Until now, it could build first and name the conflict afterwards.
-- **Lucid knows your own ticket.** A claim on a ticket now holds the ID of the session. If you come back in another one, Lucid asks whether the ticket is still open in another window.
-- **Before you drop a ticket that others wait for, Lucid names them** and asks what happens with each.
-- **A handoff counts as taken only after you say yes to its next step.** If you only look at it, it is offered again.
+- **Lucid notices when you work in two windows.** A claim on a ticket now holds the ID of the session, so Lucid knows your own ticket, and asks before it takes over one from another session. A Mission lists a session as soon as it goes on with it, with the date of its latest work, and Lucid says when another one is there on the same day.
+- **Damaged work is named, and can be repaired.** Lucid no longer works in a worktree that git did not finish making, whose files the next commit would mostly delete, or in which git does not work. It can repair one that was deleted or whose repo was moved, and a `mission.md` that is empty or cut. When a repo was moved, it no longer says that git is not installed.
+- **A handoff counts as taken only after you say yes to its next step.** If you only look at it, it stays open.
 - **"Save this" keeps the reply as it stood.** After a long chat, Lucid looks for it in the transcript of the session on your computer. If it cannot find it, it says that it saves a retold version.
-- These changes are texts for the model. They were checked without a model, and not yet tried with one.
+- **The Mission pane gives the same next step as Lucid**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. After you resume a session, `/mission` shows its Mission at once, the one with the latest work first. After `/clear`, Claude knows which Mission the pane still shows.
+- Most of these changes are texts for the model. They were checked without a model, and not yet tried with one.
 
 ## 0.18.0 - 2026-12-28
 
