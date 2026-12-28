@@ -16,6 +16,7 @@
 //
 // Needs Bun 1.3.8 or newer. No packages.
 import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
 
 export type Verdict = 'merged' | 'no work' | 'not merged' | 'gone' | 'not checked'
 export type Answer = { ok: boolean, out: string, err: string }
@@ -27,7 +28,8 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !n
 const run = (program: string, cwd: string, args: string[], timeout?: number): Answer => {
   const { status, stdout, stderr, error } = spawnSync(program, args, { cwd, encoding: 'utf8', timeout, maxBuffer: 1 << 26, env: { ...env, GH_PROMPT_DISABLED: '1' } })
   const code = (error as NodeJS.ErrnoException | undefined)?.code
-  const err = code === 'ENOENT' ? `${program} is not installed` : code === 'ETIMEDOUT' ? `${program} gave no answer in ${timeout! / 1000} seconds` : error?.message ?? stderr
+  // A working folder that is gone gives the same code as a program that is.
+  const err = code === 'ENOENT' ? existsSync(cwd) ? `${program} is not installed` : 'there is no such folder, so the repo was moved or deleted' : code === 'ETIMEDOUT' ? `${program} gave no answer in ${timeout! / 1000} seconds` : error?.message ?? stderr
   return { ok: error === undefined && status === 0, out: stdout ?? '', err }
 }
 const ghIn = (repo: string): Gh => args => run('gh', repo, args, 30_000)
