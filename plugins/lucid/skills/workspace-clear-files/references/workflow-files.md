@@ -26,6 +26,10 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a decision map | `planning/` | `map.md` |
 | the map's decision tickets | `planning/` | `decisions/<NN>-<slug>.md` |
 | the goal that a dream ended in, with the rejected goals and the conditions | `planning/` | `dream-<topic>.md` |
+| a critique of an idea | `planning/` | `critique-<topic>.md` |
+| the likely causes of failure of a plan | `planning/` | `premortem-<topic>.md` |
+| a problem broken down into its parts | `planning/` | `problem-<topic>.md` |
+| options compared for a decision | `planning/` | `options-<topic>.md` |
 | a review of changes | `building/` | `review-<branch>.md` |
 | a survey of the architecture | `building/` | `architecture-<area>.md` |
 | build tickets | `building/` | `tickets/<NN>-<slug>.md` |

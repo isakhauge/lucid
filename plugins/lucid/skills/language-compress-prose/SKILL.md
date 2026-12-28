@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: denser text with no fact lost
-  version: 0.6.1
+  version: 0.6.2
   status: active
   requires: lucid:git lucid:workspace
 ---

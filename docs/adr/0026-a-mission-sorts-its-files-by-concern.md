@@ -2,7 +2,7 @@
 
 Every file of a Mission lay directly in its folder, beside the worktrees of the repos. After a long expedition, nobody could see where to start. Handoffs lay in one home for all goals, so a goal and the handoffs of its sessions were in two places.
 
-One rule now places every file in `~/.lucid`: first its scope, which is one goal or Lucid itself, and then its concern. In a Mission, `mission.md` is the only loose file. What was found out goes into `research/`, what was decided into `planning/`, and what is built into `building/`. Handoffs go into `handoffs/` and checkouts into `worktrees/`, and `artifacts/` and `scratch/` stay as they were. The names of the files do not change, so a search by name finds them in both layouts.
+One rule now places every file in `~/.lucid`: first its scope, which is one goal or Lucid itself, and then its concern. In a Mission, `mission.md` is the only loose file. What was found out goes into `research/`, what was decided into `planning/`, together with what a decision rests on, such as a critique or compared options, and what is built into `building/`. Handoffs go into `handoffs/` and checkouts into `worktrees/`, and `artifacts/` and `scratch/` stay as they were. The names of the files do not change, so a search by name finds them in both layouts.
 
 Only new Missions get this layout, with the line `layout: 2` in the opening lines of `mission.md`. A Mission without the line is flat, and stays flat for its whole life. Lucid reads both, writes each in its own way, and moves nothing. `shared/references/workflow-files.md` holds the rule for both. `scripts/mission.ts` of `workspace-save-result` knows the folder of each file name, so a skill gives only the name.
 

@@ -30,7 +30,7 @@ claude plugin uninstall lucid@lucid
 claude plugin marketplace remove lucid
 ```
 
-This removes the skills and keeps your work: `~/.lucid` stays, with your Missions, your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
+This removes the skills and keeps your work: `~/.lucid` stays, with your [Missions](#missions), your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
 
 ## Install from npm
 
@@ -68,7 +68,7 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 ## Missions
 
-**Where.** Skills whose result feeds a later step save it in a Mission, the folder `~/.lucid/missions/<goal>/`. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
+**What it is.** A Mission is the folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. Skills whose result feeds a later step save it there, in `~/.lucid/missions/<goal>/`. An expedition is one way to reach the goal, and not the only one. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
 
 ```
 ~/.lucid/
@@ -78,7 +78,7 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 │       ├── research/       findings, expedition logs, code maps, causes of bugs
 │       │   ├── sources/    the text of each source
 │       │   └── reports/    the report on each source
-│       ├── planning/       the plan, the decision map, the chosen goal
+│       ├── planning/       the plan, the decision map, the chosen goal, critiques, compared options
 │       │   └── decisions/  one file for each decision
 │       ├── building/       reviews and surveys of the architecture
 │       │   └── tickets/    one file for each ticket
@@ -91,7 +91,7 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 A folder is there only when something is in it. Missions from before this layout keep all their files directly in `<goal>/`. Lucid goes on with them as they are and moves nothing.
 
-**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result.
+**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result. That also works after a critique, a pre-mortem, a broken-down problem or a comparison of options, which Lucid does not save by itself.
 
 **What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
 

@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { missionFiles, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
+import { parse, save } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
 
 const main = { name: 'mission.md', text: '---\nstatus: open\nnext: start an expedition\n---\n# Heading goal\n\n## Log\n\n- 2026-12-20: old\n- 2026-12-21: dream ended\n' }
 const log = {
@@ -214,6 +217,29 @@ test('reads the conditions that dream-elicit-goal writes', () => {
   const text = skill('plugins/lucid/skills/dream-elicit-goal/SKILL.md')
   const lines = [written(text, /^ *## What would have to be true$/m), written(text, /^ *2\. .*Unchecked\.$/m)]
   expect(open({ name: 'dream-x.md', text: lines.join('\n\n') })?.body).toEqual(['condition.'])
+})
+
+test('finds what the script saved of a critique, a premortem, a problem and options, in both layouts', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mission-pane-'))
+  try {
+    for (const layout of ['new', 'flat']) {
+      const mission = join(root, layout), index = join(mission, 'mission.md')
+      mkdirSync(mission)
+      if (layout === 'flat') writeFileSync(index, '---\nstatus: open\nupdated: 2026-01-02\nnext: go on\n---\n\n# G\n\n## Repos\n\n- none\n\n## Log\n\n- 2026-01-02: Opened\n')
+      for (const name of ['critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md']) {
+        const { code, lines } = save(parse(join(mission, name), `goal: G\nstatus: done\nnext: go on from ${name}\nlog: Looked closer\n\nThe result`))
+        expect({ code, lines }).toMatchObject({ code: 0 })
+        const text = readFileSync(index, 'utf8')
+        const files = placesOf(text).flatMap(at => existsSync(join(mission, at)) ? readdirSync(join(mission, at)).filter(one => one.endsWith('.md')).map(one => ({ name: `${at}${one}`, text: readFileSync(join(mission, at, one), 'utf8') })) : [])
+        expect(files.map(f => f.name)).toContain(layout === 'new' ? `planning/${name}` : name)
+        const parts = readMission(files)
+        expect(parts?.find(part => part.title === 'Next step')?.body).toEqual([`go on from ${name}`])
+        expect(parts?.find(part => part.title === 'Latest log entry')?.body[0]).toEndWith(`Looked closer (${name})`)
+      }
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 test('finds the Mission files that a tool call names', () => {
