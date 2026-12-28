@@ -83,6 +83,17 @@ describe('a result', () => {
     expect(read(mission, 'mission.md')).toBe(before.replace('updated: 2026-03-04', 'updated: 2026-03-09').replace('next: fix it', () => 'next: write $& it') + '- 2026-03-09: Read the docs (research-x.md)\n')
   })
 
+  test('with a date before its line for the log gives that line one date, also on another day', () => {
+    const { shop, mission } = setup()
+    const save = (day: string) => run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, log: `${TODAY}: Offered four goals`, repo: shop }, 'A plan', day)
+    save(TODAY)
+    save('2026-03-05')
+    expect(read(mission, 'mission.md')).toEndWith(`## Log\n\n- ${TODAY}: Offered four goals (plan.md)\n`)
+    // An earlier day says something, so it stays.
+    run(join(mission, 'mission.md'), { log: '2026-03-01: Called the bank' }, '', TODAY)
+    expect(read(mission, 'mission.md')).toEndWith(`- ${TODAY}: 2026-03-01: Called the bank\n`)
+  })
+
   test('twice changes nothing the second time, also on another day', () => {
     const { at, shop, mission } = setup()
     const once = () => run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, repo: shop, 'new-branch': 'late', from: 'main' }, 'A plan', count++ % 2 ? TODAY : '2026-03-05')

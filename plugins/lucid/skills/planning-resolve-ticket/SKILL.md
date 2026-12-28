@@ -29,7 +29,7 @@ Take the moves in this order. Claim before any work, because another session may
   - `grilling`: Delegate to `lucid:planning-grill-plan`, with the ticket's question as the plan.
   - `weighing`: Delegate to `lucid:planning-weigh-options`.
   - `research`: Delegate to `lucid:inquiry`.
-  - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and have `lucid:tracking` release the claim, with a `next` that says it waits for the verdict. The ticket stays open until the user comes back with the verdict.
+  - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and have `lucid:tracking` release the claim, with a `next` that says it waits for the verdict of the user. The ticket stays open until the user comes back with the verdict.
   - `task`: do the part you can do, with the user's agreement for anything outside the project. Give the user exact steps for the rest.
 
  
@@ -41,7 +41,7 @@ Take the moves in this order. Claim before any work, because another session may
 
   Have `lucid:tracking` file and drop them.
 - **Offer a record**: If the decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer to record it, and Delegate to `lucid:planning-record-decision` if the user agrees.
-- **Report**: Report the decision, or the findings as findings, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, and say that every decision on the map is made.
+- **Report**: Report the decision, or the findings as findings, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, say that every decision on the map is made, and have `lucid:workspace` save what the goal still lacks as the `next` of the Mission, such as tickets to build.
 
 ## Invariants
 

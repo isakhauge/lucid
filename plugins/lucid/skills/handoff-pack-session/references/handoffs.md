@@ -30,4 +30,4 @@ branch: <the branch, or none>
 ---
 ```
 
-`status` is `open` until a session picks the handoff up. Then it is `taken`, with a line `taken: <YYYY-MM-DD HH:MM>` below it. A taken handoff can be picked up again.
+`status` is `open` until the user has said yes to going on from the handoff. Then it is `taken`, with a line `taken: <YYYY-MM-DD HH:MM>` below it. A taken handoff can be picked up again.

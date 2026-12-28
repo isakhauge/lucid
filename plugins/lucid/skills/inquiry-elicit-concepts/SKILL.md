@@ -35,7 +35,7 @@ Set the frame first and Report last. Repeat Listen, Ask the next round and Updat
   - A rule is missing: "When did this go wrong, or when did you make an exception?"
 - **Update the list**: Update the list after each round, in the form that [the concept list reference](references/concept-list.md) gives. Read it before the first update. Save the list to the Workflow File `concepts-<domain>.md` through `lucid:workspace` each time.
 - **Teach it back**: Explain the domain in a short paragraph that uses the Concepts, show the list, and ask the user what is wrong or missing. Correct it and ask again.
-- **Report**: Report the confirmed list, with unconfirmed entries marked, the conflicts and the open questions. Save the same report to the same Workflow File.
+- **Report**: Report the confirmed list, with unconfirmed entries marked, the conflicts and the open questions. Save the same report to the same Workflow File, as `done` once the user confirmed it, and as `open` when they stopped before that.
 
 ## Invariants
 

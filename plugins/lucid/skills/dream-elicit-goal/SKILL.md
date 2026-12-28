@@ -22,9 +22,9 @@ The user has picked one goal worth their effort, after seeing goals larger than 
 
 Input: a topic, or nothing, from a user who wants a goal worth pursuing. Check it first. If the user already has a goal and wants to pursue or plan it, or asks one question that sources can answer, say so and stop: the Front Door routes the request.
 
-Take the moves in this order. The four goals stand in a message before anything is saved.
+Take the moves in this order.
 
-- **Resume**: With a topic, Delegate to `lucid:workspace` to resume a dream on it: load that skill with the Skill tool. The search for saved files is its work and not yours. If a Mission holds a `dream-<topic>.md` without a pick, start from that file: show its goals and go to Offer the goals.
+- **Resume**: With a topic, Delegate to `lucid:workspace` to resume a dream on it: load that skill with the Skill tool. The search for saved files is its work and not yours. If a Mission holds a `dream-<topic>.md` without a pick, start from that file: show its goals and ask for the pick.
 - **Find what they care about**: Find the first answer: what the user cares about. If the request does not say it, ask, as an open question in plain text. With no topic, ask what they would change if they could. Then push past that answer. A first answer is often a value, such as "being useful", or a field, and no goal follows from either. Ask what it looks like in practice: when it last mattered, who was in it, and what stood in the way. Ask one question at a time, three at most in this move, until the answers name one real situation, with who is in it and what goes wrong or is missing.
 - **Write four goals**: Write four goals, one on each rung:
   - _modest_: within reach with what the user has and knows today;
@@ -33,9 +33,13 @@ Take the moves in this order. The four goals stand in a message before anything 
   - _wildly ambitious_: past what the user named as possible. It removes the problem instead of easing it, or reaches far more people than the user had in mind.
 
   Each goal is one sentence that builds on the situation they described, in the user's words. It names an outcome and who has it, not a task: "new colleagues find answers without asking anyone", not "write a FAQ". Under each goal, name two or three conditions: what would have to be true for it to be within reach. A condition is a statement that evidence could confirm or refute, and the first one is the one that the goal turns on most. Mark each `unchecked`.
-- **Offer the goals**: Write the four goals in one message, from modest to wildly ambitious, each with its rung and its conditions. This message comes before any save, also when the request already names the pick: the user sees what they chose among. Ask in the same message which one the user picks. Keep that order in the dialog. If they change a goal's wording, their wording holds. If they pick none, take what they say is missing, keep the four as rejected for that reason, and go back to Write four goals. If they stop, go to Save, with `status: open`, the goals under "Offered goals" and `next: pick a goal`.
+- **Offer the goals**: Write the four goals in one message, from modest to wildly ambitious, each with its rung and its conditions. This message comes also when the request already names the pick: the user sees what they chose among. Then save them, and only then ask which one the user picks, in the same order. If they change a goal's wording, their wording holds. If they pick none, take what they say is missing, keep the four as rejected for that reason, and go back to Write four goals.
 - **Read it as a stranger**: Read the picked goal as a stranger would. If a word in it can mean two things, or nothing says how to tell that it is reached, settle that with the user and correct the sentence.
-- **Save**: Delegate to `lucid:workspace` to save the result as `dream-<topic>.md`, with `status: done` for this file, in the Mission that Resume found, or in a new one whose goal is the picked sentence, word for word. `<topic>` is the topic, or without one a short name for the situation. The Mission itself stays `open`: its goal is not reached yet. Say in the request that a dream needs no worktree, and set `next` to "start an expedition from the goal in `dream-<topic>.md`". Below its opening lines the file holds:
+- **Save**: Delegate to `lucid:workspace` to save `dream-<topic>.md`, in the Mission that Resume found or in a new one, and say that a dream needs no worktree. `<topic>` is the topic, or without one a short name for the situation.
+  - _The offered goals_: `status: open`, `next: pick a goal`, `waits-for: you`, and the four with their conditions under "Offered goals". A new Mission gets the goal "Find a goal for <topic>".
+  - _The picked goal_: `status: done`. Each offered goal moves to "Goal" or "Rejected goals". If the goal of the Mission is still to find one, have it changed to the picked sentence, word for word. The Mission stays `open`, with the `next` "start an expedition from the goal in `dream-<topic>.md`".
+
+  Then the file holds:
 
   ```markdown
   # Dream: <topic>

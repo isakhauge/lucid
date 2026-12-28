@@ -62,9 +62,15 @@ next: <the next step, in one line>
 ---
 ```
 
-`status` is `done` when the result is complete. In `mission.md`, that is when the goal is reached. A Mission whose goal the user gave up has `status: dropped` and `next: none` there, and its last log entry says why: `- <YYYY-MM-DD>: Dropped, because <the user's reason>`. Its other files stay as they are. When the user takes it up again, set `status: open` and a new `next`, and add `- <YYYY-MM-DD>: Open again, because <the user's reason>`.
+`status` is one of three:
 
-While the Mission has open tickets, the `next` of `mission.md` is "take the next ready ticket, or check the goal when none is open". It names no ticket, because closing one does not change this file. `mission.md` goes on like this:
+- `open`: there is more to do. A pause is `open` too, with a `next` that says where to go on. When that is the user's move, such as a pick or an answer, add the line `waits-for: you` below `next`, and remove it when they have answered.
+- `done`: the result is complete. In `mission.md`, the goal is reached.
+- `dropped`: the user gave it up. The file then has `status: dropped` and `next: none`, and its last entry says why: `- <YYYY-MM-DD>: Dropped, because <the user's reason>`.
+
+A Mission that ends changes no other file in it. Everything that has ended can be opened again: set `status: open` and a new `next`, and add the entry `- <YYYY-MM-DD>: Opened again, because <reason>`. Older files say "Open again". When the user changes the goal of a Mission, the new one takes the place of the heading, and the log gets `- <YYYY-MM-DD>: Goal changed, because <reason>. Before: <the old goal>`.
+
+While the Mission has open tickets, the `next` of `mission.md` is "take the next ready ticket, or check the goal when none is open". It names no ticket, because closing one does not change this file. When the last one closes, `next` becomes what the goal still lacks. `mission.md` goes on like this:
 
 ```markdown
 # <the goal, in one sentence>

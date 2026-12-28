@@ -48,7 +48,7 @@ A Front Door takes only the first line. So does a body near its size limit whose
 
 ## Saving a result
 
-A plan, tickets, research and the log of an expedition are always saved, because a later step needs them. A skill whose result is complete in its reply, such as a diagnosis, saves only for a reason. It has this line under Invariants, word for word, and its step says "when the rule on saving below asks for it":
+A plan, tickets, research and the log of an expedition are always saved, because a later step needs them. A job that can take long saves what it has while it runs, and not only at the end: its move says from when, so that a small job still leaves no file. A skill whose result is complete in its reply, such as a diagnosis, saves only for a reason. It has this line under Invariants, word for word, and its step says "when the rule on saving below asks for it":
 
 ```markdown
 - Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.

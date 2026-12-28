@@ -57,8 +57,8 @@ test('a version whose rival was tossed is not called the only one so far', () =>
   expect(gallery(mission({ ...left, 'x-a.md': note('A', { verdict: 'rejected' }) }))).toContain('One version open.')
 })
 
-test('a version that was brought back is open again beside its rivals', () => {
-  const back = note('A', {}, 'Text.\n\n- 2026-12-22: Rejected, because it is slow\n- 2026-12-23: Open again')
+test.each(['Opened again', 'Open again, as in older notes'])('a version that was brought back is open again beside its rivals: %s', line => {
+  const back = note('A', {}, `Text.\n\n- 2026-12-22: Rejected, because it is slow\n- 2026-12-23: ${line.split(',')[0]}`)
   const found = read(mission({ 'x-a.md': back, 'x-a.html': 'a', 'x-b.md': note('B', { verdict: 'chosen' }), 'x-b.html': 'b' }))
   expect(found.questions.map(one => names(one.versions))).toEqual([['x-a', 'x-b']])
   expect([found.aside, found.questions[0]!.versions[0]!.why]).toEqual([[], ''])

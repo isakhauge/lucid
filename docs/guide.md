@@ -91,7 +91,7 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 A folder is there only when something is in it. Missions from before this layout keep all their files directly in `<goal>/`. Lucid goes on with them as they are and moves nothing.
 
-**What is saved only for a reason.** These come in full in the reply: the cause of a bug, a map of some code, a list of concepts, a review of changes, a critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result. That also works after an explanation, a search for a name or a question about git history, which Lucid does not save by itself.
+**What is saved only for a reason.** These come in full in the reply: the cause of a bug, a map of some code, a list of concepts, a review of changes, a critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. A search for a bug is also saved from the moment that its first suspect proves innocent. Otherwise Lucid writes no file, and you can say "save this" to keep the result. It then keeps the reply as it stood. When the chat no longer holds that reply and Lucid cannot find it, it says that it saves a retold version. That also works after an explanation, a search for a name or a question about git history, which Lucid does not save by itself.
 
 **One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no expedition. Before Lucid opens a new Mission, it looks at the others of the same repo. If an open one has the same goal, also in other words, the result goes there. If one that has ended has it, Lucid asks whether to go on with that one.
 
@@ -106,7 +106,9 @@ A folder is there only when something is in it. Missions from before this layout
 
 Nothing starts before you answer. If you name the step yourself, such as "do ticket 3", Lucid does it without the question. If several Missions are open, you get a numbered list, those of the current repo first. If none is open, Lucid names the last one that ended. The next step is what waits for you, then what stopped halfway, then the next ready ticket.
 
-**Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
+**Saved while you work.** You can close the window at any time. Research keeps each source as soon as it is read, unless the first one settles your question. An expedition writes its log as it goes, and a dream keeps its four goals from the moment you see them. The next session goes on from there and does not read or test the same things again.
+
+**Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. Before you drop a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
 
 When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` creates them inside the Mission when you ask it to build the whole set, and it asks you first.
 
@@ -139,6 +141,18 @@ Claude Code may still ask before it runs the script that opens a Mission, makes 
 
 To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
 
+### Pause, finish or change the goal
+
+You need no command for a pause: say "stop", or close the window. The work stays open, with its next step. After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Only the last one closes it.
+
+When the last open part is done, Lucid compares the result with your goal. If you are there, it offers to close the Mission. If not, it notes what is missing as the next step.
+
+Before a Mission ends, Lucid names what is still open in it, such as an expedition, a plan, a ticket or a worktree, and asks what to do. It changes nothing that you leave. A Mission that has ended can be opened again: `/lucid:workspace open the Mission offline-sync again, because the sync still fails on trains`.
+
+If your goal changes, say so: `/lucid:workspace the goal of offline-sync is now that notes sync without a server`. The Mission goes on with the new goal, and its log keeps the old one with your reason.
+
+When a change goes against something that you decided earlier, Lucid names the decision and asks before it builds.
+
 ### When something is damaged
 
 - **A `mission.md` that is empty or cut**: Lucid names it and offers to repair it from the other files of the Mission. The damaged file is kept in `scratch/`.
@@ -149,7 +163,7 @@ To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "Th
 
 When you pick up your work, `/lucid:workspace` also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
 
-If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason and no longer offers that Mission. Its files stay until you clear it, and you can have it opened again.
+If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason, and that Mission is no longer among the open ones. Its files stay until you clear it, and you can have it opened again.
 
 Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you dropped, commits do not stop it, because their branch stays in your repo. The handoffs in a Mission go with it, so Lucid names each one before you confirm.
 
