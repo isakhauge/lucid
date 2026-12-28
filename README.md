@@ -209,7 +209,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 
 | Command | What you get |
 |---|---|
-| `/lucid:workspace` | saved work on a goal, picked up where it stopped, or cleared, and the gallery of its mockups |
+| `/lucid:workspace` | saved work on a goal, picked up where it stopped, given up or deleted, and the gallery of its mockups |
 | `/lucid:handoff` | this session's work in one file, picked up in another session, or deleted |
 
 **Lucid itself**
@@ -247,7 +247,7 @@ The page opens in the gallery, a local page with every version you asked for. Th
 |---|---|
 | a second version beside the first | "show me another way" |
 | to choose one | "B, because the late orders are at the top" |
-| to set one aside | `/lucid:workspace toss version A` |
+| to set one aside | `/lucid:workspace set version A aside` |
 | to get it back | `/lucid:workspace bring version A back` |
 | the gallery again, in any session | `/lucid:workspace show the artifacts` |
 | the real thing | `/lucid:building use version B in my project` |
@@ -273,7 +273,7 @@ You get a version in a worktree, and Lucid says what it can reach when it runs. 
 
 `/lucid:dream` is for when you have no goal yet. It asks what you care about and offers four goals, from modest to wildly ambitious, each with what would have to be true for it. It saves the one you pick, with the ones you rejected, in a Mission: the folder for that goal.
 
-`/lucid:expedition` pursues a goal stage by stage. A stage names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended. Each stage runs in a helper agent of its own, and your conversation gets only its result, so it stays small over many stages.
+`/lucid:expedition` pursues a goal stage by stage. A stage names the possible answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended. Each stage runs in a helper agent of its own, and your conversation gets only its result, so it stays small over many stages.
 
 Both are new, and the design of the expedition is not proven. In a blind comparison at an equal token budget, it won only one of three topics against a field study by `/lucid:inquiry`.
 
@@ -300,7 +300,7 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 **You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 
-The guide has the rest: [how Missions work](docs/guide.md#missions), [how to let Claude Code edit files there without asking](docs/guide.md#let-claude-code-write-to-missions), how to [close, drop or clear one](docs/guide.md#close-drop-or-clear-a-mission), and [what the pane reads](docs/guide.md#the-mission-pane).
+The guide has the rest: [how Missions work](docs/guide.md#missions), [how to let Claude Code edit files there without asking](docs/guide.md#let-claude-code-write-to-missions), how to [close, give up or delete one](docs/guide.md#close-give-up-or-delete-a-mission), and [what the pane reads](docs/guide.md#the-mission-pane).
 
 ## See the whole map
 

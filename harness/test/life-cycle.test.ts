@@ -59,3 +59,29 @@ test("one continue gets one question, also for a claimed Ticket, a handoff and a
   // The skill that offers the end names the open parts in the same question.
   for (const name of ["tracking-move-ticket", "expedition-pursue-goal"]) expect(skill(name)).toMatch(/have `lucid:workspace` offer to close /);
 });
+
+test("the plain words and the older ones both start the right Front Door", () => {
+  const description = (name: string) => skill(name).match(/^description: (.*)$/m)?.[1] ?? "";
+  for (const word of ["give up", "drop", "delete", "clear", "set aside", "toss"]) expect(description("workspace")).toMatch(new RegExp(`\\b${word}\\b`));
+  for (const word of ["given back", "released", "given up", "dropped"]) expect(description("tracking")).toContain(word);
+  // Which older word means which plain one.
+  expect(skill("workspace")).toContain('Say "delete" for "clear", "give up" for "drop" and "set aside" for "toss".');
+  expect(skill("tracking")).toContain('give back ("release"), update, close, give up ("drop")');
+  expect(skill("handoff")).toContain('saved handoffs to delete ("clear")');
+});
+
+test("a deletion says that it is for good, and waits for a yes also when the request said to delete", () => {
+  for (const name of ["workspace-clear-files", "handoff-clear-files"]) {
+    const ask = skill(name).match(/^5\. Ask the user to confirm, even when the request already said to delete\..*$/m)?.[0] ?? "";
+    expect(ask).toContain("for good");
+    expect(ask).toContain("If the user says no, stop.");
+    expect(skill(name)).toContain("- Delete nothing before the user says yes to the list of full paths");
+  }
+});
+
+test("a skill that talks about a claim asks in plain words", () => {
+  for (const text of [shared("ticket-files.md"), skill("tracking-move-ticket"), skill("tracking-list-tickets")]) {
+    expect(text).toContain("in another window");
+    expect(text).not.toMatch(/\bquiet\b|session is gone/);
+  }
+});

@@ -204,7 +204,7 @@ function Say(versions: Version[]) {
   const out = byName(open[0] ?? picked!, versions)
   const lines = picked ? [[`/lucid:building use version ${byName(picked, versions)} in my project`, `builds ${picked.frame === undefined ? 'it new in your project' : 'the real page'}, and asks before it merges`]]
     : open.length === 1 ? [['“show me another way”', 'puts a second version beside this one']]
-    : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace toss version ${out}`, `sets ${out} aside${open.every(one => one.frame === undefined) ? ', and makes room for another one' : ''}`]]
+    : [[`“${at}, because …”`, `picks ${at} and keeps your reason`], [`/lucid:workspace set version ${out} aside`, `keeps ${out} for later${open.every(one => one.frame === undefined) ? ', and makes room for another one' : ''}`]]
   return html`
   <section class="say" aria-labelledby="say"><h2 id="say">Say in the chat</h2><dl>${lines.map(([say, does]) => html`<div><dt>${say!}</dt><dd>${does!}</dd></div>`)}</dl></section>`
 }

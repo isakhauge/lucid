@@ -16,13 +16,13 @@ The Mission pane reads the line starts of the log, so write them exactly, each o
 
 ## The moves
 
-- **Set the rivals**: Before you look, add to the log the `Stage:` line with the question, its `Thread:` line, at least two rival answers, and what each one predicts that the others do not. If the log holds this stage already, go on after what stands there, and add no second `Stage:` line.
-- **Send the question**: Delegate the question and its rivals to `lucid:inquiry`, as one question to research in sources, with the path of the Mission. Ask for evidence that would separate the rivals.
-- **Weigh the evidence**: Check each claim that changes what you think about a rival against the passage behind it, and compare the number, the date, the scope and the strength. Mark one that you cannot check `unconfirmed`. Then add to the log, under the date: one `Evidence:` line for each claim, which rivals it weakens and why, what no rival explains, and what failed. End the entry with `New finding: yes` or `New finding: no`. It is `no` when the stage changed no rival's state and found nothing that the log did not hold.
+- **Set the possible answers**: Before you look, add to the log the `Stage:` line with the question, its `Thread:` line, at least two possible answers, and what each one predicts that the others do not. Older logs call them rivals. If the log holds this stage already, go on after what stands there, and add no second `Stage:` line.
+- **Send the question**: Delegate the question and its possible answers to `lucid:inquiry`, as one question to research in sources, with the path of the Mission. Ask for evidence that would separate these answers.
+- **Weigh the evidence**: Check each claim that changes what you think about a possible answer against the passage behind it, and compare the number, the date, the scope and the strength. Mark one that you cannot check `unconfirmed`. Then add to the log, under the date: one `Evidence:` line for each claim, which answers it weakens and why, what none of them explains, and what failed. End the entry with `New finding: yes` or `New finding: no`. It is `no` when the stage changed the state of no answer and found nothing that the log did not hold.
 - **List candidates**: Search the log for its headings, for every line start above, and for `Failed:`. Older logs lack some of these lines: read in full each stage that has no `Stage:` or no `Thread:` line, and the whole log if you cannot tell its stages apart. Then list five candidates for the next question, one from each of these places:
   - a _gap_: something the goal needs that no source answers;
   - a _conflict_: two sources or results that disagree;
-  - a _surprise_: evidence that no rival predicted;
+  - a _surprise_: evidence that no possible answer predicted;
   - an _old thread_: a candidate or dead end left earlier in the log, or before a log exists, a part of the goal not yet touched;
   - a _random_ one: take an item of the log by lot, such as with `echo $RANDOM` if you can run commands, or else the item least connected to this stage.
 
@@ -30,7 +30,7 @@ The Mission pane reads the line starts of the log, so write them exactly, each o
 - **Recommend**: Compare what the log holds with the goal. If the goal is reached, the line is `Recommended: Finish, because <the finding that reaches it>`. Otherwise recommend the candidate whose answers would change the next step most, and not the current thread by habit. If a thread's last two stages both say `New finding: no`, recommend another thread, or a new way to put the question, and say why. Save the candidates in the log, each as a `Candidate:` line, then the `Recommended:` line, and set the opening lines: `next:` to the pick that is awaited, and `waits-for: you`. Add no second one of either.
 - **Give back**: As the stage agent, end with a result of at most 600 words:
   - whether the goal is reached, and by which finding;
-  - the state of each rival;
+  - the state of each possible answer;
   - up to five findings, those that decide the recommendation first, each with the link to its source and the path of its saved text;
   - what is unconfirmed or failed, and the `New finding:` line;
   - every candidate, with its place and what its answer would change;

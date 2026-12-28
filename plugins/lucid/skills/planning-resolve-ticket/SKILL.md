@@ -29,17 +29,17 @@ Take the moves in this order. Claim before any work, because another session may
   - `grilling`: Delegate to `lucid:planning-grill-plan`, with the ticket's question as the plan.
   - `weighing`: Delegate to `lucid:planning-weigh-options`.
   - `research`: Delegate to `lucid:inquiry`.
-  - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and have `lucid:tracking` release the claim, with a `next` that says it waits for the verdict of the user. The ticket stays open until the user comes back with the verdict.
+  - `prototype`: this Skill Domain writes no code. Say what the prototype must show, and have `lucid:tracking` give the ticket back, with a `next` that says it waits for the verdict of the user. The ticket stays open until the user comes back with the verdict.
   - `task`: do the part you can do, with the user's agreement for anything outside the project. Give the user exact steps for the rest.
 
  
 - **Close it**: Have `lucid:tracking` close the ticket, with the answer as its result. Add one line to the map, with a link to the ticket: under "Findings so far" for a `research` ticket, and under "Decisions so far" for any other. If the map has no "Findings so far", add that part after "Decisions so far" when you need it, and leave the lines that are already on the map where they are.
 - **Update the map**: Update the rest of the map from the answer:
   - Turn each item under "Not yet specified" whose question the answer made clear into a ticket, and remove it there.
-  - Change or drop the tickets that the answer made wrong.
-  - Drop a ticket that now lies beyond the destination, with one line under "Out of scope".
+  - Change or give up the tickets that the answer made wrong.
+  - Give up a ticket that now lies beyond the destination, with one line under "Out of scope".
 
-  Have `lucid:tracking` file and drop them.
+  Have `lucid:tracking` do this with the tickets.
 - **Offer a record**: If the decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer to record it, and Delegate to `lucid:planning-record-decision` if the user agrees.
 - **Report**: Report the decision, or the findings as findings, what changed on the map, and the tickets that are ready now. If no ticket and no "Not yet specified" item is left, set the map to `status: done`, say that every decision on the map is made, and have `lucid:workspace` save what the goal still lacks as the `next` of the Mission, such as tickets to build.
 

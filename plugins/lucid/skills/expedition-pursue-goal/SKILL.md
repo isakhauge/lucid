@@ -15,13 +15,13 @@ Each stage changes what the user believes about the goal, or shows that it does 
 
 ## Terms
 
-- _Stage_: the work on one question, from its rivals to the candidates for the next one.
+- _Stage_: the work on one question, from its possible answers to the candidates for the next one.
 - _Stage agent_: the fresh subagent that does one stage in a context of its own.
 - _Thread_: a line of questions that follow from one another.
 
 ## Principles
 
-- Rivals come before evidence: an answer with no rival is only confirmed, never tested.
+- Two possible answers come before evidence: one alone is only confirmed, never tested.
 - The log remembers, and the session does not. What is not in the log is lost at the next stage.
 - The main conversation lasts the whole expedition, so it holds only the result of each stage. Sources and tool output stay with the stage agent.
 
@@ -42,7 +42,7 @@ If you were started as the stage agent, do only what [the stage](references/stag
 
   If you can start no subagent, say so and do the stage here. If the stage agent fails or stops halfway, say so, and start another that goes on with the same stage from the log. If that one fails too, do the rest here.
 - **Check the result**: A summary can misread its source. Before you reply, open the passage behind each finding that decides the recommendation, in the source's saved text in the Mission or behind the link, and compare the number, the date, the scope and the strength. If it does not hold, add to its line in the log "Superseded on <YYYY-MM-DD>: <what holds>". If the recommendation falls with it, add a new `Recommended:` line. A stage that ran here needs no second check. Take a part that the result lacks from the log.
-- **Reply**: If the goal is reached, say so first, with the finding that reaches it. Then reply with the findings of this stage, each with a link to its source, the state of each rival, what still stands open, the path of the log, and every candidate with its place, what it would change, and the recommendation. Name all five places, one with no candidate by its line with the reason, and each dropped candidate with the question that it is too near. Write all of this in one message, the last of the stage, after your last tool call. Ask in it what comes next, with the recommended choice first: the candidates, "Pause, it stays open" and "Finish, write the summary". A dialog shows four answers at most, so it gets the best two candidates, and the reply holds the whole list. If the stage agent left a question, ask that too.
+- **Reply**: If the goal is reached, say so first, with the finding that reaches it. Then reply with the findings of this stage, each with a link to its source, the state of each possible answer, what still stands open, the path of the log, and every candidate with its place, what it would change, and the recommendation. Name all five places, one with no candidate by its line with the reason, and each dropped candidate with the question that it is too near. Write all of this in one message, the last of the stage, after your last tool call. Ask in it what comes next, with the recommended choice first: the candidates, "Pause, it stays open" and "Finish, write the summary". A dialog shows four answers at most, so it gets the best two candidates, and the reply holds the whole list. If the stage agent left a question, ask that too.
 - **Take the pick**: Add `Picked: <candidate>`, and under it, for each other candidate, `Rejected: <candidate>, because <reason>`. The reason is the user's, or else what its answer would change less than the pick's does. Set `next` to the picked question, remove `waits-for`, and go to Run the stage with a new stage agent. If the user pauses or stops, leave the log `open`, and say that the same command goes on with it later. Only when they say to finish, go to Close.
 - **Close**: Read the whole log once, every thread, the abandoned ones too. Deliver what the expedition found for the goal, and then one line for each thread: its questions, what it found or why it was left, and what stayed open. Name what failed. Save this in the log and set it `done`. If the user is not closing the Mission already, compare with its goal: have `lucid:workspace` offer to close it if the goal is reached, or save what is missing as its `next`.
 
@@ -53,8 +53,8 @@ If you were started as the stage agent, do only what [the stage](references/stag
 - Keep earlier entries as they are.
 - "Not picked" is no reason for a rejected candidate.
 - The question of a stage is one that evidence can answer.
-- Each rival names what would count against it, and after the evidence has its state: stands, weakened or ruled out.
+- Each possible answer names what would count against it, and after the evidence has its state: stands, weakened or ruled out.
 
 ## Definition of done
 
-The saved log of one stage toward a goal, with each rival's state, and the reply. Stop when the question is asked, or, when the user finishes the expedition, after Close. The stage agent stops when its result is given back.
+The saved log of one stage toward a goal, with the state of each answer, and the reply. Stop when the question is asked, or, when the user finishes the expedition, after Close. The stage agent stops when its result is given back.
