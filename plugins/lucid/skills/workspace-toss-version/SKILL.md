@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: one version of an Artifact set aside with its reason and no work lost, or back beside its rivals
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:git lucid:workspace-show-artifacts
 ---

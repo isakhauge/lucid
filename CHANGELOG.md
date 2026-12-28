@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.17.0 - 2026-12-28
 
+### What changed
 - **A new Mission sorts its files into folders.** `mission.md` is the only loose file, so you see at once where to start. What was found out is in `research/`, what was decided in `planning/`, what is built in `building/`, and the code that Lucid works on in `worktrees/`. The files keep their names. [The guide](https://github.com/isakhauge/lucid/blob/main/docs/guide.md#missions) shows the whole folder.
 - **"Save this" has names for four more results**, all in `planning/`: `critique-<topic>.md`, `premortem-<topic>.md`, `problem-<topic>.md` for a problem broken into parts, and `options-<topic>.md` for compared options.
 - **Your older Missions stay as they are, and still work.** Lucid goes on with them in the old layout and moves nothing.
@@ -11,6 +12,36 @@
 - We tried the new folders and the handoffs in 8 test cases with a model. All 8 passed, but each ran only once. The four new names were tested without a model.
 - When you work on Lucid's own skills, `bun run harness store repair --apply` now saves its copy of the Store in `~/.lucid/harness/backups/`. Until now, the copy lay beside the Store. Older copies stay where they are.
 - These skills have a new version number, but work as before, because only their tests changed: `building-cover-code`, `building-prototype-design`, `inquiry-diagnose-bug`, `language-compress-prose`, `language-define-term`, `language-simplify-prose` and `planning-record-decision`.
+
+### Skill versions
+- building-cover-code: 0.4.0 → 0.4.1 (patch: fix)
+- building-deliver-tickets: 0.4.1 → 0.5.0 (minor: wording; feature)
+- building-implement-change: 0.6.0 → 0.7.0 (minor: feature)
+- building-prototype-design: 0.4.3 → 0.4.4 (patch: fix)
+- expedition-pursue-goal: 0.7.0 → 0.8.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.4.1 → 0.5.0 (minor: wording; feature)
+- handoff-clear-files: 0.1.1 → 0.2.0 (minor: wording; feature)
+- handoff-pack-session: 0.3.0 → 0.4.0 (minor: wording; feature)
+- handoff-resume-session: 0.2.1 → 0.3.0 (minor: wording; feature)
+- inquiry-diagnose-bug: 0.6.0 → 0.6.1 (patch: fix)
+- inquiry-research-field: 0.2.2 → 0.3.0 (minor: feature)
+- inquiry-research-question: 0.4.2 → 0.5.0 (minor: feature)
+- language-compress-prose: 0.6.1 → 0.6.2 (patch: fix)
+- language-define-term: 0.6.1 → 0.6.2 (patch: fix)
+- language-simplify-prose: 0.7.1 → 0.7.2 (patch: fix)
+- planning-chart-map: 0.4.3 → 0.5.0 (minor: wording; feature)
+- planning-record-decision: 0.6.1 → 0.6.2 (patch: fix)
+- planning-slice-plan: 0.5.2 → 0.6.0 (minor: wording; feature)
+- tracking-file-tickets: 0.3.0 → 0.4.0 (minor: feature)
+- tracking-list-tickets: 0.3.0 → 0.4.0 (minor: feature)
+- tracking-move-ticket: 0.3.0 → 0.4.0 (minor: feature)
+- workspace-clear-files: 0.5.0 → 0.6.0 (minor: wording; feature)
+- workspace-resume-work: 0.4.0 → 0.5.0 (minor: feature)
+- workspace-save-result: 0.5.0 → 0.6.0 (minor: wording; feature)
+- workspace-toss-version: 0.2.0 → 0.3.0 (minor: feature)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.16.0 - 2026-12-28
 

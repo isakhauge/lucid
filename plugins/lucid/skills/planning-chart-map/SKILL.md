@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: a map of decision tickets toward a destination, with fog
-  version: 0.4.3
+  version: 0.5.0
   status: active
   requires: lucid:workspace lucid:tracking
 ---
