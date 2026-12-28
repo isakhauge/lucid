@@ -7,6 +7,7 @@ metadata:
   deliverable: the weakest points, hidden assumptions and the strongest counter-argument
   version: 0.4.1
   status: active
+  requires: lucid:workspace
 ---
 ## North star
 
@@ -32,7 +33,7 @@ Restate first and Report last. Surface before Attack, because weak points rest o
 
   Rank the points that are left by impact.
 - **Steelman**: Build the strongest counter-argument. Argue against the idea as a well-informed opponent would, from the best evidence, and not against a weak version of it.
-- **Report**: Report the statement, the assumptions, the ranked weak points with their quotes, and the counter-argument. Add what would test or repair the weakest point.
+- **Report**: Report the statement, the assumptions, the ranked weak points with their quotes, and the counter-argument. Add what would test or repair the weakest point. Save the result as `critique-<topic>.md` through `lucid:workspace`, when the rule on saving below asks for it.
 
 ## Invariants
 
@@ -40,7 +41,8 @@ Restate first and Report last. Surface before Attack, because weak points rest o
 - One to five weak points are ranked, each with its quote. One sharp point is a full result, so add none to reach a number.
 - The counter-argument is one paragraph.
 - Do not rewrite the idea, and do not decide for the user.
+- Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
 
 ## Definition of done
 
-One reply with four parts: the two-sentence statement, the hidden assumptions with their marks, the weakest points with their quotes and reasons, and the strongest counter-argument, then what would test or repair the weakest point. Stop when the reply holds the four parts.
+One reply with four parts: the two-sentence statement, the hidden assumptions with their marks, the weakest points with their quotes and reasons, and the strongest counter-argument, then what would test or repair the weakest point. Stop when the reply holds the four parts, and so does the Workflow File, if one is saved.

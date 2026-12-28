@@ -2,8 +2,11 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { missionFiles, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
+import { isOpenFor, missionFiles, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
 import { parse, save } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
+
+// These tests can run inside a session of Claude Code, which has an ID of its own.
+delete process.env.CLAUDE_CODE_SESSION_ID
 
 const main = { name: 'mission.md', text: '---\nstatus: open\nnext: start an expedition\n---\n# Heading goal\n\n## Log\n\n- 2026-12-20: old\n- 2026-12-21: dream ended\n' }
 const log = {
@@ -95,6 +98,24 @@ test('a Mission from a dream has a next step and a log entry, not a stage and ev
     { title: 'Open questions (1)', body: ['Cause is shared.'] },
     { title: 'Latest log entry', body: ['2026-12-21: dream ended'] },
   ])
+})
+
+test('shows how many sessions a Mission lists, with the newest three, and knows a session of an open one', () => {
+  const mission = mkdtempSync(join(tmpdir(), 'pane-sessions-'))
+  try {
+    const file = join(mission, 'a', 'mission.md')
+    save(parse(file, 'goal: A goal\nnext: plan it\n'), { today: '2026-12-20', session: 's1' })
+    for (const n of [2, 3, 4]) save(parse(file, ''), { today: `2026-12-2${n}`, session: `s${n}` })
+    const text = readFileSync(file, 'utf8')
+    expect(readMission([{ name: 'mission.md', text }])?.slice(-2)).toEqual([
+      { title: 'Latest log entry', body: ['2026-12-20: Opened the Mission'] },
+      { title: 'Sessions (4)', body: ['2026-12-22: s2', '2026-12-23: s3', '2026-12-24: s4'] },
+    ])
+    expect(isOpenFor(text.replaceAll('\n', '\r\n'), 's1')).toBe(true)
+    expect(isOpenFor(text, 's')).toBe(false)
+    expect(isOpenFor(text.replace('status: open', 'status: done'), 's1')).toBe(false)
+    expect(isOpenFor(main.text, 's1')).toBe(false)
+  } finally { rmSync(mission, { recursive: true, force: true }) }
 })
 
 test('leaves out the open questions when no file holds any kind of them', () => {

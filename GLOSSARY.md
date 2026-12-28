@@ -118,7 +118,7 @@ The Skill Domain of work that is saved and picked up later. Its main Front Door 
 The Front Door of the **workspace** Skill Domain for passing work from one session or agent to another: writing one file that a reader with no context can go on from, picking a saved one up, and clearing old ones. Unlike a **Mission**, which keeps the state of a goal while the work goes on, a handoff carries one session's work across. Its Identity Hook is _relay runner_.
 
 **Mission**:
-The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it. An **expedition** is one way to reach the goal. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then dropped. Its home is `~/.lucid/missions/`, unless the user names another.
+The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it, and it lists those sittings by their session IDs. An **expedition** is one way to reach the goal. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then dropped. Its home is `~/.lucid/missions/`, unless the user names another.
 
 **Mission pane**:
 The pane beside the chat that shows the goal of the open **Mission**, its next step or current stage, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.

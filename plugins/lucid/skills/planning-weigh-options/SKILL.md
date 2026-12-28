@@ -8,6 +8,7 @@ metadata:
   version: 0.4.2
   status: active
   purpose: preference
+  requires: lucid:workspace
 ---
 ## North star
 
@@ -29,7 +30,7 @@ Take the moves in this order, because criteria chosen after the options are rate
 
   If only one option is left, or one criterion clearly decides because the options are level on the others, say so, and decide on that without totals.
 - **Recommend**: Recommend the option with the highest total. Recommend another one only when a fact outside the table speaks against the top option: name that fact, and say that it overrides the totals. On a tie, or when one guess could change the order, say so, name what breaks it, and still recommend one option for what is known now. Name the trade-off it accepts, and the facts that would change the recommendation.
-- **Offer a record**: If the decision is hard to reverse, end by saying that it can be recorded as an ADR once it is made.
+- **Offer a record**: If the decision is hard to reverse, end by saying that it can be recorded as an ADR once it is made. Save the result as `options-<topic>.md` through `lucid:workspace`, when the rule on saving below asks for it.
 
 ## Invariants
 
@@ -40,10 +41,11 @@ Take the moves in this order, because criteria chosen after the options are rate
 - Every option in the table meets every must-have.
 - Mark each guess.
 - Recommend exactly one option.
+- Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
 
 ## Definition of done
 
-Options compared against stated criteria, ending in one recommendation: the question, the criteria, the rule, the table and the recommendation, with the trade-off it accepts and the facts that would change it. Stop when the reply holds them.
+Options compared against stated criteria, ending in one recommendation: the question, the criteria, the rule, the table and the recommendation, with the trade-off it accepts and the facts that would change it. Stop when the reply holds them, and so does the Workflow File, if one is saved.
 
 ## Failure modes
 

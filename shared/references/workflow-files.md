@@ -21,6 +21,8 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a diagnosis | `research/` | `diagnosis-<symptom>.md` |
 | a concept list | `research/` | `concepts-<domain>.md` |
 | a questionnaire for another person | `research/` | `questionnaire-<topic>.md` |
+| an explanation of a concept | `research/` | `explanation-<concept>.md` |
+| facts from the history of a repo | `research/` | `history-<topic>.md` |
 | a plan summary | `planning/` | `plan.md` |
 | a decision map | `planning/` | `map.md` |
 | the map's decision tickets | `planning/` | `decisions/<NN>-<slug>.md` |
@@ -29,8 +31,10 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | the likely causes of failure of a plan | `planning/` | `premortem-<topic>.md` |
 | a problem broken down into its parts | `planning/` | `problem-<topic>.md` |
 | options compared for a decision | `planning/` | `options-<topic>.md` |
+| candidate names for a concept | `planning/` | `names-<concept>.md` |
 | a review of changes | `building/` | `review-<branch>.md` |
 | a survey of the architecture | `building/` | `architecture-<area>.md` |
+| a check report on a skill | `building/` | `check-<skill>.md` |
 | build tickets | `building/` | `tickets/<NN>-<slug>.md` |
 | a version to look at or try, and its note | `artifacts/` | `<idea>-<letter>.html`, `<idea>-<letter>.md` |
 | a handoff of this goal, in a form of its own | `handoffs/` | `<date>-<time>-<topic>.md` |
@@ -69,12 +73,16 @@ While the Mission has open tickets, the `next` of `mission.md` is "take the next
 - <full path of the repo's main checkout>, branch `<branch>`
 - <full path of the repo's main checkout>, branch `<branch>`, worktree <full path of the worktree>
 
+## Sessions
+
+- <YYYY-MM-DD>: <the ID of a session that worked on it>
+
 ## Log
 
 - <YYYY-MM-DD>: <what was found, decided or tried, with the file that holds it>
 ```
 
-A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
+A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. Only a script writes "Sessions", and a Mission can lack that part. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
 
 ## Changing a file
 

@@ -2,7 +2,7 @@
 
 To open a Mission for an edit, Lucid went from `workspace` to `git` and back: one skill found the main checkout, another the branch, a third made the worktree, and the model wrote `mission.md` by hand from a form that it read first. No step of this needs judgment, and each one is a turn that reads the whole conversation again.
 
-[ADR 0026](0026-a-mission-sorts-its-files-by-concern.md) has the script also choose the folder of each result.
+[ADR 0026](0026-a-mission-sorts-its-files-by-concern.md) has the script also choose the folder of each result. [ADR 0027](0027-a-mission-lists-its-sessions.md) has it show the open Missions of the repo before it opens another, and list the session.
 
 `workspace-save-result` now runs `scripts/mission.ts`, which does these steps at once: it opens the Mission, makes the worktree, writes a new result, and updates `mission.md`. The skill still decides what goes in: which Mission, which branch, whether something is a secret, and what to ask the user.
 

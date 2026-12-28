@@ -74,13 +74,13 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 ~/.lucid/
 ├── missions/
 │   └── <goal>/
-│       ├── mission.md      start here: the goal, its repos, what happened, the next step
-│       ├── research/       findings, expedition logs, code maps, causes of bugs
+│       ├── mission.md      start here: the goal, its repos, its sessions, what happened, the next step
+│       ├── research/       findings, expedition logs, code maps, causes of bugs, explanations, facts from git
 │       │   ├── sources/    the text of each source
 │       │   └── reports/    the report on each source
-│       ├── planning/       the plan, the decision map, the chosen goal, critiques, compared options
+│       ├── planning/       the plan, the decision map, the chosen goal, critiques, compared options, names
 │       │   └── decisions/  one file for each decision
-│       ├── building/       reviews and surveys of the architecture
+│       ├── building/       reviews, surveys of the architecture, checks of skills
 │       │   └── tickets/    one file for each ticket
 │       ├── artifacts/      mockups, with a gallery page
 │       ├── handoffs/       the handoffs of this goal
@@ -91,7 +91,11 @@ The last one builds the chosen version new, with tests. The prototype's branch i
 
 A folder is there only when something is in it. Missions from before this layout keep all their files directly in `<goal>/`. Lucid goes on with them as they are and moves nothing.
 
-**What is saved only for a reason.** The cause of a bug, a map of some code, a list of concepts and a review of changes come in full in the reply. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result. That also works after a critique, a pre-mortem, a broken-down problem or a comparison of options, which Lucid does not save by itself.
+**What is saved only for a reason.** These come in full in the reply: the cause of a bug, a map of some code, a list of concepts, a review of changes, a critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result. That also works after an explanation, a search for a name or a question about git history, which Lucid does not save by itself.
+
+**One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no expedition. Before Lucid opens a new Mission, it looks at the open ones of the same repo. If one has the same goal, also in other words, the result goes there.
+
+**Sessions.** Each `mission.md` lists the Claude Code sessions that opened the Mission or saved something in it, each with its ID and a date. It holds no text from the chat. In the folder where a session ran, `claude --resume <ID>` opens it again, as long as Claude Code still has it on this computer. After a resume or a compaction, Lucid tells Claude which open Mission the session works in. That works only for Missions in `~/.lucid/missions/`. Other tools than Claude Code may give no ID, and then nothing is listed.
 
 **What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
 
@@ -138,4 +142,4 @@ Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones
 
 ## The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, and the latest log entry or evidence. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its folders for research, plans, decisions and tickets, every two seconds. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, the latest log entry or evidence, and the newest sessions. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its folders for research, plans, decisions and tickets, every two seconds. After a resume or a compaction, it also reads the `mission.md` of each Mission, to find the one that lists this session. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
