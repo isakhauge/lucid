@@ -1,6 +1,6 @@
 # What research keeps
 
-Research saves what it read, so that a later reader can check a claim again without the network. Give each source a short name, such as `rfc-8996` or `berlinguette-2019`, and use it for both of its files, in `research/` of the Mission. In an older Mission, whose `mission.md` has no line `layout: 2`, both folders lie directly in the Mission.
+Research saves what it read, so that a later reader can check a claim again without the network. Give each source a short name, such as `rfc-8996` or `berlinguette-2019`, and use it for both of its files, in `research/` of the Mission. Save both as soon as the source is read, before you open the next one, so that a session that is cut off loses one source at most. Only a question that its first source settles is saved in one step at the end. In an older Mission, whose `mission.md` has no line `layout: 2`, both folders lie directly in the Mission.
 
 | File | What it holds |
 |---|---|
