@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **"Continue" now gets the same short answer each time.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer. If you name the step yourself, such as "do ticket 3", it goes on without the question. With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended.
+- **Lucid can find your work in a new chat.** Its description now holds the word "continue". When you start Claude Code in a folder with open Missions, Claude also gets one short line about them. You do not see it, and other folders get none.
+- **The Mission pane and Lucid now give the same next step**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. A stage that was cut off shows as "Stage 2 is not finished."
+- **After you resume a session, `/mission` shows its Mission at once.** If the session worked in several, the one with the latest work comes first. After `/clear`, Claude knows which Mission the pane still shows.
+- **A session is listed in its Mission as soon as it goes on with it**, also when it saves nothing, and with the date of its latest work. If another session is on the same Mission that day, Lucid says so.
+- **A finished Mission is no longer forgotten.** When a new goal comes up in a repo, Lucid also looks at the Missions there that have ended, so that you can go on with one instead of starting a second.
+- **A damaged worktree is no longer used.** Lucid stops when git was cut off while it made the worktree, when most files would be deleted by the next commit, or when git does not work there. It now also knows how to repair a worktree that was deleted or whose repo was moved.
+- **A damaged `mission.md` is named, and can be repaired** from the other files. The damaged one is kept.
+- When a repo was moved, Lucid no longer says that git is not installed.
 - **"Stop" now means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
 - **Nothing ends without a word.** Before Lucid closes or drops a Mission, it names what is still open in it and asks. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
 - **What has ended can be opened again**: a Mission, an expedition or a ticket, each with the date and your reason. You can also change the goal of a Mission, and its log keeps the old one.

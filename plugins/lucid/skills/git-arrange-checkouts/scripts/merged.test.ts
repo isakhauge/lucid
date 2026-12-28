@@ -2,7 +2,7 @@
 // `gh pr list` and `gh pr view` give.
 import { afterAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Answer, check, untilItFails } from './merged.ts'
@@ -217,6 +217,14 @@ const cli = (path: string, ...args: string[]) => {
 test('without a repo and a branch it says how to use it, and in a folder without git it fails', () => {
   expect(cli(process.env.PATH!, home)).toMatchObject({ code: 2, out: '' })
   expect(cli(process.env.PATH!, home, 'sync').code).toBe(1)
+})
+
+test('says that a folder is gone, such as after the repo was moved, and not that git is missing', () => {
+  const { at, shop } = repo(), moved = join(at, 'moved')
+  renameSync(shop, moved)
+  const { code, err } = cli(process.env.PATH!, shop, 'sync')
+  expect({ code, err }).toEqual({ code: 1, err: `error: git finds no repo in ${shop}: there is no such folder, so the repo was moved or deleted\n` })
+  expect(cli(process.env.PATH!, moved, 'sync').code).toBe(0)
 })
 
 // A program without `.exe` cannot stand in for gh on Windows.

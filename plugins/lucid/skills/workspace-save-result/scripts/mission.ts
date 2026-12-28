@@ -1,3 +1,4 @@
+// generated-from: shared/scripts/mission.ts by `harness vendor`. Edit the source, then run `harness vendor`.
 // Opens a Mission, makes its worktree and saves a new result in it, in one step. It overwrites and deletes nothing, leaves
 // the user's own checkout as it is, and asks nothing. When something is in the way, it refuses before it changes anything.
 //
@@ -12,17 +13,21 @@
 // the first empty line:
 //
 //   goal        the goal in one sentence. Opens the Mission if there is none
-//   new-goal    yes, when none of the open Missions of the repo has this goal. The script lists them and asks for this line
+//   new-goal    yes, when no Mission of the repo has this goal. The script lists them and asks for this line
+//   open-again  the reason to go on with a Mission that is done or dropped. Needs `next`
+//   change-goal the reason why `goal` takes the place of the goal that the Mission has. Needs `next`
 //   repo        the full path of the repo, or of the working folder
 //   new-branch  the branch to make for a new worktree of the repo, or
 //   branch      the branch that exists already, for a new worktree
 //   from        where the new branch starts
-//   status      of the result: open or done
+//   status      of the result: open, done or dropped
 //   next        where the whole work goes on
+//   waits-for   you, when that next step is the user's. The next request with a `next` and without this line takes it out
 //   log         what was found, decided or tried
 //
-// It also lists the session in mission.md, once, by the ID in CLAUDE_CODE_SESSION_ID and the date. Without that variable, it
-// lists none. The file mission.md without any lines does only this.
+// It also lists the session in mission.md, once, by the ID in CLAUDE_CODE_SESSION_ID and the date of its latest work. Without
+// that variable, it lists none. The file mission.md without any lines does only this. The first time on a day, it also names
+// the other sessions of that day, and each repo or worktree of the Mission that is gone or damaged.
 //
 // One line for each thing: `opened`, `made`, `saved`, `updated`, `kept` for what was there already, `note`, or `refused`.
 // It ends with 0 when all is there, 1 after a refusal, and 2 when the request is wrong. The same request twice changes
@@ -34,7 +39,7 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 
-const NAMES = ['goal', 'new-goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'log'] as const
+const NAMES = ['goal', 'new-goal', 'open-again', 'change-goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'waits-for', 'log'] as const
 export type Request = { file: string, body: string } & Partial<Record<typeof NAMES[number], string>>
 export type Done = { code: 0 | 1, lines: string[] }
 type Options = { today?: string, wait?: number, session?: string }
@@ -105,8 +110,12 @@ export function parse(given: string, text: string): Request {
   if (isResult && request.body.startsWith('---\n')) wrong('the result has opening lines of its own. Leave them out, because this script writes them')
   if (!isResult && request.body !== '') wrong('there is a result, but mission.md is no file for one. Give the result its own file name')
   if (!isResult && request.status !== undefined) wrong('`status:` is for a result. This script changes no status of a Mission')
-  if (request.status !== undefined && !['open', 'done'].includes(request.status)) wrong('`status:` is open or done')
+  if (request.status !== undefined && !['open', 'done', 'dropped'].includes(request.status)) wrong('`status:` is open, done or dropped')
   if (request['new-goal'] !== undefined && request['new-goal'] !== 'yes') wrong('`new-goal:` is yes, or it is left out')
+  if (request['waits-for'] !== undefined && request['waits-for'] !== 'you') wrong('`waits-for:` is you, or it is left out')
+  for (const name of ['open-again', 'waits-for'] as const) if (request[name] !== undefined && request.next === undefined) wrong(`\`${name}:\` needs \`next:\``)
+  if (request['change-goal'] !== undefined && (request.goal === undefined || request.next === undefined)) wrong('`change-goal:` needs `goal:` and `next:`')
+  if (request['change-goal'] !== undefined && request['new-goal'] !== undefined) wrong('give `change-goal:` or `new-goal:`, not both')
   if (request['new-branch'] !== undefined && request.branch !== undefined) wrong('give `new-branch:` or `branch:`, not both')
   if ((request['new-branch'] ?? request.branch) !== undefined && request.repo === undefined) wrong('a worktree needs `repo:`')
   if ((request['new-branch'] === undefined) !== (request.from === undefined)) wrong('`new-branch:` and `from:` go together')
@@ -172,6 +181,22 @@ function repoAt(at: string, needed: boolean): Repo | undefined {
   return { at, main, trees, branch: head.ok ? head.out : `no branch, at ${git(main, 'rev-parse', '--short', 'HEAD').out || 'no commit'}` }
 }
 
+/** What keeps a session from working in a worktree, in words that can start a sentence. Undefined when nothing does. */
+function faultOf(path: string): string | undefined {
+  if (!existsSync(path)) return `the worktree ${plain(path)} is gone`
+  const top = git(path, 'rev-parse', '--show-toplevel')
+  // Above a folder that is no checkout any more, git can find another repo.
+  if (!top.ok || !isSame(top.out, path)) return `git does not work in ${plain(path)}, such as after its repo was moved: ${top.ok ? `it belongs to ${top.out}` : top.err}`
+  const lock = git(path, 'rev-parse', '--path-format=absolute', '--git-path', 'index.lock').out
+  if (existsSync(lock)) return `git is at work in ${plain(path)}, or was stopped halfway: ${plain(lock)} is there`
+  const count = (...args: string[]) => git(path, ...args).out.split('\0').filter(Boolean).length
+  const gone = count('diff', '--cached', '--name-only', '--no-renames', '--diff-filter=D', '-z'), all = gone === 0 ? 0 : count('ls-tree', '-r', '--name-only', '-z', 'HEAD')
+  // As after a checkout that was killed. A person who deletes a few files is at work.
+  if (gone > 0 && (gone === all || gone > 10 && gone * 2 > all)) return `${gone} of the ${all} files in ${plain(path)} are staged as deleted, as after a checkout that was stopped halfway`
+  return undefined
+}
+const REPAIR = 'Have `lucid:git` repair it, and then send this request again'
+
 type Place = { path: string, branch: string, isThere: boolean, start?: string, add?: string[] }
 
 /** Where the worktree goes and how git makes it, or the one that is there already. Changes nothing. */
@@ -181,8 +206,10 @@ function place(mission: string, repo: Repo, request: Request, isNewLayout: boole
   if (!checked.ok || checked.out !== branch) refuse(`\`${branch}\` is no name for a branch`)
   const holder = repo.trees.find(one => one.branch === branch)
   if (holder !== undefined) {
-    if (!existsSync(holder.path)) refuse(`git still knows a worktree of \`${branch}\` at ${holder.path}, but its folder is gone`)
+    if (!existsSync(holder.path)) refuse(`git still knows a worktree of \`${branch}\` at ${holder.path}, but its folder is gone. ${REPAIR}`)
     if (!isIn(holder.path, mission)) refuse(`the branch \`${branch}\` is checked out in ${holder.path}, and git allows a branch in only one place`)
+    const fault = faultOf(holder.path)
+    if (fault !== undefined) refuse(`${fault}. ${REPAIR}`)
     return { path: holder.path, branch, isThere: true }
   }
   const has = git(repo.main, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`).ok
@@ -203,6 +230,7 @@ function place(mission: string, repo: Repo, request: Request, isNewLayout: boole
 
 const FORM = /^---\n([\s\S]*?\n)---\n/
 const field = (text: string, name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(FORM.exec(text)?.[1] ?? '')?.[1]?.trim()
+const WAITS = 'waits-for: you\n'
 const asForm = (status: string, today: string, next: string, rest: string, more = '') => `---\nstatus: ${status}\nupdated: ${today}\nnext: ${next}\n${more}---\n\n${rest.trim()}\n`
 
 /** The lines of a part of mission.md, from the first line after its heading to the last one that is not empty. */
@@ -221,6 +249,12 @@ function append(text: string, heading: string, line: string): string {
 }
 const within = (text: string, heading: string) => { const lines = text.split('\n'), found = part(lines, heading); return found ? lines.slice(found.from, found.to) : [] }
 
+/** What a mission.md lacks to be one. Empty when it has the form. */
+const lacks = (text: string) => [
+  ...['status', 'updated', 'next'].filter(name => field(text, name) === undefined).map(name => `the line \`${name}:\``),
+  ...['Repos', 'Log'].filter(name => !part(text.split('\n'), name)).map(name => `the part "${name}"`),
+]
+
 /** Whether a folder is one of the checkouts of the repo or lies in one, and not in another repo inside it. */
 const isOf = (repo: Repo, folder: string) => {
   const trees = [repo.main, ...repo.trees.map(one => one.path)]
@@ -231,22 +265,56 @@ const isOf = (repo: Repo, folder: string) => {
   return trees.some(one => isSame(top, one))
 }
 
-/** The open Missions in the home that name this repo or a folder in it, this folder without a repo, or none when there is none. */
-const openFor = (home: string, at: Repo | string | undefined) => readdirSync(home).flatMap(name => {
-  const index = join(home, name, 'mission.md')
-  let text: string
-  try { text = readFileSync(index, 'utf8').replaceAll('\r\n', '\n') } catch { return [] }
-  if (field(text, 'status') !== 'open') return []
-  const places = within(text, 'Repos').flatMap(line => /^- `?(.*?)`?(?:, branch .*)?$/.exec(line.trim())?.[1] ?? [])
-  if (!places.some(one => at === undefined ? one === 'none' : isAbsolute(one) && (typeof at === 'string' ? isSame(one, at) : isOf(at, one)))) return []
-  return [`${plain(join(home, name))}, for the goal: ${/^# (.*)$/m.exec(text)?.[1]?.trim() ?? 'none given'}`]
+/** The path, the branch and the worktree of each line in "Repos". */
+const reposOf = (text: string) => within(text, 'Repos').flatMap(line => {
+  const [, path, tree] = /^- `?(.*?)`?(?:, branch .*?(?:, worktree (.*))?)?$/.exec(line.trim()) ?? []
+  return path === undefined ? [] : [{ path, tree }]
 })
 
-/** Adds the session to the list in mission.md, which stands above the log. The same text when it is there already. */
+const wordsOf = (goal: string) => new Set(goal.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [])
+
+/** What there is beside a new Mission, and the refusal that follows from it. Of the Missions that name this repo or a folder in it, this folder without a repo, or none when there is none: all that are open, and of those that ended the ones whose goal is most alike. Which goal is the same is for the reader to say. A mission.md that is damaged counts too, unless it plainly names another repo. */
+function beside(home: string, at: Repo | string | undefined, goal: string): { lines: string[], why: string } | undefined {
+  const open: string[] = [], damaged: string[] = [], ended: { name: string, line: string, alike: number, updated: string }[] = [], words = wordsOf(goal)
+  for (const name of readdirSync(home)) {
+    const folder = plain(join(home, name))
+    let text = ''
+    try { text = readFileSync(join(home, name, 'mission.md'), 'utf8').replaceAll('\r\n', '\n') } catch (error) {
+      if (['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) continue
+    }
+    const status = field(text, 'status'), itsGoal = /^# (.*)$/m.exec(text)?.[1]?.trim(), missing = lacks(text), repos = reposOf(text)
+    const isHere = repos.some(({ path }) => at === undefined ? path === 'none' : isAbsolute(path) && (typeof at === 'string' ? isSame(path, at) : isOf(at, path)))
+    const line = `${folder}, for the goal: ${itsGoal ?? 'none given'}`
+    if (status === 'done' || status === 'dropped') {
+      const updated = field(text, 'updated') ?? 'an unknown day'
+      if (isHere) ended.push({ name, line: `note: ${status} on ${updated} is ${line}`, alike: [...wordsOf(itsGoal ?? '')].filter(word => words.has(word)).length, updated })
+    } else if (missing.length === 0) { if (isHere) open.push(`note: open is ${line}`) }
+    // A list of repos that was cut can lack this one.
+    else if (isHere || repos.length === 0 || missing.includes('the part "Log"')) damaged.push(`note: damaged is ${folder}/mission.md, for the goal: ${itsGoal ?? 'none that can be read'}. It lacks ${missing.join(' and ')}`)
+  }
+  if (open.length + damaged.length + ended.length === 0) return undefined
+  ended.sort((a, b) => b.alike - a.alike || b.updated.localeCompare(a.updated))
+  const more = ended.slice(5).map(one => one.name)
+  return {
+    lines: [...damaged, ...open, ...ended.slice(0, 5).map(one => one.line), ...(more.length > 0 ? [`note: ${more.length} more of this repo have ended: ${few(more)}`] : [])],
+    why: [
+      `${at === undefined ? 'without a repo' : 'for this repo'}, the Missions above are there. If one of them has this goal, also in other words, give its path and leave \`goal:\` out`,
+      ...(ended.length > 0 ? ['Add `open-again: <reason>` if that one has ended, and ask the user first, unless they said so already'] : []),
+      ...(damaged.length > 0 ? ['Have `lucid:workspace` resume a damaged one, which repairs it, if it may have this goal'] : []),
+      'If none has, add the line `new-goal: yes`. Decide which goal is the same without a question to the user',
+    ].join('. '),
+  }
+}
+
+/** Lists the session in mission.md, above the log, with the date of its latest work and the newest last. The same text when it stands there with this date. */
 function withSession(text: string, session: string, today: string): string {
-  if (within(text, 'Sessions').some(line => line.endsWith(`: ${session}`))) return text
-  if (part(text.split('\n'), 'Sessions')) return append(text, 'Sessions', `- ${today}: ${session}`)
-  return text.replace(/^## Log *$/m, log => `## Sessions\n\n- ${today}: ${session}\n\n${log}`)
+  const line = `- ${today}: ${session}`, listed = within(text, 'Sessions')
+  if (listed.includes(line)) return text
+  const old = listed.find(one => one.endsWith(`: ${session}`))
+  if (old !== undefined && old === listed.at(-1)) return text.replace(old, () => line)
+  const rest = old === undefined ? text : text.replace(`\n${old}\n`, () => '\n')
+  if (part(rest.split('\n'), 'Sessions')) return append(rest, 'Sessions', line)
+  return rest.replace(/^## Log *$/m, log => `## Sessions\n\n${line}\n\n${log}`)
 }
 
 const hasOpenTickets = (mission: string, isNewLayout: boolean) => (isNewLayout ? ['building/tickets', 'planning/decisions'] : ['tickets', 'decisions']).some(folder => {
@@ -269,11 +337,24 @@ function work(request: Request, today: string, session: string, lines: string[])
   const raw = isTaken(index) ? lstatSync(index).isFile() ? readFileSync(index, 'utf8') : refuse(`${index} is no plain file`) : undefined
   const old = raw?.replaceAll('\r\n', '\n')
   if (old === undefined && (request.goal === undefined || request.next === undefined)) refuse(`there is no Mission in ${mission}. To open one, give \`goal:\` and \`next:\``)
+  const again = request['open-again'], change = request['change-goal']
+  if (old === undefined && (again ?? change) !== undefined) refuse(`there is no Mission in ${mission} to go on with`)
+  const status = field(old ?? '', 'status'), goal = /^# (.*)$/m.exec(old ?? '')?.[1]?.trim()
+  // What happened to the Mission itself, before what the request adds.
+  const events: string[] = []
   if (old !== undefined) {
-    const status = field(old, 'status'), goal = /^# (.*)$/m.exec(old)?.[1]?.trim()
-    if (status === undefined || field(old, 'updated') === undefined || field(old, 'next') === undefined || !part(old.split('\n'), 'Repos') || !part(old.split('\n'), 'Log')) refuse(`${index} does not have the form of a mission.md`)
-    if (status !== 'open') refuse(`the Mission is ${status}. Open it again first`)
-    if (request.goal !== undefined && request.goal !== goal) refuse(`${mission} belongs to another goal: ${goal}. Take another name, or leave \`goal:\` out if this work is part of it`)
+    const missing = lacks(old), has = (start: string) => within(old, 'Log').some(one => one.replace(/^- \d{4}-\d{2}-\d{2}: /, '').startsWith(start))
+    if (missing.length > 0) refuse(`${index} does not have the form of a mission.md: it lacks ${missing.join(' and ')}. Have \`lucid:workspace\` resume this Mission, which repairs the file and loses nothing. Do not write it anew`)
+    if (again !== undefined) {
+      const event = `Opened again, because ${again}`
+      if (status !== 'open') events.push(event)
+      else if (!has(event)) refuse('the Mission is open already, so leave `open-again:` out')
+    } else if (status !== 'open') refuse(`the Mission is ${status}. Open it again first, with \`open-again: <reason>\` and \`next:\`, when the user wants to go on with it`)
+    if (change !== undefined) {
+      const event = `Goal changed, because ${change}. Before: `
+      if (request.goal !== goal) events.push(`${event}${goal}`)
+      else if (!has(event)) refuse('the Mission has this goal already, so leave `change-goal:` out')
+    } else if (request.goal !== undefined && request.goal !== goal) refuse(`${mission} belongs to another goal: ${goal}. Take another name, leave \`goal:\` out if this work is part of it, or add \`change-goal: <reason>\` if the user changed the goal`)
   }
   const layout = old === undefined ? isFlat(mission) ? undefined : '2' : field(old, 'layout')
   if (layout !== undefined && layout !== '2') refuse(`${index} has \`layout: ${layout}\`, which this version of Lucid does not know. Update Lucid`)
@@ -291,10 +372,10 @@ function work(request: Request, today: string, session: string, lines: string[])
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
   // A folder that holds work already is the Mission of that work, also without a mission.md.
   if (old === undefined && request['new-goal'] === undefined && !isFlat(mission) && layered(mission) === undefined) {
-    const open = openFor(home, repo ?? request.repo)
-    if (open.length > 0) {
-      lines.push(...open.map(one => `note: open is ${one}`))
-      refuse(`${request.repo === undefined ? 'without a repo' : 'for this repo'}, the Missions above are open. If one of them has this goal, also in other words, give its path and leave \`goal:\` out. If none has, add the line \`new-goal: yes\`. Decide this without a question to the user`)
+    const others = beside(home, repo ?? request.repo, request.goal!)
+    if (others !== undefined) {
+      lines.push(...others.lines)
+      refuse(others.why)
     }
   }
   const tree = repo !== undefined && branch !== undefined ? place(mission, repo, request, isNewLayout) : undefined
@@ -323,10 +404,13 @@ function work(request: Request, today: string, session: string, lines: string[])
     if (ignored.length > 0 && !tree.isThere) lines.push(`note: git ignores these, so the worktree does not have them: ${few(ignored)}`)
   }
 
+  const waits = request['waits-for'] === undefined ? '' : WAITS
+  // The tickets say what comes next, unless the user has to answer first.
+  const next = request.next !== undefined && waits === '' && hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next
   if (isSaved) lines.push(`kept: ${plain(file)}, which holds this result already`)
   else if (isResult) {
     mkdirSync(dirname(file), { recursive: true })
-    writeFileSync(file, asForm(request.status!, today, request.next!, request.body), { flag: 'wx' })
+    writeFileSync(file, asForm(request.status!, today, request.next!, request.body, waits), { flag: 'wx' })
     lines.push(`saved: ${plain(file)}, ${request.status}`)
   }
 
@@ -337,34 +421,52 @@ function work(request: Request, today: string, session: string, lines: string[])
   if (old === undefined) {
     const bare = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
     const text = session === '' ? bare : withSession(bare, session, today)
-    writeFileSync(index, asForm('open', today, hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next!, text, isNewLayout ? 'layout: 2\n' : ''), { flag: 'wx' })
+    writeFileSync(index, asForm('open', today, next!, text, `${waits}${isNewLayout ? 'layout: 2\n' : ''}`), { flag: 'wx' })
     lines.push(`opened: ${plain(index)}`)
     return
   }
   let text = old
   const added: string[] = []
+  if (events.some(one => one.startsWith('Opened'))) added.push('the status')
+  if (request.goal !== undefined && request.goal !== goal) {
+    text = text.replace(/^# .*$/m, () => `# ${request.goal}`)
+    added.push('the goal')
+  }
+  for (const event of events) text = append(text, 'Log', `- ${today}: ${event}`)
   if (line !== undefined && !within(text, 'Repos').some(one => !one.includes('Removed on') && (one === line || (tree === undefined && one.startsWith(`${line},`))))) {
     text = append(text, 'Repos', line)
     added.push('the repo')
   }
   if (entry !== undefined && !within(text, 'Log').some(one => one.replace(/^- \d{4}-\d{2}-\d{2}: /, '') === entry)) {
     text = append(text, 'Log', `- ${today}: ${entry}`)
-    added.push('a line in the log')
+    events.push(entry)
   }
-  const listed = session === '' ? text : withSession(text, session, today)
-  if (listed !== text) added.push('this session')
-  text = listed
-  const next = request.next === undefined ? undefined : hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next
-  if (next !== undefined && next !== field(text, 'next')) added.push('the next step')
+  if (events.length > 0) added.push(events.length > 1 ? `${events.length} lines in the log` : 'a line in the log')
+  if (next !== undefined && (next !== field(text, 'next') || (field(text, 'waits-for') === undefined) !== (waits === ''))) added.push('the next step')
+  // To start a session is no work yet, so then the date stays.
+  const isWork = added.length > 0, listed = session === '' ? text : withSession(text, session, today)
+  if (listed !== text) {
+    text = listed
+    added.push('this session')
+    const others = within(text, 'Sessions').filter(one => one.startsWith(`- ${today}: `) && !one.endsWith(`: ${session}`)).map(one => one.slice(one.lastIndexOf(' ') + 1))
+    if (others.length > 0) lines.push(`note: another session is on this Mission today too: ${few(others)}`)
+  }
+  // What a session cannot see in the files, once a day, and each time it asks for nothing else.
+  if (added.at(-1) === 'this session' || Object.keys(request).length === 2) {
+    const used = reposOf(text).filter(one => !one.tree?.includes('Removed on'))
+    const gone = [...new Set(used.map(one => one.path))].filter(path => isAbsolute(path) && !existsSync(path)).map(path => `the repo ${plain(path)} is gone, so it was moved or deleted`)
+    lines.push(...[...gone, ...used.flatMap(one => one.tree === undefined ? [] : faultOf(one.tree) ?? [])].map(one => `note: ${one}`))
+  }
   if (added.length === 0) { lines.push(`kept: ${plain(index)}, which says all this already`); return }
   text = text.replace(FORM, head => {
     const set = (from: string, name: string, value: string) => from.replace(new RegExp(`^${name}: .*$`, 'm'), () => `${name}: ${value}`)
-    return next === undefined ? set(head, 'updated', today) : set(set(head, 'updated', today), 'next', next)
+    const dated = isWork ? set(set(head, 'updated', today), 'status', 'open') : head
+    return next === undefined ? dated : set(dated.replace(/^waits-for: .*\n/m, ''), 'next', next).replace(/^next: .*\n/m, line => `${line}${waits}`)
   })
   // Written beside it and then put in its place, so that nobody ever reads half a file.
-  const beside = join(mission, `.mission-${process.pid}.tmp`)
-  writeFileSync(beside, raw!.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text, { flag: 'wx' })
-  renameSync(beside, index)
+  const draft = join(mission, `.mission-${process.pid}.tmp`)
+  writeFileSync(draft, raw!.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text, { flag: 'wx' })
+  renameSync(draft, index)
   lines.push(`updated: ${plain(index)}: ${added.join(', ')}`)
 }
 
