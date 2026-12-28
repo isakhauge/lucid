@@ -38,7 +38,7 @@ If the worktree cannot be made, show the error, give the command that the user c
 In a worktree of a Mission:
 
 1. Delegate the commit to `lucid:git`, on the branch of the worktree. It needs no question.
-2. Ask whether to merge the branch, to open a pull request or to leave it as it is. Name the branch, the one it would go into, and any checkout whose files the merge would change. Skip the question when the request already answers it. Without a yes, merge nothing and push nothing.
+2. Ask whether to merge the branch, to open a pull request or to leave it as it is. Name the branch, the one it would go into, and any checkout whose files the merge would change. If the merge reaches the goal of the Mission, say that it then closes too. Skip the question when the request already answers it. Without a yes, merge nothing and push nothing.
 3. After a merge, have `lucid:git` remove the worktree and keep the branch, and have `lucid:workspace` record the removal, with the Mission as `done` if its goal is reached. After any other answer, the worktree stays.
 
 When a workflow named the checkout, commit as it says and leave the rest to it. Anywhere else, commit only when the user asks.

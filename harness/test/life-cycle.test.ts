@@ -42,3 +42,20 @@ test("a handoff is marked taken after the yes, and the four goals of a dream are
   expect(offer.indexOf("save them")).toBeGreaterThan(0);
   expect(offer.indexOf("save them")).toBeLessThan(offer.indexOf("ask which one"));
 });
+
+test("a worktree that is there already goes through the script, which looks for damage", () => {
+  const settle = skill("workspace-save-result").match(/^3\. For a worktree.*$/m)?.[0] ?? "";
+  expect(settle).toContain("give its branch as `branch:` in step 4");
+  expect(settle).not.toContain("go to step 6");
+});
+
+test("one continue gets one question, also for a claimed Ticket, a handoff and a goal that is reached", () => {
+  const resume = skill("workspace-resume-work");
+  expect(resume).toContain("Ask only once: ");
+  expect(resume).toContain("a yes means that no other window has it");
+  expect(skill("tracking-move-ticket")).toContain("in their yes to go on with it");
+  expect(resume).toContain("or asks itself");
+  expect(skill("handoff-resume-session")).toContain("say that you ask the question yourself");
+  // The skill that offers the end names the open parts in the same question.
+  for (const name of ["tracking-move-ticket", "expedition-pursue-goal"]) expect(skill(name)).toMatch(/have `lucid:workspace` offer to close /);
+});
