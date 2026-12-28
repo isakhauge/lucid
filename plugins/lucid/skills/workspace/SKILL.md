@@ -15,7 +15,7 @@ Work that was saved goes on where it stopped, and nothing that is saved is lost 
 
 ## Moves
 
-Input: saved work to resume, save, show, give up or delete, a version to set aside or bring back, or a handoff. With no words at all, the first row fits. If it is none of these, no row fits. Say "delete" for "clear", "give up" for "drop" and "set aside" for "toss".
+Input: saved work to resume, save, show, give up or delete, a version to set aside or bring back, or a handoff. Without words, the first row fits. Say "delete" for "clear", "give up" for "drop" and "set aside" for "toss", in each reply, also when nothing was found.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
