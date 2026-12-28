@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- Each stage of an expedition now runs in a helper agent with a context of its own. Until now, the sources and the reasoning of every stage filled up your conversation. Now it gets the result of each stage: the findings, the state of each rival answer, the candidates and the recommendation. You still pick each next question there. Before Lucid replies, it checks the findings that decide its recommendation against their sources again. The helper agent uses the same model as your conversation. Whether this uses fewer tokens is not measured, and it can use more. Where no helper agent can start, Lucid says so and works as before. A stage that stopped halfway goes on from the log, and expeditions that you saved earlier still work.
+
 ## 0.15.0 - 2026-12-27
 
 ### What changed

@@ -273,7 +273,7 @@ You get a version in a worktree, and Lucid says what it can reach when it runs. 
 
 `/lucid:dream` is for when you have no goal yet. It asks what you care about and offers four goals, from modest to wildly ambitious, each with what would have to be true for it. It saves the one you pick in a Mission, with the ones you rejected.
 
-`/lucid:expedition` pursues a goal stage by stage. A stage names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended.
+`/lucid:expedition` pursues a goal stage by stage. A stage names rival answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended. Each stage runs in a helper agent of its own, and your conversation gets only its result, so it stays small over many stages.
 
 Both are new, and the design of the expedition is not proven. In a blind comparison at an equal token budget, it won only one of three topics against a field study by `/lucid:inquiry`.
 

@@ -183,7 +183,7 @@ test('reads a Mission that is dropped in the form of the workflow file rule', ()
 })
 
 test('reads the lines that expedition-pursue-goal writes', () => {
-  const text = skill('plugins/lucid/skills/expedition-pursue-goal/SKILL.md')
+  const text = ['SKILL.md', 'references/stage.md'].map(file => skill(`plugins/lucid/skills/expedition-pursue-goal/${file}`)).join('\n')
   const line = (tag: string) => written(text, new RegExp(`(?<=\`)${tag}: <[^\`]*(?=\`)`))
   const candidate = line('Candidate').slice('Candidate: '.length)
   const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
