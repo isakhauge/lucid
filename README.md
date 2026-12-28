@@ -296,7 +296,7 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 **Your checkout stays as it is.** When Lucid edits files in a git repo, it works in a separate copy (a worktree) on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. Your own checkout changes only when you ask for that or agree to it, such as with a commit, a merge, or log lines that help to find a bug. Two cases differ: if you start Claude Code in a worktree that you made, Lucid edits right there, and in a folder without git it asks first.
 
-**Your work is kept.** Plans, research, tickets and mockups go into one folder per goal, called a Mission: `~/.lucid/missions/<goal>/`. A later session can go on from the files alone, from any folder. A short result, such as the cause of a bug, stays in the reply, and you can say "save this" to keep it.
+**Your work is kept.** Plans, research, tickets and mockups go into one folder per goal, called a Mission: `~/.lucid/missions/<goal>/`. Start with its `mission.md`: the rest is sorted into folders such as `research/` and `planning/`. A later session can go on from the files alone, from any folder. A short result, such as the cause of a bug, stays in the reply, and you can say "save this" to keep it.
 
 **You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 

@@ -36,7 +36,16 @@ function words(command: string, home?: string): string[] {
   return found
 }
 
-// The `.md` files that a tool call names by a full path, each with the folder that is a Mission if it holds a mission.md.
+// The folders of a Mission that the pane reads, by its mission.md. One without `layout: 2` is flat.
+export const placesOf = (main: string) => field(main.match(/^---\r?\n[\s\S]*?\n---/)?.[0] ?? '', 'layout') === '2'
+  ? ['', 'research/', 'planning/', 'planning/decisions/', 'building/tickets/']
+  : ['', 'decisions/', 'tickets/']
+
+// The folders inside a Mission whose files belong to it, in both layouts.
+const INSIDE = /\/(?:(?:research\/)?(?:sources|reports)|(?:planning\/)?decisions|(?:building\/)?tickets|research|planning|building|artifacts|handoffs)$/
+
+// The `.md` files that a tool call names by a full path, each with a folder that is a Mission if it holds a mission.md.
+// A file in `research/` has two such folders, because an old Mission can have that name.
 export function missionFiles(input: { file_path?: unknown; command?: unknown }, home?: string): Named[] {
   const at = home?.replaceAll('\\', '/')
   const paths = typeof input.file_path === 'string'
@@ -45,7 +54,7 @@ export function missionFiles(input: { file_path?: unknown; command?: unknown }, 
   return paths.flatMap(path => {
     const [, folder, name] = path.match(/^((?:\/|[A-Za-z]:\/).*)\/([^/]+\.md)$/) ?? []
     if (folder === undefined || name === undefined) return []
-    return [{ folder: folder.replace(/\/(?:tickets|decisions|sources|reports|artifacts)$/, ''), name }]
+    return [...new Set([folder, folder.replace(INSIDE, '')])].map(one => ({ folder: one, name }))
   })
 }
 
@@ -140,7 +149,9 @@ function nextStep(files: File[], main: File, log?: File, stage?: string): string
 }
 
 // A part that has no source in the files is left out.
-export function readMission(files: File[]): Part[] | undefined {
+export function readMission(given: File[]): Part[] | undefined {
+  // By the names of the flat layout, whichever one the Mission has.
+  const files = given.map(f => ({ ...f, name: f.name.replace(/^(?:research|planning|building)\//, '') }))
   const main = files.find(f => f.name === 'mission.md')
   if (main === undefined) return undefined
   const log = files.find(f => f.name.startsWith('expedition-') && field(f.text, 'status') === 'open')

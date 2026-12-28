@@ -7,7 +7,9 @@
 //   <the result>
 //   END-OF-RESULT
 //
-// The file is the new Workflow File, or mission.md when there is no result to save. The lines before the first empty line:
+// The file is the new Workflow File, or mission.md when there is no result to save. The script puts it in the folder where its
+// name belongs, such as research/, and refuses another one. A Mission from before `layout: 2` stays flat. The lines before
+// the first empty line:
 //
 //   goal        the goal in one sentence. Opens the Mission if there is none
 //   repo        the full path of the repo, or of the working folder
@@ -26,15 +28,23 @@
 import { Database } from 'bun:sqlite'
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 
 const NAMES = ['goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'log'] as const
 export type Request = { file: string, body: string } & Partial<Record<typeof NAMES[number], string>>
 export type Done = { code: 0 | 1, lines: string[] }
 type Options = { today?: string, wait?: number }
 
-/** Names in a Mission that are not a repo's. */
-const RESERVED = ['artifacts', 'decisions', 'reports', 'scratch', 'sources', 'tickets']
+/** Names in a flat Mission that are not a repo's. */
+const RESERVED = ['artifacts', 'decisions', 'handoffs', 'reports', 'scratch', 'sources', 'tickets']
+/** Every folder that a Mission can have, so none of them is a name for a new Mission. */
+const FOLDERS = [...RESERVED, 'building', 'planning', 'research', 'worktrees']
+/** Where a result goes by its name, in a Mission with `layout: 2`. */
+const PLACES = [
+  { folder: 'research', names: /^(?:research|expedition|code|diagnosis|concepts|questionnaire)-./, such: 'research-<topic>.md, expedition-<topic>.md, code-<area>.md, diagnosis-<symptom>.md, concepts-<domain>.md, questionnaire-<topic>.md' },
+  { folder: 'planning', names: /^(?:plan|map)\.md$|^dream-./, such: 'plan.md, map.md, dream-<topic>.md' },
+  { folder: 'building', names: /^(?:review|architecture)-./, such: 'review-<branch>.md, architecture-<area>.md' },
+]
 const TICKETS_NEXT = 'take the next ready ticket, or check the goal when none is open'
 
 class Refusal extends Error {}
@@ -57,6 +67,12 @@ const isSame = (a: string, b: string) => key(a) === key(b)
 const isIn = (path: string, folder: string) => key(path).startsWith(`${key(folder)}${process.platform === 'win32' ? '/' : sep}`)
 /** Also true for a link that leads nowhere, which `existsSync` does not see. */
 const isTaken = (path: string) => { try { lstatSync(path); return true } catch { return false } }
+/** A folder of the Mission. Refuses a link, because what goes through it lands somewhere else. */
+const inside = (mission: string, folder: string) => {
+  const at = join(mission, folder)
+  if (folder !== '' && isTaken(at) && (!lstatSync(at).isDirectory() || real(at).toLowerCase() !== join(real(mission), folder).toLowerCase())) refuse(`${at} is a link or no folder, so a file in it would not lie in the Mission`)
+  return at
+}
 const few = (all: string[]) => all.length > 5 ? `${all.slice(0, 5).join(', ')} and ${all.length - 5} more` : all.join(', ')
 
 /** Git Bash on Windows writes `C:\\x` as `/c/x`, which no program outside it knows. */
@@ -75,6 +91,9 @@ export function parse(given: string, text: string): Request {
     request[known] = value!.trim()
   }
   if (!isAbsolute(file)) wrong(`${file} is not a full path`)
+  if (file.split(/[\\/]/).includes('..')) wrong(`${file} holds \`..\`. Give the path without it`)
+  if (process.platform !== 'win32' && file.includes('\\')) wrong(`${file} holds a backslash. Write \`/\` between folders`)
+  request.file = normalize(file)
   if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]*\.md$/u.test(basename(file))) wrong(`${basename(file)} is no name for a Workflow File, such as plan.md`)
   const isResult = basename(file) !== 'mission.md'
   if (isResult) for (const name of ['status', 'next', 'log'] as const) if (request[name] === undefined) wrong(`a result needs \`${name}:\``)
@@ -89,6 +108,42 @@ export function parse(given: string, text: string): Request {
   if (request.repo !== undefined) request.repo = native(request.repo)
   if (request.repo !== undefined && !isAbsolute(request.repo)) wrong(`${request.repo} is not a full path`)
   return request
+}
+
+/** The Mission that a file belongs to, and the folder in it that the path names. */
+function locate(file: string): { mission: string, given: string } {
+  const parent = dirname(file), isFolder = (at: string) => FOLDERS.includes(basename(at).toLowerCase())
+  let at = parent
+  while (!isTaken(join(at, 'mission.md')) && isFolder(at)) at = dirname(at)
+  if (isTaken(join(at, 'mission.md'))) return { mission: at, given: plain(parent.slice(at.length)).replace(/^\//, '') }
+  // Further up, only one in the form counts: a project can have a mission.md of its own.
+  for (let up = dirname(at); up !== dirname(up); up = dirname(up)) {
+    const index = join(up, 'mission.md'), text = isTaken(index) && lstatSync(index).isFile() ? readFileSync(index, 'utf8').replaceAll('\r\n', '\n') : ''
+    if (field(text, 'status') !== undefined && part(text.split('\n'), 'Log')) refuse(`${parent} lies inside the Mission ${up}, and is no folder for a result`)
+  }
+  if (isFolder(parent)) refuse(`\`${basename(parent)}\` is a folder in a Mission and no name for one, and there is no Mission around it. To open one, give the file directly in it, as in <full path of the Mission>/${basename(file)}: this script finds the folder`)
+  return { mission: parent, given: '' }
+}
+
+/** Whether a folder without a mission.md was made before `layout: 2`: something lies where only the flat layout puts it. */
+const isFlat = (mission: string) => existsSync(mission) && readdirSync(mission, { withFileTypes: true }).some(one =>
+  ['tickets', 'decisions', 'sources', 'reports'].includes(one.name) || /\.md$/.test(one.name) || isTaken(join(mission, one.name, '.git')))
+
+/** What lies in a Mission where only `layout: 2` puts it. */
+const layered = (mission: string) => ['research', 'planning', 'building', 'worktrees'].find(folder => {
+  const at = join(mission, folder)
+  if (!isTaken(at) || !lstatSync(at).isDirectory() || isTaken(join(at, '.git'))) return false
+  return readdirSync(at).some(name => folder === 'worktrees' ? isTaken(join(at, name, '.git')) : PLACES.some(one => one.folder === folder && one.names.test(name)))
+})
+
+/** The folder in the Mission where a result belongs. Refuses another one. */
+function folderOf(name: string, given: string, isNew: boolean): string {
+  const place = PLACES.find(one => one.names.test(name))
+  if (/(?:^|\/)(?:artifacts|decisions|handoffs|reports|scratch|sources|tickets|worktrees)$/i.test(given)) refuse(`this script saves no file in ${given}/. Such a file has a form of its own, so write it by hand`)
+  if (isNew && place === undefined) refuse(`\`${name}\` is no name for a result, so it has no place. Take one of these: ${PLACES.map(one => `${one.such} in ${one.folder}/`).join('; ')}`)
+  const folder = isNew ? place!.folder : ''
+  if (given !== '' && given.toLowerCase() !== folder) refuse(isNew ? `\`${name}\` belongs in ${folder}/ and not in ${given}/` : `this Mission has the flat layout, so \`${name}\` lies directly in it and not in ${given}/`)
+  return folder
 }
 
 type Tree = { path: string, branch?: string, isBare: boolean }
@@ -115,7 +170,7 @@ function repoAt(at: string, needed: boolean): Repo | undefined {
 type Place = { path: string, branch: string, isThere: boolean, start?: string, add?: string[] }
 
 /** Where the worktree goes and how git makes it, or the one that is there already. Changes nothing. */
-function place(mission: string, repo: Repo, request: Request): Place {
+function place(mission: string, repo: Repo, request: Request, isNewLayout: boolean): Place {
   const branch = (request['new-branch'] ?? request.branch)!, isNew = request['new-branch'] !== undefined
   const checked = git(repo.main, 'check-ref-format', '--branch', branch)
   if (!checked.ok || checked.out !== branch) refuse(`\`${branch}\` is no name for a branch`)
@@ -132,9 +187,10 @@ function place(mission: string, repo: Repo, request: Request): Place {
   const commit = from.startsWith('-') ? undefined : git(repo.main, 'rev-parse', '--verify', '--quiet', `${from}^{commit}`)
   if (isNew && !commit?.ok) refuse(`the repo has no commit \`${from}\` to start from`)
   const base = basename(repo.main).replace(/\.git$/, ''), long = `${base}-${branch.replaceAll('/', '-')}`
-  const name = [base, long].find(one => !RESERVED.includes(one.toLowerCase()) && !isTaken(join(mission, one)))
-    ?? refuse(`${join(mission, base)} and ${join(mission, long)} are taken`)
-  const path = join(mission, name)
+  const at = isNewLayout ? inside(mission, 'worktrees') : mission
+  const name = [base, long].find(one => (isNewLayout || !RESERVED.includes(one.toLowerCase())) && !isTaken(join(at, one)))
+    ?? refuse(`${join(at, base)} and ${join(at, long)} are taken`)
+  const path = join(at, name)
   return isNew
     ? { path, branch, isThere: false, start: `${from} (${commit!.out.slice(0, 7)})`, add: ['--no-track', '-b', branch, path, commit!.out] }
     : { path, branch, isThere: false, add: [path, branch] }
@@ -142,7 +198,7 @@ function place(mission: string, repo: Repo, request: Request): Place {
 
 const FORM = /^---\n([\s\S]*?\n)---\n/
 const field = (text: string, name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(FORM.exec(text)?.[1] ?? '')?.[1]?.trim()
-const asForm = (status: string, today: string, next: string, rest: string) => `---\nstatus: ${status}\nupdated: ${today}\nnext: ${next}\n---\n\n${rest.trim()}\n`
+const asForm = (status: string, today: string, next: string, rest: string, more = '') => `---\nstatus: ${status}\nupdated: ${today}\nnext: ${next}\n${more}---\n\n${rest.trim()}\n`
 
 /** The lines of a part of mission.md, from the first line after its heading to the last one that is not empty. */
 function part(lines: string[], heading: string): { from: number, to: number } | undefined {
@@ -160,14 +216,15 @@ function append(text: string, heading: string, line: string): string {
 }
 const within = (text: string, heading: string) => { const lines = text.split('\n'), found = part(lines, heading); return found ? lines.slice(found.from, found.to) : [] }
 
-const hasOpenTickets = (mission: string) => ['tickets', 'decisions'].some(folder => {
+const hasOpenTickets = (mission: string, isNewLayout: boolean) => (isNewLayout ? ['building/tickets', 'planning/decisions'] : ['tickets', 'decisions']).some(folder => {
   const at = join(mission, folder)
   return existsSync(at) && readdirSync(at).some(name => /^\d.*\.md$/.test(name) && !['done', 'dropped'].includes(field(readFileSync(join(at, name), 'utf8').replaceAll('\r\n', '\n'), 'status') ?? ''))
 })
 
 function work(request: Request, today: string, lines: string[]): void {
-  const mission = dirname(request.file), home = dirname(mission), index = join(mission, 'mission.md')
-  const isResult = basename(request.file) !== 'mission.md'
+  const { mission, given } = locate(request.file), home = dirname(mission), index = join(mission, 'mission.md'), name = basename(request.file)
+  const isResult = name !== 'mission.md'
+  if (!isResult && given !== '') refuse(`mission.md lies directly in the Mission, and not in ${given}/`)
 
   // First of all, because the lock lies there too.
   if (!isTaken(join(home, '.gitignore')) && git(home, 'rev-parse', '--is-inside-work-tree').out === 'true') {
@@ -185,17 +242,23 @@ function work(request: Request, today: string, lines: string[]): void {
     if (status !== 'open') refuse(`the Mission is ${status}. Open it again first`)
     if (request.goal !== undefined && request.goal !== goal) refuse(`${mission} belongs to another goal: ${goal}. Take another name, or leave \`goal:\` out if this work is part of it`)
   }
+  const layout = old === undefined ? isFlat(mission) ? undefined : '2' : field(old, 'layout')
+  if (layout !== undefined && layout !== '2') refuse(`${index} has \`layout: ${layout}\`, which this version of Lucid does not know. Update Lucid`)
+  const isNewLayout = layout === '2', lost = old !== undefined && !isNewLayout ? layered(mission) : undefined
+  if (lost !== undefined) refuse(`${index} has no line \`layout: 2\`, but ${lost}/ holds what only that layout puts there. If the line was lost, put it back below \`next:\``)
+  // From here on, the file is where it belongs, also when the request named only the Mission and the file.
+  const file = isResult ? join(inside(mission, folderOf(name, given, isNewLayout)), name) : index
   let isSaved = false
-  if (isResult && isTaken(request.file)) {
-    const there = lstatSync(request.file).isFile() ? readFileSync(request.file, 'utf8').replaceAll('\r\n', '\n') : ''
+  if (isResult && isTaken(file)) {
+    const there = lstatSync(file).isFile() ? readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : ''
     isSaved = field(there, 'status') === request.status && there.replace(FORM, '').trim() === request.body
-    if (!isSaved) refuse(`${request.file} exists already with another content, and this script changes no result`)
+    if (!isSaved) refuse(`${file} exists already with another content, and this script changes no result`)
   }
   const branch = request['new-branch'] ?? request.branch
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
-  const tree = repo !== undefined && branch !== undefined ? place(mission, repo, request) : undefined
+  const tree = repo !== undefined && branch !== undefined ? place(mission, repo, request, isNewLayout) : undefined
 
-  const isFresh = !existsSync(mission)
+  const isFresh = !existsSync(mission), hadTrees = isTaken(join(mission, 'worktrees'))
   mkdirSync(mission, { recursive: true })
   if (tree?.isThere) lines.push(`kept: the worktree ${plain(tree.path)}, on the branch \`${tree.branch}\``)
   else if (tree !== undefined) {
@@ -205,6 +268,7 @@ function work(request: Request, today: string, lines: string[]): void {
     if (!isMade) {
       const hasBranch = tree.start !== undefined && git(repo!.main, 'rev-parse', '--verify', '--quiet', `refs/heads/${tree.branch}`).ok
       // Only an empty folder that this run made goes. `rmdir` takes no other.
+      if (!hadTrees) try { rmdirSync(join(mission, 'worktrees')) } catch {}
       if (isFresh) try { rmdirSync(mission) } catch {}
       refuse(`git did not make the worktree ${plain(tree.path)}: ${added.err}${hasBranch ? `. The branch \`${tree.branch}\` is there now, so give it as \`branch:\` the next time` : ''}`)
     }
@@ -218,19 +282,20 @@ function work(request: Request, today: string, lines: string[]): void {
     if (ignored.length > 0 && !tree.isThere) lines.push(`note: git ignores these, so the worktree does not have them: ${few(ignored)}`)
   }
 
-  if (isSaved) lines.push(`kept: ${plain(request.file)}, which holds this result already`)
+  if (isSaved) lines.push(`kept: ${plain(file)}, which holds this result already`)
   else if (isResult) {
-    writeFileSync(request.file, asForm(request.status!, today, request.next!, request.body), { flag: 'wx' })
-    lines.push(`saved: ${plain(request.file)}, ${request.status}`)
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(file, asForm(request.status!, today, request.next!, request.body), { flag: 'wx' })
+    lines.push(`saved: ${plain(file)}, ${request.status}`)
   }
 
   const line = repo === undefined ? request.repo && `- ${plain(request.repo)}`
     : `- ${plain(repo.main)}, branch \`${tree?.branch ?? repo.branch}\`${tree ? `, worktree ${plain(tree.path)}` : ''}`
-  const entry = request.log !== undefined ? isResult && !request.log.includes(basename(request.file)) ? `${request.log} (${basename(request.file)})` : request.log
+  const entry = request.log !== undefined ? isResult && !request.log.includes(name) ? `${request.log} (${name})` : request.log
     : tree && !tree.isThere ? `Made the worktree ${plain(tree.path)} on the branch \`${tree.branch}\`${tree.start ? `, from ${tree.start}` : ''}` : old === undefined ? 'Opened the Mission' : undefined
   if (old === undefined) {
     const text = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
-    writeFileSync(index, asForm('open', today, hasOpenTickets(mission) ? TICKETS_NEXT : request.next!, text), { flag: 'wx' })
+    writeFileSync(index, asForm('open', today, hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next!, text, isNewLayout ? 'layout: 2\n' : ''), { flag: 'wx' })
     lines.push(`opened: ${plain(index)}`)
     return
   }
@@ -244,7 +309,7 @@ function work(request: Request, today: string, lines: string[]): void {
     text = append(text, 'Log', `- ${today}: ${entry}`)
     added.push('a line in the log')
   }
-  const next = request.next === undefined ? undefined : hasOpenTickets(mission) ? TICKETS_NEXT : request.next
+  const next = request.next === undefined ? undefined : hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next
   if (next !== undefined && next !== field(text, 'next')) added.push('the next step')
   if (added.length === 0) { lines.push(`kept: ${plain(index)}, which says all this already`); return }
   text = text.replace(FORM, head => {
@@ -259,9 +324,10 @@ function work(request: Request, today: string, lines: string[]): void {
 }
 
 export function save(request: Request, { today = new Date().toLocaleDateString('sv-SE'), wait = 60_000 }: Options = {}): Done {
-  const lines: string[] = [], home = dirname(dirname(request.file))
+  const lines: string[] = []
   let lock: Database | undefined
   try {
+    const home = dirname(locate(request.file).mission)
     mkdirSync(home, { recursive: true })
     // The system frees this lock when the process ends, also when it is killed. The file itself stays empty.
     lock = new Database(join(home, '.lock'), { create: true, readwrite: true })

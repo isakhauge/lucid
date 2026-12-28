@@ -191,3 +191,22 @@ test('shows the ready Ticket from the folder of the Tickets, and moves on when i
   await $.tool.call({ tool: 'Read', file_path: `${A}/tickets/02-b.md` })
   expect(await shows($, /In work: 02: Second/)).toBe(true)
 })
+
+test('reads a Mission with a layout in its folders, and a flat one only as a flat one', async ($, on) => {
+  const ticket = '---\nstatus: open\nblocked-by: none\n---\n# 01: First\n'
+  const plan = '- 2026-12-20: Open: who pays?\n'
+  world(on, {
+    ...three,
+    [A]: { 'mission.md': mission('Goal A').replace('next: plan it', 'next: plan it\nlayout: 2') },
+    [`${A}/planning`]: { 'plan.md': plan },
+    [`${A}/building/tickets`]: { '01-a.md': ticket },
+    [`${SPACED}/planning`]: { 'plan.md': plan },
+  })
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${SPACED}/mission.md` })
+  expect(await shows($, /Open questions/)).toBe(false)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/planning/plan.md` })
+  expect(await shows($, /Goal A/)).toBe(true)
+  expect(await shows($, /who pays/)).toBe(true)
+  expect(await shows($, /Ready: 01: First/)).toBe(true)
+})

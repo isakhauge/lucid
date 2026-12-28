@@ -36,7 +36,7 @@ Input: an approved plan, spec or design, as text or as a file.
 
    Without a git repo, the tickets are built in the project's folder, also with "Checkout: shared". A blocked ticket's worktree starts only after its blockers are merged. Add a line to each ticket: "Checkout: shared", or "Checkout: worktree, branch `<branch>`". Done when every ticket has its line and the reason is given.
 7. Check the slices. Every part of the plan lands in a ticket, no ticket waits on work that no ticket does, and every "Done when" is checkable on its own. Fix any ticket that fails. Done when all three checks pass.
-8. Deliver the tickets in order, with the checkout choice and its reason first. Delegate to `lucid:tracking` to file each one in the Mission's `tickets/`, and in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
+8. Deliver the tickets in order, with the checkout choice and its reason first. Delegate to `lucid:tracking` to file each one in the Mission, as a build ticket, and in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
 9. Ask the user whether a ticket is too large, too small or blocked by the wrong one, and update the files from the answer. End each reply from step 8 on with how to start, in plain words: "To start, say: build ticket 01", with the number of the first ticket that can start now. Done when the question is asked, each change the user wants is in the files, and the reply ends with how to start.
 
 ## Invariants
@@ -51,4 +51,4 @@ Input: an approved plan, spec or design, as text or as a file.
 
 ## Definition of done
 
-Tickets that can each be verified on their own, in order, with the checkout choice and its reason first, in the reply and in the Mission's `tickets/`. Stop when the user was asked about their size and order, each change they want is in the files, and the reply ends with how to start.
+Tickets that can each be verified on their own, in order, with the checkout choice and its reason first, in the reply and in the Mission. Stop when the user was asked about their size and order, each change they want is in the files, and the reply ends with how to start.

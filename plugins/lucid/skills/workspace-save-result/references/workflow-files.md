@@ -5,34 +5,42 @@ A result that feeds a later step is saved as a Workflow File in a Mission, so th
 
 ## Where
 
-`~/.lucid/missions/<goal>/<file>`. Write the full path: `echo ~` prints the home folder. If the user names another home for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead of `~/.lucid/missions/`. A relative one starts at the working folder.
+`~/.lucid/missions/<goal>/<folder>/<file>`. Write the full path: `echo ~` prints the home folder. If the user names another home for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead of `~/.lucid/missions/`. A relative one starts at the working folder.
 
-`<goal>` is a short kebab-case name, such as `offline-sync`. All steps toward one goal share one Mission, also when they touch several repos. Never use the name of a Mission with another goal: add a word that tells the two apart.
+`<goal>` is a short kebab-case name, such as `offline-sync`. All steps toward one goal share one Mission, also when they touch several repos. Never use the name of a Mission with another goal: add a word that tells the two apart. No name of a folder below, such as `research`, is a name for a Mission.
 
 Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there.
 
-| Result | File |
-|---|---|
-| the goal, its repos and what happened so far | `mission.md` |
-| a plan summary | `plan.md` |
-| research findings | `research-<topic>.md` |
-| a field's map, picks and findings | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
-| the text of a source, and the report on it | `sources/<source>.md`, `reports/<source>.md` |
-| the log of an expedition | `expedition-<topic>.md` |
-| the goal that a dream ended in, with the rejected goals and the conditions | `dream-<topic>.md` |
-| a code map | `code-<area>.md` |
-| a diagnosis | `diagnosis-<symptom>.md` |
-| a concept list | `concepts-<domain>.md` |
-| a questionnaire for another person | `questionnaire-<topic>.md` |
-| a decision map | `map.md` |
-| the map's decision tickets | `decisions/<NN>-<slug>.md` |
-| build tickets | `tickets/<NN>-<slug>.md` |
-| a prototype's question and verdict, from before Lucid 0.10 | `prototype-<question>.md` |
-| a version to look at or try, and its note | `artifacts/<idea>-<letter>.html`, `artifacts/<idea>-<letter>.md` |
-| a review of changes | `review-<branch>.md` |
-| a survey of the architecture | `architecture-<area>.md` |
-| scripts, logs and raw output that only the work itself needs | `scratch/<file>` |
-| a worktree of a repo, where Lucid edits it | `<repo>/`, or `<repo>-<branch>/` when that name is taken or stands in this table, with `-` for each `/` |
+| Result | Folder | File |
+|---|---|---|
+| the goal, its repos and what happened so far | none | `mission.md` |
+| research findings | `research/` | `research-<topic>.md` |
+| a field's map, picks and findings | `research/` | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
+| the text of a source, and the report on it | `research/` | `sources/<source>.md`, `reports/<source>.md` |
+| the log of an expedition | `research/` | `expedition-<topic>.md` |
+| a code map | `research/` | `code-<area>.md` |
+| a diagnosis | `research/` | `diagnosis-<symptom>.md` |
+| a concept list | `research/` | `concepts-<domain>.md` |
+| a questionnaire for another person | `research/` | `questionnaire-<topic>.md` |
+| a plan summary | `planning/` | `plan.md` |
+| a decision map | `planning/` | `map.md` |
+| the map's decision tickets | `planning/` | `decisions/<NN>-<slug>.md` |
+| the goal that a dream ended in, with the rejected goals and the conditions | `planning/` | `dream-<topic>.md` |
+| a review of changes | `building/` | `review-<branch>.md` |
+| a survey of the architecture | `building/` | `architecture-<area>.md` |
+| build tickets | `building/` | `tickets/<NN>-<slug>.md` |
+| a version to look at or try, and its note | `artifacts/` | `<idea>-<letter>.html`, `<idea>-<letter>.md` |
+| a handoff of this goal, in a form of its own | `handoffs/` | `<date>-<time>-<topic>.md` |
+| a worktree of a repo, where Lucid edits it | `worktrees/` | `<repo>/`, or `<repo>-<branch>/` when that name is taken, with `-` for each `/` |
+| scripts, logs and raw output that only the work itself needs | `scratch/` | any name |
+
+## The two layouts
+
+A new Mission has the line `layout: 2` in `mission.md`, below `next`, and uses the folders of the table. `mission.md` is its only loose file. Make a folder only when something goes into it.
+
+A Mission without that line is an older, flat one. It has no `research/`, `planning/`, `building/` or `worktrees/`: what the table puts in them lies directly in the Mission, such as `plan.md`, `tickets/01-invite.md` and `<repo>/`. Its worktree takes the longer name when the short one is a folder of the table. An old `prototype-<question>.md` holds a prototype's question and verdict. A folder without `mission.md` is flat when a checkout, a ticket folder or a loose file lies directly in it.
+
+A Mission keeps its layout for good. Go on in the one it has, move nothing, and never add or remove the line `layout: 2` in a Mission that is there already.
 
 ## Form
 
@@ -63,7 +71,7 @@ While the Mission has open tickets, the `next` of `mission.md` is "take the next
 - <YYYY-MM-DD>: <what was found, decided or tried, with the file that holds it>
 ```
 
-A folder that holds only worktrees has no `mission.md`: a request for just a worktree made it. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
+A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
 
 ## Changing a file
 

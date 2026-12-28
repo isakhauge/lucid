@@ -29,7 +29,7 @@ Fix the destination first, and save and report last. The moves between them feed
 - **List the decisions**: List the decisions that stand between here and the destination. Write each one as a ticket with one question and the parts its answer must settle. Give each ticket its type from [the map form](references/map-form.md): `grilling`, `weighing`, `research`, `prototype` or `task`. Where a decision needs knowledge that nobody has, add a research ticket before it.
 - **Order the tickets**: Mark each ticket that waits for another as blocked by it, and put the ones that can start now first.
 - **Leave the fog open**: Put each area whose question cannot be asked until earlier tickets close under "Not yet specified".
-- **Save the map**: Write the map in the map form, and save it to the Workflow File `map.md` through `lucid:workspace`. Delegate to `lucid:tracking` to file each ticket in the Mission's `decisions/`. Offer to move the map to a lasting place, such as an issue tracker, and have `lucid:tracking` create the tickets there only when the user agrees.
+- **Save the map**: Write the map in the map form, and save it to the Workflow File `map.md` through `lucid:workspace`. Delegate to `lucid:tracking` to file each ticket in the Mission, as a decision ticket. Offer to move the map to a lasting place, such as an issue tracker, and have `lucid:tracking` create the tickets there only when the user agrees.
 - **Report**: Report the destination, the tickets in order with what blocks each one, and the fog.
 
 ## Invariants
@@ -43,4 +43,4 @@ Fix the destination first, and save and report last. The moves between them feed
 
 ## Definition of done
 
-A map of decision tickets toward a destination the user confirmed, with fog, in the Workflow File `map.md`, and its tickets in the Mission's `decisions/` and in any other place the user chose. Stop when the report gives the destination, the tickets in order with what blocks each one, and the fog.
+A map of decision tickets toward a destination the user confirmed, with fog, in the Workflow File `map.md`, and its decision tickets in the Mission and in any other place the user chose. Stop when the report gives the destination, the tickets in order with what blocks each one, and the fog.
