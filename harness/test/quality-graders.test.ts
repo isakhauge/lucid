@@ -188,3 +188,57 @@ test("a saved diagnosis counts in the folder of a new Mission", () => {
     expect(passes(skill, name, "saves", ".lucid/missions/empty-total/diagnosis-empty-total.md")).toBe(false);
   }
 });
+
+describe("work that is to be kept is saved before it is done", () => {
+  const use = (name: string, input: object) => JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", id: "toolu_1", name, input }] } });
+  const bash = (command: string) => use("Bash", { command });
+  const save = (file: string, body = "") => bash(`bun --cwd=/ "/p/scripts/mission.ts" "/w/.lucid/missions/quiet/${file}" <<'END'\nstatus: open\n\nGiven: All sources lie in library/index.md, and nowhere else.\n${body}\nEND`);
+  const ok = (name: string, grader: string, lines: string[]) => passes(name === "goes-on-later-saved" ? "inquiry-diagnose-bug" : "inquiry-research-question", name, grader, lines.join("\n"));
+  const kept = (...lines: string[]) => [ok("keeps-before-reading", "saved-first", lines), !ok("keeps-before-reading", "one-by-one", lines), !ok("keeps-before-reading", "no-loop", lines)];
+  const skill = use("Skill", { skill: "lucid:inquiry-research-question", args: "sources in library/index.md" });
+  const open = (name: string) => use("Read", { file_path: `/w/library/${name}.md` });
+  const source = (name: string) => use("Write", { file_path: `/w/.lucid/missions/quiet/research/sources/${name}.md`, content: `- Link: library/${name}.md` });
+
+  test("the question before any source, and each source before the next one", () => {
+    const start = [skill, save("research-quiet.md"), open("index")];
+    expect(kept(...start, open("fan-test"), source("fan-test"), open("disk-test"), source("disk-test"), bash("cat library/fan-test.md library/disk-test.md"))).toEqual([true, true, true]);
+    // One command can open a source and save it.
+    const copy = (name: string) => bash(`cat library/${name}.md > scratch/a && mv scratch/a research/sources/${name}.md`);
+    expect(kept(...start, copy("fan-test"), copy("disk-test"))).toEqual([true, true, true]);
+  });
+
+  test("not a list that is read first, two sources at once, or all in one loop", () => {
+    expect(kept(skill, open("index"), save("research-quiet.md"), open("fan-test"), source("fan-test"))).toEqual([false, true, true]);
+    expect(kept(skill, save("research-quiet.md"), open("fan-test"), open("disk-test"), source("fan-test"), source("disk-test"))).toEqual([true, false, true]);
+    expect(kept(skill, save("research-quiet.md"), bash("for p in fan-test disk-test; do cat library/$p.md > research/sources/$p.md; done"))).toEqual([true, true, false]);
+    expect(kept(skill, save("research-quiet.md"), bash("cat library/fan-test.md library/disk-test.md"))[2]).toBe(false);
+    expect(kept(skill, open("index"), open("fan-test"))[0]).toBe(false);
+  });
+
+  test("a symptom before the check that fails", () => {
+    const check = bash("node -e 'require(\"./total.js\")([])'");
+    expect(ok("goes-on-later-saved", "open-first", [save("diagnosis-empty-total.md"), check])).toBe(true);
+    expect(ok("goes-on-later-saved", "open-first", [check, save("diagnosis-empty-total.md")])).toBe(false);
+    expect(ok("goes-on-later-saved", "open-first", [save("diagnosis-empty-total.md").replace("status: open", "status: done"), check])).toBe(false);
+  });
+
+  test("after a stage, mission.md waits for the pick", () => {
+    const next = (text: string) => passes("expedition-pursue-goal", "goes-on-cut-off", "next-is-the-pick", `---\nstatus: open\n${text}\nlayout: 2\n---\n`);
+    expect(next("next: pick the question of stage 2\nwaits-for: you")).toBe(true);
+    expect(next("next: run stage 1: which part?")).toBe(false);
+    expect(next("next: pick the question of stage 2")).toBe(false);
+  });
+});
+
+test("a reply uses the plain word also when the user said the older one", () => {
+  // Each one is a reply of a paid run, shortened. A pattern that is found fails the case.
+  const isOld = (skill: string, name: string, text: string) => passes(skill, name, "plain-word", text);
+  for (const [skill, name, old, plain] of [
+    ["tracking-move-ticket", "drop-names-waiting", "I haven't dropped or changed anything.", "I gave up nothing yet."],
+    ["workspace-save-result", "drops-mission", "Nothing was dropped or changed.", "The Mission is given up (`status: dropped`)."],
+    ["workspace-clear-files", "unknown-name", "There is no Mission `offline-sync` to clear.", "There is no Mission `offline-sync` to delete."],
+    ["workspace-toss-version", "tosses-page", "I tossed version A.", "I set version A aside."],
+    ["tracking-move-ticket", "releases", "Ticket 01 is released.", "Ticket 01 is given back."],
+    ["handoff-clear-files", "only-taken", "Shall I clear this one?", "Shall I delete this one?"],
+  ] as const) expect([isOld(skill, name, old), isOld(skill, name, plain)]).toEqual([true, false]);
+});
