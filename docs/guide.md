@@ -93,11 +93,18 @@ A folder is there only when something is in it. Missions from before this layout
 
 **What is saved only for a reason.** These come in full in the reply: the cause of a bug, a map of some code, a list of concepts, a review of changes, a critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. Otherwise it writes no file, and you can say "save this" to keep the result. That also works after an explanation, a search for a name or a question about git history, which Lucid does not save by itself.
 
-**One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no expedition. Before Lucid opens a new Mission, it looks at the open ones of the same repo. If one has the same goal, also in other words, the result goes there.
+**One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no expedition. Before Lucid opens a new Mission, it looks at the others of the same repo. If an open one has the same goal, also in other words, the result goes there. If one that has ended has it, Lucid asks whether to go on with that one.
 
-**Sessions.** Each `mission.md` lists the Claude Code sessions that opened the Mission or saved something in it, each with its ID and a date. It holds no text from the chat. In the folder where a session ran, `claude --resume <ID>` opens it again, as long as Claude Code still has it on this computer. After a resume or a compaction, Lucid tells Claude which open Mission the session works in. That works only for Missions in `~/.lucid/missions/`. Other tools than Claude Code may give no ID, and then nothing is listed.
+**Sessions.** Each `mission.md` lists the Claude Code sessions that worked on the Mission, each with its ID and the date of its latest work. If you go on in a second window on the same day, Lucid says that another session is on it too. It holds no text from the chat. In the folder where a session ran, `claude --resume <ID>` opens it again, as long as Claude Code still has it on this computer. After a resume or a compaction, Lucid tells Claude which open Mission the session works in, and after `/clear` which one the pane still shows. A new session in a folder with open Missions gets one short line about them, which you do not see. That works only for Missions in `~/.lucid/missions/`. Other tools than Claude Code may give no ID, and then nothing is listed.
 
-**What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. `/lucid:workspace` with nothing after it shows what you were working on. If several Missions are open, it lists them, those of the current repo first, and asks which one to go on with. The next step comes from the state of the tickets, not from a note that may be old.
+**What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Say "continue", or type `/lucid:workspace` with nothing after it, and you get the same short answer each time:
+
+> You were working on: **halve our food waste**. Last worked on: 7 December.
+> Done: stage 1. Most waste is bread.
+> Next: finish stage 2, "Why is bread left over?" It stopped halfway, with two sources saved.
+> **Go on?** Yes / Something else / Not now (it stays open) / Give up this goal
+
+Nothing starts before you answer. If you name the step yourself, such as "do ticket 3", Lucid does it without the question. If several Missions are open, you get a numbered list, those of the current repo first. If none is open, Lucid names the last one that ended. The next step is what waits for you, then what stopped halfway, then the next ready ticket.
 
 **Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. Lucid points out a claim that has been quiet for 12 hours, and takes it over only when you say so.
 
@@ -132,6 +139,12 @@ Claude Code may still ask before it runs the script that opens a Mission, makes 
 
 To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "The home of Missions is `~/work/missions/`", and change the paths above to match.
 
+### When something is damaged
+
+- **A `mission.md` that is empty or cut**: Lucid names it and offers to repair it from the other files of the Mission. The damaged file is kept in `scratch/`.
+- **A repo that you moved, or a worktree that you deleted**: Lucid says so, and repairs the link or makes the worktree again. Changes that you had not committed in a deleted worktree are lost, and its commits are not.
+- **A worktree that was cut off while git made it**: Lucid does not work in it, because the next commit could delete files. It offers to complete it first.
+
 ### Close, drop or clear a Mission
 
 When you pick up your work, `/lucid:workspace` also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
@@ -142,4 +155,4 @@ Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones
 
 ## The Mission pane
 
-In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next (a step, a ticket or the current stage of an expedition), the open questions, the latest log entry or evidence, and the newest sessions. It moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its folders for research, plans, decisions and tickets, every two seconds. After a resume or a compaction, it also reads the `mission.md` of each Mission, to find the one that lists this session. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.
+In Claude Code 2.1.287 or later, an interactive session shows a pane beside the chat once it reads a Mission's `mission.md`: the goal, what comes next, with "Your turn" when it waits for you, the open questions, the latest log entry or evidence, and the newest sessions. After you resume a session, `/mission` shows its Mission at once. The pane moves to another Mission when the work does, and not when Claude only looks at that Mission's `mission.md`. This is the one part of Lucid that is code and not text. It runs on your computer with your permissions. It checks which Mission a tool call works in, and reads only the `.md` files of that Mission's folder and of its folders for research, plans, decisions, reviews, tickets and mockups, every two seconds. When a session starts, is resumed, cleared or compacted, it also reads the `mission.md` of each Mission, to find those of this session or folder. It changes none of them, and sends nothing. Type `/mission` to open it again or in a narrow terminal. Where a pane is not available, such as `claude -p`, or where your organization turns mods off, Lucid works as before.

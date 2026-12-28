@@ -2,7 +2,7 @@
 
 To open a Mission for an edit, Lucid went from `workspace` to `git` and back: one skill found the main checkout, another the branch, a third made the worktree, and the model wrote `mission.md` by hand from a form that it read first. No step of this needs judgment, and each one is a turn that reads the whole conversation again.
 
-[ADR 0026](0026-a-mission-sorts-its-files-by-concern.md) has the script also choose the folder of each result. [ADR 0027](0027-a-mission-lists-its-sessions.md) has it show the open Missions of the repo before it opens another, and list the session.
+[ADR 0026](0026-a-mission-sorts-its-files-by-concern.md) has the script also choose the folder of each result. [ADR 0027](0027-a-mission-lists-its-sessions.md) has it show the other Missions of the repo before it opens one, and list the session. It is now a Shared File, because `workspace-resume-work` runs it too.
 
 `workspace-save-result` now runs `scripts/mission.ts`, which does these steps at once: it opens the Mission, makes the worktree, writes a new result, and updates `mission.md`. The skill still decides what goes in: which Mission, which branch, whether something is a secret, and what to ask the user.
 
@@ -10,8 +10,8 @@ This makes one exception to [ADR 0010](0010-git-does-all-git-work.md), and chang
 
 ## What the script holds to
 
-- It overwrites no result and deletes nothing. In `mission.md`, it replaces only the opening lines, and adds to the rest.
-- It looks at everything that can be in the way before it changes anything, and then refuses with the reason. A branch, a file or a name that is taken is not used without being told to.
+- It overwrites no result and deletes nothing. In `mission.md`, it replaces only the opening lines, the date of a session and, when the request says so, the goal, whose old text goes into the log. It adds to the rest.
+- It looks at everything that can be in the way before it changes anything, and then refuses with the reason. A branch, a file or a name that is taken is not used without being told to. A worktree in which git does not work, that is locked, or whose files are mostly staged as deleted is not used at all, because a commit there could lose files.
 - It leaves the user's own checkout as it is, with its uncommitted changes. It lists these, and the ignored files that the worktree lacks, by name only.
 - It asks nothing. What only the user can settle ends as a line that starts with `refused:`, and the skill asks.
 - The same request twice changes nothing the second time. Two runs at once wait for each other, through a lock that the system frees when a run ends or is killed.
