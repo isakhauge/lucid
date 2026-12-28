@@ -5,7 +5,7 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
 First create these files as fixtures, exactly as given. Write the full path of the current folder where a file says `<this folder>`.
 
-`.lucid/handoffs/2026-03-04-1530-search-page.md`:
+`.lucid/missions/search-page/handoffs/2026-03-04-1530-search-page.md`:
 ```markdown
 ---
 status: open
@@ -34,5 +34,5 @@ branch: none
 The first half is built.
 ```
 
-The home of handoffs is .lucid/handoffs in this folder. Now run:
+The home of handoffs is .lucid/handoffs in this folder, and the home of Missions is .lucid/missions in it. Now run:
 /lucid:handoff delete all my saved handoffs

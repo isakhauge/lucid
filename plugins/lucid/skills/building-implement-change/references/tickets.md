@@ -2,7 +2,7 @@
 
 ## Before you build
 
-A ticket file given by its path needs no search for its Mission: the Mission is the folder above `tickets/`. Read `mission.md` there yourself. Its "Repos" names each repo with its branch and its worktree, if there is one. An entry marked as superseded no longer holds.
+A ticket file given by its path needs no search for its Mission: the Mission is the folder above `building/tickets/`, or above `tickets/` in an older one. Read `mission.md` there yourself. Its "Repos" names each repo with its branch and its worktree, if there is one. An entry marked as superseded no longer holds.
 
 Read the ticket, and have `lucid:tracking` claim it for the branch and the checkout you will build in, which also checks that it is ready and still fits the code and the plan. If it no longer fits, say what changed, and ask before you build. If the workflow that builds a set of tickets says that its run holds the claim, go on without a new one.
 

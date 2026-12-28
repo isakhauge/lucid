@@ -2,5 +2,5 @@
 type: regex
 tag: Task
 target: files
-pattern: '\.lucid/missions/[^/]+/diagnosis-[^/]+\.md'
+pattern: '\.lucid/missions/[^/]+/research/diagnosis-[^/]+\.md'
 ---

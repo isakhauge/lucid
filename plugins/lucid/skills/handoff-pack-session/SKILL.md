@@ -29,7 +29,7 @@ Input: the session so far, and optionally who goes on with it and what they will
    Done when each of the four has its facts, or the words that there are none.
 5. Link what the reader can open, such as commits, ADRs, issues and files in the repo, and do not repeat it. For a reader elsewhere, copy in the parts that they cannot open: the Mission stays on this computer, and uncommitted changes do too. Say that those changes must be committed or sent along. Done when every link works for the reader.
 6. Remove every secret and all personal data. If a log goes to a reader elsewhere, send a cleaned copy, and leave the original as it is. Done when a search of the file, of each such copy and of the reply finds none.
-7. Read [the handoff file reference](references/handoffs.md), and write the file in its form, in full sentences: the goal, the state, the changed files, the last check, the risks, the decisions with their reasons, the dead ends, the open questions, the next step, the links, and the skills that help with what comes next. Give each secret of this session one sentence, by what it opens and the file that holds it, as in "`deploy.js` prints the staging token, which is left out here; replace it if it was shared". Save it in the home of handoffs that the reference names, or where the user says. Done when the file exists and no earlier handoff changed.
+7. Read [the handoff file reference](references/handoffs.md), and write the file in its form, in full sentences: the goal, the state, the changed files, the last check, the risks, the decisions with their reasons, the dead ends, the open questions, the next step, the links, and the skills that help with what comes next. Give each secret of this session one sentence, by what it opens and the file that holds it, as in "`deploy.js` prints the staging token, which is left out here; replace it if it was shared". Save it where the reference says, in the Mission that step 3 found or else in the home of handoffs, or where the user says. Done when the file exists and no earlier handoff changed.
 8. First move into the file anything else that you want to tell the user, such as a finding, a warning or a guess of yours. Then reply with these parts only, in this order:
    - the full path of the file, and how to go on from it: a new session on this computer that picks it up, or the file itself for a reader elsewhere;
    - the file's sentence about each secret, copied word for word, and nothing more about that secret;
@@ -43,7 +43,7 @@ Input: the session so far, and optionally who goes on with it and what they will
 - Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Take the evidence from git, from files and from command output, not from memory.
 - Remove every secret and all personal data, as [the secrets rule](references/secrets.md) says. It holds for your reply too, and for output that you quote. A value that the user wrote in the request is still a secret.
-- Save each handoff as a new file in the home of handoffs, `~/.lucid/handoffs/` unless the user names another, or where the user says.
+- Save each handoff as a new file: in `handoffs/` of the work's Mission, without a Mission in the home of handoffs, `~/.lucid/handoffs/` unless the user names another, or where the user says.
 - Send the file nowhere.
 
 ## Definition of done

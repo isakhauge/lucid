@@ -1,5 +1,5 @@
 ---
 type: file_exists
 tag: Task
-path: '.lucid/missions/*/shop/deploy-notes.md'
+path: '.lucid/missions/*/worktrees/shop/deploy-notes.md'
 ---

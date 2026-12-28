@@ -5,7 +5,12 @@ A handoff is one file that lets a session, agent or person with none of this ses
 
 ## Where
 
-`~/.lucid/handoffs/<YYYY-MM-DD>-<HHMM>-<topic>.md`, with the local date and time from the system's clock, such as `date`, and a short kebab-case topic such as `offline-sync`. Write the full path: `echo ~` prints the home folder. If the user names another home for handoffs, in the request or in instructions such as `CLAUDE.md`, use that one instead. A relative one starts at the working folder. If the home lies inside a repo and has no `.gitignore`, write one there with the one line `*`.
+- The work has a Mission: in `handoffs/` of that Mission, such as `~/.lucid/missions/<goal>/handoffs/`. This holds for every Mission, also an older one.
+- It has none: in the home of handoffs, `~/.lucid/handoffs/`. If this home lies inside a repo and has no `.gitignore`, write one there with the one line `*`.
+
+The file is `<YYYY-MM-DD>-<HHMM>-<topic>.md`, with the local date and time from the system's clock, such as `date`, and a short kebab-case topic such as `offline-sync`. Write the full path: `echo ~` prints the home folder. If the user names another home for handoffs or for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead. A relative one starts at the working folder.
+
+To find handoffs, look in both places: directly in the home of handoffs, and in `handoffs/` of every folder in the home of Missions, `~/.lucid/missions/`. Handoffs from before Lucid saved them in Missions lie in the first place, also when they name a Mission. They stay there.
 
 Each handoff is a file of its own. Never write over an earlier one: if the name is taken, add `-2`.
 

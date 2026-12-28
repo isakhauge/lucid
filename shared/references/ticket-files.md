@@ -6,8 +6,10 @@ Each ticket is one Workflow File of its own, so that sessions in different workt
 
 In the folder of the Mission, `~/.lucid/missions/<goal>/` unless the user names another home:
 
-- `tickets/<NN>-<slug>.md`: a build ticket, one change in behavior.
-- `decisions/<NN>-<slug>.md`: a decision ticket of a map.
+- `building/tickets/<NN>-<slug>.md`: a build ticket, one change in behavior.
+- `planning/decisions/<NN>-<slug>.md`: a decision ticket of a map.
+
+In an older Mission, whose `mission.md` has no line `layout: 2`, both folders lie directly in the Mission: `tickets/` and `decisions/`. Go on there, and move nothing.
 
 `<NN>` starts at `01`, in the order of work. A number is never used again, even when its ticket is dropped.
 

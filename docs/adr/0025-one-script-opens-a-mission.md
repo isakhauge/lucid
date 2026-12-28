@@ -2,6 +2,8 @@
 
 To open a Mission for an edit, Lucid went from `workspace` to `git` and back: one skill found the main checkout, another the branch, a third made the worktree, and the model wrote `mission.md` by hand from a form that it read first. No step of this needs judgment, and each one is a turn that reads the whole conversation again.
 
+[ADR 0026](0026-a-mission-sorts-its-files-by-concern.md) has the script also choose the folder of each result.
+
 `workspace-save-result` now runs `scripts/mission.ts`, which does these steps at once: it opens the Mission, makes the worktree, writes a new result, and updates `mission.md`. The skill still decides what goes in: which Mission, which branch, whether something is a secret, and what to ask the user.
 
 This makes one exception to [ADR 0010](0010-git-does-all-git-work.md), and changes who makes the worktree in [ADR 0012](0012-missions-hold-all-saved-work.md) and [ADR 0019](0019-lucid-edits-in-worktrees.md): the script reads the repo and runs `git worktree add`, and no other git command that changes something. No skill of `workspace` gives a git command itself, so `DL-004` stands. All other git work stays in `git`, such as the removal of a worktree, and `git` still makes the worktree when the script cannot run.

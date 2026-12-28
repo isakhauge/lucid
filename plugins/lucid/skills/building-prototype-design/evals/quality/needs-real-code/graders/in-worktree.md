@@ -1,5 +1,5 @@
 ---
 type: file_exists
 tag: Task
-path: '.lucid/missions/*/shop/orders.html'
+path: '.lucid/missions/*/worktrees/shop/orders.html'
 ---

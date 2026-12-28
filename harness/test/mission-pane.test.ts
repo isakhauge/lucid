@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
-import { missionFiles, readMission } from '../../plugins/lucid/hooks/mission'
+import { missionFiles, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
 
 const main = { name: 'mission.md', text: '---\nstatus: open\nnext: start an expedition\n---\n# Heading goal\n\n## Log\n\n- 2026-12-20: old\n- 2026-12-21: dream ended\n' }
 const log = {
@@ -11,6 +11,18 @@ const dream = { name: 'dream-x.md', text: '---\nstatus: done\n---\n## What would
 const plan = (text: string) => ({ name: 'plan.md', text: `---\nstatus: open\n---\n${text}` })
 const open = (...files: { name: string; text: string }[]) =>
   readMission([main, ...files])?.find(part => part.title.startsWith('Open questions'))
+
+test('reads the same from both layouts', () => {
+  const files = [log, dream, plan('- 2026-12-20: Open: who pays?\n'), ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim'), ticket('decisions/02-store.md', '02: Which store?')]
+  const folder = (name: string) => /^expedition/.test(name) ? 'research/' : /^tickets/.test(name) ? 'building/' : 'planning/'
+  const layered = files.map(f => ({ ...f, name: `${folder(f.name)}${f.name}` }))
+  expect(readMission([main, ...layered])).toEqual(readMission([main, ...files]))
+  expect(readMission([main, ...layered.slice(1)])).toEqual(readMission([main, ...files.slice(1)]))
+  for (const f of layered) expect(placesOf(main.text.replace('\n---\n#', '\nlayout: 2\n---\n#'))).toContain(f.name.replace(/[^/]*$/, ''))
+  for (const f of files) expect(placesOf(main.text)).toContain(f.name.replace(/[^/]*$/, ''))
+  // Only the opening lines count.
+  expect(placesOf(`${main.text}\nlayout: 2\n`)).toEqual(placesOf(main.text))
+})
 
 test('nothing without mission.md', () => expect(readMission([log])).toBeUndefined())
 
@@ -208,8 +220,10 @@ test('finds the Mission files that a tool call names', () => {
   const files = (input: object) => missionFiles(input, '/h').map(f => `${f.folder}|${f.name}`)
   expect(files({ file_path: '/h/my missions/x/mission.md' })).toEqual(['/h/my missions/x|mission.md'])
   expect(files({ file_path: 'C:\\Users\\k\\missions\\x\\plan.md' })).toEqual(['C:/Users/k/missions/x|plan.md'])
-  expect(files({ file_path: '/h/x/tickets/01-a.md' })).toEqual(['/h/x|01-a.md'])
-  expect(files({ file_path: '/h/x/artifacts/orders-a.md' })).toEqual(['/h/x|orders-a.md'])
+  // The folder itself too, because an old Mission can have such a name. Only one of the two holds a mission.md.
+  for (const at of ['tickets', 'building/tickets', 'planning/decisions', 'research/sources', 'research', 'planning', 'building', 'artifacts', 'handoffs'])
+    expect(files({ file_path: `/h/x/${at}/a.md` })).toEqual([`/h/x/${at}|a.md`, '/h/x|a.md'])
+  expect(files({ file_path: '/h/x/worktrees/shop/plan.md' })).toEqual(['/h/x/worktrees/shop|plan.md'])
   expect(files({ command: `cat ~/a/mission.md "$HOME/b c/plan.md" '/d e/mission.md' \${HOME}/f\\ g/map.md>/dev/null` }))
     .toEqual(['/h/a|mission.md', '/h/b c|plan.md', '/d e|mission.md', '/h/f g|map.md'])
   // Not known without running the command: globs, other variables, a tilde in quotes, relative paths.

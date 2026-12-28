@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { missionFiles, readMission, type Part } from './mission'
+import { missionFiles, placesOf, readMission, type Part } from './mission'
 
 // The Mission pane. It reads the files of a Mission, changes none, and sends nothing.
 const PANE = 'mission'
@@ -18,7 +18,8 @@ async function refresh($: any) {
   const from = folder
   if (from === undefined) return
   const files: any[] = []
-  for (const at of ['', 'decisions/', 'tickets/'])
+  const main = await $.fs.read(`${from}/mission.md`).catch(() => '')
+  for (const at of placesOf(main))
     for (const f of await $.fs.list(at === '' ? from : `${from}/${at.slice(0, -1)}`).catch(() => []))
       if (f.name.endsWith('.claim') ? at !== '' : f.kind === 'file' && f.name.endsWith('.md'))
         files.push({ ...f, name: `${at}${f.name}` })
