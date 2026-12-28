@@ -42,7 +42,7 @@ const FOLDERS = [...RESERVED, 'building', 'planning', 'research', 'worktrees']
 /** Where a result goes by its name, in a Mission with `layout: 2`. */
 const PLACES = [
   { folder: 'research', names: /^(?:research|expedition|code|diagnosis|concepts|questionnaire)-./, such: 'research-<topic>.md, expedition-<topic>.md, code-<area>.md, diagnosis-<symptom>.md, concepts-<domain>.md, questionnaire-<topic>.md' },
-  { folder: 'planning', names: /^(?:plan|map)\.md$|^dream-./, such: 'plan.md, map.md, dream-<topic>.md' },
+  { folder: 'planning', names: /^(?:plan|map)\.md$|^(?:dream|critique|premortem|problem|options)-./, such: 'plan.md, map.md, dream-<topic>.md, critique-<topic>.md, premortem-<topic>.md, problem-<topic>.md, options-<topic>.md' },
   { folder: 'building', names: /^(?:review|architecture)-./, such: 'review-<branch>.md, architecture-<area>.md' },
 ]
 const TICKETS_NEXT = 'take the next ready ticket, or check the goal when none is open'

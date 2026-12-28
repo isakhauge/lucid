@@ -242,13 +242,24 @@ describe('the layout', () => {
     const { mission } = setup()
     run(join(mission, 'mission.md'), OPEN)
     expect(readdirSync(mission)).toEqual(['mission.md'])
-    const places = { research: ['research-a-map.md', 'expedition-a.md', 'code-a.md', 'diagnosis-a.md', 'concepts-a.md', 'questionnaire-a.md'], planning: ['plan.md', 'map.md', 'dream-a.md'], building: ['review-a.md', 'architecture-a.md'] }
+    const places = { research: ['research-a-map.md', 'expedition-a.md', 'code-a.md', 'diagnosis-a.md', 'concepts-a.md', 'questionnaire-a.md'], planning: ['plan.md', 'map.md', 'dream-a.md', 'critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md'], building: ['review-a.md', 'architecture-a.md'] }
     for (const [folder, names] of Object.entries(places)) for (const name of names) {
       expect(run(join(mission, name), RESULT, 'x').out).toContain(`saved: ${plain(mission)}/${folder}/${name}`)
       // The same with its folder in the path.
       expect(run(join(mission, folder, name), RESULT, 'x').out).toStartWith(`kept: ${plain(mission)}/${folder}/${name}`)
     }
     expect(readdirSync(mission).sort()).toEqual(['building', 'mission.md', 'planning', 'research'])
+  })
+
+  test('gives each name in the table of the reference the folder that stands there', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const table = readFileSync(join(import.meta.dir, '..', 'references', 'workflow-files.md'), 'utf8')
+    // Without those in a folder of their own, such as tickets/, which the script does not write.
+    const names = [...table.matchAll(/^\|[^|]*\| `(research|planning|building)\/` \| (.*) \|$/gm)].flatMap(([, folder, files]) =>
+      [...files!.matchAll(/`([^`/]+\.md)`/g)].map(([, name]) => ({ folder: folder!, name: name!.replace(/<[a-z]+>/g, 'a') })))
+    expect(names.map(one => one.name)).toEqual(expect.arrayContaining(['research-a-map.md', 'plan.md', 'critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md', 'review-a.md']))
+    for (const { folder, name } of names) expect(run(join(mission, name), RESULT, 'x').out).toContain(`saved: ${plain(mission)}/${folder}/${name}`)
   })
 
   test('of a flat Mission stays as it is, also for a worktree', () => {
@@ -259,6 +270,8 @@ describe('the layout', () => {
     expect(read(mission, 'mission.md')).not.toContain('layout')
     expect(run(join(mission, 'research', 'research-b.md'), RESULT, 'x').out).toContain('has the flat layout')
     expect(readdirSync(mission)).not.toContain('research')
+    for (const name of ['critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md']) expect(run(join(mission, name), RESULT, 'x').out).toContain(`saved: ${plain(mission)}/${name}`)
+    expect(readdirSync(mission)).not.toContain('planning')
   })
 
   test('refuses a wrong place and a name without one, and changes nothing', () => {
@@ -267,7 +280,7 @@ describe('the layout', () => {
     const before = everything(at)
     const why = (...path: string[]) => { const { code, out } = run(join(mission, ...path), RESULT, 'x'); expect(code).toBe(1); return out }
     expect(why('planning', 'research-a.md')).toContain('belongs in research/ and not in planning/')
-    expect(why('notes.md')).toContain('is no name for a result')
+    for (const name of ['notes.md', 'critique.md', 'options.md']) expect(why(name)).toContain('is no name for a result')
     expect(why('building', 'tickets', '01-a.md')).toContain('saves no file in building/tickets/')
     expect(why('worktrees', 'shop', 'plan.md')).toContain('lies inside the Mission')
     expect(why('notes', 'plan.md')).toContain('lies inside the Mission')
