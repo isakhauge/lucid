@@ -280,6 +280,76 @@ describe('a new Mission', () => {
     expect(out.match(/note: open is/g)).toHaveLength(1)
   })
 
+  describe('beside an open one that names', () => {
+    /** Whether the script lists a Mission whose "Repos" names `place`, when a new one is opened for `repo`. */
+    const isListed = (home: string, place: string, repo: string) => {
+      const mission = join(home, 'old')
+      flat(mission)
+      writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('- none', `- ${plain(place)}`))
+      const { code, out } = run(join(home, 'fast', 'mission.md'), { ...NEW, repo })
+      expect(out.includes('note: open is')).toBe(code === 1)
+      return code === 1
+    }
+    const inner = (at: string) => { mkdirSync(at, { recursive: true }); return at }
+
+    test('a folder inside the repo, also one that is gone, is refused', () => {
+      const { shop, home } = setup()
+      expect(isListed(home, inner(join(shop, 'docs', 'menu')), shop)).toBe(true)
+      expect(isListed(home, join(shop, 'gone'), shop)).toBe(true)
+    })
+
+    test('the repo or another folder in it is refused, when the request names a folder in the repo', () => {
+      const { shop, home } = setup()
+      const docs = inner(join(shop, 'docs'))
+      expect(isListed(home, shop, docs)).toBe(true)
+      expect(isListed(home, inner(join(shop, 'src')), docs)).toBe(true)
+    })
+
+    test('a worktree of the repo, or a folder in one, is refused, from each checkout', () => {
+      const { at, shop, home } = setup()
+      const linked = join(at, 'linked')
+      git(shop, 'worktree', 'add', '-q', '-b', 'other', linked)
+      const docs = inner(join(linked, 'docs'))
+      for (const place of [linked, docs]) for (const repo of [shop, linked]) expect(isListed(home, place, repo)).toBe(true)
+    })
+
+    test('a repo inside the folder of the repo, or the one around it, opens at once', () => {
+      const { shop, home } = setup()
+      const lib = inner(join(shop, 'vendor', 'lib'))
+      git(lib, 'init', '-q')
+      git(lib, 'commit', '-qm', 'Start', '--allow-empty')
+      expect(isListed(home, lib, shop)).toBe(false)
+      rmSync(join(home, 'fast'), { recursive: true })
+      expect(isListed(home, inner(join(lib, 'src')), shop)).toBe(false)
+      rmSync(join(home, 'fast'), { recursive: true })
+      expect(isListed(home, shop, lib)).toBe(false)
+    })
+
+    test('a folder whose name only starts alike opens at once', () => {
+      const { shop, home } = setup()
+      expect(isListed(home, inner(`${shop}-two`), shop)).toBe(false)
+      rmSync(join(home, 'fast'), { recursive: true })
+      expect(isListed(home, `${shop}-gone`, shop)).toBe(false)
+    })
+
+    test('a folder around the working folder opens at once without a repo', () => {
+      const { at, home } = setup()
+      const notes = inner(join(at, 'notes'))
+      expect(isListed(home, notes, inner(join(notes, 'party')))).toBe(false)
+      rmSync(join(home, 'fast'), { recursive: true })
+      expect(isListed(home, join(notes, 'party'), notes)).toBe(false)
+    })
+
+    test.skipIf(process.platform === 'win32')('a link to the repo, or to a folder in it, is refused', () => {
+      const { at, shop, home } = setup()
+      inner(join(shop, 'docs'))
+      symlinkSync(shop, join(at, 'link'))
+      symlinkSync(join(shop, 'docs'), join(at, 'link to docs'))
+      for (const place of [join(at, 'link'), join(at, 'link', 'docs'), join(at, 'link to docs')]) expect(isListed(home, place, shop)).toBe(true)
+      expect(isListed(home, shop, join(at, 'link', 'docs'))).toBe(true)
+    })
+  })
+
   test('is not new when its folder holds work already', () => {
     const { shop, home, mission } = setup()
     run(join(mission, 'mission.md'), { ...OPEN, repo: shop })

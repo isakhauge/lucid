@@ -221,14 +221,24 @@ function append(text: string, heading: string, line: string): string {
 }
 const within = (text: string, heading: string) => { const lines = text.split('\n'), found = part(lines, heading); return found ? lines.slice(found.from, found.to) : [] }
 
-/** The open Missions in the home that name this repo or folder, or that name none when there is none. */
-const openFor = (home: string, at: string | undefined) => readdirSync(home).flatMap(name => {
+/** Whether a folder is one of the checkouts of the repo or lies in one, and not in another repo inside it. */
+const isOf = (repo: Repo, folder: string) => {
+  const trees = [repo.main, ...repo.trees.map(one => one.path)]
+  if (trees.some(one => isSame(folder, one))) return true
+  if (!trees.some(one => isIn(folder, one))) return false
+  // Git can say nothing of a folder that is gone, so there the path decides.
+  const top = existsSync(folder) ? git(folder, 'rev-parse', '--show-toplevel').out : repo.main
+  return trees.some(one => isSame(top, one))
+}
+
+/** The open Missions in the home that name this repo or a folder in it, this folder without a repo, or none when there is none. */
+const openFor = (home: string, at: Repo | string | undefined) => readdirSync(home).flatMap(name => {
   const index = join(home, name, 'mission.md')
   let text: string
   try { text = readFileSync(index, 'utf8').replaceAll('\r\n', '\n') } catch { return [] }
   if (field(text, 'status') !== 'open') return []
   const places = within(text, 'Repos').flatMap(line => /^- `?(.*?)`?(?:, branch .*)?$/.exec(line.trim())?.[1] ?? [])
-  if (!places.some(one => at === undefined ? one === 'none' : isAbsolute(one) && isSame(one, at))) return []
+  if (!places.some(one => at === undefined ? one === 'none' : isAbsolute(one) && (typeof at === 'string' ? isSame(one, at) : isOf(at, one)))) return []
   return [`${plain(join(home, name))}, for the goal: ${/^# (.*)$/m.exec(text)?.[1]?.trim() ?? 'none given'}`]
 })
 
@@ -281,7 +291,7 @@ function work(request: Request, today: string, session: string, lines: string[])
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
   // A folder that holds work already is the Mission of that work, also without a mission.md.
   if (old === undefined && request['new-goal'] === undefined && !isFlat(mission) && layered(mission) === undefined) {
-    const open = openFor(home, repo?.main ?? request.repo)
+    const open = openFor(home, repo ?? request.repo)
     if (open.length > 0) {
       lines.push(...open.map(one => `note: open is ${one}`))
       refuse(`${request.repo === undefined ? 'without a repo' : 'for this repo'}, the Missions above are open. If one of them has this goal, also in other words, give its path and leave \`goal:\` out. If none has, add the line \`new-goal: yes\`. Decide this without a question to the user`)
