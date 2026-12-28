@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { isOpenFor, missionFiles, placesOf, readMission, type Part } from './mission'
+import { isOpenFor, missionFiles, namesFolder, openLine, placesOf, readMission, type Part } from './mission'
 
 // The Mission pane. It reads the files of a Mission, changes none, and sends nothing.
 const PANE = 'mission'
@@ -13,6 +13,8 @@ let seen: string | undefined
 let view: Part[] | undefined
 let isTicking = false
 let isInteractive = false
+// Whether the pane opened for this Mission. After a resume it is filled first, and opens when the work goes on.
+let isShown = false
 
 async function refresh($: any) {
   const from = folder
@@ -39,12 +41,59 @@ async function refresh($: any) {
 
 const homeOf = async ($: any) => (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
 
-// The open Missions that list a session. Only those in the usual home, because another one stands in a CLAUDE.md.
-async function missionsOf($: any, session: string): Promise<string[]> {
+type Mission = { at: string; main: string }
+
+// Only those in the usual home, because another one stands in a CLAUDE.md.
+async function missionsOf($: any, isWanted: (main: string) => boolean): Promise<Mission[]> {
   const home = `${(await homeOf($))?.replaceAll('\\', '/')}/.lucid/missions`
-  const found = await Promise.all((await $.fs.list(home)).map(async (f: any) =>
-    isOpenFor(await $.fs.read(`${home}/${f.name}/mission.md`).catch(() => ''), session) ? [`${home}/${f.name}`] : []))
-  return found.flat()
+  const all: Mission[] = await Promise.all((await $.fs.list(home)).map(async (f: any) =>
+    ({ at: `${home}/${f.name}`, main: await $.fs.read(`${home}/${f.name}/mission.md`).catch(() => '') })))
+  return all.filter(one => isWanted(one.main ?? ''))
+}
+
+// When a file of the Mission last changed. A Ticket changes its own file, and not mission.md.
+async function lastWork($: any, { at, main }: Mission): Promise<number> {
+  const lists = await Promise.all(placesOf(main).map(place => $.fs.list(`${at}/${place}`.replace(/\/$/, '')).catch(() => [])))
+  return Math.max(0, ...lists.flat().filter((f: any) => f.name.endsWith('.md')).map((f: any) => f.mtimeMs))
+}
+
+// The Missions of a session, the one with the latest work first.
+async function listedIn($: any, session: string): Promise<string[]> {
+  const found = await missionsOf($, main => isOpenFor(main, session))
+  if (found.length < 2) return found.map(one => one.at)
+  const dated = await Promise.all(found.map(async one => ({ at: one.at, time: await lastWork($, one) })))
+  return dated.sort((a, b) => b.time - a.time).map(one => one.at)
+}
+
+// What Claude cannot know after a start of this kind.
+async function reminder($: any, e: { source: string; session_id: string; cwd?: string }): Promise<string | undefined> {
+  if (e.source === 'resume' || e.source === 'compact') {
+    const listed = await listedIn($, e.session_id).catch(() => [])
+    // A compaction keeps this module, and the pane knows what the session worked on last.
+    const missions = e.source === 'compact' && await isOpenNow($) ? [folder!, ...listed.filter(at => at !== folder)] : listed
+    const [at, ...others] = missions
+    if (at === undefined) return undefined
+    if (isInteractive && at !== folder) await show($, at).catch(() => {})
+    return `This session works in the Mission ${at}. ${others.length > 0 ? `It worked in ${others.join(' and in ')} before. The` : 'Its'} mission.md says where the work goes on.`
+  }
+  if (!isInteractive || e.source !== 'startup' && e.source !== 'clear') return undefined
+  if (await isOpenNow($)) return `The Mission pane still shows the Mission ${folder}, from before the chat was cleared. Go on with it only when the user asks to.`
+  const { cwd } = e
+  return cwd === undefined ? undefined : openLine((await missionsOf($, main => namesFolder(main, cwd))).map(one => one.main))
+}
+
+const isOpenNow = async ($: any) => folder !== undefined
+  && /^status: open\r?$/m.test(await $.fs.read(`${folder}/mission.md`).catch(() => '') ?? '')
+
+async function show($: any, at: string) {
+  folder = at
+  seen = undefined
+  view = undefined
+  isShown = false
+  await refresh($)
+  if (isTicking) return
+  isTicking = true
+  $.clock.every(2000, () => refresh($))
 }
 
 // Reading a mission.md fills an empty pane, and does not replace a Mission on show: a search for the right
@@ -57,23 +106,18 @@ async function follow($: any, tool: string, input: object) {
     if (at === folder || await $.fs.exists(`${at}/mission.md`).catch(() => false)) missions.push(at)
   const [at] = missions
   if (at === undefined || missions.length > 1) return
-  if (at === folder) return refresh($)
   const isWork = 'file_path' in input && tool !== 'Read'
     || named.some(f => f.folder === at && f.name !== 'mission.md')
-  if (folder !== undefined && !isWork) return
-  folder = at
-  seen = undefined
-  view = undefined
-  await refresh($)
-  void open($)
-  if (!isTicking) {
-    isTicking = true
-    $.clock.every(2000, () => refresh($))
-  }
+  if (at === folder) await refresh($)
+  else if (folder !== undefined && !isWork) return
+  else await show($, at)
+  if (!isShown) void open($)
 }
 
 async function open($: any) {
-  if (view !== undefined) await $.ui.open({ id: PANE, title: 'Mission' })
+  if (view === undefined) return
+  isShown = true
+  await $.ui.open({ id: PANE, title: 'Mission' })
 }
 
 export const register: Register = on => {
@@ -83,13 +127,10 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // After a compaction or a resume, Claude may no longer know which Mission the session works in.
-  on('classic.SessionStart', { source: ['resume', 'compact'] }, async ($, e, next) => {
+  on('classic.SessionStart', async ($, e, next) => {
     const result = await next(e)
-    const missions = await missionsOf($, e.session_id).catch(() => [])
-    if (missions.length === 0) return result
-    const text = `This session works in the Mission ${missions.join(' and in ')}. Its mission.md says where the work goes on.`
-    return { ...result, additionalContext: [...(result.additionalContext ?? []), text] }
+    const text = await reminder($, e).catch(() => undefined)
+    return text === undefined ? result : { ...result, additionalContext: [...(result.additionalContext ?? []), text] }
   })
 
   on('command.run', { command: 'mission' }, async $ => {

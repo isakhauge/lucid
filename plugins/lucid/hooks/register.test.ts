@@ -3,7 +3,7 @@ import { expect, test } from 'claude-code/testing'
 
 const pane = { plugin: 'lucid', component: 'Pane', requestId: 'mission', props: { title: 'Mission', isFocused: false, bodyColumns: 50, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } } as const
 const main = '---\nstatus: open\nnext: stage one\n---\n# Why the river rises\n\n## Log\n\n- 2026-12-20: gauge data\n'
-const log = '---\nstatus: open\nnext: pick\n---\nGoal: Why the river rises\nStage: 1, is snowmelt enough?\nEvidence: gauge data, `research-gauge.md`\nCandidate: what about rain?\n'
+const log = '---\nstatus: open\nnext: pick\n---\nGoal: Why the river rises\nStage: 1, is snowmelt enough?\nEvidence: gauge data, `research-gauge.md`\nCandidate: what about rain?\nRecommended: what about rain?, because it is cheap\n'
 
 const setup = (on: any, opened: string[]) => {
   on('session.start', (_: any, e: any) => ({ cwd: e.cwd }))
@@ -34,7 +34,7 @@ test('shows the parts, and whose turn it is, on each surface once a Mission is r
 })
 
 // Missions by folder, each a set of files. HOME is /h.
-const world = (on: any, missions: Record<string, Record<string, string>>) => {
+const world = (on: any, missions: Record<string, Record<string, string>>, times: Record<string, number> = {}) => {
   const opened: string[] = []
   const texts = new Map(Object.entries(missions).flatMap(([dir, files]) =>
     Object.entries(files).map(([name, text]) => [`${dir}/${name}`, text] as const)))
@@ -46,8 +46,9 @@ const world = (on: any, missions: Record<string, Record<string, string>>) => {
   on('env.get', (_: any, e: any) => ({ value: e.name === 'HOME' ? '/h' : undefined }))
   on('fs.exists', (_: any, e: any) => ({ value: texts.has(e.path) }))
   on('fs.list', (_: any, e: any) => ({ value: Object.entries(missions[e.path] ?? {}).map(([name, text]) =>
-    ({ name, kind: name.endsWith('.claim') ? 'dir' : 'file', size: text.length, mtimeMs: 1, isLink: false })) }))
+    ({ name, kind: name.endsWith('.claim') ? 'dir' : 'file', size: text.length, mtimeMs: times[`${e.path}/${name}`] ?? 1, isLink: false })) }))
   on('fs.read', (_: any, e: any) => ({ value: texts.get(e.path) }))
+  on('classic.SessionStart', () => ({ additionalContext: ['of another hook'] }))
   return opened
 }
 const mission = (goal: string) => `---\nstatus: open\nnext: plan it\n---\n# ${goal}\n\n## Log\n\n- 2026-12-20: opened\n`
@@ -211,24 +212,76 @@ test('reads a Mission with a layout in its folders, and a flat one only as a fla
   expect(await shows($, /Ready: 01: First/)).toBe(true)
 })
 
+const listed = (goal: string, status = 'open') =>
+  mission(goal).replace('status: open', `status: ${status}`).replace('## Log', '## Sessions\n\n- 2026-12-20: s1\n\n## Log')
+const told = async ($: any, source: string, session_id: string, cwd = '/') =>
+  (await $.classic.SessionStart({ source, session_id, cwd } as any)).additionalContext?.join('\n')
+const HOME_OF = '/h/.lucid/missions'
+
 test('after a resume or a compaction, says in which open Mission the session works', async ($, on) => {
-  const listed = (goal: string, status = 'open') =>
-    mission(goal).replace('status: open', `status: ${status}`).replace('## Log', '## Sessions\n\n- 2026-12-20: s1\n\n## Log')
   const missions: Record<string, Record<string, string>> = {
-    '/h/.lucid/missions': { a: '', b: '', c: '' },
+    [HOME_OF]: { a: '', b: '', c: '' },
     [A]: { 'mission.md': listed('Goal A') },
     [B]: { 'mission.md': mission('Goal B') },
-    '/h/.lucid/missions/c': { 'mission.md': listed('Goal C', 'done') },
+    [`${HOME_OF}/c`]: { 'mission.md': listed('Goal C', 'done') },
   }
   world(on, missions)
-  on('classic.SessionStart', () => ({ additionalContext: ['of another hook'] }))
-  const told = async (source: string, session_id: string) =>
-    (await $.classic.SessionStart({ source, session_id } as any)).additionalContext?.join('\n')
   for (const source of ['resume', 'compact'])
-    expect(await told(source, 's1')).toBe(`of another hook\nThis session works in the Mission ${A}. Its mission.md says where the work goes on.`)
-  for (const source of ['startup', 'clear', 'fork']) expect(await told(source, 's1')).toBe('of another hook')
-  expect(await told('resume', 's2')).toBe('of another hook')
-  delete missions['/h/.lucid/missions']
+    expect(await told($, source, 's1')).toBe(`of another hook\nThis session works in the Mission ${A}. Its mission.md says where the work goes on.`)
+  for (const source of ['startup', 'clear', 'fork']) expect(await told($, source, 's1')).toBe('of another hook')
+  expect(await told($, 'resume', 's2')).toBe('of another hook')
+  delete missions[HOME_OF]
   delete missions[A]
-  expect(await told('compact', 's1')).toBe('of another hook')
+  expect(await told($, 'compact', 's1')).toBe('of another hook')
+})
+
+test('names the Mission with the latest work first, also when only a Ticket of it changed', async ($, on) => {
+  world(on, {
+    [HOME_OF]: { a: '', b: '' },
+    [A]: { 'mission.md': listed('Goal A') },
+    [B]: { 'mission.md': listed('Goal B').replace('next: plan it', 'next: plan it\nlayout: 2') },
+    [`${B}/building/tickets`]: { '01-a.md': '---\nstatus: open\n---\n# 01: First\n' },
+  }, { [`${A}/mission.md`]: 5, [`${B}/building/tickets/01-a.md`]: 9 })
+  expect(await told($, 'resume', 's1')).toContain(`This session works in the Mission ${B}. It worked in ${A} before.`)
+})
+
+test('after a resume, /mission shows the Mission, and the pane opens by itself once the work goes on', async ($, on) => {
+  const opened = world(on, { [HOME_OF]: { a: '', b: '' }, [A]: { 'mission.md': listed('Goal A') }, [B]: { 'mission.md': mission('Goal B') } })
+  await start($)
+  await told($, 'resume', 's1')
+  expect(opened.length).toBe(0)
+  expect(await shows($, /Goal A/)).toBe(true)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  expect(opened.length).toBe(1)
+  const ran: any = await $.command.run({ command: 'mission', args: '' } as any)
+  expect(/pane opened/.test(JSON.stringify(ran))).toBe(true)
+})
+
+test('after a compaction, knows the Mission on show, also when it lists no session', async ($, on) => {
+  world(on, { [HOME_OF]: { a: '', b: '' }, [A]: { 'mission.md': listed('Goal A') }, [B]: { 'mission.md': mission('Goal B') } })
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${B}/mission.md` })
+  expect(await told($, 'compact', 's2')).toContain(`This session works in the Mission ${B}. Its`)
+  expect(await told($, 'compact', 's1')).toContain(`This session works in the Mission ${B}. It worked in ${A} before.`)
+  expect(await shows($, /Goal B/)).toBe(true)
+})
+
+test('after /clear, says which Mission the pane still shows', async ($, on) => {
+  world(on, { [HOME_OF]: { a: '' }, [A]: { 'mission.md': mission('Goal A') } })
+  await start($)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  expect(await told($, 'clear', 's3')).toBe(`of another hook\nThe Mission pane still shows the Mission ${A}, from before the chat was cleared. Go on with it only when the user asks to.`)
+})
+
+test('a new session in a folder with open Missions hears of them in one line, with a person only', async ($, on) => {
+  const at = (goal: string) => mission(goal).replace('## Log', '## Repos\n\n- /w/shop, branch `main`\n\n## Log')
+  world(on, { [HOME_OF]: { a: '', b: '' }, [A]: { 'mission.md': at('Goal A') }, [B]: { 'mission.md': mission('Goal B') } })
+  expect(await told($, 'startup', 's9', '/w/shop/src')).toBe('of another hook')
+  await start($)
+  const line = 'of another hook\nLucid has 1 open Mission for this folder, with the goal "Goal A". If the user wants to go on with earlier work, use lucid:workspace. Otherwise do not mention it.'
+  expect(await told($, 'startup', 's9', '/w/shop/src')).toBe(line)
+  expect(await told($, 'clear', 's9', '/w/shop')).toBe(line)
+  expect(await told($, 'startup', 's9', '/w/other')).toBe('of another hook')
+  expect(await shows($, /No Mission is open/)).toBe(true)
 })
