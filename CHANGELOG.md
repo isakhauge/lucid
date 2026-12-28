@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+- **"Stop" now means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
+- **Nothing ends without a word.** Before Lucid closes or drops a Mission, it names what is still open in it and asks. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
+- **What has ended can be opened again**: a Mission, an expedition or a ticket, each with the date and your reason. You can also change the goal of a Mission, and its log keeps the old one.
+- **Less is lost when a session is cut off.** Research saves each source as soon as it is read, a search for a bug saves each suspect that it ruled out, and a dream saves its four goals when it shows them. A question that the first source settles, or a bug whose first suspect is the cause, is saved as before.
+- **Lucid asks before it builds against an earlier decision.** Until now, it could build first and name the conflict afterwards.
+- **Lucid knows your own ticket.** A claim on a ticket now holds the ID of the session. If you come back in another one, Lucid asks whether the ticket is still open in another window.
+- **Before you drop a ticket that others wait for, Lucid names them** and asks what happens with each.
+- **A handoff counts as taken only after you say yes to its next step.** If you only look at it, it is offered again.
+- **"Save this" keeps the reply as it stood.** After a long chat, Lucid looks for it in the transcript of the session on your computer. If it cannot find it, it says that it saves a retold version.
+- These changes are texts for the model. They were checked without a model, and not yet tried with one.
+
 ## 0.18.0 - 2026-12-28
 
 ### What changed
