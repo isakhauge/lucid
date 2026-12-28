@@ -143,7 +143,7 @@ capabilities:
       deliverable: the Tickets of one piece of work with their state, and the ones that are ready, in order
       status: active
     - name: tracking-move-ticket
-      deliverable: one Ticket in its next state, claimed, released, updated or closed, with the reason or the result written on it
+      deliverable: one Ticket in its next state, claimed, given back, updated, closed or given up, with the reason or the result written on it
       status: active
   workspace:
     - name: workspace-resume-work
@@ -156,10 +156,10 @@ capabilities:
       deliverable: the gallery of one Mission, open in the browser, with every Artifact that has a readable note
       status: active
     - name: workspace-toss-version
-      deliverable: one version of an Artifact set aside with its reason and no work lost, or back beside its rivals
+      deliverable: one version of an Artifact set aside with its reason and no work lost, or back beside the others
       status: active
     - name: workspace-clear-files
-      deliverable: a home of Missions without the ones the user chose to clear
+      deliverable: a home of Missions without the ones the user chose to delete
       status: active
     - name: workspace-pack-session
       deliverable: one handoff file that lets a new session or person go on with the work
@@ -173,7 +173,7 @@ capabilities:
       deliverable: "one saved handoff that the user picked, checked against the project as it stands, with the next step"
       status: active
     - name: handoff-clear-files
-      deliverable: a home of handoffs without the ones the user chose to clear
+      deliverable: a home of handoffs without the ones the user chose to delete
       status: active
   git:
     - name: git-commit-changes

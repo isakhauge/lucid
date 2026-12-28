@@ -19,8 +19,8 @@ Keep `--cwd=/`: without it, Bun can run code of the project before the script st
 ## Two versions
 
 - Each version in code gets a new worktree and a new branch with its own name, such as `late-orders-b`. The worktree reference would hand back one that exists: leave that one to its version.
-- A rival starts from the same commit as the first version, the one in its `source`, and uses the same made-up data, so that only the idea differs. If the files changed since that commit, the skill says what to do.
-- Two versions in code of one question can have a worktree at a time. When the user wants a third, make none. Say so, and ask which of the two to toss first. After the answer, `lucid:workspace` tosses that one by its name.
+- A second version starts from the same commit as the first version, the one in its `source`, and uses the same made-up data, so that only the idea differs. If the files changed since that commit, the skill says what to do.
+- Two versions in code of one question can have a worktree at a time. When the user wants a third, make none. Say so, and ask which of the two to set aside first. After the answer, `lucid:workspace` sets that one aside by its name.
 - Both can run at once: start each with its own note and its own worktree, and the script gives each a port. They share the cookies of the browser, so if a version sets one, tell the user to open the other in a private window.
 - Show the gallery again after each start and stop. It links a version that runs, and it cannot notice a change by itself.
 

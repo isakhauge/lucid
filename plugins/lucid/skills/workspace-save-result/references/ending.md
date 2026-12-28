@@ -1,8 +1,8 @@
 # When a Mission ends, opens again or gets another goal
 
-Nothing ends while something in it is open, unless the user knows and says so. One that is old, quiet or replaced by another stays `open` until they do.
+Nothing ends while something in it is open, unless the user knows and says so. One that is old or replaced by another stays `open` until they do.
 
-## Close or drop it
+## Close it or give it up
 
 1. Find what is still open in the Mission: each file with `status: open`, such as an expedition log, a plan, a map or a Ticket, each claim, and each worktree in "Repos" without "Removed on". Read only opening lines, in the folders of its layout. To close it as `done`, compare what was found and made with the goal too.
 2. If something is open, the goal is not reached, or a skill wants the end and the user has not said yes to it, ask, all in one question. Name each open part in one line, with what is left of it and the full path of a worktree, and say what the goal still lacks. Leave out a part that the sender's question named already. The choices:
@@ -12,8 +12,8 @@ Nothing ends while something in it is open, unless the user knows and says so. O
 
    If the user asked for the end, nothing is open and the goal is reached or given up, ask nothing.
 3. Settle what the user chose. An expedition log gets its closing summary from the skill that keeps it, and a Ticket is moved by the skill that moves Tickets: hand each to the Front Door whose description fits. `lucid:git` removes a worktree. Change nothing that the user left.
-4. In `mission.md`, set `status`, `updated` and `next: none`, remove `waits-for`, and add one line to the log: `- <YYYY-MM-DD>: Done, because <what shows that the goal is reached>`, or the line for a dropped one from [the workflow file reference](workflow-files.md). Without a reason from the user, write "no reason given". Leave "Repos" as it is.
-5. Say that its files, branches and the worktrees that were left stay, that it is no longer among the open ones, and that it can be opened again or cleared.
+4. In `mission.md`, set `status`, `updated` and `next: none`, remove `waits-for`, and add one line to the log: `- <YYYY-MM-DD>: Done, because <what shows that the goal is reached>`, or the line for one that was given up from [the workflow file reference](workflow-files.md). Without a reason from the user, write "no reason given". Leave "Repos" as it is.
+5. Say that its files, branches and the worktrees that were left stay, that it is no longer among the open ones, and that it can be opened again or deleted.
 
 ## Open it again
 

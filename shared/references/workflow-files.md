@@ -65,7 +65,7 @@ next: <the next step, in one line>
 
 - `open`: there is more to do. A pause is `open` too, with a `next` that says where to go on. When that is the user's move, such as a pick or an answer, add the line `waits-for: you` below `next`, and remove it when they have answered.
 - `done`: the result is complete. In `mission.md`, the goal is reached.
-- `dropped`: the user gave it up. The file then has `status: dropped` and `next: none`, and its last entry says why: `- <YYYY-MM-DD>: Dropped, because <the user's reason>`.
+- `dropped`: the user gave it up. Say "given up" to them, and not "dropped". The file then has `status: dropped` and `next: none`, and its last entry says why: `- <YYYY-MM-DD>: Dropped, because <the user's reason>`.
 
 A Mission that ends changes no other file in it. Everything that has ended can be opened again: set `status: open` and a new `next`, and add the entry `- <YYYY-MM-DD>: Opened again, because <reason>`. Older files say "Open again". When the user changes the goal of a Mission, the new one takes the place of the heading, and the log gets `- <YYYY-MM-DD>: Goal changed, because <reason>. Before: <the old goal>`.
 

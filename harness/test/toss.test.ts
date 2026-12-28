@@ -101,8 +101,8 @@ describe("an ignored .env", () => {
     expect(git(shop, "ls-tree", "-r", "--name-only", "late-orders-a")).not.toContain(".env");
   });
 
-  test("the skill takes the wish to toss for no yes to it", () => {
-    expect(body("workspace-toss-version")).toContain("the wish to toss is no such yes");
+  test("the skill takes the wish to set a version aside for no yes to it", () => {
+    expect(body("workspace-toss-version")).toContain("the wish to set it aside is no such yes");
     expect(body("git-arrange-checkouts")).toContain("A yes to the removal alone is not enough");
   });
 });

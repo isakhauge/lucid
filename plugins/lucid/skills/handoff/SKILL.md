@@ -21,7 +21,7 @@ Input: work to pass on, a saved handoff to pick up, saved handoffs to delete, or
 |---|---|---|---|
 | the work of this session, for a later session or another agent, tool, computer or person | `lucid:handoff-pack-session` | the path of one saved handoff file, and how to go on from it | `/lucid:handoff` in the new session |
 | a saved handoff to go on from, the latest or an earlier one | `lucid:handoff-resume-session` | the picked handoff, what changed since, and its next step | the handoff's own next step |
-| saved handoffs to delete, one or more or all | `lucid:handoff-clear-files` | what was deleted and what is left, or that there was nothing to clear | none |
+| saved handoffs to delete ("clear"), one or more or all | `lucid:handoff-clear-files` | what was deleted and what is left, or that there was nothing to delete | none |
 
 1. Match the request to one row. If it says nothing more, let the session decide. A session that has done work before this request, such as a changed file, a finding or a decision, takes the first row. A fresh session takes the second. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when one row is chosen, or the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when that skill reaches its own end.

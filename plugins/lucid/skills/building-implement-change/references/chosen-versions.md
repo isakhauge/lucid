@@ -10,7 +10,7 @@ Delegate to `lucid:workspace` for the Mission, and read the note of the version 
 
 Take the first line that fits:
 
-1. **Nothing is chosen**, or the request names a version that is not. Say what the notes say, with the reason of a rejected one. Ask whether to choose it and build it, and name the rivals that this sets aside. After a yes, have `lucid:workspace` write the verdict. To name a version in this request is not yet to choose it.
+1. **Nothing is chosen**, or the request names a version that is not. Say what the notes say, with the reason of a rejected one. Ask whether to choose it and build it, and name the other versions that this sets aside. After a yes, have `lucid:workspace` write the verdict. To name a version in this request is not yet to choose it.
 2. **It is outdated, or its files changed.** Ask `lucid:git` whether a file in the `source` line changed between that commit and the commit that the work starts from, or has uncommitted changes. If so, say which file and what is different, and ask: build it on the changed files, or make a new version first. For the first, have `lucid:workspace` record the version as chosen again if it was marked as outdated. For the second, have it marked as outdated, and stop: the Front Door routes the new version. If the source names no commit that git can find, say that this could not be checked, and ask whether to go on.
 
 ## What to take over
@@ -46,4 +46,4 @@ Add to the report:
 - for a version in code: each part of its code that you took over, with the file it came from, or that there is none, and what you left out
 - how to look at it: the full path of the worktree, and the command or the page to open there
 
-Have `lucid:workspace` add a line to the log of the Mission: which version was built, on which branch and at which commit. A version in code keeps its worktree and its branch, so say how to toss it. Then ask about the branch of the change, as the worktree reference says. The choice of a version is no yes to a merge.
+Have `lucid:workspace` add a line to the log of the Mission: which version was built, on which branch and at which commit. A version in code keeps its worktree and its branch, so say how to set it aside. Then ask about the branch of the change, as the worktree reference says. The choice of a version is no yes to a merge.
