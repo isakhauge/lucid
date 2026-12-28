@@ -1,6 +1,6 @@
 ---
 name: workspace
-description: Mission archivist that resumes, saves and clears the state of long-running work. Use when resuming a Mission, saving a result in one, showing or tossing its mockups, or dropping or clearing one with the workflow files in it.
+description: Mission archivist that goes on with earlier work, and saves and clears its state. Use when told to continue or go on in a new chat, or to resume, drop or clear a Mission, save a result in it, or show or toss its mockups.
 argument-hint: "[what to resume, save, show or toss, the Mission to drop or clear, or all]"
 metadata:
   task-type: judgment
@@ -19,7 +19,7 @@ Input: saved work to resume, save, show, drop or clear, a version to toss or bri
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| work on a goal that may have saved files, at its start or to go on | `lucid:workspace-resume-work` | the Mission's path, its files, what is settled and what is open |
+| work on a goal that may have saved files, at its start or to go on, or only "continue" | `lucid:workspace-resume-work` | the user's answer to where the work stands, or the Mission's path, what is settled and what comes next |
 | a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
 | a Mission to drop, close or open again | `lucid:workspace-save-result` | its new `status` |
 | the Artifacts of a Mission, such as mockups, to look at | `lucid:workspace-show-artifacts` | the path of the open gallery, and what it could not show |
@@ -27,14 +27,14 @@ Input: saved work to resume, save, show, drop or clear, a version to toss or bri
 | saved Missions to clear, one or all | `lucid:workspace-clear-files` | what was deleted and what is left, or that there was nothing to clear |
 | the work of this session to pass to another session, agent, tool or person, or a saved handoff to pick up or delete | `lucid:handoff` | the path of the handoff, or the picked one with its next step, or what was deleted |
 
-1. Match the request to one row. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, such as build output, branches or ADRs, delete nothing and name the command that fits. Done when one row fits, or none does and the request is settled.
+1. Match the request to one row. If no row fits, say in one line that this command does not cover the request. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, such as branches or ADRs, delete nothing and name the command that fits. Done when one row fits, or none does and the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. A skill that is loaded already in this session needs no second load. Done when that skill reaches its own end.
 3. Compose: if another skill sent the request, give it the result and go on with that skill. Otherwise give the user what the skill reported. Done when the result is where it belongs.
 
 ## Invariants
 
 - Every saved state of a Mission but the text of its Tickets goes through here, from a user or from another skill.
-- This Front Door only routes and composes. It reads, writes and deletes nothing itself.
+- This Front Door only routes and composes. It reads, writes and deletes nothing.
 
 ## Definition of done
 

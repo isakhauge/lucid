@@ -1,0 +1,10 @@
+# After a merge
+
+What to do when `lucid:git` answers `merged`, `gone` or `not checked` for a branch of an open Mission.
+
+- **All its work is merged**: at least one branch is `merged`, or `gone` with a merged pull request, and none is `not merged` or `not checked`. If no Ticket is open either, ask this in place of "Go on?": close the Mission as `done`, because its goal is reached, and remove its worktrees; or only remove the worktrees; or keep everything. Name the goal, the `next` of `mission.md`, each branch with its pull request, and each worktree by its full path.
+- **A Ticket or another branch is still open**: offer only to remove each worktree whose own branch is `merged`.
+- **`not checked`**: say why, and keep that branch, its worktree and the Mission as they are. If a pull request is merged without the last commits of its branch, say that too.
+- **A skill sent the request to start new work**: ask nothing, and give back what is merged.
+
+After a yes, Delegate the removal of exactly the named worktrees to `lucid:git`, which checks each one again and keeps the branch. Then Delegate the removal, and `done` if the user chose it, to `lucid:workspace-save-result`. If `lucid:git` keeps a worktree, the Mission stays open: say why.
