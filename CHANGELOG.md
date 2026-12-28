@@ -2,12 +2,14 @@
 
 ## Unreleased
 
-### What changed
 - **A new Mission sorts its files into folders.** `mission.md` is the only loose file, so you see at once where to start. What was found out is in `research/`, what was decided in `planning/`, what is built in `building/`, and the code that Lucid works on in `worktrees/`. The files keep their names. [The guide](https://github.com/isakhauge/lucid/blob/main/docs/guide.md#missions) shows the whole folder.
-  - Missions that you have already stay as they are. Lucid goes on with them in the old layout and moves nothing.
-  - If several computers or tools share your `~/.lucid`, update Lucid on each. An older version does not find the files in the new folders.
-- **A handoff is now saved in the Mission of its work**, in `handoffs/`. Only a session without a Mission still saves it in `~/.lucid/handoffs/`. `/lucid:handoff` looks in both places, so your older handoffs still work. When you clear a Mission, its handoffs go with it, and Lucid names each one before you confirm.
+- **Your older Missions stay as they are, and still work.** Lucid goes on with them in the old layout and moves nothing.
+- **A handoff is now saved in the Mission of its work**, in `handoffs/`, also when the Mission is an old one. Only a session without a Mission still saves it in `~/.lucid/handoffs/`. `/lucid:handoff` looks in both places, so the handoffs that you have already still work.
+- **When you clear a Mission, the handoffs in it are deleted too.** Lucid names each one before you confirm.
+- **If several computers or tools share your `~/.lucid`, update Lucid on each.** An older version does not find the files in the folders of a new Mission.
+- We tried these changes in 8 test cases with a model. All 8 passed, but each ran only once.
 - When you work on Lucid's own skills, `bun run harness store repair --apply` now saves its copy of the Store in `~/.lucid/harness/backups/`. Until now, the copy lay beside the Store. Older copies stay where they are.
+- These skills have a new version number, but work as before, because only their tests changed: `building-cover-code`, `building-prototype-design`, `inquiry-diagnose-bug`, `language-compress-prose`, `language-define-term`, `language-simplify-prose` and `planning-record-decision`.
 
 ## 0.16.0 - 2026-12-28
 
