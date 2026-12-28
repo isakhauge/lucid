@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: first principles and the smallest independent parts
-  version: 0.4.1
+  version: 0.5.0
   status: active
   requires: lucid:workspace
 ---

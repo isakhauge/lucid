@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: options compared against stated criteria, ending in one recommendation
-  version: 0.4.2
+  version: 0.5.0
   status: active
   purpose: preference
   requires: lucid:workspace

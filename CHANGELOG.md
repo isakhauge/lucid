@@ -1,14 +1,32 @@
 # Changelog
 
-## Unreleased
+## 0.18.0 - 2026-12-28
 
-- **Work that starts outside an expedition can now be kept.** A critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill are saved by the same rule as a review: only for a reason, such as when you say that the work goes on later, or when a Mission for it is open. Otherwise nothing is saved, and the reply ends with "Say 'save this' to keep it."
-- **One goal keeps one Mission, also when you use other words for it.** Before Lucid opens a new Mission, it looks at the open ones of the same repo, and saves in the one that has the same goal.
+### What changed
+- **Results from outside an expedition can now be kept too.** Lucid can save a critique, a pre-mortem, a broken-down problem, a comparison of options or the check of a skill in a Mission, the folder for one goal. It does so only for a reason, such as when you say that the work goes on later, or when a Mission for that goal is open. Otherwise it saves nothing, and the reply ends with "Say 'save this' to keep it."
+- **One goal keeps one Mission, also when you use other words for it.** Before Lucid opens a new Mission, it looks at the open ones of the same repo. If one of them has the same goal, the result goes there.
 - **"Save this" has names for four more results:** `explanation-<concept>.md` and `history-<topic>.md` in `research/`, `names-<concept>.md` in `planning/`, and `check-<skill>.md` in `building/`.
-- **Each Mission lists its sessions.** `mission.md` now holds the ID of each Claude Code session that opened the Mission or saved something in it, with the date. It holds no text from the chat. If you share a `mission.md`, these IDs go along. The Mission pane shows the newest three.
-- **After a resume or a compaction, Lucid tells Claude which open Mission the session works in.** To find it, Lucid reads the `mission.md` of each Mission in `~/.lucid/missions/`. It does not find a Mission that you keep somewhere else.
-- Your older Missions work as before. The list of sessions is added when a session next saves something in one.
-- We tried the new instructions in 5 test cases with a model. In three, a result joined the open Mission with the same goal in other words, and in one, a small question saved nothing. These four passed, but each ran only once. The fifth, a new goal beside an open Mission, failed at first, because Lucid did not find a Mission that names a folder inside the repo. We fixed that, and the case then passed 3 times out of 3. The four new names and the reminder after a resume or a compaction were tested without a model.
+- **Each Mission lists its sessions.** `mission.md` now holds the date and the ID of each Claude Code session that opened the Mission or saved something in it. It holds no text from the chat. If you share a `mission.md`, these IDs go along. The Mission pane shows the newest three.
+- **After you resume a session, or after its chat is compacted, Lucid tells Claude which open Mission the session works in.** To find it, Lucid reads the `mission.md` of each Mission in `~/.lucid/missions/`. It does not find a Mission that you keep somewhere else.
+- **Your older Missions still work, and nothing in them moves.** One gets its list of sessions when a session next saves something in it.
+- We tried the new instructions in 5 test cases with a model. Four passed, but each ran only once. The fifth, a new goal beside an open Mission, failed at first. We fixed the cause, and it then passed 3 times out of 3. The four new names and the reminder about the open Mission were tested without a model.
+- `building-inspect-changes` has a new version number, but works as before, because only its tests changed.
+
+### Skill versions
+- authoring-check-skill: 0.8.0 → 0.9.0 (minor: wording; feature)
+- building-inspect-changes: 0.5.0 → 0.5.1 (patch: fix)
+- expedition-pursue-goal: 0.8.0 → 0.9.0 (minor: feature)
+- planning-weigh-options: 0.4.2 → 0.5.0 (minor: wording; feature)
+- thinking-critique-idea: 0.4.1 → 0.5.0 (minor: wording; feature)
+- thinking-decompose-problem: 0.4.1 → 0.5.0 (minor: wording; feature)
+- thinking-premortem-plan: 0.4.3 → 0.5.0 (minor: wording; feature)
+- workspace-clear-files: 0.6.0 → 0.7.0 (minor: feature)
+- workspace-resume-work: 0.5.0 → 0.6.0 (minor: feature)
+- workspace-save-result: 0.6.0 → 0.7.0 (minor: wording; feature)
+- workspace-toss-version: 0.3.0 → 0.4.0 (minor: feature)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.17.0 - 2026-12-28
 
