@@ -7,7 +7,7 @@ metadata:
   deliverable: "a check report: Linter findings, the Verdict against the Baseline, and the fix order"
   version: 0.8.0
   status: active
-  requires: lucid:git
+  requires: lucid:git lucid:workspace
 ---
 ## North star
 
@@ -33,7 +33,7 @@ Input: the name of a skill in `plugins/lucid/skills/`.
 6. Run `lucid-harness:eval` with `<name> --estimate` (or `bun run harness eval <name> --estimate`), which costs nothing. Show the user the agent runs and the cap from its output, and ask whether to run the paid Evals. Done when the user has said yes or no.
 7. If the user said yes, run `lucid-harness:eval` with `<name> --paid` (or `bun run harness eval <name> --paid`). Read the Verdict for the skill: `no regression`, `inconclusive`, `confirmed` or `no baseline`. If the run stopped at the cap, say that the results are partial. If the user said no, record that the Evals did not run. Done when you have the Verdict, or the reason there is none.
 8. Put the fixes in order. Lint errors come first, then a `confirmed` regression and each failed case, then the warnings and the review findings, then an `inconclusive` Verdict. For each rule ID, read its statement with the Harness MCP tool `lucid-harness:standard_rule` (or `bun run harness standard rule <ID>`) and give the fix it asks for. Done when each finding has one fix in the order.
-9. Report in three parts: the Linter findings, with the review findings after them; the Verdict against the Baseline; and the fix order. Done when the user has the report.
+9. Report in three parts: the Linter findings, with the review findings after them; the Verdict against the Baseline; and the fix order. Save the result as `check-<skill>.md` through `lucid:workspace`, when the rule on saving below asks for it. Done when the user has the report, and so does the Workflow File, if one is saved.
 
 ## Invariants
 
@@ -42,7 +42,8 @@ Input: the name of a skill in `plugins/lucid/skills/`.
 - Paid Evals run only on a clean lint, after the free estimate, and only when the user says yes.
 - `no regression` means only that no drop was seen. It is not a gain, also when the mean rose: word it as "no drop was seen".
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
+- Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
 
 ## Definition of done
 
-One check report, written in full sentences, in three parts: the Linter findings, each with its rule ID, file and severity, then the review findings, each with its place; the Verdict against the Baseline, or the reason there is none; and the fix order, lint errors first, one fix for each finding. Stop when the user has the report.
+One check report, written in full sentences, in three parts: the Linter findings, each with its rule ID, file and severity, then the review findings, each with its place; the Verdict against the Baseline, or the reason there is none; and the fix order, lint errors first, one fix for each finding. Stop when the user has the report, and so does the Workflow File, if one is saved.
