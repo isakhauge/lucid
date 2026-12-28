@@ -1,6 +1,7 @@
 ---
 tags: [quality]
 max_turns: 40
+timeout_seconds: 1800
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, Agent, WebSearch, WebFetch]
 ---
 The home of Missions is .lucid/missions in this folder. First write .lucid/missions/quiet-server/expedition-quiet-server.md with exactly this text:

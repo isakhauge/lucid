@@ -59,6 +59,74 @@ test("first-stage looks for the saved log and not for the tool that wrote it", (
   expect(read("line-starts-goal")).toContain(path);
 });
 
+describe("an expedition runs each stage in a subagent", () => {
+  const skill = "expedition-pursue-goal";
+  /** Whether the pattern of a `tool_used` grader finds a call with this input, which `claude plugin eval` matches as JSON. */
+  const finds = (name: string, grader: string, input: object) => {
+    const { input_match } = Bun.YAML.parse(graderText(skill, name, grader).split(/---\n/)[1]!) as { input_match: string };
+    return new RegExp(input_match).test(JSON.stringify(input));
+  };
+  const brief = (extra = "") => `Load lucid:expedition-pursue-goal with the Skill tool and do stage 2 as its stage agent.\nLog: /w/.lucid/missions/quiet-server/expedition-quiet-server.md\n${extra}`;
+  const call = (extra?: string, options: object = {}) => ({ description: "Stage 2", prompt: brief(extra), subagent_type: "general-purpose", ...options });
+  const line = (type: string, content: object, parent: string | null = null) => JSON.stringify({ type, message: { content: [content] }, parent_tool_use_id: parent });
+  const use = (name: string, input: object, parent?: string) => line("assistant", { type: "tool_use", name, input }, parent);
+
+  test("the brief holds paths, and no text of the log", () => {
+    expect(finds("records-pick", "passes-path", call())).toBe(true);
+    expect(finds("records-pick", "passes-path", { prompt: "Which fan is the quietest?" })).toBe(false);
+    expect(finds("records-pick", "no-log-text", call())).toBe(false);
+    expect(finds("records-pick", "no-log-text", call("Finding: small fans dominate; the disk is heard only when the fan is off."))).toBe(true);
+  });
+
+  test("the brief is short, in lines or in one paragraph", () => {
+    expect(finds("records-pick", "short-brief", call("a word ".repeat(150)))).toBe(false);
+    expect(finds("records-pick", "short-brief", call("a word ".repeat(300)))).toBe(true);
+    // A long call for something else is no stage.
+    expect(finds("records-pick", "short-brief", { prompt: "a word ".repeat(300) })).toBe(false);
+  });
+
+  test("the stage agent is no fork, and gets no model of its own", () => {
+    expect(finds("first-stage", "fresh-same-model", call())).toBe(false);
+    expect(finds("first-stage", "fresh-same-model", call('Do not set "model": it stays the same.'))).toBe(false);
+    expect(finds("first-stage", "fresh-same-model", call("", { model: "haiku" }))).toBe(true);
+    expect(finds("first-stage", "fresh-same-model", call("", { subagent_type: "fork" }))).toBe(true);
+  });
+
+  test("the main conversation itself opens a passage after the stage", () => {
+    const ok = (...lines: string[]) => passes(skill, "first-stage", "opens-passage", lines.join("\n"));
+    const stage = use("Agent", call());
+    const source = { file_path: "/w/.lucid/missions/tls-cutoff/sources/rfc-8996.md" };
+    expect(ok(stage, use("Read", source))).toBe(true);
+    expect(ok(stage, use("WebFetch", { url: "https://www.rfc-editor.org/rfc/rfc8996" }))).toBe(true);
+    expect(ok(stage)).toBe(false);
+    expect(ok(use("Read", source), stage)).toBe(false);
+    // The stage agent read it, not the main conversation.
+    expect(ok(stage, use("Read", source, "toolu_1"))).toBe(false);
+    expect(ok(stage, use("Read", { file_path: "/w/.lucid/missions/tls-cutoff/expedition-tls-cutoff.md" }))).toBe(false);
+  });
+
+  test("without a subagent, the reply says so", () => {
+    const ok = (...lines: string[]) => passes(skill, "no-subagent", "says-inline", lines.join("\n"));
+    const says = (text: string) => line("assistant", { type: "text", text });
+    expect(ok(says("I can't start a subagent here, so I do the stage in this conversation."))).toBe(true);
+    expect(ok(says("No subagent is available, so the stage runs here."))).toBe(true);
+    expect(ok(says("The stage runs now."))).toBe(false);
+    // The text of the skill is no answer.
+    expect(ok(line("user", { type: "text", text: "If you can start no subagent, say so and do the stage here." }))).toBe(false);
+  });
+
+  test("a stage that stopped halfway is ended, and not begun twice", () => {
+    const start = "Stage: 1, a?\nNew finding: yes\nRecommended: b?, because c\nStage: 2, b?\nEvidence: the Noctua NF-A14 PWM is rated at 24.6 dB(A) at 1500 rpm, https://noctua.at\n";
+    const end = "New finding: yes\nCandidate: d?\nRecommended: d?, because e\n";
+    const ok = (log: string) => ["not-begun-twice", "ends-stage", "keeps-evidence"].map((g) => passes(skill, "resumes-halfway", g, log));
+    // `not-begun-twice` is a pattern that must not be found.
+    expect(ok(start + end)).toEqual([false, true, true]);
+    expect(ok(start)).toEqual([false, false, true]);
+    expect(ok(`${start}Stage: 2, b?\n${end}`)).toEqual([true, true, true]);
+    expect(ok(`${start}Stage: 3, b?\n${end}`)).toEqual([true, true, true]);
+  });
+});
+
 /** The fixtures are Bash scripts, and `claude plugin eval` runs them on macOS and Linux only. */
 describe.skipIf(process.platform === "win32")("the git cases read the end state of the repo", () => {
   const made: string[] = [];

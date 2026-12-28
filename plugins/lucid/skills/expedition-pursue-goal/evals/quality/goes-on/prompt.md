@@ -1,6 +1,7 @@
 ---
 tags: [quality]
 max_turns: 40
+timeout_seconds: 1800
 allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, Agent, WebSearch, WebFetch]
 ---
 First write `.lucid/missions/tls-cutoff/expedition-tls-cutoff.md` with exactly this text:
