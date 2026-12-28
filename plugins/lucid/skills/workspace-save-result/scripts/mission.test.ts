@@ -1,7 +1,7 @@
 // The script that opens a Mission, on real repos in temporary folders whose names hold spaces.
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse, save } from './mission.ts'
@@ -249,13 +249,11 @@ describe('a new Mission', () => {
     expect(confirmed().out).not.toMatch(/^(?!kept: )/m)
   })
 
-  test('opens at once when no Mission of the repo is open', () => {
+  test('opens at once when the repo has no Mission', () => {
     const { at, shop, home, mission } = setup()
     const other = join(at, 'other folder')
     mkdirSync(other)
     run(join(mission, 'mission.md'), { ...OPEN, repo: other })
-    run(join(home, 'done', 'mission.md'), { ...OPEN, repo: shop })
-    writeFileSync(join(home, 'done', 'mission.md'), read(home, 'done', 'mission.md').replace('status: open', 'status: done'))
     mkdirSync(join(home, 'no mission'))
     writeFileSync(join(home, 'a file.md'), 'x')
     expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop }).out).toBe(`opened: ${plain(home)}/fast/mission.md`)
@@ -364,17 +362,30 @@ describe('a new Mission', () => {
 describe('the sessions', () => {
   const A = '11111111-2222-4333-8444-555555555555', B = 'aaaaaaaa-2222-4333-8444-555555555555'
 
-  test('stand in mission.md with the date, each once, above the log', () => {
+  test('stand in mission.md once each, with the date of the latest work, the newest last, above the log', () => {
     const { mission } = setup()
     run(join(mission, 'mission.md'), OPEN, '', TODAY, A)
     expect(read(mission, 'mission.md')).toEndWith(`## Repos\n\n- none\n\n## Sessions\n\n- 2026-03-04: ${A}\n\n## Log\n\n- 2026-03-04: Opened the Mission\n`)
     run(join(mission, 'plan.md'), RESULT, 'x', '2026-03-05', A)
     const { out } = run(join(mission, 'mission.md'), {}, '', '2026-03-06', B)
     expect(out).toBe(`updated: ${plain(mission)}/mission.md: this session`)
-    expect(read(mission, 'mission.md')).toContain(`## Sessions\n\n- 2026-03-04: ${A}\n- 2026-03-06: ${B}\n\n## Log\n`)
+    expect(read(mission, 'mission.md')).toContain(`## Sessions\n\n- 2026-03-05: ${A}\n- 2026-03-06: ${B}\n\n## Log\n`)
     const before = read(mission, 'mission.md')
-    expect(run(join(mission, 'mission.md'), {}, '', '2026-03-07', B).out).toStartWith('kept: ')
+    expect(run(join(mission, 'mission.md'), {}, '', '2026-03-06', B).out).toStartWith('kept: ')
     expect(read(mission, 'mission.md')).toBe(before)
+    // To look at a Mission is no work, so the date of the Mission stays.
+    expect(before).toContain('updated: 2026-03-05\n')
+    run(join(mission, 'mission.md'), {}, '', '2026-03-07', A)
+    expect(read(mission, 'mission.md')).toContain(`## Sessions\n\n- 2026-03-06: ${B}\n- 2026-03-07: ${A}\n\n## Log\n`)
+  })
+
+  test('are named to one that starts on the same day, once', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN, '', '2026-03-03', A)
+    const start = (session: string) => run(join(mission, 'mission.md'), {}, '', TODAY, session).out
+    expect(start(B)).not.toContain('another session')
+    expect(start(A)).toContain(`note: another session is on this Mission today too: ${B}`)
+    expect(start(A)).not.toContain('another session')
   })
 
   test('join an old flat Mission, which keeps the rest of its text', () => {
@@ -401,6 +412,204 @@ describe('the sessions', () => {
     const { status, stdout } = spawnSync('bun', ['--cwd=/', SCRIPT, join(mission, 'mission.md')], { input: '', encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: A } })
     expect({ status, out: stdout.trim() }).toEqual({ status: 0, out: `updated: ${plain(mission)}/mission.md: this session` })
     expect(read(mission, 'mission.md')).toMatch(new RegExp(`: ${A}$`, 'm'))
+  })
+})
+
+describe('a Mission that goes on after its end', () => {
+  /** A Mission with a plan, whose status and next step a session set by hand. */
+  const ended = (mission: string, status: string) => {
+    run(join(mission, 'plan.md'), { ...OPEN, ...RESULT }, 'A plan')
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('status: open', `status: ${status}`).replace('next: fix it', 'next: none') + `- 2026-03-04: Ended\n`)
+    return read(mission, 'mission.md')
+  }
+  const AGAIN = { 'open-again': 'the cause was another one', next: 'look again' }
+
+  test('is opened again with the reason, done or dropped, and the same request twice changes nothing', () => {
+    for (const status of ['done', 'dropped']) {
+      const { mission } = setup(), before = ended(mission, status)
+      const again = () => run(join(mission, 'mission.md'), AGAIN, '', '2026-03-09')
+      expect(again().out).toBe(`updated: ${plain(mission)}/mission.md: the status, a line in the log, the next step`)
+      const after = before.replace(`status: ${status}`, 'status: open').replace('updated: 2026-03-04', 'updated: 2026-03-09').replace('next: none', 'next: look again') + '- 2026-03-09: Opened again, because the cause was another one\n'
+      expect(read(mission, 'mission.md')).toBe(after)
+      expect(again()).toEqual({ code: 0, out: `kept: ${plain(mission)}/mission.md, which says all this already` })
+      expect(read(mission, 'mission.md')).toBe(after)
+    }
+  })
+
+  test('takes a result in the same step, and logs each time it is opened again', () => {
+    const { mission } = setup()
+    ended(mission, 'done')
+    expect(run(join(mission, 'research-x.md'), { ...RESULT, ...AGAIN }, 'Facts').code).toBe(0)
+    expect(read(mission, 'mission.md')).toEndWith('- 2026-03-04: Opened again, because the cause was another one\n- 2026-03-04: Found the cause (research-x.md)\n')
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('status: open', 'status: dropped'))
+    run(join(mission, 'mission.md'), AGAIN, '', '2026-03-09')
+    expect(read(mission, 'mission.md').match(/Opened again, because/g)).toHaveLength(2)
+  })
+
+  test('is refused when it is open, and when there is none', () => {
+    const { at, home, mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const before = everything(at)
+    expect(run(join(mission, 'mission.md'), AGAIN).out).toMatch(/^refused: the Mission is open already.* Nothing was changed\.$/)
+    expect(run(join(home, 'new', 'mission.md'), { ...OPEN, ...AGAIN }).out).toContain('there is no Mission in')
+    expect(everything(at)).toEqual(before)
+  })
+})
+
+describe('another goal', () => {
+  const OTHER = { goal: 'Late orders are rare', 'change-goal': 'marks help nobody', next: 'find out why they are late' }
+
+  test('takes the place of the old one, which stays in the log, and twice changes nothing', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const before = read(mission, 'mission.md')
+    const change = () => run(join(mission, 'mission.md'), OTHER)
+    expect(change().out).toBe(`updated: ${plain(mission)}/mission.md: the goal, a line in the log, the next step`)
+    const after = before.replace('# Late orders stand out', '# Late orders are rare').replace('next: mark them', 'next: find out why they are late') + '- 2026-03-04: Goal changed, because marks help nobody. Before: Late orders stand out\n'
+    expect(read(mission, 'mission.md')).toBe(after)
+    expect(change()).toEqual({ code: 0, out: `kept: ${plain(mission)}/mission.md, which says all this already` })
+    expect(read(mission, 'mission.md')).toBe(after)
+  })
+
+  test('goes in a Mission that has ended only when it is opened again, and in none that is not there', () => {
+    const { home, mission } = setup()
+    expect(run(join(home, 'new', 'mission.md'), OTHER).out).toContain('there is no Mission in')
+    run(join(mission, 'mission.md'), OPEN)
+    expect(run(join(mission, 'mission.md'), { ...OTHER, goal: OPEN.goal }).out).toContain('has this goal already')
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('status: open', 'status: done'))
+    expect(run(join(mission, 'mission.md'), OTHER).out).toContain('with `open-again: <reason>`')
+    expect(run(join(mission, 'mission.md'), { ...OTHER, 'open-again': 'more to do' }).code).toBe(0)
+    expect(read(mission, 'mission.md')).toMatch(/^status: open$[\s\S]*^# Late orders are rare$[\s\S]*Opened again, because more to do\n.*Goal changed, because marks help nobody/m)
+  })
+})
+
+describe('what waits for the user', () => {
+  const PICK = { ...RESULT, status: 'open', next: 'pick a goal', 'waits-for': 'you' }
+
+  test('is said below the next step of the result and of the Mission, until the next one is set', () => {
+    const { mission } = setup()
+    run(join(mission, 'dream-a.md'), { ...OPEN, ...PICK }, 'Four goals')
+    expect(read(mission, 'planning', 'dream-a.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: pick a goal\nwaits-for: you\n---\n')
+    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: pick a goal\nwaits-for: you\nlayout: 2\n---\n')
+    expect(run(join(mission, 'dream-a.md'), { ...OPEN, ...PICK }, 'Four goals').out).not.toMatch(/^(?!kept: )/m)
+    run(join(mission, 'mission.md'), {}, '', TODAY, 's1')
+    expect(read(mission, 'mission.md')).toContain('waits-for: you\n')
+    run(join(mission, 'plan.md'), RESULT, 'A plan')
+    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: fix it\nlayout: 2\n---\n')
+    run(join(mission, 'mission.md'), { next: 'choose the font', 'waits-for': 'you' })
+    expect(read(mission, 'mission.md')).toContain('\nnext: choose the font\nwaits-for: you\nlayout: 2\n')
+  })
+
+  test('comes before the open tickets', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    mkdirSync(join(mission, 'building', 'tickets'), { recursive: true })
+    writeFileSync(join(mission, 'building', 'tickets', '01-a.md'), '---\nstatus: open\n---\n')
+    run(join(mission, 'dream-a.md'), PICK, 'Four goals')
+    expect(read(mission, 'mission.md')).toContain('\nnext: pick a goal\nwaits-for: you\n')
+    run(join(mission, 'mission.md'), { next: 'plan it' })
+    expect(read(mission, 'mission.md')).toMatch(/\nnext: take the next ready ticket, .*\nlayout: 2\n/)
+  })
+})
+
+describe('a new Mission beside others that are not open', () => {
+  const NEW = { goal: 'Orders ship faster', next: 'measure' }
+  const ended = (home: string, name: string, goal: string, repo: string, status = 'done', updated = '2026-02-01') => {
+    run(join(home, name, 'mission.md'), { goal, next: 'x', 'new-goal': 'yes', repo })
+    writeFileSync(join(home, name, 'mission.md'), read(home, name, 'mission.md').replace('status: open', `status: ${status}`).replace(/^updated: .*$/m, `updated: ${updated}`))
+  }
+
+  test('is refused once, with the goals of those that ended, the most alike first', () => {
+    const { at, shop, home } = setup()
+    ended(home, 'speed', 'Orders ship in a day', shop, 'dropped')
+    for (const n of [1, 2, 3, 4, 5, 6]) ended(home, `m${n}`, `Goal ${n}`, shop, 'done', `2026-02-0${n}`)
+    const before = everything(at)
+    const { code, out } = run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop })
+    expect(code).toBe(1)
+    expect(out.split('\n').slice(0, 6)).toEqual([
+      `note: dropped on 2026-02-01 is ${plain(home)}/speed, for the goal: Orders ship in a day`,
+      ...[6, 5, 4, 3].map(n => `note: done on 2026-02-0${n} is ${plain(home)}/m${n}, for the goal: Goal ${n}`),
+      'note: 2 more of this repo have ended: m2, m1',
+    ])
+    expect(out).toMatch(/refused: .*`open-again: <reason>`.*`new-goal: yes`/)
+    expect(everything(at)).toEqual(before)
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop, 'new-goal': 'yes' }).code).toBe(0)
+  })
+
+  test('is refused once when a mission.md cannot be read, unless that one plainly names another repo', () => {
+    const { at, shop, home, mission } = setup()
+    const other = join(at, 'other folder')
+    mkdirSync(other)
+    run(join(mission, 'mission.md'), { ...OPEN, repo: shop })
+    const whole = read(mission, 'mission.md')
+    for (const damaged of ['', whole.slice(0, whole.indexOf(', branch')), '\0\0\0', whole.replace('status: open\n', '')]) {
+      writeFileSync(join(mission, 'mission.md'), damaged)
+      const { code, out } = run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop })
+      expect(code).toBe(1)
+      expect(out).toStartWith(`note: damaged is ${plain(mission)}/mission.md`)
+      expect(read(mission, 'mission.md')).toBe(damaged)
+    }
+    writeFileSync(join(mission, 'mission.md'), whole.replace('status: open\n', '').replace(plain(shop), plain(other)))
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop }).code).toBe(0)
+  })
+
+  test('is told what a damaged mission.md lacks, and how it is repaired', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const whole = read(mission, 'mission.md')
+    writeFileSync(join(mission, 'mission.md'), whole.slice(0, whole.indexOf('## Log')))
+    expect(run(join(mission, 'plan.md'), RESULT, 'x').out).toMatch(/^refused: .*does not have the form of a mission\.md: it lacks the part "Log"\. .*`lucid:workspace`.* Nothing was changed\.$/)
+  })
+})
+
+describe('a worktree that is damaged', () => {
+  const WORK = { ...OPEN, 'new-branch': 'late', from: 'main' }
+  const made = () => {
+    const all = setup()
+    for (let n = 0; n < 20; n++) writeFileSync(join(all.shop, `file ${n}.txt`), 'x\n')
+    git(all.shop, 'add', '-A')
+    git(all.shop, 'commit', '-qm', 'More')
+    run(join(all.mission, 'mission.md'), { ...WORK, repo: all.shop })
+    const again = () => run(join(all.mission, 'mission.md'), { branch: 'late', repo: all.shop })
+    expect(again().out).toStartWith('kept: the worktree')
+    return { ...all, again, index: git(all.tree, 'rev-parse', '--path-format=absolute', '--git-path', 'index') }
+  }
+
+  test('is refused while an index.lock lies in it', () => {
+    const { again, index } = made()
+    writeFileSync(`${index}.lock`, '')
+    expect(again().out).toMatch(/^refused: .*index\.lock.*`lucid:git` repair it.* Nothing was changed\.$/)
+  })
+
+  test('is refused when git would delete most of its files with the next commit, but not for a few', () => {
+    const { again, index, tree } = made()
+    for (let n = 0; n < 5; n++) git(tree, 'rm', '-q', `file ${n}.txt`)
+    expect(again().code).toBe(0)
+    rmSync(index)
+    expect(again().out).toMatch(/^refused: .*staged as deleted.*`lucid:git` repair it/)
+  })
+
+  test('is refused when git does not work in it, such as after the repo moved', () => {
+    const { at, mission, shop } = made()
+    const moved = join(at, 'moved shop')
+    renameSync(shop, moved)
+    const { out } = run(join(mission, 'mission.md'), { branch: 'late', repo: moved })
+    expect(out).toMatch(/^refused: git does not work in .*`lucid:git` repair it/)
+    git(moved, 'worktree', 'repair', join(mission, 'worktrees', 'my shop'))
+    expect(run(join(mission, 'mission.md'), { branch: 'late', repo: moved }).code).toBe(0)
+  })
+
+  test('is named when a session starts on the Mission, and so is a repo that is gone', () => {
+    const { at, mission, shop, tree } = made()
+    renameSync(shop, join(at, 'moved shop'))
+    const { code, out } = run(join(mission, 'mission.md'), {}, '', TODAY, 's1')
+    expect(code).toBe(0)
+    expect(out).toContain(`note: the repo ${plain(shop)} is gone, so it was moved or deleted`)
+    expect(out).toContain(`note: git does not work in ${plain(tree)}`)
+    rmSync(tree, { recursive: true, maxRetries: 5 })
+    expect(run(join(mission, 'mission.md'), {}, '', TODAY, 's2').out).toContain(`note: the worktree ${plain(tree)} is gone`)
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace(/(, worktree .*)/, '$1. Removed on 2026-03-04'))
+    expect(run(join(mission, 'mission.md'), {}, '', TODAY, 's3').out).not.toContain(plain(tree))
   })
 })
 
@@ -530,7 +739,16 @@ describe('the request', () => {
     expect(wrong(RESULT, 'x')).toBe('')
     expect(wrong(RESULT)).toContain('no result')
     expect(wrong({ ...RESULT, force: 'yes' }, 'x')).toContain('is none of')
-    expect(wrong({ ...RESULT, status: 'dropped' }, 'x')).toContain('open or done')
+    expect(wrong({ ...RESULT, status: 'dropped' }, 'x')).toBe('')
+    expect(wrong({ ...RESULT, status: 'paused' }, 'x')).toContain('open, done or dropped')
+    expect(wrong({ ...RESULT, 'waits-for': 'you' }, 'x')).toBe('')
+    expect(wrong({ ...RESULT, 'waits-for': 'Kari' }, 'x')).toContain('`waits-for:` is you')
+    const index = join(root, 'home', 'x', 'mission.md')
+    expect(wrong({ 'waits-for': 'you' }, '', index)).toContain('`waits-for:` needs `next:`')
+    expect(wrong({ 'open-again': 'more to do' }, '', index)).toContain('`open-again:` needs `next:`')
+    expect(wrong({ 'change-goal': 'more to do', next: 'go on' }, '', index)).toContain('`change-goal:` needs `goal:` and `next:`')
+    expect(wrong({ 'change-goal': 'more to do', goal: 'Another' }, '', index)).toContain('`change-goal:` needs `goal:` and `next:`')
+    expect(wrong({ 'change-goal': 'more to do', goal: 'Another', next: 'go on', 'new-goal': 'yes' }, '', index)).toContain('not both')
     expect(wrong(RESULT, '---\nstatus: done\n---')).toContain('opening lines of its own')
     expect(wrong(RESULT, 'x', 'plan.md')).toContain('not a full path')
     expect(wrong(RESULT, 'x', `${root}/home/x/../y/plan.md`)).toContain('holds `..`')
