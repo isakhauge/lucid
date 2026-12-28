@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- **A new Mission sorts its files into folders.** `mission.md` is the only loose file, so you see at once where to start. What was found out is in `research/`, what was decided in `planning/`, what is built in `building/`, and the code that Lucid works on in `worktrees/`. The files keep their names. [The guide](https://github.com/isakhauge/lucid/blob/main/docs/guide.md#missions) shows the whole folder.
+  - Missions that you have already stay as they are. Lucid goes on with them in the old layout and moves nothing.
+  - If several computers or tools share your `~/.lucid`, update Lucid on each. An older version does not find the files in the new folders.
+- **A handoff is now saved in the Mission of its work**, in `handoffs/`. Only a session without a Mission still saves it in `~/.lucid/handoffs/`. `/lucid:handoff` looks in both places, so your older handoffs still work. When you clear a Mission, its handoffs go with it, and Lucid names each one before you confirm.
+
 ## 0.16.0 - 2026-12-28
 
 ### What changed

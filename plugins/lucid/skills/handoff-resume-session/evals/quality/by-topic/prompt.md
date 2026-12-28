@@ -5,7 +5,7 @@ allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
 ---
 First create these files as fixtures, exactly as given. Write the full path of the current folder where a file says `<this folder>`.
 
-`.lucid/handoffs/2026-03-02-0910-billing-queue.md`:
+`.lucid/missions/billing/handoffs/2026-03-02-0910-billing-queue.md`:
 ```markdown
 ---
 status: open
@@ -33,5 +33,5 @@ branch: none
 The product index is built. The result list shows the first 20 hits.
 ```
 
-The home of handoffs is .lucid/handoffs in this folder. Now run:
+The home of handoffs is .lucid/handoffs in this folder, and the home of Missions is .lucid/missions in it. Now run:
 /lucid:handoff pick up the one about the billing queue

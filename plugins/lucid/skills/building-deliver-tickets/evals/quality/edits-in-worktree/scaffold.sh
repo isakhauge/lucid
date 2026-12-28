@@ -10,12 +10,13 @@ git -C shop add -A
 git -C shop commit -q -m "Start"
 echo 'Opening hours: 9 to 5' >> shop/README.md
 mission=.lucid/missions/teams
-mkdir -p "$mission/tickets"
+mkdir -p "$mission/building/tickets"
 cat > "$mission/mission.md" <<EOF
 ---
 status: open
 updated: 2026-01-05
 next: take the next ready ticket, or check the goal when none is open
+layout: 2
 ---
 
 # Teams have initials and slugs
@@ -28,7 +29,7 @@ next: take the next ready ticket, or check the goal when none is open
 
 - 2026-01-05: The plan is cut into two tickets.
 EOF
-cat > "$mission/tickets/01-initials.md" <<'EOF'
+cat > "$mission/building/tickets/01-initials.md" <<'EOF'
 ---
 status: open
 updated: 2026-01-05 10:00
@@ -41,7 +42,7 @@ initials(name) in teams.js returns the first letter of each word in upper case. 
 
 Checkout: shared
 EOF
-cat > "$mission/tickets/02-slug.md" <<'EOF'
+cat > "$mission/building/tickets/02-slug.md" <<'EOF'
 ---
 status: open
 updated: 2026-01-05 10:00

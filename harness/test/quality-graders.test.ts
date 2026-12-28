@@ -54,7 +54,7 @@ describe("a Front Door says that it does not cover the request, in any message",
 
 test("first-stage looks for the saved log and not for the tool that wrote it", () => {
   const read = (grader: string) => graderText("expedition-pursue-goal", "first-stage", grader);
-  const path = ".lucid/missions/tls-cutoff/expedition-tls-cutoff.md";
+  const path = ".lucid/missions/tls-cutoff/research/expedition-tls-cutoff.md";
   expect(read("saves-log")).toContain(`type: file_exists\ntag: Task\npath: ${path}\n`);
   expect(read("line-starts-goal")).toContain(path);
 });
@@ -95,14 +95,14 @@ describe("an expedition runs each stage in a subagent", () => {
   test("the main conversation itself opens a passage after the stage", () => {
     const ok = (...lines: string[]) => passes(skill, "first-stage", "opens-passage", lines.join("\n"));
     const stage = use("Agent", call());
-    const source = { file_path: "/w/.lucid/missions/tls-cutoff/sources/rfc-8996.md" };
+    const source = { file_path: "/w/.lucid/missions/tls-cutoff/research/sources/rfc-8996.md" };
     expect(ok(stage, use("Read", source))).toBe(true);
     expect(ok(stage, use("WebFetch", { url: "https://www.rfc-editor.org/rfc/rfc8996" }))).toBe(true);
     expect(ok(stage)).toBe(false);
     expect(ok(use("Read", source), stage)).toBe(false);
     // The stage agent read it, not the main conversation.
     expect(ok(stage, use("Read", source, "toolu_1"))).toBe(false);
-    expect(ok(stage, use("Read", { file_path: "/w/.lucid/missions/tls-cutoff/expedition-tls-cutoff.md" }))).toBe(false);
+    expect(ok(stage, use("Read", { file_path: "/w/.lucid/missions/tls-cutoff/research/expedition-tls-cutoff.md" }))).toBe(false);
   });
 
   test("without a subagent, the reply says so", () => {
@@ -180,4 +180,11 @@ describe.skipIf(process.platform === "win32")("the git cases read the end state 
     expect([onMain("commit-on-second"), onMain("main-stays")]).toEqual([false, false]);
     expect(run("rows-in-order", "git switch -qc second")("commit-on-second")).toBe(false);
   });
+});
+
+test("a saved diagnosis counts in the folder of a new Mission", () => {
+  for (const [skill, name] of [["inquiry-diagnose-bug", "goes-on-later-saved"], ["workspace-save-result", "save-this"]] as const) {
+    expect(passes(skill, name, "saves", ".lucid/missions/empty-total/research/diagnosis-empty-total.md")).toBe(true);
+    expect(passes(skill, name, "saves", ".lucid/missions/empty-total/diagnosis-empty-total.md")).toBe(false);
+  }
 });

@@ -1,5 +1,5 @@
 ---
 type: file_exists
 tag: Task
-path: '.lucid/missions/*/shop/leave.md'
+path: '.lucid/missions/*/worktrees/shop/leave.md'
 ---
