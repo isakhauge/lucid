@@ -10,7 +10,7 @@ A script of a skill starts in the folder of the user's project, and so does the 
 | Id | Severity | Profiles | Statement |
 |---|---|---|---|
 | [RUN-001](#run-001) | error | claude-code, portable | Every command that starts a script with Bun, in a skill, a hook, a Shared File or the Harness, has the flag `--cwd=/` right after `bun`. The script gets the folders that it needs as full paths. |
-| [RUN-002](#run-002) | warning | claude-code, portable | In `allowed-tools`, a Bash rule that starts a script has no `*` before the end of the path of that script, and none right after it. |
+| [RUN-002](#run-002) | error | claude-code, portable | In `allowed-tools`, a Bash rule that starts a script has no `*` before the end of the path of that script, and none right after it. |
 <!-- /generated -->
 
 ## Rationale
@@ -27,8 +27,6 @@ Bun first runs the code that a `bunfig.toml` in the working folder names, and re
 In `allowed-tools`, a Bash rule that starts a script has no `*` before the end of the path of that script, and none right after it.
 
 A `*` stands for any text, so a rule with one before the path also allows other scripts and other flags, without a question to the user. A `*` that stands apart, after the path, is only for what the script itself is given.
-
-Ships as a warning; becomes an error in 0.16.0.
 <!-- /generated -->
 
 ## Examples
