@@ -2,7 +2,7 @@ import { Database } from "bun:sqlite";
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { detectFindings, queueFindings } from "../src/improve/findings";
 import { loadConfig } from "../src/core/config";
 import { closeStore, openStore } from "../src/store/db";
@@ -106,7 +106,7 @@ describe("store repair", () => {
     expect(formatRepair(r)).toContain("store repair --apply");
     expect(readFileSync(path).equals(before)).toBe(true);
     expect(queue(path)).toEqual(state);
-    expect(readdirSync(root).filter((f) => f.startsWith("store-before-repair"))).toEqual([]);
+    expect(readdirSync(root).filter((f) => f === "backups" || f.startsWith("store-before-repair"))).toEqual([]);
   });
 
   test("a preview waits while another session holds the Store, then says so in plain words and changes nothing", () => {
@@ -126,8 +126,11 @@ describe("store repair", () => {
     expect(repairStore(path, false, opts)).toMatchObject({ applied: false });
   }, 30_000);
 
-  test("--apply changes the Store as the preview said, keeps a copy, and leaves nothing for a second run", () => {
+  test("--apply changes the Store as the preview said, keeps a copy in backups/, and leaves nothing for a second run", () => {
     const { root, path, opts } = oldStore();
+    // A copy from an older Harness, which lies beside the Store.
+    const old = "store-before-repair-2026-01-01T00-00-00-000Z.sqlite";
+    writeFileSync(join(root, old), "old copy");
     const state = queue(path);
     const preview = repairStore(path, false, opts);
     const { applied, backup, ...rest } = repairStore(path, true, opts);
@@ -139,7 +142,10 @@ describe("store repair", () => {
     expect(after.verdicts).toEqual([{ s: "lucid:git", v: "plausible_miss", n: 3 }, { s: "lucid:planning", v: "excluded", n: 3 }]);
     expect(after.sessions).toBe(10);
     expect(queue(backup!)).toEqual(state);
-    expect(root).toBe(join(backup!, ".."));
+    expect(dirname(backup!)).toBe(join(root, "backups"));
+    expect(basename(backup!)).toMatch(/^store-before-repair-\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z\.sqlite$/);
+    expect(readdirSync(root).filter((f) => f.startsWith("store-before-"))).toEqual([old]);
+    expect(readFileSync(join(root, old), "utf8")).toBe("old copy");
     expect(repairStore(path, true, opts)).toMatchObject({ transcripts: { reread: 0 }, excluded: [], closed: [], added: [] });
   });
 
@@ -150,6 +156,14 @@ describe("store repair", () => {
       throw new Error("made-up error");
     };
     expect(() => repairStore(path, true, { ...opts, detect })).toThrow("made-up error");
+    expect(queue(path)).toEqual(state);
+  });
+
+  test("without a place for the copy, --apply changes nothing", () => {
+    const { root, path, opts } = oldStore();
+    const state = queue(path);
+    writeFileSync(join(root, "backups"), "a file, not a folder");
+    expect(() => repairStore(path, true, opts)).toThrow();
     expect(queue(path)).toEqual(state);
   });
 

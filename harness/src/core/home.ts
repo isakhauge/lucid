@@ -62,7 +62,7 @@ function homeState(): HomeState {
   );
 }
 
-/** The folder of the Store, the denylist and the models: the new one, or the old one until `harness store move` has moved it. */
+/** The folder of the Store, its backups, the denylist and the models: the new one, or the old one until `harness store move` has moved it. */
 export function dataFolder(): string {
   const state = homeState();
   return state === "old" || state === "elsewhere" ? oldHome() : newHome();

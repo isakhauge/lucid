@@ -422,7 +422,7 @@ Source: [Decide harness architecture](https://github.com/isakhauge/lucid/issues/
   - the MCP stdio server, which serves Authoring Skills with structured JSON and keeps a warm Store connection.
 - Both adapters run the commands in `harness/src/commands/`, which has one file for each group of commands. `harness/src/core/` holds the paths, the config and the rule for the data folder, and imports from no other Harness folder. A test checks this.
 - The MCP server is called `lucid-harness`. Its title and instructions tell Claude and people what it is for.
-- The Harness's data folder is `~/.lucid/harness/`. It holds the Store, the local denylist and the embedding model. `harness/src/core/home.ts` alone decides which folder is in use:
+- The Harness's data folder is `~/.lucid/harness/`. It holds the Store, copies of the Store in `backups/`, the local denylist and the embedding model in `models/`. A maintainer can keep the logs of Evals in `eval-logs/`: no command reads or writes them. `harness/src/core/home.ts` alone decides which folder is in use:
   - Before `harness store move`, a user's data can still be in `~/.skills-harness`. That folder is used as long as the new one does not exist, and it is never created.
   - Two different folders are an error that names both, and so is a link to a folder that is gone. Nothing is read or written then.
 - `harness store move` moves the folder with one rename. It first takes the Store out of WAL mode, which SQLite allows only when no other process has the Store open. It leaves a link at the old place, a junction on Windows, so that older checkouts and an installed SessionEnd hook use the same data. If a step fails, the data stays where it was. Running it again adds a missing link.
@@ -640,8 +640,9 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
   - Last, it runs the free detection of Findings, and queues, updates and closes them.
   - The sessions that the Harness starts get `LUCID_HARNESS_NO_HOOK` and the older `SKILLS_HARNESS_NO_HOOK`, so they start no hook work. Both are needed, because the hook can run an older checkout.
 
-- **Repair** (`harness store repair [--apply]`): it brings rows from older Harness versions up to date, and calls no model. Without `--apply` it works on a copy and prints what would change. With `--apply` it first saves the Store as `store-before-repair-<time>.sqlite` in the same folder, then changes everything in one transaction.
+- **Repair** (`harness store repair [--apply]`): it brings rows from older Harness versions up to date, and calls no model. Without `--apply` it works on a copy and prints what would change. With `--apply` it first saves the Store as `backups/store-before-repair-<time>.sqlite` in the data folder, then changes everything in one transaction.
   - It reads again the transcripts whose rows have no current checkpoint, for what those rows lack: a parent link, or the model, version, token kinds and waiting time of a use. A session that the Store never held stays out. A session whose transcript is gone stays as it was.
+  - Copies from 0.16.0 and older lie beside the Store, and stay there. No command moves, deletes or restores a copy.
   - It shows the tokens and the cost before and after.
   - A missed trigger that the audit would not raise today gets the verdict `excluded`, and so does one whose transcript is gone. The row stays.
   - It runs the free detection of section 10, which closes the Findings that no longer hold.
