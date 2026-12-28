@@ -161,7 +161,9 @@ function nextStep(files: File[], main: File, log?: File): string[] {
     .map(f => `Your turn: ${field(f.text, 'next') ?? f.name}`)
   const turn = [...stage.turn, ...new Set(asked), ...tickets.turn]
   // A save writes the line in the file and in mission.md, so that one is most often the same again.
-  if (turn.length === 0 && waitsForUser(main.text)) turn.push(`Your turn: ${field(main.text, 'next')}`)
+  // A pick can stand in the log alone, so a stage that goes on since then has ended that wait.
+  const isOver = stage.halfway.length > 0 && (field(main.text, 'updated') ?? '') <= (field(log?.text ?? '', 'updated') ?? '')
+  if (turn.length === 0 && !isOver && waitsForUser(main.text)) turn.push(`Your turn: ${field(main.text, 'next')}`)
   const steps = [...turn, ...stage.halfway, ...tickets.work, ...tickets.ready]
   const over = isLogDone ? ['The expedition is finished.'] : []
   if (steps.length > 0) return [...over, ...steps]

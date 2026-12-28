@@ -222,6 +222,16 @@ test('says once what several files wait for, and takes that of mission.md only w
   expect(steps(main, { ...version('a'), text: version('a').text.replace('status: open', 'status: done') })).toEqual(['start an expedition'])
 })
 
+test('a pick in the log ends the turn that mission.md still names, until mission.md is newer', () => {
+  const steps = (updated: string, text: string) => readMission([
+    { ...main, text: waits(main).text.replace('status: open\n', `status: open\nupdated: ${updated}\n`) }, { ...log, text },
+  ])?.find(part => part.title === 'Next step')?.body
+  const picked = `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\nPicked: q4\n`
+  expect(steps('2026-12-21', picked)).toEqual(['The next stage has not begun: q4'])
+  expect(steps('2026-12-21', `${picked}Stage: 3, q4?\n`)).toEqual(['Stage 3 is not finished.'])
+  expect(steps('2026-12-22', picked)).toEqual(['Your turn: start an expedition', 'The next stage has not begun: q4'])
+})
+
 test('of two open expeditions, shows the one that was worked on last', () => {
   const at = (name: string, date: string, question: string) => ({ name: `expedition-${name}.md`, text: `---\nstatus: open\nupdated: ${date}\n---\nStage: 1, ${question}\n` })
   expect(readMission([main, at('a', '2026-12-20', 'old?'), at('b', '2026-12-22', 'new?')])?.[1]?.body).toEqual(['1, new?'])

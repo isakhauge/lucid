@@ -26,7 +26,7 @@ Input: a goal or a topic whose saved work may exist, from the user or from a ski
    Done when you have one Mission, several, a new name, or know that none is open.
 3. Find work that was merged since, such as on GitHub, for all of them at once. Give `lucid:git` each branch in "Repos" whose line does not say "Removed on" and that no note in `artifacts/` names, with the path of its repo, and ask which of them are merged, squash and rebase merges included. If all are `no work` or `not merged`, go on. Otherwise do as [the merge reference](references/merged.md) says. Done when each branch has its answer.
 4. Read `mission.md`, then the files that its open work needs. If it is missing, go by the other files and the worktrees. An entry marked as superseded no longer holds, and one that starts with "Failed:" is not worth a second try without a new reason. The next step is the first of these that is there:
-   1. What waits for the user: an open file with `waits-for: you`, or an open expedition log whose last stage has a `Recommended:` line and no `Picked:`.
+   1. What waits for the user: an open file with `waits-for: you`, where an expedition log that went on since outranks `mission.md`, or an open expedition log whose last stage has a `Recommended:` line and no `Picked:`.
    2. What stopped halfway: a last stage without `Recommended:`, a pick whose stage has not begun, or a claimed Ticket.
    3. The next ready Ticket, as [the ticket file reference](references/ticket-files.md) says.
    4. The `next` of `mission.md`. If it only names closed Tickets, compare what was done with the goal: offer to close the Mission, or say what is missing.
