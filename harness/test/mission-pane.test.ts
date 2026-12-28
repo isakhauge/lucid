@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isOpenFor, missionFiles, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
+import { isOpenFor, missionFiles, namesFolder, openLine, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
 import { parse, save } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
 
 // These tests can run inside a session of Claude Code, which has an ID of its own.
@@ -34,8 +34,9 @@ test('nothing without mission.md', () => expect(readMission([log])).toBeUndefine
 
 test('reads an expedition log by its fixed line starts', () => {
   expect(readMission([main, log])).toEqual([
-    { title: 'Goal', body: ['Real goal'] },
+    { title: 'Goal', body: ['Heading goal'] },
     { title: 'Stage', body: ['2, q1?'] },
+    { title: 'Next step', body: ['Stage 2 is not finished.'] },
     { title: 'Open questions (1)', body: ['q3'] },
     { title: 'Latest evidence', body: ['b, src2'] },
   ])
@@ -51,14 +52,21 @@ test('an older log, with `Leg:` for a stage, still shows its current stage', () 
 test('when a stage ends with candidates, it is the user\'s turn, with the recommended one', () => {
   const turn = (text: string) => readMission([main, { ...log, text }])?.find(part => part.title === 'Next step')?.body
   const waiting = `${log.text}Candidate: q4\nDropped: q5, too near q1\n`
-  expect(turn(waiting)).toEqual(['Your turn: pick the next question.'])
+  // Until the recommendation stands there, the stage can still be cut off.
+  expect(turn(waiting)).toEqual(['Stage 2 is not finished.'])
   expect(turn(`${waiting}Recommended: q4, because it is cheap\n`)).toEqual(['Your turn: pick the next question.', 'Recommended: q4'])
   // Older logs give the reason in their own way, and say `Leg:`.
   expect(turn(`${waiting}Recommended: q4 (gap). It is cheap.\n`.replaceAll('Stage: ', 'Leg: '))).toEqual(['Your turn: pick the next question.', 'Recommended: q4 (gap). It is cheap.'])
-  // The user picked, or the stage still runs: nothing waits for them, and the recommendation is of the stage before.
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\n`)).toBeUndefined()
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\n`)).toBeUndefined()
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\nCandidate: q6\n`)).toEqual(['Your turn: pick the next question.'])
+  // The user picked, and then the next stage runs.
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\n`)).toEqual(['The next stage has not begun: q4'])
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\n`)).toEqual(['Stage 3 is not finished.'])
+  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\nCandidate: q6\n`)).toEqual(['Stage 3 is not finished.'])
+})
+
+test('the goal is the one of mission.md, which can change, and that of a log only without it', () => {
+  const goal = (text: string) => readMission([{ ...main, text }, log])?.[0]?.body
+  expect(goal(main.text)).toEqual(['Heading goal'])
+  expect(goal(main.text.replace('# Heading goal\n', ''))).toEqual(['Real goal'])
 })
 
 test('a finished expedition says so beside its last stage, and then how the Mission goes on', () => {
@@ -85,7 +93,7 @@ test('a candidate that a later stage offers again is open again, and shows once'
 test('an expedition without a stage shows its next step', () => {
   const fresh = { name: 'expedition-x.md', text: '---\nstatus: open\nnext: stage one\n---\nGoal: Real goal\n' }
   expect(readMission([main, fresh])).toEqual([
-    { title: 'Goal', body: ['Real goal'] },
+    { title: 'Goal', body: ['Heading goal'] },
     { title: 'Next step', body: ['stage one'] },
     { title: 'Open questions (0)', body: [] },
   ])
@@ -176,7 +184,73 @@ test('says so when every open Ticket waits, also for one that does not exist', (
 test('keeps the next of mission.md without open Tickets, and says when all are closed', () => {
   expect(next()).toEqual(['build ticket 01'])
   expect(next(ticket('tickets/01-invite.md', '01: Invite a member', 'done')))
-    .toEqual(['Every Ticket is closed.', 'build ticket 01'])
+    .toEqual(['Every Ticket is closed.', 'Check whether the goal is reached.'])
+  const others = { ...main, text: main.text.replace('start an expedition', 'print the menu') }
+  expect(readMission([others, ticket('tickets/01-invite.md', '01: Invite a member', 'done')])?.[1]?.body).toEqual(['Every Ticket is closed.', 'print the menu'])
+})
+
+/** With the line that says whose move it is. */
+const waits = (file: { name: string; text: string }) => ({ ...file, text: file.text.replace('\n---\n', '\nwaits-for: you\n---\n') })
+
+test('what waits for the user comes first, then what is half done, then the ready Ticket', () => {
+  const steps = (...files: { name: string; text: string }[]) => readMission([main, ...files])?.find(part => part.title === 'Next step')?.body
+  const tickets = [ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim'), ticket('tickets/02-remove.md', '02: Remove a member')]
+  const dreamt = { name: 'planning/dream-x.md', text: '---\nstatus: open\nnext: pick one of four goals\n---\n' }
+  expect(steps(log, ...tickets)).toEqual(['Stage 2 is not finished.', 'In work: 01: Invite a member', 'Ready: 02: Remove a member'])
+  expect(steps(log, ...tickets, waits(dreamt))?.[0]).toBe('Your turn: pick one of four goals')
+  expect(steps({ ...log, text: `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\n` }, ...tickets))
+    .toEqual(['Your turn: pick the next question.', 'Recommended: q4', 'In work: 01: Invite a member', 'Ready: 02: Remove a member'])
+})
+
+test('a Ticket that waits for the user is not ready, and says what it waits for', () => {
+  const asked = ticket('tickets/01-invite.md', '01: Invite a member')
+  const text = waits(asked).text.replace('status: open\n', 'status: open\nnext: choose the text of the mail\n')
+  expect(next({ ...asked, text })).toEqual(['Your turn: 01: Invite a member: choose the text of the mail'])
+  expect(next({ ...asked, text }, ticket('tickets/02-remove.md', '02: Remove a member')))
+    .toEqual(['Your turn: 01: Invite a member: choose the text of the mail', 'Ready: 02: Remove a member'])
+  expect(next({ ...asked, text: text.replace('status: open', 'status: done') })?.[0]).toBe('Every Ticket is closed.')
+})
+
+test('says once what several files wait for, and takes that of mission.md only when no other waits', () => {
+  const steps = (...files: { name: string; text: string }[]) => readMission(files)?.find(part => part.title === 'Next step')?.body
+  const mine = waits(main)
+  expect(steps(mine)).toEqual(['Your turn: start an expedition'])
+  const version = (letter: string) => waits({ name: `artifacts/late-${letter}.md`, text: '---\nstatus: open\nnext: pick a version\n---\n# Red\n' })
+  expect(steps(mine, version('a'), version('b'))).toEqual(['Your turn: pick a version'])
+  // Only the opening lines count, and only of a file that is open.
+  expect(steps(main, { name: 'plan.md', text: '---\nstatus: open\n---\nwaits-for: you\n' })).toEqual(['start an expedition'])
+  expect(steps(main, { ...version('a'), text: version('a').text.replace('status: open', 'status: done') })).toEqual(['start an expedition'])
+})
+
+test('a pick in the log ends the turn that mission.md still names, until mission.md is newer', () => {
+  const steps = (updated: string, text: string) => readMission([
+    { ...main, text: waits(main).text.replace('status: open\n', `status: open\nupdated: ${updated}\n`) }, { ...log, text },
+  ])?.find(part => part.title === 'Next step')?.body
+  const picked = `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\nPicked: q4\n`
+  expect(steps('2026-12-21', picked)).toEqual(['The next stage has not begun: q4'])
+  expect(steps('2026-12-21', `${picked}Stage: 3, q4?\n`)).toEqual(['Stage 3 is not finished.'])
+  expect(steps('2026-12-22', picked)).toEqual(['Your turn: start an expedition', 'The next stage has not begun: q4'])
+})
+
+test('of two open expeditions, shows the one that was worked on last', () => {
+  const at = (name: string, date: string, question: string) => ({ name: `expedition-${name}.md`, text: `---\nstatus: open\nupdated: ${date}\n---\nStage: 1, ${question}\n` })
+  expect(readMission([main, at('a', '2026-12-20', 'old?'), at('b', '2026-12-22', 'new?')])?.[1]?.body).toEqual(['1, new?'])
+})
+
+test('a new session hears in one line of the open Missions of its folder, and else of none', () => {
+  const text = (repo: string, goal = 'Late orders stand out', updated = '2026-12-20') => `---\nstatus: open\nupdated: ${updated}\n---\n# ${goal}\n\n## Repos\n\n- ${repo}\n\n## Log\n`
+  const shop = text('/w/shop, branch `late`, worktree /h/.lucid/missions/late/worktrees/shop')
+  for (const cwd of ['/w/shop', '/w/shop/src', '/h/.lucid/missions/late/worktrees/shop']) expect(namesFolder(shop, cwd)).toBe(true)
+  for (const cwd of ['/w', '/w/shop-two', '/']) expect(namesFolder(shop, cwd)).toBe(false)
+  expect(namesFolder(text('none'), '/w/shop')).toBe(false)
+  expect(namesFolder(text('C:/w/shop, branch `main`'), 'c:\\w\\shop\\src')).toBe(true)
+  expect(namesFolder(shop.replace('status: open', 'status: done'), '/w/shop')).toBe(false)
+  expect(openLine([])).toBeUndefined()
+  const line = openLine([shop, text('/w/shop', `Orders ship ${'fast '.repeat(60)}`, '2026-12-22')])!
+  expect(line).toStartWith('Lucid has 2 open Missions for this folder, the latest with the goal "Orders ship fast')
+  expect(line).toContain('lucid:workspace')
+  expect(line.length).toBeLessThan(330)
+  expect(openLine([shop])).toStartWith('Lucid has 1 open Mission for this folder, with the goal "Late orders stand out".')
 })
 
 test('reads a Ticket in the form of the ticket file rule', () => {
@@ -190,7 +264,7 @@ test('a dropped Mission says so, and offers no Ticket and no other next step', (
   const parts = readMission([dropped, ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim')])
   expect(parts?.find(part => part.title === 'Next step')?.body).toEqual(['This Mission is dropped.'])
   expect(parts?.find(part => part.title === 'Latest log entry')?.body).toEqual(['2026-12-22: Dropped, because the shop closes'])
-  expect(readMission([dropped, log])?.map(part => part.title)).toEqual(['Goal', 'Next step', 'Open questions (1)', 'Latest evidence'])
+  expect(readMission([dropped, log])?.map(part => part.title)).toEqual(['Goal', 'Next step', 'Left open (1)', 'Latest evidence'])
 })
 
 // The line formats as the skills give them, with each <placeholder> filled in.
@@ -224,7 +298,7 @@ test('reads the lines that expedition-pursue-goal writes', () => {
   const candidate = line('Candidate').slice('Candidate: '.length)
   const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
   expect(readMission([main, file(line('Goal'), line('Stage'), line('Evidence'), line('Candidate'), line('Recommended'))])).toEqual([
-    { title: 'Goal', body: ['the goal in one sentence'] },
+    { title: 'Goal', body: ['Heading goal'] },
     { title: 'Stage', body: ['number, the question of the stage'] },
     { title: 'Next step', body: ['Your turn: pick the next question.', 'Recommended: candidate'] },
     { title: 'Open questions (1)', body: [candidate] },
