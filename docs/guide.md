@@ -30,7 +30,7 @@ claude plugin uninstall lucid@lucid
 claude plugin marketplace remove lucid
 ```
 
-This removes the skills and keeps your work: `~/.lucid` stays, with your [Missions](#missions), your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace all` clears the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
+This removes the skills and keeps your work: `~/.lucid` stays, with your [Missions](#missions), your handoffs and the worktrees inside the Missions. To delete that too, start before you uninstall: `/lucid:workspace delete all Missions` deletes the Missions with their worktrees, after you confirm, and refuses while one holds work that you would lose. If Lucid is already gone, do not start with the folder, because a worktree in it can hold work that exists nowhere else. In each repo, run `git worktree list`, and then `git worktree remove <path>` for each path in `~/.lucid`. Git refuses while a worktree has uncommitted changes, and it keeps the branch. It deletes ignored files such as `.env` without a warning, so copy those first. When no worktree is left, read what else is in `~/.lucid`, and delete the folder.
 
 ## Install from npm
 
@@ -61,7 +61,7 @@ To compare two ways, ask for both: "try both with real code". Each version gets 
 | You want | You say |
 |---|---|
 | to start or stop one | `/lucid:building start version A`, `/lucid:building stop version A` |
-| a third one | toss one of the two first |
+| a third one | set one of the two aside first: `/lucid:workspace set version A aside` |
 | the real thing | `/lucid:building use version B in my project` |
 
 The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
@@ -108,7 +108,7 @@ Nothing starts before you answer. If you name the step yourself, such as "do tic
 
 **Saved while you work.** You can close the window at any time. Research keeps each source as soon as it is read, unless the first one settles your question. An expedition writes its log as it goes, and a dream keeps its four goals from the moment you see them. The next session goes on from there and does not read or test the same things again.
 
-**Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. Before you drop a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
+**Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. You can give a ticket back when you stop halfway. Before you give up a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
 
 When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` creates them inside the Mission when you ask it to build the whole set, and it asks you first.
 
@@ -159,13 +159,15 @@ When a change goes against something that you decided earlier, Lucid names the d
 - **A repo that you moved, or a worktree that you deleted**: Lucid says so, and repairs the link or makes the worktree again. Changes that you had not committed in a deleted worktree are lost, and its commits are not.
 - **A worktree that was cut off while git made it**: Lucid does not work in it, because the next commit could delete files. It offers to complete it first.
 
-### Close, drop or clear a Mission
+### Close, give up or delete a Mission
 
 When you pick up your work, `/lucid:workspace` also looks whether the branches of your open Missions are merged, such as by a pull request on GitHub. If they are, it offers to close the Mission and remove its worktree, and does nothing without your yes. For a squash or a rebase merge it asks GitHub through [`gh`](https://cli.github.com), and the last commit of your branch must be in the merged pull request. A commit that you made later keeps the worktree. Without `gh` or a connection, Lucid says that it could not check, and keeps everything. This check needs Bun.
 
-If you give up a goal, say so: `/lucid:workspace drop the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason, and that Mission is no longer among the open ones. Its files stay until you clear it, and you can have it opened again.
+If you give up a goal, say so: `/lucid:workspace give up the Mission offline-sync, because we buy a tool instead`. Lucid notes the reason, and that Mission is no longer among the open ones. Its files stay until you delete it, and you can have it opened again. The file says `status: dropped`.
 
-Asked to clear, `/lucid:workspace` lists the saved Missions and deletes the ones you choose, after you confirm. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you dropped, commits do not stop it, because their branch stays in your repo. The handoffs in a Mission go with it, so Lucid names each one before you confirm.
+To delete Missions for good, say `/lucid:workspace delete a Mission`. Lucid lists the saved ones and deletes those you choose, after you confirm. That is not what `/clear` of Claude Code does: it only empties the chat. It refuses while a checkout inside one holds uncommitted or unmerged work. In a Mission that you gave up, commits do not stop it, because their branch stays in your repo. The handoffs in a Mission go with it, so Lucid names each one before you confirm.
+
+The older words still work: "clear" for delete, "drop" for give up, "toss" for set aside, and "release" for giving a ticket back.
 
 ## The Mission pane
 

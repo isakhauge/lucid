@@ -112,19 +112,19 @@ _Avoid_: reasoning domain
 The Skill Domain of keeping track of pieces of work: filing Tickets or issues, listing the ones that are ready, and claiming and closing them. What the Tickets are is decided in **planning**. Its Identity Hook is _ticket dispatcher_.
 
 **workspace**:
-The Skill Domain of work that is saved and picked up later. Its main Front Door resumes a Mission, saves its results as Workflow Files, and clears it, and **handoff** is its extra one. Skills of other Skill Domains save and resume only through the main one. Its Identity Hook is _Mission archivist_.
+The Skill Domain of work that is saved and picked up later. Its main Front Door resumes a Mission, saves its results as Workflow Files, and gives it up or deletes it, and **handoff** is its extra one. Skills of other Skill Domains save and resume only through the main one. Its Identity Hook is _Mission archivist_.
 
 **handoff**:
-The Front Door of the **workspace** Skill Domain for passing work from one session or agent to another: writing one file that a reader with no context can go on from, picking a saved one up, and clearing old ones. Unlike a **Mission**, which keeps the state of a goal while the work goes on, a handoff carries one session's work across. Its Identity Hook is _relay runner_.
+The Front Door of the **workspace** Skill Domain for passing work from one session or agent to another: writing one file that a reader with no context can go on from, picking a saved one up, and deleting old ones. Unlike a **Mission**, which keeps the state of a goal while the work goes on, a handoff carries one session's work across. Its Identity Hook is _relay runner_.
 
 **Mission**:
-The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it, and it lists those sittings by their session IDs, each with the date of its latest work. An **expedition** is one way to reach the goal. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then dropped. A pause is open, and one that has ended can be opened again. Its home is `~/.lucid/missions/`, unless the user names another.
+The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it, and it lists those sittings by their session IDs, each with the date of its latest work. An **expedition** is one way to reach the goal. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then `dropped` in its file. A pause is open, and one that has ended can be opened again. Its home is `~/.lucid/missions/`, unless the user names another.
 
 **Mission pane**:
 The pane beside the chat that shows the goal of the open **Mission**, its next step or current stage, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
 
 **Workflow File**:
-A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user clears the Mission. An ADR or a Glossary entry is permanent, and is not one.
+A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user deletes the Mission. An ADR or a Glossary entry is permanent, and is not one.
 
 **Artifact**:
 One version of an answer to a question that needs something to look at or to try, kept in the `artifacts/` folder of a **Mission** with a note that holds the question, the verdict and what it was made from. It is not a page that Claude publishes, which some apps also call an artifact.
@@ -135,8 +135,8 @@ The local page that shows the **Artifacts** of one Mission, with the question th
 **Wall**:
 The limits that the operating system puts on a running prototype, such as writing only in its own folder. A script asks for them and tries them before each start. It is optional, and a prototype without one starts only after a yes.
 
-**Toss**:
-To reject one version of an **Artifact** and set it aside with the reason. Its page and its note stay, and code stays on its branch, so it can come back. Only the user tosses a version, by name.
+**Set aside**:
+To reject one version of an **Artifact** and keep it with the reason. Its page and its note stay, and code stays on its branch, so it can come back. Only the user sets a version aside, by name. The skill that does it is still called `toss`.
 
 **Ticket**:
 One unit of work with its own file or issue: a build ticket delivers one change in behavior, and a decision ticket settles one question of a map. A session claims a Ticket before it works on it.
@@ -281,3 +281,7 @@ Append-only. Each entry records a word that meant two things and how it was reso
 - **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.
 - **grilling** a person on a plan was listed under **inquiry**, whose output is knowledge, but it settles decisions. Resolved: it belongs to **planning**. Asking a person for the concepts they use stays in **inquiry**.
 - **session** was proposed as the name for a goal and its saved state, and it already means one sitting with Claude Code. Resolved: the goal and its state are a **Mission**; "session" stays an everyday word for one sitting.
+- **clear** meant to delete Missions and handoffs for good, and in Claude Code `/clear` only empties the chat. Resolved: Lucid says "delete" to a user. `clear` stays in the names of skills, and a user who says it still gets there, with the same question before anything is deleted.
+- **drop** and **toss** sound like deleting, and both keep the files. Resolved: a user "gives up" a Mission, an expedition, a plan or a **Ticket**, and "sets aside" a version (**Set aside**). Files keep the value `dropped`, and the skill keeps `toss` in its name.
+- **release** meant both a plugin version and to end the claim on a Ticket. Resolved: a **Release** is the version, and a Ticket is "given back". A claim is no longer called quiet, nor its session gone: Lucid asks "Is it still open in another window?"
+- **rival** meant a second version of a design and a second answer to a question. Resolved: "the other versions" and "possible answers". Older logs still have the word.
