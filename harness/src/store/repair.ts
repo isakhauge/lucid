@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { Database as Sqlite } from "bun:sqlite";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Prices } from "../core/config";
@@ -107,13 +107,15 @@ function readWhole(path: string): Uint8Array {
  * Repairs old rows: it reads the transcripts behind them again, for what the rows lack, sets aside the missed triggers
  * that the audit would not raise today, and closes the Findings that then no longer hold. It calls no model.
  * Without `apply` it does all of that on a copy, and the Store stays as it is. With `apply` it first saves a copy
- * beside the Store, and then changes everything or, on an error, nothing.
+ * in `backups/` beside the Store, and then changes everything or, on an error, nothing.
  */
 export function repairStore(path: string, apply: boolean, opts: RepairOptions): RepairReport {
   if (apply) {
     const db = openStore(path);
     try {
-      const backup = join(dirname(path), `store-before-repair-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
+      const backups = join(dirname(path), "backups");
+      mkdirSync(backups, { recursive: true });
+      const backup = join(backups, `store-before-repair-${new Date().toISOString().replace(/[:.]/g, "-")}.sqlite`);
       // The write lock comes before the copy, so nothing can change the Store between the two.
       const rows = db.transaction(() => {
         writeFileSync(backup, db.serialize());
