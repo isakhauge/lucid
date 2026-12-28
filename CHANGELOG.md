@@ -8,7 +8,7 @@
 - **Each Mission lists its sessions.** `mission.md` now holds the ID of each Claude Code session that opened the Mission or saved something in it, with the date. It holds no text from the chat. If you share a `mission.md`, these IDs go along. The Mission pane shows the newest three.
 - **After a resume or a compaction, Lucid tells Claude which open Mission the session works in.** To find it, Lucid reads the `mission.md` of each Mission in `~/.lucid/missions/`. It does not find a Mission that you keep somewhere else.
 - Your older Missions work as before. The list of sessions is added when a session next saves something in one.
-- **Not tested yet:** we have not tried the new instructions in a paid test with a model.
+- We tried the new instructions in 5 test cases with a model. In three, a result joined the open Mission with the same goal in other words, and in one, a small question saved nothing. These four passed, but each ran only once. The fifth, a new goal beside an open Mission, failed at first, because Lucid did not find a Mission that names a folder inside the repo. We fixed that, and the case then passed 3 times out of 3. The four new names and the reminder after a resume or a compaction were tested without a model.
 
 ## 0.17.0 - 2026-12-28
 
