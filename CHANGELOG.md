@@ -8,7 +8,6 @@
 - **After you resume a session, `/mission` shows its Mission at once.** If the session worked in several, the one with the latest work comes first. After `/clear`, Claude knows which Mission the pane still shows.
 - **A session is listed in its Mission as soon as it goes on with it**, also when it saves nothing, and with the date of its latest work. If another session is on the same Mission that day, Lucid says so.
 - **A finished Mission is no longer forgotten.** When a new goal comes up in a repo, Lucid also looks at the Missions there that have ended, so that you can go on with one instead of starting a second.
-- **A finished or dropped Mission can be opened again, and a goal can change**, each in one step and with the reason in the log.
 - **A damaged worktree is no longer used.** Lucid stops when git was cut off while it made the worktree, when most files would be deleted by the next commit, or when git does not work there. It now also knows how to repair a worktree that was deleted or whose repo was moved.
 - **A damaged `mission.md` is named, and can be repaired** from the other files. The damaged one is kept.
 - When a repo was moved, Lucid no longer says that git is not installed.
