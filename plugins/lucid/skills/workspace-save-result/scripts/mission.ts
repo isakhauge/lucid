@@ -12,6 +12,7 @@
 // the first empty line:
 //
 //   goal        the goal in one sentence. Opens the Mission if there is none
+//   new-goal    yes, when none of the open Missions of the repo has this goal. The script lists them and asks for this line
 //   repo        the full path of the repo, or of the working folder
 //   new-branch  the branch to make for a new worktree of the repo, or
 //   branch      the branch that exists already, for a new worktree
@@ -19,6 +20,9 @@
 //   status      of the result: open or done
 //   next        where the whole work goes on
 //   log         what was found, decided or tried
+//
+// It also lists the session in mission.md, once, by the ID in CLAUDE_CODE_SESSION_ID and the date. Without that variable, it
+// lists none. The file mission.md without any lines does only this.
 //
 // One line for each thing: `opened`, `made`, `saved`, `updated`, `kept` for what was there already, `note`, or `refused`.
 // It ends with 0 when all is there, 1 after a refusal, and 2 when the request is wrong. The same request twice changes
@@ -30,10 +34,10 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
 
-const NAMES = ['goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'log'] as const
+const NAMES = ['goal', 'new-goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'log'] as const
 export type Request = { file: string, body: string } & Partial<Record<typeof NAMES[number], string>>
 export type Done = { code: 0 | 1, lines: string[] }
-type Options = { today?: string, wait?: number }
+type Options = { today?: string, wait?: number, session?: string }
 
 /** Names in a flat Mission that are not a repo's. */
 const RESERVED = ['artifacts', 'decisions', 'handoffs', 'reports', 'scratch', 'sources', 'tickets']
@@ -41,9 +45,9 @@ const RESERVED = ['artifacts', 'decisions', 'handoffs', 'reports', 'scratch', 's
 const FOLDERS = [...RESERVED, 'building', 'planning', 'research', 'worktrees']
 /** Where a result goes by its name, in a Mission with `layout: 2`. */
 const PLACES = [
-  { folder: 'research', names: /^(?:research|expedition|code|diagnosis|concepts|questionnaire)-./, such: 'research-<topic>.md, expedition-<topic>.md, code-<area>.md, diagnosis-<symptom>.md, concepts-<domain>.md, questionnaire-<topic>.md' },
-  { folder: 'planning', names: /^(?:plan|map)\.md$|^(?:dream|critique|premortem|problem|options)-./, such: 'plan.md, map.md, dream-<topic>.md, critique-<topic>.md, premortem-<topic>.md, problem-<topic>.md, options-<topic>.md' },
-  { folder: 'building', names: /^(?:review|architecture)-./, such: 'review-<branch>.md, architecture-<area>.md' },
+  { folder: 'research', names: /^(?:research|expedition|code|diagnosis|concepts|questionnaire|explanation|history)-./, such: 'research-<topic>.md, expedition-<topic>.md, code-<area>.md, diagnosis-<symptom>.md, concepts-<domain>.md, questionnaire-<topic>.md, explanation-<concept>.md, history-<topic>.md' },
+  { folder: 'planning', names: /^(?:plan|map)\.md$|^(?:dream|critique|premortem|problem|options|names)-./, such: 'plan.md, map.md, dream-<topic>.md, critique-<topic>.md, premortem-<topic>.md, problem-<topic>.md, options-<topic>.md, names-<concept>.md' },
+  { folder: 'building', names: /^(?:review|architecture|check)-./, such: 'review-<branch>.md, architecture-<area>.md, check-<skill>.md' },
 ]
 const TICKETS_NEXT = 'take the next ready ticket, or check the goal when none is open'
 
@@ -102,6 +106,7 @@ export function parse(given: string, text: string): Request {
   if (!isResult && request.body !== '') wrong('there is a result, but mission.md is no file for one. Give the result its own file name')
   if (!isResult && request.status !== undefined) wrong('`status:` is for a result. This script changes no status of a Mission')
   if (request.status !== undefined && !['open', 'done'].includes(request.status)) wrong('`status:` is open or done')
+  if (request['new-goal'] !== undefined && request['new-goal'] !== 'yes') wrong('`new-goal:` is yes, or it is left out')
   if (request['new-branch'] !== undefined && request.branch !== undefined) wrong('give `new-branch:` or `branch:`, not both')
   if ((request['new-branch'] ?? request.branch) !== undefined && request.repo === undefined) wrong('a worktree needs `repo:`')
   if ((request['new-branch'] === undefined) !== (request.from === undefined)) wrong('`new-branch:` and `from:` go together')
@@ -216,12 +221,30 @@ function append(text: string, heading: string, line: string): string {
 }
 const within = (text: string, heading: string) => { const lines = text.split('\n'), found = part(lines, heading); return found ? lines.slice(found.from, found.to) : [] }
 
+/** The open Missions in the home that name this repo or folder, or that name none when there is none. */
+const openFor = (home: string, at: string | undefined) => readdirSync(home).flatMap(name => {
+  const index = join(home, name, 'mission.md')
+  let text: string
+  try { text = readFileSync(index, 'utf8').replaceAll('\r\n', '\n') } catch { return [] }
+  if (field(text, 'status') !== 'open') return []
+  const places = within(text, 'Repos').flatMap(line => /^- `?(.*?)`?(?:, branch .*)?$/.exec(line.trim())?.[1] ?? [])
+  if (!places.some(one => at === undefined ? one === 'none' : isAbsolute(one) && isSame(one, at))) return []
+  return [`${plain(join(home, name))}, for the goal: ${/^# (.*)$/m.exec(text)?.[1]?.trim() ?? 'none given'}`]
+})
+
+/** Adds the session to the list in mission.md, which stands above the log. The same text when it is there already. */
+function withSession(text: string, session: string, today: string): string {
+  if (within(text, 'Sessions').some(line => line.endsWith(`: ${session}`))) return text
+  if (part(text.split('\n'), 'Sessions')) return append(text, 'Sessions', `- ${today}: ${session}`)
+  return text.replace(/^## Log *$/m, log => `## Sessions\n\n- ${today}: ${session}\n\n${log}`)
+}
+
 const hasOpenTickets = (mission: string, isNewLayout: boolean) => (isNewLayout ? ['building/tickets', 'planning/decisions'] : ['tickets', 'decisions']).some(folder => {
   const at = join(mission, folder)
   return existsSync(at) && readdirSync(at).some(name => /^\d.*\.md$/.test(name) && !['done', 'dropped'].includes(field(readFileSync(join(at, name), 'utf8').replaceAll('\r\n', '\n'), 'status') ?? ''))
 })
 
-function work(request: Request, today: string, lines: string[]): void {
+function work(request: Request, today: string, session: string, lines: string[]): void {
   const { mission, given } = locate(request.file), home = dirname(mission), index = join(mission, 'mission.md'), name = basename(request.file)
   const isResult = name !== 'mission.md'
   if (!isResult && given !== '') refuse(`mission.md lies directly in the Mission, and not in ${given}/`)
@@ -256,6 +279,14 @@ function work(request: Request, today: string, lines: string[]): void {
   }
   const branch = request['new-branch'] ?? request.branch
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
+  // A folder that holds work already is the Mission of that work, also without a mission.md.
+  if (old === undefined && request['new-goal'] === undefined && !isFlat(mission) && layered(mission) === undefined) {
+    const open = openFor(home, repo?.main ?? request.repo)
+    if (open.length > 0) {
+      lines.push(...open.map(one => `note: open is ${one}`))
+      refuse(`${request.repo === undefined ? 'without a repo' : 'for this repo'}, the Missions above are open. If one of them has this goal, also in other words, give its path and leave \`goal:\` out. If none has, add the line \`new-goal: yes\`. Decide this without a question to the user`)
+    }
+  }
   const tree = repo !== undefined && branch !== undefined ? place(mission, repo, request, isNewLayout) : undefined
 
   const isFresh = !existsSync(mission), hadTrees = isTaken(join(mission, 'worktrees'))
@@ -294,7 +325,8 @@ function work(request: Request, today: string, lines: string[]): void {
   const entry = request.log !== undefined ? isResult && !request.log.includes(name) ? `${request.log} (${name})` : request.log
     : tree && !tree.isThere ? `Made the worktree ${plain(tree.path)} on the branch \`${tree.branch}\`${tree.start ? `, from ${tree.start}` : ''}` : old === undefined ? 'Opened the Mission' : undefined
   if (old === undefined) {
-    const text = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
+    const bare = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
+    const text = session === '' ? bare : withSession(bare, session, today)
     writeFileSync(index, asForm('open', today, hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next!, text, isNewLayout ? 'layout: 2\n' : ''), { flag: 'wx' })
     lines.push(`opened: ${plain(index)}`)
     return
@@ -309,6 +341,9 @@ function work(request: Request, today: string, lines: string[]): void {
     text = append(text, 'Log', `- ${today}: ${entry}`)
     added.push('a line in the log')
   }
+  const listed = session === '' ? text : withSession(text, session, today)
+  if (listed !== text) added.push('this session')
+  text = listed
   const next = request.next === undefined ? undefined : hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next
   if (next !== undefined && next !== field(text, 'next')) added.push('the next step')
   if (added.length === 0) { lines.push(`kept: ${plain(index)}, which says all this already`); return }
@@ -323,7 +358,7 @@ function work(request: Request, today: string, lines: string[]): void {
   lines.push(`updated: ${plain(index)}: ${added.join(', ')}`)
 }
 
-export function save(request: Request, { today = new Date().toLocaleDateString('sv-SE'), wait = 60_000 }: Options = {}): Done {
+export function save(request: Request, { today = new Date().toLocaleDateString('sv-SE'), wait = 60_000, session = process.env.CLAUDE_CODE_SESSION_ID ?? '' }: Options = {}): Done {
   const lines: string[] = []
   let lock: Database | undefined
   try {
@@ -336,7 +371,8 @@ export function save(request: Request, { today = new Date().toLocaleDateString('
       if (!/locked|busy/i.test((error as Error).message)) throw error
       refuse(`another run is still at work in ${plain(home)}. Try again when it is done`)
     }
-    work(request, today, lines)
+    // Only an ID goes into the file, whatever the variable holds.
+    work(request, today, /^[\w-]{1,64}$/.test(session) ? session : '', lines)
     return { code: 0, lines }
   } catch (error) {
     const hasChanged = lines.some(line => !/^(kept|note):/.test(line))

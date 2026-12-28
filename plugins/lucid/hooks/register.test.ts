@@ -210,3 +210,25 @@ test('reads a Mission with a layout in its folders, and a flat one only as a fla
   expect(await shows($, /who pays/)).toBe(true)
   expect(await shows($, /Ready: 01: First/)).toBe(true)
 })
+
+test('after a resume or a compaction, says in which open Mission the session works', async ($, on) => {
+  const listed = (goal: string, status = 'open') =>
+    mission(goal).replace('status: open', `status: ${status}`).replace('## Log', '## Sessions\n\n- 2026-12-20: s1\n\n## Log')
+  const missions: Record<string, Record<string, string>> = {
+    '/h/.lucid/missions': { a: '', b: '', c: '' },
+    [A]: { 'mission.md': listed('Goal A') },
+    [B]: { 'mission.md': mission('Goal B') },
+    '/h/.lucid/missions/c': { 'mission.md': listed('Goal C', 'done') },
+  }
+  world(on, missions)
+  on('classic.SessionStart', () => ({ additionalContext: ['of another hook'] }))
+  const told = async (source: string, session_id: string) =>
+    (await $.classic.SessionStart({ source, session_id } as any)).additionalContext?.join('\n')
+  for (const source of ['resume', 'compact'])
+    expect(await told(source, 's1')).toBe(`of another hook\nThis session works in the Mission ${A}. Its mission.md says where the work goes on.`)
+  for (const source of ['startup', 'clear', 'fork']) expect(await told(source, 's1')).toBe('of another hook')
+  expect(await told('resume', 's2')).toBe('of another hook')
+  delete missions['/h/.lucid/missions']
+  delete missions[A]
+  expect(await told('compact', 's1')).toBe('of another hook')
+})

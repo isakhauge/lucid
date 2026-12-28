@@ -148,6 +148,14 @@ function nextStep(files: File[], main: File, log?: File, stage?: string): string
   ]
 }
 
+// The sessions that a script listed in a mission.md, each as `<date>: <ID>`, the newest last.
+const sessionsOf = (main: string) =>
+  (main.split(/^## Sessions\s*$/m)[1]?.split(/^## /m)[0]?.match(/^- .*$/gm) ?? []).map(line => line.slice(2).trim())
+
+// Whether the Mission is open and lists this session.
+export const isOpenFor = (main: string, session: string) =>
+  field(main, 'status') === 'open' && sessionsOf(main).some(one => one.endsWith(`: ${session}`))
+
 // A part that has no source in the files is left out.
 export function readMission(given: File[]): Part[] | undefined {
   // By the names of the flat layout, whichever one the Mission has.
@@ -178,5 +186,7 @@ export function readMission(given: File[]): Part[] | undefined {
   }
   if (log) add('Latest evidence', tagged(log.text, 'Evidence').at(-1))
   else add('Latest log entry', main.text.split('## Log')[1]?.match(/^- .*$/gm)?.at(-1)?.slice(2).trim())
+  const sessions = sessionsOf(main.text)
+  if (sessions.length > 0) parts.push({ title: `Sessions (${sessions.length})`, body: sessions.slice(-3) })
   return parts
 }

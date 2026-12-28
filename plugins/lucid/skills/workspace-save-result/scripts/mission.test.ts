@@ -6,6 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse, save } from './mission.ts'
 
+// These tests can run inside a session of Claude Code, which has an ID of its own.
+delete process.env.CLAUDE_CODE_SESSION_ID
 const SCRIPT = join(import.meta.dir, 'mission.ts')
 const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'mission ')))
 afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
@@ -38,8 +40,8 @@ const everything = (at: string) => existsSync(at) ? Object.fromEntries(readdirSy
 const TODAY = '2026-03-04'
 type Names = Record<string, string>
 const text = (names: Names, body = '') => `${Object.entries(names).map(([name, value]) => `${name}: ${value}`).join('\n')}\n\n${body}\n`
-const run = (file: string, names: Names, body = '', today = TODAY) => {
-  const { code, lines } = save(parse(file, text(names, body)), { today })
+const run = (file: string, names: Names, body = '', today = TODAY, session = '') => {
+  const { code, lines } = save(parse(file, text(names, body)), { today, session })
   return { code, out: lines.map(plain).join('\n') }
 }
 const OPEN = { goal: 'Late orders stand out', next: 'mark them' }
@@ -225,6 +227,113 @@ describe('a worktree', () => {
   })
 })
 
+describe('a new Mission', () => {
+  const NEW = { goal: 'Orders ship faster', next: 'measure' }
+
+  test('is refused once while one of the same repo is open, with the goal of each, and opens when the goal is new', () => {
+    const { at, shop, home, mission } = setup()
+    const linked = join(at, 'linked')
+    run(join(mission, 'mission.md'), { ...OPEN, repo: shop })
+    git(shop, 'worktree', 'add', '-q', '-b', 'other', linked)
+    const before = everything(at)
+    const { code, out } = run(join(home, 'fast', 'plan.md'), { ...NEW, ...RESULT, repo: linked }, 'A plan')
+    expect(code).toBe(1)
+    expect(out.split('\n')[0]).toBe(`note: open is ${plain(mission)}, for the goal: Late orders stand out`)
+    expect(out).toMatch(/refused: .*give its path and leave `goal:` out.*`new-goal: yes`.*without a question to the user\. Nothing was changed\.$/)
+    expect(everything(at)).toEqual(before)
+    // It joins the one that is there,
+    expect(run(join(mission, 'plan.md'), { ...RESULT, repo: shop }, 'A plan').code).toBe(0)
+    // or confirms, and then the same request twice changes nothing.
+    const confirmed = () => run(join(home, 'fast', 'plan.md'), { ...NEW, ...RESULT, 'new-goal': 'yes', repo: shop }, 'A plan')
+    expect(confirmed().out).toContain('opened: ')
+    expect(confirmed().out).not.toMatch(/^(?!kept: )/m)
+  })
+
+  test('opens at once when no Mission of the repo is open', () => {
+    const { at, shop, home, mission } = setup()
+    const other = join(at, 'other folder')
+    mkdirSync(other)
+    run(join(mission, 'mission.md'), { ...OPEN, repo: other })
+    run(join(home, 'done', 'mission.md'), { ...OPEN, repo: shop })
+    writeFileSync(join(home, 'done', 'mission.md'), read(home, 'done', 'mission.md').replace('status: open', 'status: done'))
+    mkdirSync(join(home, 'no mission'))
+    writeFileSync(join(home, 'a file.md'), 'x')
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop }).out).toBe(`opened: ${plain(home)}/fast/mission.md`)
+  })
+
+  test('is compared by folder without git, and without a repo with those that have none', () => {
+    const { at, shop, home, mission } = setup()
+    const folder = join(at, 'no repo')
+    mkdirSync(folder)
+    run(join(mission, 'mission.md'), { ...OPEN, repo: folder })
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: folder }).out).toContain('note: open is')
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop }).code).toBe(0)
+    expect(run(join(home, 'third', 'mission.md'), NEW).code).toBe(0)
+    expect(run(join(home, 'fourth', 'mission.md'), NEW).out).toContain(`note: open is ${plain(home)}/third, `)
+  })
+
+  test('finds an old flat one, also with several branches, and one whose line a person wrote in quotes', () => {
+    const { shop, home, mission } = setup()
+    flat(mission)
+    writeFileSync(join(mission, 'mission.md'), read(mission, 'mission.md').replace('- none', `- \`${plain(shop)}\`, branch \`main\`\n- ${plain(shop)}, branch \`late\`, worktree /gone. Removed on 2026-01-03`))
+    const { out } = run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop })
+    expect(out.match(/note: open is/g)).toHaveLength(1)
+  })
+
+  test('is not new when its folder holds work already', () => {
+    const { shop, home, mission } = setup()
+    run(join(mission, 'mission.md'), { ...OPEN, repo: shop })
+    mkdirSync(join(home, 'fast'))
+    writeFileSync(join(home, 'fast', 'plan.md'), 'x')
+    expect(run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop }).code).toBe(0)
+    mkdirSync(join(home, 'empty', 'research'), { recursive: true })
+    expect(run(join(home, 'empty', 'mission.md'), { ...NEW, repo: shop }).code).toBe(1)
+  })
+})
+
+describe('the sessions', () => {
+  const A = '11111111-2222-4333-8444-555555555555', B = 'aaaaaaaa-2222-4333-8444-555555555555'
+
+  test('stand in mission.md with the date, each once, above the log', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN, '', TODAY, A)
+    expect(read(mission, 'mission.md')).toEndWith(`## Repos\n\n- none\n\n## Sessions\n\n- 2026-03-04: ${A}\n\n## Log\n\n- 2026-03-04: Opened the Mission\n`)
+    run(join(mission, 'plan.md'), RESULT, 'x', '2026-03-05', A)
+    const { out } = run(join(mission, 'mission.md'), {}, '', '2026-03-06', B)
+    expect(out).toBe(`updated: ${plain(mission)}/mission.md: this session`)
+    expect(read(mission, 'mission.md')).toContain(`## Sessions\n\n- 2026-03-04: ${A}\n- 2026-03-06: ${B}\n\n## Log\n`)
+    const before = read(mission, 'mission.md')
+    expect(run(join(mission, 'mission.md'), {}, '', '2026-03-07', B).out).toStartWith('kept: ')
+    expect(read(mission, 'mission.md')).toBe(before)
+  })
+
+  test('join an old flat Mission, which keeps the rest of its text', () => {
+    const { mission } = setup()
+    flat(mission)
+    const before = read(mission, 'mission.md')
+    run(join(mission, 'mission.md'), {}, '', '2026-01-02', A)
+    expect(read(mission, 'mission.md')).toBe(before.replace('## Log', `## Sessions\n\n- 2026-01-02: ${A}\n\n## Log`))
+  })
+
+  test('are left out without an ID, and when a request is refused', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const before = read(mission, 'mission.md')
+    expect(before).not.toContain('Sessions')
+    for (const none of ['', 'two words', 'a\n## Log', 'x'.repeat(65)]) expect(run(join(mission, 'mission.md'), {}, '', TODAY, none).out).toStartWith('kept: ')
+    run(join(mission, 'nonsense.md'), RESULT, 'x', TODAY, A)
+    expect(read(mission, 'mission.md')).toBe(before)
+  })
+
+  test('come from the variable of Claude Code, also without any lines on the standard input', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    const { status, stdout } = spawnSync('bun', ['--cwd=/', SCRIPT, join(mission, 'mission.md')], { input: '', encoding: 'utf8', env: { ...env, CLAUDE_CODE_SESSION_ID: A } })
+    expect({ status, out: stdout.trim() }).toEqual({ status: 0, out: `updated: ${plain(mission)}/mission.md: this session` })
+    expect(read(mission, 'mission.md')).toMatch(new RegExp(`: ${A}$`, 'm'))
+  })
+})
+
 test('a home of Missions inside a repo is kept out of git', () => {
   const { shop } = setup()
   const home = join(shop, '.lucid', 'missions')
@@ -258,7 +367,7 @@ describe('the layout', () => {
     // Without those in a folder of their own, such as tickets/, which the script does not write.
     const names = [...table.matchAll(/^\|[^|]*\| `(research|planning|building)\/` \| (.*) \|$/gm)].flatMap(([, folder, files]) =>
       [...files!.matchAll(/`([^`/]+\.md)`/g)].map(([, name]) => ({ folder: folder!, name: name!.replace(/<[a-z]+>/g, 'a') })))
-    expect(names.map(one => one.name)).toEqual(expect.arrayContaining(['research-a-map.md', 'plan.md', 'critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md', 'review-a.md']))
+    expect(names.map(one => one.name)).toEqual(expect.arrayContaining(['research-a-map.md', 'plan.md', 'critique-a.md', 'premortem-a.md', 'problem-a.md', 'options-a.md', 'review-a.md', 'explanation-a.md', 'history-a.md', 'names-a.md', 'check-a.md']))
     for (const { folder, name } of names) expect(run(join(mission, name), RESULT, 'x').out).toContain(`saved: ${plain(mission)}/${folder}/${name}`)
   })
 

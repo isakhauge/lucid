@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { missionFiles, placesOf, readMission, type Part } from './mission'
+import { isOpenFor, missionFiles, placesOf, readMission, type Part } from './mission'
 
 // The Mission pane. It reads the files of a Mission, changes none, and sends nothing.
 const PANE = 'mission'
@@ -37,10 +37,20 @@ async function refresh($: any) {
   $.ui.invalidate('ui.render')
 }
 
+const homeOf = async ($: any) => (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+
+// The open Missions that list a session. Only those in the usual home, because another one stands in a CLAUDE.md.
+async function missionsOf($: any, session: string): Promise<string[]> {
+  const home = `${(await homeOf($))?.replaceAll('\\', '/')}/.lucid/missions`
+  const found = await Promise.all((await $.fs.list(home)).map(async (f: any) =>
+    isOpenFor(await $.fs.read(`${home}/${f.name}/mission.md`).catch(() => ''), session) ? [`${home}/${f.name}`] : []))
+  return found.flat()
+}
+
 // Reading a mission.md fills an empty pane, and does not replace a Mission on show: a search for the right
 // Mission reads several. Work in a Mission does: a call that names another of its files, or writes its mission.md.
 async function follow($: any, tool: string, input: object) {
-  const home = (await $.env.get('HOME')) ?? (await $.env.get('USERPROFILE'))
+  const home = await homeOf($)
   const named = missionFiles(input, home)
   const missions = []
   for (const at of new Set(named.map(f => f.folder)))
@@ -71,6 +81,15 @@ export const register: Register = on => {
     isInteractive = e.isInteractive
     await $.command.register({ name: 'mission', description: 'Show the open Mission in a pane' })
     return next(e)
+  })
+
+  // After a compaction or a resume, Claude may no longer know which Mission the session works in.
+  on('classic.SessionStart', { source: ['resume', 'compact'] }, async ($, e, next) => {
+    const result = await next(e)
+    const missions = await missionsOf($, e.session_id).catch(() => [])
+    if (missions.length === 0) return result
+    const text = `This session works in the Mission ${missions.join(' and in ')}. Its mission.md says where the work goes on.`
+    return { ...result, additionalContext: [...(result.additionalContext ?? []), text] }
   })
 
   on('command.run', { command: 'mission' }, async $ => {
