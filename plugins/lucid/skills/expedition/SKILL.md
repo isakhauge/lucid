@@ -15,15 +15,15 @@ The user is one stage closer to their goal, and the next question is theirs to p
 
 ## Moves
 
-Input: a goal to pursue, or a pick of the next question. If it is neither, no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
+Input: a goal to pursue, a pick of the next question, or an expedition to pause or finish. If it is neither, no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| a goal to pursue over several stages, new or saved, or a pick of the next question | `lucid:expedition-pursue-goal` | the findings of one stage, and candidates for the next question with one recommended |
+| a goal to pursue over several stages, new or saved, a pick of the next question, or an expedition to pause or finish | `lucid:expedition-pursue-goal` | the findings of one stage, and candidates for the next question with one recommended; or the closing summary |
 
 1. Match the request to the row. If it is one question with no goal behind it, or if the user has no goal yet, no row fits: say in one line that this command pursues a goal that is chosen. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when the row fits, or none does and the request is settled.
 2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: check that the reply holds the findings and the candidates, and that the log is saved. If a part is missing, say which. Done when the user has the result.
+3. Compose: check that the reply holds what the row expects back, and that the log is saved. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants
 
