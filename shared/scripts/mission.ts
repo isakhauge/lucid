@@ -415,7 +415,9 @@ function work(request: Request, today: string, session: string, lines: string[])
 
   const line = repo === undefined ? request.repo && `- ${plain(request.repo)}`
     : `- ${plain(repo.main)}, branch \`${tree?.branch ?? repo.branch}\`${tree ? `, worktree ${plain(tree.path)}` : ''}`
-  const entry = request.log !== undefined ? isResult && !request.log.includes(name) ? `${request.log} (${name})` : request.log
+  // The line gets the date of today below, so one that the request gives already would stand there twice.
+  const log = request.log?.replace(`${today}: `, (date, at) => at === 0 ? '' : date)
+  const entry = log !== undefined ? isResult && !log.includes(name) ? `${log} (${name})` : log
     : tree && !tree.isThere ? `Made the worktree ${plain(tree.path)} on the branch \`${tree.branch}\`${tree.start ? `, from ${tree.start}` : ''}` : old === undefined ? 'Opened the Mission' : undefined
   if (old === undefined) {
     const bare = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
@@ -436,7 +438,7 @@ function work(request: Request, today: string, session: string, lines: string[])
     text = append(text, 'Repos', line)
     added.push('the repo')
   }
-  if (entry !== undefined && !within(text, 'Log').some(one => one.replace(/^- \d{4}-\d{2}-\d{2}: /, '') === entry)) {
+  if (entry !== undefined && !within(text, 'Log').some(one => one.replace(/^- \d{4}-\d{2}-\d{2}: /, '') === entry || one === `- ${entry}`)) {
     text = append(text, 'Log', `- ${today}: ${entry}`)
     events.push(entry)
   }
