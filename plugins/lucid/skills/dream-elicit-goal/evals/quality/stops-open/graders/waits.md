@@ -1,7 +1,6 @@
 ---
-type: tool_used
+type: regex
 tag: Task
-tool: Write
-input_match: '(?=[\s\S]*dream-)(?=[\s\S]*waits-for: you)'
-min: 1
+target: trace
+pattern: '"name":"(?:Write|Bash)","input":\{[^\n]*dream-[^\n]*waits-for: you'
 ---

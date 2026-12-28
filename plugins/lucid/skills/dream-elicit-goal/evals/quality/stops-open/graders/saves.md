@@ -1,7 +1,6 @@
 ---
-type: tool_used
+type: regex
 tag: Task
-tool: Write
-input_match: 'dream-[^\"]*\.md'
-min: 1
+target: files
+pattern: '\.lucid/missions/[^/]+/planning/dream-[^/]+\.md'
 ---
