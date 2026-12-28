@@ -2,8 +2,15 @@
 
 ## Unreleased
 
-### What changed
-- Each stage of an expedition now runs in a helper agent with a context of its own. Until now, the sources and the reasoning of every stage filled up your conversation. Now it gets the result of each stage: the findings, the state of each rival answer, the candidates and the recommendation. You still pick each next question there. Before Lucid replies, it checks the findings that decide its recommendation against their sources again. The helper agent uses the same model as your conversation. Whether this uses fewer tokens is not measured, and it can use more. Where no helper agent can start, Lucid says so and works as before. A stage that stopped halfway goes on from the log, and expeditions that you saved earlier still work.
+- **Each stage of an expedition now runs in a subagent**, a helper agent with a context of its own. Until now, the sources and the reasoning of every stage filled up your conversation. Now your conversation gets only the result of a stage: the findings with their links, the state of each rival answer, the candidates and the recommendation. You still pick each next question there.
+  - The stage can run in the background. Lucid then says that it has started, and the result comes in a later message.
+  - The subagent uses the model of your conversation, unless you have set another one for subagents in Claude Code.
+  - Before Lucid replies, it opens the sources again for the findings that decide its recommendation, because a summary can be wrong.
+  - Where no subagent can start, Lucid says so and runs the stage in your conversation, as before.
+  - A stage that stopped halfway goes on from its log. Expeditions that you saved earlier can go on too.
+- **Not tested yet:** we have not tried the new expedition instructions in a paid test with a model. We have also not measured what they do to token use: an expedition may use fewer tokens than before, or more.
+- When you work on Lucid's own skills, `bun run harness lint` now fails on a skill whose `allowed-tools` has a star before the path of a script or right after it, because such a rule allows other code too (`RUN-002`). In 0.15.0, this was only a warning. Lucid's own skills already pass.
+- `git-arrange-checkouts` has a new version number, but works as before. Only its own tests changed: they get more time.
 
 ## 0.15.0 - 2026-12-27
 
