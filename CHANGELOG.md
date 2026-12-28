@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 - 2026-12-28
 
+### What changed
 - **Each stage of an expedition now runs in a subagent**, a helper agent with a context of its own. Until now, the sources and the reasoning of every stage filled up your conversation. Now your conversation gets only the result of a stage: the findings with their links, the state of each rival answer, the candidates and the recommendation. You still pick each next question there.
   - The stage can run in the background. Lucid then says that it has started, and the result comes in a later message.
   - The subagent uses the model of your conversation, unless you have set another one for subagents in Claude Code.
@@ -11,6 +12,13 @@
 - **Not tested yet:** we have not tried the new expedition instructions in a paid test with a model. We have also not measured what they do to token use: an expedition may use fewer tokens than before, or more.
 - When you work on Lucid's own skills, `bun run harness lint` now fails on a skill whose `allowed-tools` has a star before the path of a script or right after it, because such a rule allows other code too (`RUN-002`). In 0.15.0, this was only a warning. Lucid's own skills already pass.
 - `git-arrange-checkouts` has a new version number, but works as before. Only its own tests changed: they get more time.
+
+### Skill versions
+- expedition-pursue-goal: 0.6.0 → 0.7.0 (minor: new references/stage.md)
+- git-arrange-checkouts: 0.4.0 → 0.4.1 (patch: fix)
+
+### Standard
+- 0.8.0 → 0.9.0
 
 ## 0.15.0 - 2026-12-27
 
