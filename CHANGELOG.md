@@ -13,7 +13,7 @@
 - **A handoff counts as taken only after you say yes to its next step.** If you only look at it, it stays open.
 - **"Save this" keeps the reply as it stood.** After a long chat, Lucid looks for it in the transcript of the session on your computer. If it cannot find it, it says that it saves a retold version.
 - **The Mission pane gives the same next step as Lucid**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. After you resume a session, `/mission` shows its Mission at once, the one with the latest work first. After `/clear`, Claude knows which Mission the pane still shows.
-- Most of these changes are texts for the model. They were checked without a model, and not yet tried with one.
+- We tried these changes in 24 test cases with a model: 4 on when "continue" starts Lucid, and 20 on what Lucid then does, each of those only once. 23 passed. In the last one, Lucid saved the four goals of a dream as it should, but the test looked for them in the wrong way. We corrected the test, and have not run it again with a model. A changed goal, "save this" after a long chat, and the repair of a worktree that git did not finish making were tested without a model.
 
 ## 0.18.0 - 2026-12-28
 
