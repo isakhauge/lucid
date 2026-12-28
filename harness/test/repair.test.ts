@@ -147,7 +147,7 @@ describe("store repair", () => {
     expect(readdirSync(root).filter((f) => f.startsWith("store-before-"))).toEqual([old]);
     expect(readFileSync(join(root, old), "utf8")).toBe("old copy");
     expect(repairStore(path, true, opts)).toMatchObject({ transcripts: { reread: 0 }, excluded: [], closed: [], added: [] });
-  });
+  }, 30_000); // Three repairs on disk. They take 0.3 seconds, but took 5.8 on a slow Windows runner, more than the 5 that Bun allows.
 
   test("an error on the way leaves the Store as it was", () => {
     const { path, opts } = oldStore();
