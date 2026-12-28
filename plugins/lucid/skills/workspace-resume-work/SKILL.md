@@ -15,7 +15,7 @@ The user sees at once where the work stands, and after their yes it goes on from
 
 ## Moves
 
-Input: a goal or a topic whose saved work may exist, from the user or from a skill that starts its work. Or neither, as with "continue" or "what was I working on?".
+Input: a goal or a topic whose saved work may exist, from the user or from a skill that starts its work. Or neither, as with "continue" or "what was I working on?". If a skill only wants this session listed in a Mission, run the script of step 6 for it, give back its notes, and stop.
 
 1. Read [the workflow file reference](references/workflow-files.md), and list the folders in the home of Missions, `~/.lucid/missions/` unless the user names another. Done when you have the list, or know that nothing is saved.
 2. Choose the Mission. Read only opening lines, titles, claims and "Repos" for this.
@@ -59,4 +59,4 @@ Input: a goal or a topic whose saved work may exist, from the user or from a ski
 
 ## Definition of done
 
-The user's answer to where the work stands, carried out; or, for a skill, the saved files of one Mission, read and checked, with what is settled and where the work goes on; or the name and path of a new Mission; or a Mission that the user closed, with what was removed. Stop then.
+The user's answer to where the work stands, carried out; or, for a skill, what is settled in one Mission and where its work goes on, or the name and path of a new one. Stop then.

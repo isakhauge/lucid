@@ -19,7 +19,7 @@ Input: saved work to resume, save, show, drop or clear, a version to toss or bri
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| work on a goal that may have saved files, at its start or to go on, or only "continue" | `lucid:workspace-resume-work` | the user's answer to where the work stands, or the Mission's path, what is settled and what comes next |
+| work on a goal that may have saved files, at its start or to go on, only "continue", or a session to list | `lucid:workspace-resume-work` | the user's answer to where the work stands, or the Mission's path, what is settled and what comes next |
 | a result that a later step or session needs, a repo that needs a worktree to edit in, or a worktree made or removed for a Mission | `lucid:workspace-save-result` | the path of the Workflow File, and of the worktree |
 | a Mission to drop, close or open again | `lucid:workspace-save-result` | its new `status` |
 | the Artifacts of a Mission, such as mockups, to look at | `lucid:workspace-show-artifacts` | the path of the open gallery, and what it could not show |
