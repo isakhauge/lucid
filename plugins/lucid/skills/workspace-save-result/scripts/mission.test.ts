@@ -27,6 +27,8 @@ function setup() {
   const at = join(root, `case ${++count}`), shop = join(at, 'my shop'), home = join(at, 'the home', 'missions'), mission = join(home, 'late-orders')
   mkdirSync(shop, { recursive: true })
   git(shop, 'init', '-q')
+  // In the repo, because the script does not read GIT_CONFIG_GLOBAL and Git for Windows sets it to true.
+  git(shop, 'config', 'core.autocrlf', 'false')
   writeFileSync(join(shop, 'a.txt'), 'one\n')
   writeFileSync(join(shop, '.gitignore'), '.env\n')
   git(shop, 'add', '-A')
