@@ -9,7 +9,7 @@ import { loadCorpus } from "../src/lint/corpus";
 import { lint } from "../src/lint/lint";
 import { runCorpusRule } from "../src/lint/registry";
 import { RULES } from "../src/lint/rules";
-import { RUN_001 } from "../src/lint/rules/run";
+import { RUN_001, RUN_002 } from "../src/lint/rules/run";
 import { hookCommand } from "../src/store/hook";
 
 const at = mkdtempSync(join(tmpdir(), "hostile-"));
@@ -28,7 +28,8 @@ test("no start of Bun that ships lacks the flag", () => {
 });
 
 test("no skill that ships lets other code run without a question", () => {
-  // RUN-002 is a warning until 0.16.0, and a warning does not stop CI. This does.
+  // Only an error stops CI.
+  expect(RUN_002.severity).toBe("error");
   expect(lint(loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX), RULES).findings.filter((f) => f.ruleId === "RUN-002")).toEqual([]);
 });
 

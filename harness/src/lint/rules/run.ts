@@ -87,8 +87,7 @@ const allows = (rule: string) => files(withFm({ "allowed-tools": rule }));
 
 export const RUN_002 = defineRule({
   id: "RUN-002",
-  severity: "warning",
-  promotesIn: "0.16.0",
+  severity: "error",
   profiles: ["claude-code", "portable"],
   statement: "In `allowed-tools`, a Bash rule that starts a script has no `*` before the end of the path of that script, and none right after it.",
   rationale: "A `*` stands for any text, so a rule with one before the path also allows other scripts and other flags, without a question to the user. A `*` that stands apart, after the path, is only for what the script itself is given.",
