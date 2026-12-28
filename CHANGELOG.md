@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- When you work on Lucid's own skills, `bun run harness store repair --apply` now saves its copy of the Store in `~/.lucid/harness/backups/`. Until now, the copy lay beside the Store. Older copies stay where they are.
+
 ## 0.16.0 - 2026-12-28
 
 ### What changed
