@@ -152,7 +152,7 @@ function ticketSteps(files: File[]): { turn: string[]; work: string[]; ready: st
 function nextStep(files: File[], main: File, log?: File): string[] {
   const status = field(main.text, 'status')
   // The user gave the goal up, so a Ticket or a stage that is still open is no next step.
-  if (status === 'dropped') return ['This Mission is dropped.']
+  if (status === 'dropped') return ['You gave up this Mission. Its files are still there.']
   if (status === 'done') return ['Finished.']
   const isLogDone = log !== undefined && field(log.text, 'status') === 'done'
   const stage = log && !isLogDone ? stageState(log.text) : { turn: [], halfway: [] }
@@ -241,7 +241,7 @@ export function readMission(given: File[]): Part[] | undefined {
     if (!isEnded || open.length > 0) parts.push({ title: `${isEnded ? 'Left open' : 'Open questions'} (${open.length})`, body: open })
   }
   if (log) add('Latest evidence', tagged(log.text, 'Evidence').at(-1))
-  else add('Latest log entry', main.text.split('## Log')[1]?.match(/^- .*$/gm)?.at(-1)?.slice(2).trim())
+  else add('Latest log entry', main.text.split('## Log')[1]?.match(/^- .*$/gm)?.at(-1)?.slice(2).trim().replace(/^(\S+): Dropped\b/, '$1: Given up'))
   const sessions = sessionsOf(main.text)
   if (sessions.length > 0) parts.push({ title: `Sessions (${sessions.length})`, body: sessions.slice(-3) })
   return parts
