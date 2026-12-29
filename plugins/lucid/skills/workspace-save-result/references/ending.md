@@ -13,7 +13,7 @@ Nothing ends while something in it is open, unless the user knows and says so. O
    If the user asked for the end, nothing is open and the goal is reached or given up, ask nothing.
 3. Settle what the user chose. An expedition log gets its closing summary from the skill that keeps it, and a Ticket is moved by the skill that moves Tickets: hand each to the Front Door whose description fits. `lucid:git` removes a worktree. Change nothing that the user left.
 4. In `mission.md`, set `status`, `updated` and `next: none`, remove `waits-for`, and add one line to the log: `- <YYYY-MM-DD>: Done, because <what shows that the goal is reached>`, or the line for one that was given up from [the workflow file reference](workflow-files.md). Without a reason from the user, write "no reason given". Leave "Repos" as it is.
-5. Say that its files, branches and the worktrees that were left stay, that it is no longer among the open ones, and that it can be opened again or deleted.
+5. Say that its files, branches and the worktrees that were left stay, that it is no longer among the open ones, and that it can be opened again or deleted. Tell the reason in your own words and quote no line of the file, because there it says "Dropped".
 
 ## Open it again
 
