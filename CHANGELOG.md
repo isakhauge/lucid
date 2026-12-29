@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The tags at the top of the README have a rounder look. Two new ones show the version on npm and the downloads per week.
+
 ## 0.19.0 - 2026-12-29
 
 ### What changed
