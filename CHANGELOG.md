@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The feature cards of the README now stand two to a row on npm and in more windows on GitHub. On a phone they still stand one to a row.
+
 ## 0.19.0 - 2026-12-29
 
 ### What changed
