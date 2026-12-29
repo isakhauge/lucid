@@ -43,16 +43,24 @@ describe("harness eval and the Store", () => {
     expect(runs(dir)).toBe(1);
   }, 30_000);
 
-  test("a Store that cannot be written does not hide or fail the result, and the command to import it is shown", () => {
+  /** A home whose Store cannot be written. */
+  const noStore = () => {
     const dir = home();
     mkdirSync(join(dir, "store.sqlite"));
     writeFileSync(join(dir, "store.sqlite", "x"), "");
-    const json = evalRun(dir, ["--json"]);
+    return dir;
+  };
+
+  test("a Store that cannot be written does not hide or fail the result", () => {
+    const json = evalRun(noStore(), ["--json"]);
     expect(json.code).toBe(0);
     const report = JSON.parse(json.stdout) as EvalReport & { store: string };
     expect(report.skills[0]!.cases.length).toBeGreaterThan(0);
     expect(report.store).toStartWith("not imported: ");
-    const text = evalRun(dir);
+  }, 30_000);
+
+  test("without --json, it shows the command to import it", () => {
+    const text = evalRun(noStore());
     expect(text.code).toBe(0);
     expect(text.stdout).toContain("ask: ");
     expect(text.stdout).toMatch(/The result is not in the Store: .+\nImport it with `bun run harness store import ".+report\.json"`/);

@@ -4,7 +4,7 @@ import { afterAll, expect, setDefaultTimeout, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { type Answer, check, untilItFails } from './merged.ts'
 
 // Each test makes real repos with many git commands. On a slow Windows runner, that once took more than the 5 seconds of Bun.
@@ -224,7 +224,8 @@ test('says that a folder is gone, such as after the repo was moved, and not that
   renameSync(shop, moved)
   const { code, err } = cli(process.env.PATH!, shop, 'sync')
   expect({ code, err }).toEqual({ code: 1, err: `error: git finds no repo in ${shop}: there is no such folder, so the repo was moved or deleted\n` })
-  expect(cli(process.env.PATH!, moved, 'sync').code).toBe(0)
+  // Where git lies alone: on Windows, gh takes seconds to say that it has no login.
+  expect(cli(dirname(Bun.which('git')!), moved, 'sync').code).toBe(0)
 })
 
 // A program without `.exe` cannot stand in for gh on Windows.

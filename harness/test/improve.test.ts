@@ -82,7 +82,7 @@ const opts = (root: string, runners: Runners) => ({ repoRoot: root, capUsd: 1, m
 const status = (db: Database) => db.query("SELECT status FROM proposals ORDER BY id").all().map((r) => (r as { status: string }).status);
 
 /** Each test runs many git commands, which can pass 5 seconds on a Windows runner. */
-const SLOW = 15_000;
+const SLOW = 30_000;
 
 describe("Improvement Loop", () => {
   test("a fixture Finding produces one gated draft PR, and a rejected one waits for new content", async () => {
