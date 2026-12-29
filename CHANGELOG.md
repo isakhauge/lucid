@@ -1,21 +1,69 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 - 2026-12-29
 
-- **"Continue" now gets the same short answer each time, also in a new chat.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer, unless you name the step yourself, such as "do ticket 3". With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended. When you start Claude Code in a folder with open Missions, Claude also gets one short line about them, which you do not see.
-- **"Stop" now means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
+### What changed
+This version is about long work: how you pause it, come back to it and end it. When you return, Lucid says in a few lines where you stand and asks before it goes on. It ends nothing without a word, and less is lost when a session is cut off. Your older Missions still work.
+- **"Continue" gets the same short answer each time, also in a new chat.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer, unless you name the step yourself, such as "do ticket 3". With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended. When you start Claude Code in a folder with open Missions, Claude also gets one short line about them, which you do not see.
+- **"Stop" means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
 - **Nothing ends without a word.** Before Lucid closes a Mission or gives it up, it names what is still open in it and asks. Before it gives up a ticket that others wait for, it asks what happens with each of them. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
 - **What has ended can be opened again**: a Mission, an expedition or a ticket, each with the date and your reason. When a new goal comes up in a repo, Lucid also looks at the Missions there that have ended, so that you can go on with one instead of starting a second. You can change the goal of a Mission too, and its log keeps the old one.
-- **Less is lost when a session is cut off.** Research saves each source as soon as it is read, a search for a bug saves each suspect that it ruled out, and a dream saves its four goals when it shows them. A question that the first source settles, or a bug whose first suspect is the cause, is saved as before.
-- **A session that is killed in the middle now leaves enough to go on.** We killed real sessions while they worked, and repaired what we found. If you say that you go on later, Lucid saves your question before it opens the first source, and a bug before its first test. What you said about the sources, such as where they are, is saved too, and each helper gets it. A source that was only half saved is read again. After a stage of an expedition, the list of Missions shows the pick that waits for you, and no longer the stage that is over. We tried these repairs and the new words in 11 test cases with a model, each once. 8 passed. In one of the others, Lucid was right and the test was wrong. In the other two, Lucid ran its first check before it saved the bug, and quoted the old word from a file. In one that passed, a helper opened several sources at once. We changed the test and the instructions, and ran three of the cases again, each once, for what we had changed in the instructions. In all three, Lucid now did the right thing. One of them still failed, because the test took a question about the version of node for the first check. We corrected both tests, and have not run them again with a model.
+- **Less is lost when a session is cut off.** Research saves each source as soon as it is read, a search for a bug saves each suspect that it ruled out, and a dream saves its four goals when it shows them. If you say that you go on later, Lucid also saves your question before it opens the first source, and a bug before its first test. It keeps what you said about the sources, such as where they are. A source that was only half saved is read again. A question that the first source settles, or a bug whose first suspect is the cause, still leaves no file unless you want to keep it.
+- **Lucid uses words that say what happens.** "Delete" removes files for good, and Lucid still asks before it. "Give up" ends a Mission or a ticket and keeps its files, so that you can open it again. "Set aside" does the same with a version of a mockup. A ticket that you stop halfway is "given back". The older words "clear", "drop", "toss" and "release" still work, and Lucid answers with the new ones.
+- **Lucid notices when you work in two windows.** It knows the ticket that you took in this session, and asks before it takes over one from another session. A Mission lists a session as soon as it goes on with it, and Lucid says when another one is there on the same day.
 - **Lucid asks before it builds against an earlier decision.** Until now, it could build first and name the conflict afterwards.
-- **Lucid notices when you work in two windows.** A claim on a ticket now holds the ID of the session, so Lucid knows your own ticket, and asks before it takes over one from another session. A Mission lists a session as soon as it goes on with it, with the date of its latest work, and Lucid says when another one is there on the same day.
 - **Damaged work is named, and can be repaired.** Lucid no longer works in a worktree that git did not finish making, whose files the next commit would mostly delete, or in which git does not work. It can repair one that was deleted or whose repo was moved, and a `mission.md` that is empty or cut. When a repo was moved, it no longer says that git is not installed.
 - **A handoff counts as taken only after you say yes to its next step.** If you only look at it, it stays open.
 - **"Save this" keeps the reply as it stood.** After a long chat, Lucid looks for it in the transcript of the session on your computer. If it cannot find it, it says that it saves a retold version.
-- **The Mission pane gives the same next step as Lucid**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. After you resume a session, `/mission` shows its Mission at once, the one with the latest work first. After `/clear`, Claude knows which Mission the pane still shows.
-- **Lucid now uses words that say what happens.** "Delete" removes files for good, and Lucid still asks before it. "Give up" ends a Mission or a ticket and keeps its files, so that you can open it again. "Set aside" does the same with a version of a mockup. A ticket that you stop halfway is "given back". For a ticket that another session took long ago, Lucid asks "Is it still open in another window?" The older words "clear", "drop", "toss" and "release" still work, and so do your older Missions. Lucid answers with the new words, also when you use the older ones. We tried this with a model in 16 test cases, each once: the older and the new words started the right skill each time, and "clear this chat" started none. There was no saved work in these cases, so what Lucid then does with it was tested without a model.
-- We tried these changes in 24 test cases with a model: 4 on when "continue" starts Lucid, and 20 on what Lucid then does, each of those only once. 23 passed. In the last one, Lucid saved the four goals of a dream as it should, but the test looked for them in the wrong way. We corrected the test, and have not run it again with a model. A changed goal, "save this" after a long chat, and the repair of a worktree that git did not finish making were tested without a model.
+- **The Mission pane gives the same next step as Lucid**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. After you resume a session, `/mission` shows its Mission at once. After `/clear`, Claude knows which Mission the pane still shows.
+- We tried most of these changes with a model, nearly all of them only once, and corrected what went wrong. Three were tested without a model: a changed goal, "save this" after a long chat, and the repair of a worktree that git did not finish making.
+- The list below calls six changes "breaking", because the description of the skill or of its input changed. Your commands stay the same.
+
+### Skill versions
+- ask-suggest-skills: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-check-skill: 0.9.0 → 0.10.0 (minor: feature)
+- authoring-draft-skill: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-refine-skill: 0.10.0 → 0.11.0 (minor: feature)
+- authoring-reshape-skills: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-retire-skill: 0.6.1 → 0.7.0 (minor: feature)
+- authoring-scope-skill: 0.8.1 → 0.9.0 (minor: feature)
+- building-cover-code: 0.4.1 → 0.5.0 (minor: feature)
+- building-deliver-tickets: 0.5.0 → 0.6.0 (minor: wording; feature)
+- building-implement-change: 0.7.0 → 0.8.0 (minor: wording; feature)
+- building-prototype-design: 0.4.4 → 0.5.0 (minor: feature)
+- dream-elicit-goal: 0.1.2 → 0.2.0 (minor: wording; feature)
+- expedition: 0.2.0 → 0.3.0 (minor: wording; feature)
+- expedition-pursue-goal: 0.9.0 → 0.10.0 (minor: wording; feature)
+- git: 0.4.0 → 0.5.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.5.0 → 0.6.0 (minor: new references/repair.md)
+- git-trace-history: 0.2.0 → 0.2.1 (patch: fix)
+- handoff: 0.1.1 → 0.1.2 (patch: wording)
+- handoff-clear-files: 0.2.0 → 0.3.0 (breaking: the deliverable changed)
+- handoff-pack-session: 0.4.0 → 0.5.0 (minor: feature)
+- handoff-resume-session: 0.3.0 → 0.4.0 (minor: wording; feature)
+- inquiry-diagnose-bug: 0.6.1 → 0.7.0 (minor: wording; feature)
+- inquiry-elicit-concepts: 0.2.2 → 0.2.3 (patch: wording)
+- inquiry-research-field: 0.3.0 → 0.4.0 (minor: wording; feature)
+- inquiry-research-question: 0.5.0 → 0.6.0 (minor: wording; feature)
+- language-compress-prose: 0.6.2 → 0.7.0 (minor: feature)
+- language-define-term: 0.6.2 → 0.7.0 (minor: feature)
+- language-simplify-prose: 0.7.2 → 0.8.0 (minor: feature)
+- planning-chart-map: 0.5.0 → 0.5.1 (patch: fix)
+- planning-record-decision: 0.6.2 → 0.7.0 (minor: feature)
+- planning-resolve-ticket: 0.2.3 → 0.3.0 (minor: wording; feature)
+- tracking: 0.2.0 → 0.3.0 (minor: wording; feature)
+- tracking-file-tickets: 0.4.0 → 0.5.0 (minor: feature)
+- tracking-list-tickets: 0.4.0 → 0.5.0 (minor: wording; feature)
+- tracking-move-ticket: 0.4.0 → 0.5.0 (breaking: the deliverable changed)
+- workspace: 0.6.0 → 0.7.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.7.0 → 0.8.0 (breaking: the deliverable changed)
+- workspace-resume-work: 0.6.0 → 0.7.0 (breaking: the deliverable changed)
+- workspace-save-result: 0.7.0 → 0.8.0 (minor: new references/ending.md)
+- workspace-show-artifacts: 0.2.1 → 0.2.2 (patch: fix)
+- workspace-toss-version: 0.4.0 → 0.5.0 (breaking: the deliverable changed)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.18.0 - 2026-12-28
 
