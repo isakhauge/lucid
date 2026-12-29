@@ -4,6 +4,7 @@
 
 - The tags at the top of the README have a rounder look. Two new ones show the version on npm and the downloads per week.
 - The feature cards of the README now stand two to a row on npm and in more windows on GitHub. On a phone they still stand one to a row.
+- The sentence under the tagline of the README, which says what Lucid is, now stands in bold and without a box.
 
 ## 0.19.0 - 2026-12-29
 

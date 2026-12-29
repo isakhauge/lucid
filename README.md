@@ -9,7 +9,7 @@
 
 <h3>🏔️ Ambitious Gear For Any Intellectual Expedition 🔭</h3>
 
-<table><tr><td align="center">Skills for Claude Code that help you think, plan, investigate, build and write.</td></tr></table>
+**Skills for Claude Code that help you think, plan, investigate, build and write.**
 
 [![npm version](https://img.shields.io/npm/v/lucid-skills?style=plastic&label=npm)](https://www.npmjs.com/package/lucid-skills)
 [![Downloads per week on npm](https://img.shields.io/npm/dw/lucid-skills?style=plastic&label=downloads)](https://www.npmjs.com/package/lucid-skills)
