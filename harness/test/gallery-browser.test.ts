@@ -13,8 +13,10 @@ import { LABEL, WARNING } from "../../plugins/lucid/skills/workspace-show-artifa
 
 const home = mkdtempSync(join(tmpdir(), "gallery-browser-"));
 const netLog = join(home, "net.json");
+// On macOS, Chrome locks its cookies with a key from the keychain, which lies in the home folder. With a temporary home it
+// waits for that key for ever, and no request that may carry cookies leaves, whatever the page does. Other systems ignore this switch.
 const open = () =>
-  new Bun.WebView({ width: 1200, height: 900, backend: { type: "chrome", url: false, argv: [`--user-data-dir=${join(home, "profile")}`, `--log-net-log=${netLog}`] } });
+  new Bun.WebView({ width: 1200, height: 900, backend: { type: "chrome", url: false, argv: [`--user-data-dir=${join(home, "profile")}`, `--log-net-log=${netLog}`, "--use-mock-keychain"] } });
 
 /** No Chrome, no test: on a contributor's computer and on Windows. CI on Linux has one, so there it may not be skipped. */
 const hasChrome = await (async () => {
