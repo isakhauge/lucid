@@ -541,7 +541,7 @@ The caps are config values, passed as `--max-cost-usd`.
   - The job summary shows the status, the scores and the skills that were not run. A partial run or a low score does not fail the job (section 8.8); a call that fails does.
 - Every PR also runs what a Release runs before it publishes (`.github/workflows/package.yml`, section 13.2). It publishes nothing.
 - `bun run check` checks the types of the plugin scripts and of the Harness.
-- `bun test`, the type check and the Linter run on Ubuntu and Windows. The test of the gallery in Chrome runs on Ubuntu. It is skipped on Windows, and on a computer without Chrome. The test of the wall around a prototype runs on Ubuntu and macOS, with the version of `srt` that `run.ts` names, and is skipped without it. The hook test of the Mission pane (section 5.8) runs on Ubuntu. Paid Evals run on Ubuntu.
+- `bun test`, the type check and the Linter run on Ubuntu and Windows. On Windows, a test that names no limit gets 30 seconds and not 5 (`harness/test/fixtures/windows-limit.ts`), because those machines stall for some seconds at a time. The test of the gallery in Chrome runs on Ubuntu. It is skipped on Windows, and on a computer without Chrome. The test of the wall around a prototype runs on Ubuntu and macOS, with the version of `srt` that `run.ts` names, and is skipped without it. The hook test of the Mission pane (section 5.8) runs on Ubuntu. Paid Evals run on Ubuntu.
 - CI uploads results as workflow artifacts. `harness store import` loads them into the user's Store. A local run puts its own report there (section 9).
 
 ### 8.8 Baselines and Verdicts

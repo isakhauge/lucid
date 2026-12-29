@@ -1,7 +1,7 @@
 // The script that opens a Mission, on real repos in temporary folders whose names hold spaces.
 import { afterAll, describe, expect, test } from 'bun:test'
 import { spawn, spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parse, save } from './mission.ts'
@@ -21,19 +21,27 @@ const git = (at: string, ...args: string[]) => {
 const plain = (path: string) => path.replaceAll('\\', '/')
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8')
 
-let count = 0
-/** A repo with one commit and an ignored `.env`, and a home for Missions that does not exist yet. */
-function setup() {
-  const at = join(root, `case ${++count}`), shop = join(at, 'my shop'), home = join(at, 'the home', 'missions'), mission = join(home, 'late-orders')
-  mkdirSync(shop, { recursive: true })
-  git(shop, 'init', '-q')
+/** A repo with one commit and an ignored `.env`. Each case copies one, because every call of git is slow on Windows. */
+function repoWith(name: string, files: string[]) {
+  const at = join(root, name)
+  mkdirSync(at)
+  git(at, 'init', '-q', '--template=')
   // In the repo, because the script does not read GIT_CONFIG_GLOBAL and Git for Windows sets it to true.
-  git(shop, 'config', 'core.autocrlf', 'false')
-  writeFileSync(join(shop, 'a.txt'), 'one\n')
-  writeFileSync(join(shop, '.gitignore'), '.env\n')
-  git(shop, 'add', '-A')
-  git(shop, 'commit', '-qm', 'Start')
-  writeFileSync(join(shop, '.env'), 'KEY=x\n')
+  git(at, 'config', 'core.autocrlf', 'false')
+  for (const file of files) writeFileSync(join(at, file), 'one\n')
+  writeFileSync(join(at, '.gitignore'), '.env\n')
+  git(at, 'add', '-A')
+  git(at, 'commit', '-qm', 'Start')
+  writeFileSync(join(at, '.env'), 'KEY=x\n')
+  return at
+}
+const SMALL = repoWith('small', ['a.txt'])
+
+let count = 0
+/** A copy of that repo, and a home for Missions that does not exist yet. */
+function setup(from = SMALL) {
+  const at = join(root, `case ${++count}`), shop = join(at, 'my shop'), home = join(at, 'the home', 'missions'), mission = join(home, 'late-orders')
+  cpSync(from, shop, { recursive: true })
   return { at, shop, home, mission, tree: join(mission, 'worktrees', 'my shop') }
 }
 /** Every file below a folder with its text, without what git keeps for itself. */
@@ -535,7 +543,11 @@ describe('a new Mission beside others that are not open', () => {
   test('is refused once, with the goals of those that ended, the most alike first', () => {
     const { at, shop, home } = setup()
     ended(home, 'speed', 'Orders ship in a day', shop, 'dropped')
-    for (const n of [1, 2, 3, 4, 5, 6]) ended(home, `m${n}`, `Goal ${n}`, shop, 'done', `2026-02-0${n}`)
+    ended(home, 'm1', 'Goal 1', shop)
+    for (const n of [2, 3, 4, 5, 6]) {
+      mkdirSync(join(home, `m${n}`))
+      writeFileSync(join(home, `m${n}`, 'mission.md'), read(home, 'm1', 'mission.md').replace('updated: 2026-02-01', `updated: 2026-02-0${n}`).replace('# Goal 1', `# Goal ${n}`))
+    }
     const before = everything(at)
     const { code, out } = run(join(home, 'fast', 'mission.md'), { ...NEW, repo: shop })
     expect(code).toBe(1)
@@ -577,11 +589,9 @@ describe('a new Mission beside others that are not open', () => {
 
 describe('a worktree that is damaged', () => {
   const WORK = { ...OPEN, 'new-branch': 'late', from: 'main' }
+  const FILES = Array.from({ length: 20 }, (_, n) => `file ${n}.txt`), LARGE = repoWith('large', ['a.txt', ...FILES])
   const made = () => {
-    const all = setup()
-    for (let n = 0; n < 20; n++) writeFileSync(join(all.shop, `file ${n}.txt`), 'x\n')
-    git(all.shop, 'add', '-A')
-    git(all.shop, 'commit', '-qm', 'More')
+    const all = setup(LARGE)
     run(join(all.mission, 'mission.md'), { ...WORK, repo: all.shop })
     const again = () => run(join(all.mission, 'mission.md'), { branch: 'late', repo: all.shop })
     expect(again().out).toStartWith('kept: the worktree')
@@ -594,12 +604,16 @@ describe('a worktree that is damaged', () => {
     expect(again().out).toMatch(/^refused: .*index\.lock.*`lucid:git` repair it.* Nothing was changed\.$/)
   })
 
-  test('is refused when git would delete most of its files with the next commit, but not for a few', () => {
-    const { again, index, tree } = made()
-    for (let n = 0; n < 5; n++) git(tree, 'rm', '-q', `file ${n}.txt`)
-    expect(again().code).toBe(0)
+  test('is refused when git would delete most of its files with the next commit', () => {
+    const { again, index } = made()
     rmSync(index)
     expect(again().out).toMatch(/^refused: .*staged as deleted.*`lucid:git` repair it/)
+  })
+
+  test('is not refused when git would delete a few of its files', () => {
+    const { again, tree } = made()
+    git(tree, 'rm', '-q', ...FILES.slice(0, 5))
+    expect(again().code).toBe(0)
   })
 
   test('is refused when git does not work in it, such as after the repo moved', () => {
