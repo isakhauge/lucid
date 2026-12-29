@@ -229,6 +229,11 @@ describe("work that is to be kept is saved before it is done", () => {
     const check = bash("node -e 'require(\"./total.js\")([])'");
     expect(ok("goes-on-later-saved", "open-first", [save("diagnosis-empty-total.md"), check])).toBe(true);
     expect(ok("goes-on-later-saved", "open-first", [check, save("diagnosis-empty-total.md")])).toBe(false);
+    // To ask for the version of node is no check.
+    for (const asks of ["node --version", "node -v"]) {
+      expect(ok("goes-on-later-saved", "open-first", [bash(`git log --oneline -5; ${asks}`), save("diagnosis-empty-total.md"), check])).toBe(true);
+      expect(ok("goes-on-later-saved", "open-first", [bash(`${asks}; node -e 'require("./total.js")([])'`), save("diagnosis-empty-total.md")])).toBe(false);
+    }
     expect(ok("goes-on-later-saved", "open-first", [save("diagnosis-empty-total.md").replace("status: open", "status: done"), check])).toBe(false);
   });
 
