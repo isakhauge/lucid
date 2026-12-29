@@ -11,11 +11,12 @@
 
 <table><tr><td align="center">Skills for Claude Code that help you think, plan, investigate, build and write.</td></tr></table>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/isakhauge/lucid/harness-test.yml?branch=main&style=flat-square&label=CI)](https://github.com/isakhauge/lucid/actions/workflows/harness-test.yml)
-[![Release](https://img.shields.io/github/v/release/isakhauge/lucid?style=flat-square&label=release&color=2f68e6)](https://github.com/isakhauge/lucid/releases/latest)
-[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-2f68e6?style=flat-square)](https://code.claude.com/docs/en/plugins)
-[![Bun 1.3.8 or newer](https://img.shields.io/badge/Bun-%E2%89%A5_1.3.8-2f68e6?style=flat-square)](https://bun.sh)
-[![MIT license](https://img.shields.io/github/license/isakhauge/lucid?style=flat-square&color=2f68e6)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/lucid-skills?style=plastic&label=npm)](https://www.npmjs.com/package/lucid-skills)
+[![Downloads per week on npm](https://img.shields.io/npm/dw/lucid-skills?style=plastic&label=downloads)](https://www.npmjs.com/package/lucid-skills)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=plastic&logo=claude&logoColor=white)](https://code.claude.com/docs/en/plugins)
+[![CI](https://img.shields.io/github/actions/workflow/status/isakhauge/lucid/harness-test.yml?branch=main&style=plastic&label=CI)](https://github.com/isakhauge/lucid/actions/workflows/harness-test.yml)
+[![Bun 1.3.8 or newer](https://img.shields.io/badge/Bun-%E2%89%A5_1.3.8-2f68e6?style=plastic)](https://bun.sh)
+[![MIT license](https://img.shields.io/github/license/isakhauge/lucid?style=plastic&color=2f68e6)](LICENSE)
 
 </div>
 
