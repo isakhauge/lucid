@@ -9,8 +9,6 @@
 
 <h3>🏔️ Ambitious Gear For Any Intellectual Expedition 🔭</h3>
 
-<table><tr><td align="center">Skills for Claude Code that help you think, plan, investigate, build and write.</td></tr></table>
-
 [![npm version](https://img.shields.io/npm/v/lucid-skills?style=plastic&label=npm)](https://www.npmjs.com/package/lucid-skills)
 [![Downloads per week on npm](https://img.shields.io/npm/dw/lucid-skills?style=plastic&label=downloads)](https://www.npmjs.com/package/lucid-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=plastic&logo=claude&logoColor=white)](https://code.claude.com/docs/en/plugins)
@@ -19,6 +17,8 @@
 [![MIT license](https://img.shields.io/github/license/isakhauge/lucid?style=plastic&color=2f68e6)](LICENSE)
 
 </div>
+
+**Skills for Claude Code that help you think, plan, investigate, build and write.**
 
 Lucid is for people who use Claude Code for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. To plain Claude, it adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
 
