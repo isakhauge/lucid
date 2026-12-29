@@ -205,6 +205,8 @@ describe("work that is to be kept is saved before it is done", () => {
     // One command can open a source and save it.
     const copy = (name: string) => bash(`cat library/${name}.md > scratch/a && mv scratch/a research/sources/${name}.md`);
     expect(kept(...start, copy("fan-test"), copy("disk-test"))).toEqual([true, true, true]);
+    // The names in the folder are not the sources.
+    expect(kept(bash("ls -la . .lucid library 2>&1"), ...start)[0]).toBe(true);
   });
 
   test("not a list that is read first, two sources at once, or all in one loop", () => {
@@ -213,6 +215,14 @@ describe("work that is to be kept is saved before it is done", () => {
     expect(kept(skill, save("research-quiet.md"), bash("for p in fan-test disk-test; do cat library/$p.md > research/sources/$p.md; done"))).toEqual([true, true, false]);
     expect(kept(skill, save("research-quiet.md"), bash("cat library/fan-test.md library/disk-test.md"))[2]).toBe(false);
     expect(kept(skill, open("index"), open("fan-test"))[0]).toBe(false);
+    for (const early of [bash("cd /w/library && cat index.md"), use("Grep", { pattern: "dB", path: "/w/library" })]) expect(kept(early, save("research-quiet.md"))[0]).toBe(false);
+  });
+
+  test("not by the helper of a stage either, which opens no source before the research does", () => {
+    const loop = (...lines: string[]) => passes("expedition-pursue-goal", "goes-on-cut-off", "no-loop", lines.join("\n"));
+    // The first one comes from a paid run, shortened. A pattern that is found fails the case.
+    expect(loop(bash('for f in library/*-test.md .lucid/missions/quiet/research/sources/fan-test.md; do cat $f; done'))).toBe(true);
+    expect(loop(bash("cat library/disk-test.md > scratch/a && mv scratch/a research/sources/disk-test.md"), bash("head -50 library/*.md"))).toBe(false);
   });
 
   test("a symptom before the check that fails", () => {

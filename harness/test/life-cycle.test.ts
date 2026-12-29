@@ -95,11 +95,13 @@ test("what the user said about the sources is in the file from the start, and go
   expect(start).toContain("`Given: ");
   expect(start).toContain("Otherwise save nothing yet");
   const symptom = skill("inquiry-diagnose-bug").match(/^- \*\*State the symptom\*\*.*$/m)?.[0] ?? "";
-  expect(symptom).toContain("save `diagnosis-<symptom>.md` as `open`");
+  expect(symptom).toContain("before you run anything, save `diagnosis-<symptom>.md` as `open`");
   const expedition = skill("expedition-pursue-goal");
   expect(expedition.match(/^- \*\*Open the log\*\*.*$/m)?.[0]).toContain("`Given: ");
   expect(expedition.match(/^- \*\*Run the stage\*\*.*$/m)?.[0]).toContain("each `Given:` line word for word");
   expect(skill("expedition-pursue-goal", "references/stage.md").match(/^- \*\*Send the question\*\*.*$/m)?.[0]).toContain("each `Given:` line");
+  expect(skill("expedition-pursue-goal", "references/stage.md")).toContain("Open no source yourself before that");
+  expect(skill("workspace-save-result", "references/ending.md")).toContain("quote no line of the file");
 });
 
 test("a source gets its name when it is complete, and an empty one is read again", () => {
