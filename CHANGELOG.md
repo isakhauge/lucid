@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.19.0 - 2026-12-29
 
+### What changed
 This version is about long work: how you pause it, come back to it and end it. When you return, Lucid says in a few lines where you stand and asks before it goes on. It ends nothing without a word, and less is lost when a session is cut off. Your older Missions still work.
-
 - **"Continue" gets the same short answer each time, also in a new chat.** Lucid says what the goal is, when you last worked on it, what is done and what is next, and asks one question. It starts nothing before you answer, unless you name the step yourself, such as "do ticket 3". With several open Missions, you get a short numbered list. With none, Lucid names the last one that ended. When you start Claude Code in a folder with open Missions, Claude also gets one short line about them, which you do not see.
 - **"Stop" means pause.** After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Until now, every stop closed the expedition. If you have reached your goal, Lucid says that first.
 - **Nothing ends without a word.** Before Lucid closes a Mission or gives it up, it names what is still open in it and asks. Before it gives up a ticket that others wait for, it asks what happens with each of them. When the last ticket is done, it compares the result with your goal, and offers to close the Mission or notes what is missing.
@@ -18,6 +18,52 @@ This version is about long work: how you pause it, come back to it and end it. W
 - **The Mission pane gives the same next step as Lucid**: first what waits for you, shown as "Your turn", then what stopped halfway, then the next ready ticket. After you resume a session, `/mission` shows its Mission at once. After `/clear`, Claude knows which Mission the pane still shows.
 - We tried most of these changes with a model, nearly all of them only once, and corrected what went wrong. Three were tested without a model: a changed goal, "save this" after a long chat, and the repair of a worktree that git did not finish making.
 - The list below calls six changes "breaking", because the description of the skill or of its input changed. Your commands stay the same.
+
+### Skill versions
+- ask-suggest-skills: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-check-skill: 0.9.0 → 0.10.0 (minor: feature)
+- authoring-draft-skill: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-refine-skill: 0.10.0 → 0.11.0 (minor: feature)
+- authoring-reshape-skills: 0.8.0 → 0.9.0 (minor: feature)
+- authoring-retire-skill: 0.6.1 → 0.7.0 (minor: feature)
+- authoring-scope-skill: 0.8.1 → 0.9.0 (minor: feature)
+- building-cover-code: 0.4.1 → 0.5.0 (minor: feature)
+- building-deliver-tickets: 0.5.0 → 0.6.0 (minor: wording; feature)
+- building-implement-change: 0.7.0 → 0.8.0 (minor: wording; feature)
+- building-prototype-design: 0.4.4 → 0.5.0 (minor: feature)
+- dream-elicit-goal: 0.1.2 → 0.2.0 (minor: wording; feature)
+- expedition: 0.2.0 → 0.3.0 (minor: wording; feature)
+- expedition-pursue-goal: 0.9.0 → 0.10.0 (minor: wording; feature)
+- git: 0.4.0 → 0.5.0 (minor: wording; feature)
+- git-arrange-checkouts: 0.5.0 → 0.6.0 (minor: new references/repair.md)
+- git-trace-history: 0.2.0 → 0.2.1 (patch: fix)
+- handoff: 0.1.1 → 0.1.2 (patch: wording)
+- handoff-clear-files: 0.2.0 → 0.3.0 (breaking: the deliverable changed)
+- handoff-pack-session: 0.4.0 → 0.5.0 (minor: feature)
+- handoff-resume-session: 0.3.0 → 0.4.0 (minor: wording; feature)
+- inquiry-diagnose-bug: 0.6.1 → 0.7.0 (minor: wording; feature)
+- inquiry-elicit-concepts: 0.2.2 → 0.2.3 (patch: wording)
+- inquiry-research-field: 0.3.0 → 0.4.0 (minor: wording; feature)
+- inquiry-research-question: 0.5.0 → 0.6.0 (minor: wording; feature)
+- language-compress-prose: 0.6.2 → 0.7.0 (minor: feature)
+- language-define-term: 0.6.2 → 0.7.0 (minor: feature)
+- language-simplify-prose: 0.7.2 → 0.8.0 (minor: feature)
+- planning-chart-map: 0.5.0 → 0.5.1 (patch: fix)
+- planning-record-decision: 0.6.2 → 0.7.0 (minor: feature)
+- planning-resolve-ticket: 0.2.3 → 0.3.0 (minor: wording; feature)
+- tracking: 0.2.0 → 0.3.0 (minor: wording; feature)
+- tracking-file-tickets: 0.4.0 → 0.5.0 (minor: feature)
+- tracking-list-tickets: 0.4.0 → 0.5.0 (minor: wording; feature)
+- tracking-move-ticket: 0.4.0 → 0.5.0 (breaking: the deliverable changed)
+- workspace: 0.6.0 → 0.7.0 (breaking: a required input (argument-hint) changed)
+- workspace-clear-files: 0.7.0 → 0.8.0 (breaking: the deliverable changed)
+- workspace-resume-work: 0.6.0 → 0.7.0 (breaking: the deliverable changed)
+- workspace-save-result: 0.7.0 → 0.8.0 (minor: new references/ending.md)
+- workspace-show-artifacts: 0.2.1 → 0.2.2 (patch: fix)
+- workspace-toss-version: 0.4.0 → 0.5.0 (breaking: the deliverable changed)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.18.0 - 2026-12-28
 

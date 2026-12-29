@@ -5,7 +5,7 @@ argument-hint: "[such as: which tickets are ready?]"
 metadata:
   task-type: judgment
   deliverable: the result of the tracking skill that fits the request
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:tracking-file-tickets lucid:tracking-list-tickets lucid:tracking-move-ticket
 ---

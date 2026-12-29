@@ -5,7 +5,7 @@ argument-hint: "[such as: commit my changes and open a pull request]"
 metadata:
   task-type: judgment
   deliverable: the result of the git skill that fits the request
-  version: 0.4.0
+  version: 0.5.0
   status: active
   requires: lucid:git-commit-changes lucid:git-open-pull-request lucid:git-arrange-checkouts lucid:git-merge-branches lucid:git-trace-history lucid:git-locate-root
 ---

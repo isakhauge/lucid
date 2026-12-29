@@ -5,7 +5,7 @@ argument-hint: "[a goal, such as: halve the food we throw away]"
 metadata:
   task-type: judgment
   deliverable: the result of the expedition skill that fits the request
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:expedition-pursue-goal
 ---
