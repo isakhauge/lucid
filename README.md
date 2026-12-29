@@ -35,47 +35,47 @@ It is a plugin. You type a command and say what you want in your own words, and 
 <p align="center">
   <picture>
     <source srcset="docs/assets/card-front-doors-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-front-doors-light.svg" width="400" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
+    <img src="docs/assets/card-front-doors-light.svg" width="360" alt="Front Doors. Just knock. Say what you want. The right skill answers.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-dream-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-dream-light.svg" width="400" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
+    <img src="docs/assets/card-dream-light.svg" width="360" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-expedition-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-expedition-light.svg" width="400" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
+    <img src="docs/assets/card-expedition-light.svg" width="360" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-thinking-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-thinking-light.svg" width="400" alt="Thinking. Find the weak link. See how a plan could fail. Change it before you start.">
+    <img src="docs/assets/card-thinking-light.svg" width="360" alt="Thinking. Find the weak link. See how a plan could fail. Change it before you start.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-planning-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-planning-light.svg" width="400" alt="Planning. Settle it first. Answer a few questions. Get a plan you can build.">
+    <img src="docs/assets/card-planning-light.svg" width="360" alt="Planning. Settle it first. Answer a few questions. Get a plan you can build.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-inquiry-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-inquiry-light.svg" width="400" alt="Inquiry. Get the facts. Ask a question. See the answer and its sources.">
+    <img src="docs/assets/card-inquiry-light.svg" width="360" alt="Inquiry. Get the facts. Ask a question. See the answer and its sources.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-building-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-building-light.svg" width="400" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
+    <img src="docs/assets/card-building-light.svg" width="360" alt="Building. Put it to the test. First a test that fails. Then the code that passes it.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-prototypes-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-prototypes-light.svg" width="400" alt="Prototypes. Try it first. See two ways side by side. Pick one, and Lucid makes it real.">
+    <img src="docs/assets/card-prototypes-light.svg" width="360" alt="Prototypes. Try it first. See two ways side by side. Pick one, and Lucid makes it real.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-language-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-language-light.svg" width="400" alt="Language. Say it plainly. Shorter or simpler. Every fact stays.">
+    <img src="docs/assets/card-language-light.svg" width="360" alt="Language. Say it plainly. Shorter or simpler. Every fact stays.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-worktrees-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-worktrees-light.svg" width="400" alt="Worktrees. Main stays clean. Lucid works in its own copy. You decide what goes in.">
+    <img src="docs/assets/card-worktrees-light.svg" width="360" alt="Worktrees. Main stays clean. Lucid works in its own copy. You decide what goes in.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-missions-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-missions-light.svg" width="400" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
+    <img src="docs/assets/card-missions-light.svg" width="360" alt="Missions. Resume anytime. Every goal keeps its own folder. Any session can go on from it.">
   </picture>
 </p>
 
