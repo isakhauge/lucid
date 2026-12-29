@@ -33,7 +33,7 @@ Input: Tickets or issues to file, list or move. Otherwise no row fits. With no w
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Every Ticket of the Plugin, in a file or in an issue tracker, goes through here, from a user or from another skill.
 - This Front Door only routes and composes. It changes no Ticket itself.
-- To the user, say "give back" and "give up", also when they said "release" and "drop".
+- Say "give back" for "release" and "give up" for "drop", in each reply, also when nothing was found.
 
 ## Definition of done
 

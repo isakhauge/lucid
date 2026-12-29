@@ -65,7 +65,10 @@ test("the plain words and the older ones both start the right Front Door", () =>
   for (const word of ["give up", "drop", "delete", "clear", "set aside", "toss"]) expect(description("workspace")).toMatch(new RegExp(`\\b${word}\\b`));
   for (const word of ["given back", "released", "given up", "dropped"]) expect(description("tracking")).toContain(word);
   // Which older word means which plain one.
-  expect(skill("workspace")).toContain('Say "delete" for "clear", "give up" for "drop" and "set aside" for "toss".');
+  const always = ", in each reply, also when nothing was found.";
+  expect(skill("workspace")).toContain(`Say "delete" for "clear", "give up" for "drop" and "set aside" for "toss"${always}`);
+  expect(skill("tracking")).toContain(`Say "give back" for "release" and "give up" for "drop"${always}`);
+  expect(skill("handoff")).toContain(`Say "delete" for "clear"${always}`);
   expect(skill("tracking")).toContain('give back ("release"), update, close, give up ("drop")');
   expect(skill("handoff")).toContain('saved handoffs to delete ("clear")');
 });
@@ -84,4 +87,33 @@ test("a skill that talks about a claim asks in plain words", () => {
     expect(text).toContain("in another window");
     expect(text).not.toMatch(/\bquiet\b|session is gone/);
   }
+});
+
+test("what the user said about the sources is in the file from the start, and goes to each helper", () => {
+  const start = skill("inquiry-research-question").match(/^3\. .*$/m)?.[0] ?? "";
+  expect(start).toContain("before you search or open anything");
+  expect(start).toContain("`Given: ");
+  expect(start).toContain("Otherwise save nothing yet");
+  const symptom = skill("inquiry-diagnose-bug").match(/^- \*\*State the symptom\*\*.*$/m)?.[0] ?? "";
+  expect(symptom).toContain("before you run anything, save `diagnosis-<symptom>.md` as `open`");
+  const expedition = skill("expedition-pursue-goal");
+  expect(expedition.match(/^- \*\*Open the log\*\*.*$/m)?.[0]).toContain("`Given: ");
+  expect(expedition.match(/^- \*\*Run the stage\*\*.*$/m)?.[0]).toContain("each `Given:` line word for word");
+  expect(skill("expedition-pursue-goal", "references/stage.md").match(/^- \*\*Send the question\*\*.*$/m)?.[0]).toContain("each `Given:` line");
+  expect(skill("expedition-pursue-goal", "references/stage.md")).toContain("Open no source yourself before that");
+  expect(skill("workspace-save-result", "references/ending.md")).toContain("quote no line of the file");
+});
+
+test("a source gets its name when it is complete, and an empty one is read again", () => {
+  const rule = shared("research-files.md");
+  expect(rule).toContain("Make it in `scratch/` of the Mission");
+  expect(rule).toContain("An empty or cut one is not saved");
+});
+
+test("a stage ends through the script, which sets the log and mission.md together", () => {
+  const recommend = skill("expedition-pursue-goal", "references/stage.md").match(/^- \*\*Recommend\*\*.*$/m)?.[0] ?? "";
+  // The script knows a stage in `next` by its number.
+  expect(recommend).toContain("`next: pick the question of stage <the next number>`");
+  expect(skill("expedition-pursue-goal")).toContain("`next: run stage <number>: <the pick>`");
+  expect(skill("workspace-save-result")).toContain("sets the opening lines of the file and of `mission.md`");
 });

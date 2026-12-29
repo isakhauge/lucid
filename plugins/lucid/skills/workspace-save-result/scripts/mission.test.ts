@@ -746,11 +746,122 @@ describe('the layout', () => {
   })
 })
 
+describe('a result that is there already', () => {
+  const STAGE = { status: 'open', next: 'run stage 1: what is loud?', log: 'Opened the expedition' }
+  const PICK = { status: 'open', next: 'pick the question of stage 2', 'waits-for': 'you', log: 'Stage 1 is over' }
+
+  test('gets its new opening lines together with mission.md, and keeps its text', () => {
+    const { mission } = setup(), at = join(mission, 'research', 'expedition-a.md')
+    run(join(mission, 'expedition-a.md'), { ...OPEN, ...STAGE }, 'Goal: quiet', '2026-03-01')
+    writeFileSync(at, `${read(at)}\nStage: 1, what is loud?\n`)
+    const { code, out } = run(join(mission, 'expedition-a.md'), PICK)
+    expect(code).toBe(0)
+    expect(out).toContain(`updated: ${plain(at)}, open`)
+    expect(read(at)).toBe('---\nstatus: open\nupdated: 2026-03-04\nnext: pick the question of stage 2\nwaits-for: you\n---\n\nGoal: quiet\n\nStage: 1, what is loud?\n')
+    expect(read(mission, 'mission.md')).toContain('\nupdated: 2026-03-04\nnext: pick the question of stage 2\nwaits-for: you\nlayout: 2\n')
+    expect(read(mission, 'mission.md')).toContain('- 2026-03-04: Stage 1 is over (expedition-a.md)')
+    const before = everything(mission)
+    expect(run(join(mission, 'expedition-a.md'), PICK, '', '2026-03-05').out).not.toMatch(/^(?!kept: )/m)
+    expect(everything(mission)).toEqual(before)
+    run(join(mission, 'expedition-a.md'), { status: 'done', next: 'none', log: 'Finished it' })
+    expect(read(at)).toStartWith('---\nstatus: done\nupdated: 2026-03-04\nnext: none\n---\n\nGoal: quiet')
+    expect(read(mission, 'mission.md')).toContain('\nstatus: open\nupdated: 2026-03-04\nnext: none\nlayout: 2\n')
+  })
+
+  test('is found in an old flat Mission, and keeps the line ends of Windows and its other lines', () => {
+    const { mission } = setup(), at = join(mission, 'expedition-a.md')
+    flat(mission)
+    writeFileSync(at, '---\r\nstatus: open\r\nupdated: 2026-01-02\r\nnext: go on\r\nmodel: x\r\n---\r\n\r\nGoal: quiet\r\n')
+    expect(run(at, PICK).code).toBe(0)
+    expect(read(at)).toBe('---\r\nstatus: open\r\nupdated: 2026-03-04\r\nnext: pick the question of stage 2\r\nwaits-for: you\r\nmodel: x\r\n---\r\n\r\nGoal: quiet\r\n')
+    expect(read(mission, 'mission.md')).toContain('\nnext: pick the question of stage 2\nwaits-for: you\n---\n')
+  })
+
+  test('is refused when it is not there, or has no opening lines, and nothing changes', () => {
+    const { mission } = setup()
+    run(join(mission, 'mission.md'), OPEN)
+    mkdirSync(join(mission, 'research'))
+    writeFileSync(join(mission, 'research', 'expedition-b.md'), 'Goal: quiet\n')
+    const before = everything(mission)
+    expect(run(join(mission, 'expedition-a.md'), PICK).out).toMatch(/^refused: there is no .*expedition-a\.md yet, and no result after the empty line/)
+    expect(run(join(mission, 'expedition-b.md'), PICK).out).toMatch(/^refused: .*expedition-b\.md lacks the line `status:`/)
+    expect(everything(mission)).toEqual(before)
+  })
+})
+
+describe('a stage that is over', () => {
+  const NEXT = 'run stage 1: what is loud?'
+  /** A Mission whose log was written on by hand, while mission.md kept its next step. */
+  const withLog = (log: string, next = NEXT) => {
+    const { mission } = setup()
+    run(join(mission, 'expedition-a.md'), { ...OPEN, status: 'open', next, log: 'Opened the expedition' }, `Goal: quiet\n\n${log}`, '2026-03-01')
+    return mission
+  }
+  const OVER = 'Stage: 1, what is loud?\nCandidate: how to slow the fan?\nRecommended: how to slow the fan?, because it is loudest'
+  const next = (mission: string) => /^next: (.*(?:\nwaits-for: you)?)$/m.exec(read(mission, 'mission.md'))?.[1]
+
+  test('is no next step any more once a session starts, although nobody said so in mission.md', () => {
+    const mission = withLog(OVER)
+    expect(run(join(mission, 'mission.md'), {}, '', TODAY, 's1').out).toContain('the next step, because stage 1 is over')
+    expect(next(mission)).toBe('pick the question of stage 2\nwaits-for: you')
+    // Only the session worked on it today, as with every session that is listed.
+    expect(read(mission, 'mission.md')).toContain('\nupdated: 2026-03-01\n')
+    expect(run(join(mission, 'mission.md'), {}, '', TODAY, 's1').out).toMatch(/^kept: /)
+  })
+
+  test('gives way to the question that was picked, also in an old log with legs', () => {
+    const mission = withLog(`${OVER.replace('Stage:', 'Leg:')}\nPicked: how to slow the fan?`, 'run leg 1')
+    run(join(mission, 'mission.md'), {})
+    expect(next(mission)).toBe('run stage 2: how to slow the fan?')
+  })
+
+  test('changes no next step that is not about a stage, that is ahead, or that the request gives', () => {
+    for (const other of ['ask for a budget', 'pick the question of stage 2', 'run stage 2: how to slow the fan?']) {
+      const mission = withLog(OVER, other)
+      run(join(mission, 'mission.md'), {})
+      expect(next(mission)).toBe(other)
+    }
+    const mission = withLog(OVER)
+    run(join(mission, 'mission.md'), { next: 'repeat stage 1 with a better meter' })
+    expect(next(mission)).toBe('repeat stage 1 with a better meter')
+  })
+
+  test('is not one that stopped halfway, or whose log is done', () => {
+    const halfway = withLog('Stage: 1, what is loud?\nEvidence: the fan, a.md')
+    run(join(halfway, 'mission.md'), {})
+    expect(next(halfway)).toBe(NEXT)
+    const done = withLog(OVER), log = join(done, 'research', 'expedition-a.md')
+    writeFileSync(log, read(log).replace('status: open', 'status: done'))
+    run(join(done, 'mission.md'), {})
+    expect(next(done)).toBe(NEXT)
+  })
+})
+
+describe('a source that a kill cut off', () => {
+  test('is named when a session starts on the Mission, in both layouts, and a whole one is not', () => {
+    const { mission } = setup(), old = setup().mission
+    run(join(mission, 'mission.md'), OPEN)
+    flat(old)
+    for (const [at, sources] of [[mission, 'research/sources'], [old, 'sources']] as const) {
+      const reports = sources.replace('sources', 'reports')
+      for (const folder of [sources, reports]) mkdirSync(join(at, folder), { recursive: true })
+      writeFileSync(join(at, sources, 'empty.md'), '')
+      writeFileSync(join(at, sources, 'cut.md'), '<h1>Fan')
+      writeFileSync(join(at, sources, 'whole.md'), '---\nstatus: done\n---\n\n- Link: https://example.com\n\nThe text')
+      writeFileSync(join(at, sources, 'reported.md'), 'The text')
+      writeFileSync(join(at, reports, 'reported.md'), 'The report')
+      const { code, out } = run(join(at, 'mission.md'), {}, '', TODAY, 's1')
+      expect(code).toBe(0)
+      expect(out).toContain(`note: not saved in full, so read again: ${sources}/cut.md, ${sources}/empty.md`)
+      expect(out).not.toMatch(/whole|reported/)
+    }
+  })
+})
+
 describe('the request', () => {
   const wrong = (names: Names, body = '', file = join(root, 'home', 'x', 'plan.md')) => { try { parse(file, text(names, body)); return '' } catch (error) { return (error as Error).message } }
   test('is refused when a part is missing, unknown or in the wrong place', () => {
     expect(wrong(RESULT, 'x')).toBe('')
-    expect(wrong(RESULT)).toContain('no result')
     expect(wrong({ ...RESULT, force: 'yes' }, 'x')).toContain('is none of')
     expect(wrong({ ...RESULT, status: 'dropped' }, 'x')).toBe('')
     expect(wrong({ ...RESULT, status: 'paused' }, 'x')).toContain('open, done or dropped')

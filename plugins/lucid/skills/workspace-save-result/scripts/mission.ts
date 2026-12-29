@@ -8,7 +8,8 @@
 //   <the result>
 //   END-OF-RESULT
 //
-// The file is the new Workflow File, or mission.md when there is no result to save. The script puts it in the folder where its
+// The file is the new Workflow File, or mission.md when there is no result to save. For a file that is there already, leave the
+// result out: `status`, `next` and `waits-for` then go into its opening lines and into mission.md in one step. The script puts it in the folder where its
 // name belongs, such as research/, and refuses another one. A Mission from before `layout: 2` stays flat. The lines before
 // the first empty line:
 //
@@ -26,8 +27,9 @@
 //   log         what was found, decided or tried
 //
 // It also lists the session in mission.md, once, by the ID in CLAUDE_CODE_SESSION_ID and the date of its latest work. Without
-// that variable, it lists none. The file mission.md without any lines does only this. The first time on a day, it also names
-// the other sessions of that day, and each repo or worktree of the Mission that is gone or damaged.
+// that variable, it lists none. The file mission.md without any lines does only this, and replaces a `next` that names a stage
+// which is over by the log of the expedition. The first time on a day, it also names the other sessions of that day, each repo
+// or worktree of the Mission that is gone or damaged, and each source that was cut off while it was saved.
 //
 // One line for each thing: `opened`, `made`, `saved`, `updated`, `kept` for what was there already, `note`, or `refused`.
 // It ends with 0 when all is there, 1 after a refusal, and 2 when the request is wrong. The same request twice changes
@@ -106,7 +108,6 @@ export function parse(given: string, text: string): Request {
   if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]*\.md$/u.test(basename(file))) wrong(`${basename(file)} is no name for a Workflow File, such as plan.md`)
   const isResult = basename(file) !== 'mission.md'
   if (isResult) for (const name of ['status', 'next', 'log'] as const) if (request[name] === undefined) wrong(`a result needs \`${name}:\``)
-  if (isResult && request.body === '') wrong('there is no result after the empty line')
   if (isResult && request.body.startsWith('---\n')) wrong('the result has opening lines of its own. Leave them out, because this script writes them')
   if (!isResult && request.body !== '') wrong('there is a result, but mission.md is no file for one. Give the result its own file name')
   if (!isResult && request.status !== undefined) wrong('`status:` is for a result. This script changes no status of a Mission')
@@ -322,6 +323,40 @@ const hasOpenTickets = (mission: string, isNewLayout: boolean) => (isNewLayout ?
   return existsSync(at) && readdirSync(at).some(name => /^\d.*\.md$/.test(name) && !['done', 'dropped'].includes(field(readFileSync(join(at, name), 'utf8').replaceAll('\r\n', '\n'), 'status') ?? ''))
 })
 
+/** The next step after the last stage of the one open expedition, when the \`next\` of mission.md names a stage that is over. The log is written on by hand, so its lines say it for sure. */
+function afterStage(folder: string, next: string): { next: string, waits: string, why: string } | undefined {
+  const named = /\b(?:stage|leg) (\d+)/i.exec(next)?.[1]
+  if (named === undefined || !existsSync(folder)) return undefined
+  const logs = readdirSync(folder).filter(name => /^expedition-.*\.md$/.test(name)).map(name => readFileSync(join(folder, name), 'utf8').replaceAll('\r\n', '\n')).filter(text => field(text, 'status') === 'open')
+  const lines = logs.length === 1 ? logs[0]!.split('\n').map(line => line.trim()) : []
+  const at = lines.findLastIndex(line => /^(?:Stage|Leg): \d/.test(line)), last = Number(/\d+/.exec(lines[at] ?? '')?.[0])
+  const after = (tag: string) => lines.slice(at + 1).findLast(line => line.startsWith(`${tag}: `))?.slice(tag.length + 2)
+  const picked = after('Picked')
+  if (at < 0 || Number(named) > last || (picked ?? after('Recommended')) === undefined) return undefined
+  const why = `because stage ${last} is over`
+  return picked !== undefined ? { next: `run stage ${last + 1}: ${picked}`, waits: '', why } : { next: `pick the question of stage ${last + 1}`, waits: WAITS, why }
+}
+
+/** The sources whose text is not there in full: an empty file, or one that neither names its link nor has a report, which both come with a whole one. */
+function cutSources(mission: string, isNewLayout: boolean): string[] {
+  const base = isNewLayout ? 'research/' : '', at = join(mission, base, 'sources')
+  if (!existsSync(at)) return []
+  return readdirSync(at, { withFileTypes: true }).filter(one => one.isFile() && one.name.endsWith('.md')).filter(({ name }) => {
+    const text = readFileSync(join(at, name), 'utf8')
+    return text.trim() === '' || !/^- Link: /m.test(text) && !existsSync(join(mission, base, 'reports', name))
+  }).map(one => `${base}sources/${one.name}`).sort()
+}
+
+/** Puts a file in the place of another one. It is written beside it first, so that nobody ever reads half a file. */
+function replaceFile(mission: string, file: string, text: string, isWindows: boolean): void {
+  const draft = join(mission, `.mission-${process.pid}.tmp`)
+  writeFileSync(draft, isWindows ? text.replaceAll('\n', '\r\n') : text, { flag: 'wx' })
+  renameSync(draft, file)
+}
+
+const set = (from: string, name: string, value: string) => from.replace(new RegExp(`^${name}: .*$`, 'm'), () => `${name}: ${value}`)
+const withNext = (head: string, next: string, waits: string) => set(head.replace(/^waits-for: .*\n/m, ''), 'next', next).replace(/^next: .*\n/m, line => `${line}${waits}`)
+
 function work(request: Request, today: string, session: string, lines: string[]): void {
   const { mission, given } = locate(request.file), home = dirname(mission), index = join(mission, 'mission.md'), name = basename(request.file)
   const isResult = name !== 'mission.md'
@@ -362,11 +397,19 @@ function work(request: Request, today: string, session: string, lines: string[])
   if (lost !== undefined) refuse(`${index} has no line \`layout: 2\`, but ${lost}/ holds what only that layout puts there. If the line was lost, put it back below \`next:\``)
   // From here on, the file is where it belongs, also when the request named only the Mission and the file.
   const file = isResult ? join(inside(mission, folderOf(name, given, isNewLayout)), name) : index
-  let isSaved = false
-  if (isResult && isTaken(file)) {
+  const waits = request['waits-for'] === undefined ? '' : WAITS
+  let isSaved = false, turned: { text: string, isWindows: boolean } | undefined
+  if (isResult && request.body === '') {
+    if (!isTaken(file) || !lstatSync(file).isFile()) refuse(`there is no ${plain(file)} yet, and no result after the empty line`)
+    const its = readFileSync(file, 'utf8'), there = its.replaceAll('\r\n', '\n')
+    const missing = ['status', 'updated', 'next'].filter(name => field(there, name) === undefined).map(name => `the line \`${name}:\``)
+    if (missing.length > 0) refuse(`${plain(file)} lacks ${missing.join(' and ')} at its top`)
+    isSaved = field(there, 'status') === request.status && field(there, 'next') === request.next && (field(there, 'waits-for') === undefined) === (waits === '')
+    turned = { text: there.replace(FORM, head => withNext(set(set(head, 'status', request.status!), 'updated', today), request.next!, waits)), isWindows: its.includes('\r\n') }
+  } else if (isResult && isTaken(file)) {
     const there = lstatSync(file).isFile() ? readFileSync(file, 'utf8').replaceAll('\r\n', '\n') : ''
     isSaved = field(there, 'status') === request.status && there.replace(FORM, '').trim() === request.body
-    if (!isSaved) refuse(`${file} exists already with another content, and this script changes no result`)
+    if (!isSaved) refuse(`${file} exists already with another content, and this script changes no result. Add to it by hand, and then send this request without the result, which sets the opening lines`)
   }
   const branch = request['new-branch'] ?? request.branch
   const repo = request.repo === undefined ? undefined : repoAt(request.repo, branch !== undefined)
@@ -404,10 +447,13 @@ function work(request: Request, today: string, session: string, lines: string[])
     if (ignored.length > 0 && !tree.isThere) lines.push(`note: git ignores these, so the worktree does not have them: ${few(ignored)}`)
   }
 
-  const waits = request['waits-for'] === undefined ? '' : WAITS
   // The tickets say what comes next, unless the user has to answer first.
   const next = request.next !== undefined && waits === '' && hasOpenTickets(mission, isNewLayout) ? TICKETS_NEXT : request.next
-  if (isSaved) lines.push(`kept: ${plain(file)}, which holds this result already`)
+  if (isSaved) lines.push(`kept: ${plain(file)}, which ${turned ? 'says all this' : 'holds this result'} already`)
+  else if (turned !== undefined) {
+    replaceFile(mission, file, turned.text, turned.isWindows)
+    lines.push(`updated: ${plain(file)}, ${request.status}`)
+  }
   else if (isResult) {
     mkdirSync(dirname(file), { recursive: true })
     writeFileSync(file, asForm(request.status!, today, request.next!, request.body, waits), { flag: 'wx' })
@@ -445,8 +491,13 @@ function work(request: Request, today: string, session: string, lines: string[])
   }
   if (events.length > 0) added.push(events.length > 1 ? `${events.length} lines in the log` : 'a line in the log')
   if (next !== undefined && (next !== field(text, 'next') || (field(text, 'waits-for') === undefined) !== (waits === ''))) added.push('the next step')
-  // To start a session is no work yet, so then the date stays.
-  const isWork = added.length > 0, listed = session === '' ? text : withSession(text, session, today)
+  // To start a session is no work yet, so then the date stays. What the log of a stage says was done before.
+  const isWork = added.length > 0, over = next === undefined ? afterStage(join(mission, isNewLayout ? 'research' : ''), field(text, 'next')!) : undefined
+  if (over !== undefined) {
+    text = text.replace(FORM, head => withNext(head, over.next, over.waits))
+    added.push(`the next step, ${over.why}`)
+  }
+  const listed = session === '' ? text : withSession(text, session, today)
   if (listed !== text) {
     text = listed
     added.push('this session')
@@ -457,18 +508,15 @@ function work(request: Request, today: string, session: string, lines: string[])
   if (added.at(-1) === 'this session' || Object.keys(request).length === 2) {
     const used = reposOf(text).filter(one => !one.tree?.includes('Removed on'))
     const gone = [...new Set(used.map(one => one.path))].filter(path => isAbsolute(path) && !existsSync(path)).map(path => `the repo ${plain(path)} is gone, so it was moved or deleted`)
-    lines.push(...[...gone, ...used.flatMap(one => one.tree === undefined ? [] : faultOf(one.tree) ?? [])].map(one => `note: ${one}`))
+    const cut = cutSources(mission, isNewLayout)
+    lines.push(...[...gone, ...used.flatMap(one => one.tree === undefined ? [] : faultOf(one.tree) ?? []), ...(cut.length > 0 ? [`not saved in full, so read again: ${few(cut)}`] : [])].map(one => `note: ${one}`))
   }
   if (added.length === 0) { lines.push(`kept: ${plain(index)}, which says all this already`); return }
   text = text.replace(FORM, head => {
-    const set = (from: string, name: string, value: string) => from.replace(new RegExp(`^${name}: .*$`, 'm'), () => `${name}: ${value}`)
     const dated = isWork ? set(set(head, 'updated', today), 'status', 'open') : head
-    return next === undefined ? dated : set(dated.replace(/^waits-for: .*\n/m, ''), 'next', next).replace(/^next: .*\n/m, line => `${line}${waits}`)
+    return next === undefined ? dated : withNext(dated, next, waits)
   })
-  // Written beside it and then put in its place, so that nobody ever reads half a file.
-  const draft = join(mission, `.mission-${process.pid}.tmp`)
-  writeFileSync(draft, raw!.includes('\r\n') ? text.replaceAll('\n', '\r\n') : text, { flag: 'wx' })
-  renameSync(draft, index)
+  replaceFile(mission, index, text, raw!.includes('\r\n'))
   lines.push(`updated: ${plain(index)}: ${added.join(', ')}`)
 }
 

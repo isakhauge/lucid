@@ -29,6 +29,7 @@ Input: work to pass on, a saved handoff to pick up, saved handoffs to delete, or
 
 ## Invariants
 
+- Say "delete" for "clear", in each reply, also when nothing was found.
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - This Front Door only routes and composes. It reads, writes and deletes no handoff itself.
 - Say whether it writes a handoff or picks one up when the request did not say.
