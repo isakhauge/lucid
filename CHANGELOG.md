@@ -1,10 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.19.1 - 2026-12-29
 
+### What changed
 - The tags at the top of the README have a rounder look. Two new ones show the version on npm and the downloads per week.
 - The feature cards of the README now stand two to a row on npm and in more windows on GitHub. On a phone they still stand one to a row.
 - Lucid itself works as before. The two skills below have a new version only because their tests changed.
+
+### Skill versions
+- git-arrange-checkouts: 0.6.0 → 0.6.1 (patch: fix)
+- workspace-save-result: 0.8.0 → 0.8.1 (patch: fix)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.19.0 - 2026-12-29
 
