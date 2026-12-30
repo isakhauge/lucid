@@ -46,6 +46,11 @@ function plugin(): string {
   return root;
 }
 
+/** One tool call in each Invocation, failed where the outcome is an error: the importer reads the outcome from the calls. */
+const oneCallEach = (db: Database) =>
+  db.run(`INSERT INTO invocation_tool_calls (session_id, source, invocation_id, seq, tool_name, is_error, at)
+          SELECT session_id, source, invocation_id, 0, 'Bash', outcome = 'error', started_at FROM skill_invocations`);
+
 /** A prompt record as Claude Code writes it for a person, and the record that lists the session's skills. */
 const PERSON = { origin: { kind: "human" }, promptSource: "typed" };
 const listing = (names: string[], isInitial = true) => JSON.stringify({ type: "attachment", attachment: { type: "skill_listing", names, isInitial } });
@@ -79,6 +84,7 @@ function seed(db: Database): void {
     skills.forEach((s, k) => inv.run(`s${i}`, k, s, at, at + 1000, s.endsWith(":weak") && i < 6 ? "error" : "success"));
     inv.run(`s${i}`, 9, "other-plugin:weak-too", at, at + 1000, i < 8 ? "error" : "success");
   }
+  oneCallEach(db);
   const call = db.query("INSERT INTO invocation_tool_calls (session_id, source, seq, tool_name, at) VALUES (?, ?, ?, ?, ?)");
   const session = db.query("INSERT INTO sessions (session_id, source, cwd_hash, started_at) VALUES (?, ?, ?, ?)");
   for (let s = 0; s < 6; s++) {
@@ -267,6 +273,57 @@ describe("weak-skills", () => {
   });
 });
 
+describe("the error rate of weak-skills", () => {
+  /** Ten Invocations of each skill, each with `calls` tool calls; the first calls of the first Invocations are of the listed kinds. */
+  function weakOf(skills: Record<string, { calls: number; bad?: { tool: string; denied?: boolean }[] }>) {
+    const db = openStore(":memory:");
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'turn_end', ?, 1000) RETURNING invocation_id`,
+    );
+    const call = db.query("INSERT INTO invocation_tool_calls (session_id, source, invocation_id, seq, tool_name, is_error, denied, at) VALUES (?, 'src', ?, ?, ?, ?, ?, ?)");
+    Object.entries(skills).forEach(([name, s], k) => {
+      const bad = [...(s.bad ?? [])];
+      for (let i = 0; i < 10; i++) {
+        const at = NOW - (i + 1) * DAY;
+        // The bad calls are spread out, one in each Invocation, before a second one lands in any.
+        const mine = bad.filter((_, n) => n % 10 === i);
+        const { invocation_id } = inv.get(`${name}-${i}`, k, `${OWN}:${name}`, at, at + 1000, mine.length > 0 ? "error" : "success") as { invocation_id: number };
+        for (let c = 0; c < s.calls; c++) call.run(`${name}-${i}`, invocation_id, c, mine[c]?.tool ?? "Read", mine[c] ? 1 : 0, mine[c]?.denied ? 1 : 0, at);
+      }
+    });
+    const found = detectFindings(db, { config: qcfg, now: NOW }).filter((f) => f.kind === "weak");
+    db.close();
+    return found;
+  }
+  const failed = (n: number, tool = "Bash") => Array.from({ length: n }, () => ({ tool }));
+  const peers = { a: { calls: 10, bad: failed(2) }, b: { calls: 10, bad: failed(2) }, c: { calls: 10, bad: failed(2) } };
+
+  test("a long skill with one failed call in many is not weak, and a short one with the same number of them is", () => {
+    // Both have a failed call in 8 of 10 Invocations: 8 of 500 calls (1.6%) and 8 of 50 (16%). The median is 2%.
+    const weak = weakOf({ ...peers, long: { calls: 50, bad: failed(8) }, short: { calls: 5, bad: failed(8) } });
+    expect(weak.map((f) => [f.skill, f.evidence.flags, (f.evidence.rates as { error: number }).error])).toEqual([["short", ["error"], 0.16]]);
+  });
+
+  test("two failed calls in ten Invocations flag no skill, however few calls it makes; three do", () => {
+    const clean = { a: { calls: 10 }, b: { calls: 10 }, c: { calls: 10 } };
+    expect(weakOf({ ...clean, tiny: { calls: 1, bad: failed(2) } })).toEqual([]);
+    expect(weakOf({ ...clean, tiny: { calls: 1, bad: failed(3) } }).map((f) => f.skill)).toEqual(["tiny"]);
+  });
+
+  test("the evidence says how many calls failed and in which tools, and names no tool of another plugin or server", () => {
+    const bad = [...failed(5), ...failed(2, "Edit"), { tool: "mcp__zebra-crm__find_customer" }, { tool: "mcp__other__read" }, { tool: "zebra_tool" }, { tool: "Read", denied: true }];
+    const [weak] = weakOf({ ...peers, short: { calls: 5, bad } });
+    expect(weak!.evidence).toMatchObject({ toolCalls: 50, failedCalls: { Bash: 5, Edit: 2, "MCP tool": 2, "other tool": 1 } });
+    expect(Object.keys(weak!.evidence.failedCalls as object)).toEqual(["Bash", "Edit", "MCP tool", "other tool"]);
+  });
+
+  test("a call that was denied is no failed call", () => {
+    const weak = weakOf({ ...peers, asks: { calls: 5, bad: Array.from({ length: 8 }, () => ({ tool: "Bash", denied: true })) } });
+    expect(weak).toEqual([]);
+  });
+});
+
 describe("the medians of weak-skills", () => {
   /** Ten Invocations of each skill, with this duration, these tokens and this many errors. Returns each flagged skill with its flags. */
   function flagged(skills: Record<string, { ms: number; tokens?: number; errors?: number }>): Record<string, string[]> {
@@ -281,6 +338,7 @@ describe("the medians of weak-skills", () => {
         inv.run(`s${i}`, k, name, at, at + s.ms, i < (s.errors ?? 0) ? "error" : "success", s.ms, s.tokens ?? 1000);
       }
     });
+    oneCallEach(db);
     const weak = runQuery(db, "weak-skills", qcfg, NOW) as { skill: string; flags: string[] }[];
     db.close();
     return Object.fromEntries(weak.map((w) => [w.skill, w.flags]));

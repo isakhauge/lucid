@@ -25,6 +25,9 @@ export interface WeakSkill {
   invocations: number;
   /** An Internal Skill's RATES, or a Front Door's `routingMiss` alone. */
   rates: Partial<Record<(typeof RATES)[number] | "routingMiss", number>>;
+  toolCalls: number;
+  /** The failed ones by tool, most first, under a name from `publicTool`. */
+  failedCalls: Record<string, number>;
   /** Of the working time: the duration without the time that it waited for the user, for checks or for helpers. */
   medianDurationMs: number;
   medianTokens: number;
@@ -34,10 +37,45 @@ export interface WeakSkill {
   worst: number;
 }
 
+/** Claude Code's own tools. Any other name can come from a server or a plugin of the user, and this evidence reaches a PR. */
+const CLAUDE_CODE_TOOLS = new Set([
+  "Agent", "AskUserQuestion", "Bash", "BashOutput", "Edit", "EnterPlanMode", "ExitPlanMode", "Glob", "Grep", "KillShell", "LSP", "Monitor", "MultiEdit",
+  "NotebookEdit", "Read", "SendMessage", "Skill", "Task", "TaskOutput", "TaskStop", "TodoWrite", "ToolSearch", "WebFetch", "WebSearch", "Workflow", "Write",
+]);
+const publicTool = (name: string) => (CLAUDE_CODE_TOOLS.has(name) ? name : name.startsWith("mcp__") ? "MCP tool" : "other tool");
+
+interface ToolCalls {
+  all: number;
+  failed: number;
+  byTool: Record<string, number>;
+}
+
+/** Each skill's tool calls since `since`, and how many of them failed. A denied call is stored as an error too, but it did not fail. */
+function toolCalls(db: Database, since: number): Map<string, ToolCalls> {
+  const rows = db
+    .query(
+      `SELECT i.skill_name AS skill, t.tool_name AS tool, COUNT(*) AS n, SUM(t.is_error AND NOT t.denied) AS failed
+       FROM invocation_tool_calls t JOIN skill_invocations i ON i.invocation_id = t.invocation_id WHERE i.started_at >= ? GROUP BY i.skill_name, t.tool_name`,
+    )
+    .all(since) as { skill: string; tool: string; n: number; failed: number }[];
+  const out = new Map<string, ToolCalls>();
+  for (const r of rows) {
+    const c = out.get(r.skill) ?? { all: 0, failed: 0, byTool: {} };
+    out.set(r.skill, c);
+    c.all += r.n;
+    c.failed += r.failed;
+    if (r.failed > 0) c.byTool[publicTool(r.tool)] = (c.byTool[publicTool(r.tool)] ?? 0) + r.failed;
+  }
+  for (const c of out.values()) c.byTool = Object.fromEntries(Object.entries(c.byTool).sort(([a, x], [b, y]) => y - x || a.localeCompare(b)));
+  return out;
+}
+
 /**
  * Weak skills: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the
- * Plugin median, plus outliers in working time and tokens, over `weakWindowDays`. A median of 0 is
- * floored at one event in `weakMinInvocations`, so one stray error does not flag a skill. Only the Plugin's own
+ * Plugin median, plus outliers in working time and tokens, over `weakWindowDays`. The error rate is the failed tool
+ * calls over all tool calls, because a long Invocation nearly always has one that failed; a denied call is no failed one.
+ * The other rates are per Invocation. A median of 0 is floored at one event in `weakMinInvocations` Invocations, for
+ * the error rate spread over the calls that the skill makes in them, so one stray error does not flag a skill. Only the Plugin's own
  * skills make the medians: another plugin's skill is compared with them, but never moves them. With fewer than
  * `MIN_FOR_MEDIAN` own skills, a rate is compared with the floor alone, and duration and tokens flag nothing. Front Doors are
  * left out of those medians and flags: their spans close as soon as they Delegate (ADR 0015). A Front Door
@@ -49,21 +87,25 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
   const rows = db
     .query(
       `SELECT i.skill_name AS skill, COUNT(*) AS n,
-              SUM(i.outcome = 'error') AS error, SUM(i.denial_count > 0) AS denial, SUM(i.outcome = 'interrupted') AS interrupt,
+              SUM(i.denial_count > 0) AS denial, SUM(i.outcome = 'interrupted') AS interrupt,
               SUM(i.correction_count > 0) AS correction,
               (SELECT COUNT(*) FROM feedback_events f JOIN skill_invocations j ON j.invocation_id = f.invocation_id
                 WHERE f.kind = 'retry' AND j.skill_name = i.skill_name AND j.started_at >= ?) AS retry
        FROM skill_invocations i WHERE i.started_at >= ? GROUP BY i.skill_name HAVING n >= ?`,
     )
-    .all(since, since, cfg.weakMinInvocations) as ({ skill: string; n: number } & Record<(typeof RATES)[number], number>)[];
+    .all(since, since, cfg.weakMinInvocations) as ({ skill: string; n: number } & Record<Exclude<(typeof RATES)[number], "error">, number>)[];
   const doors = frontDoors(db);
+  const calls = toolCalls(db, since);
   const per = db.query("SELECT duration_ms - COALESCE(wait_user_ms, 0) - COALESCE(wait_background_ms, 0) AS duration_ms, input_tokens + output_tokens AS tokens FROM skill_invocations WHERE skill_name = ? AND started_at >= ?");
   const skills = rows.filter((r) => !doors.has(r.skill)).map((r) => {
     const spans = per.all(r.skill, since) as { duration_ms: number; tokens: number }[];
+    const c = calls.get(r.skill) ?? { all: 0, failed: 0, byTool: {} };
     return {
       skill: r.skill,
       invocations: r.n,
-      rates: Object.fromEntries(RATES.map((k) => [k, r[k] / r.n])) as WeakSkill["rates"],
+      rates: Object.fromEntries(RATES.map((k) => [k, k === "error" ? c.failed / Math.max(c.all, 1) : r[k] / r.n])) as WeakSkill["rates"],
+      toolCalls: c.all,
+      failedCalls: c.byTool,
       medianDurationMs: median(spans.map((s) => s.duration_ms)),
       medianTokens: median(spans.map((s) => s.tokens)),
       flags: [] as string[],
@@ -72,12 +114,14 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
   });
   const floor = 1 / cfg.weakMinInvocations;
   const flagRate = (group: WeakSkill[], k: (typeof RATES)[number] | "routingMiss", peers = group) => {
-    const m = Math.max(median(peers.map((s) => s.rates[k]!)), floor);
-    for (const s of group)
+    const mid = median(peers.map((s) => s.rates[k]!));
+    for (const s of group) {
+      const m = Math.max(mid, k === "error" ? (floor * s.invocations) / Math.max(s.toolCalls, 1) : floor);
       if (s.rates[k]! > cfg.weakRateMultiple * m) {
         s.flags.push(k);
         s.worst = Math.max(s.worst, s.rates[k]! / m);
       }
+    }
   };
   const own = skills.filter((s) => isOwnSkill(s.skill));
   // The median of no skills is 0: the rates then use their floor, and duration and tokens are skipped.
@@ -96,6 +140,8 @@ export function weakSkills(db: Database, cfg: QueryConfig, now = Date.now()): We
     skill: r.skill,
     invocations: r.n,
     rates: { routingMiss: (misses.get(r.skill) ?? 0) / r.n },
+    toolCalls: calls.get(r.skill)?.all ?? 0,
+    failedCalls: calls.get(r.skill)?.byTool ?? {},
     medianDurationMs: 0,
     medianTokens: 0,
     flags: [],

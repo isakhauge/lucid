@@ -944,6 +944,8 @@ describe("Findings", () => {
         inv.run(`${s}-${i}`, s, NOW - i * 3_600_000, NOW, (s.endsWith("weak-one") || s === "other:bad") && i < 8 ? "error" : "success");
       }
     }
+    // The importer reads the outcome from the tool calls, so each error has a failed one.
+    db.run("INSERT INTO invocation_tool_calls (session_id, source, invocation_id, seq, tool_name, is_error, at) SELECT session_id, source, invocation_id, 0, 'Bash', outcome = 'error', started_at FROM skill_invocations");
     const run = db.query("INSERT INTO eval_runs (run_key, started_at, budget, cap_usd, spent_usd, partial) VALUES ('k', ?, 'ci', 5, 1, 0) RETURNING id").get(NOW) as { id: number };
     db.query("INSERT INTO eval_results (eval_run_id, skill, kind, model, case_name, score, runs, passed_runs, passed, verdict) VALUES (?, 'ok-a', 'trigger', 'm', 'c', 0.4, 3, 1, 0, 'confirmed')").run(run.id);
     db.query("INSERT INTO skill_registry (skill_name, description, source, registered_at) VALUES ('lucid:old-one', 'x', 'lucid', 0), ('lucid:new-one', 'x', 'lucid', 0)").run();
