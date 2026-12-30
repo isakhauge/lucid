@@ -630,7 +630,7 @@ Source: [Decide Store schema and data capture](https://github.com/isakhauge/luci
 - **Named queries** (`harness store query <name> [--public] [--json]`; thresholds in config `improvement`):
   - `weak-skills`: error, denial, interrupt, correction and retry rates above `weakRateMultiple` x the Plugin median, plus outliers in tokens and in working time, over 30 days. Medians and flags cover Internal Skills only. Only the Plugin's own skills make the medians: another plugin's skill is compared with them in the local list, but never moves them. With fewer than 3 own skills that have enough Invocations, a rate is compared with its floor alone, and tokens and duration flag nothing. A Front Door is flagged only on its Routing Miss rate, except `ask`: its work is to lead to other Front Doors, so it is not judged on it. A median of 0 is floored at one event in `weakMinInvocations`.
   - `unused-skills`: the Plugin's own registered skills with zero Invocations in 60 days.
-  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id`, directly or through a chain of parents, is skipped, because Delegation is no merge signal. So is a Front Door with its own Internal Skill, linked or not. A skill that suggests Front Doors is in no pair, because the one that it suggests follows it by design. That is `ask` with `ask-suggest-skills`: the check knows it by its `metadata.requires`, which names more than half of the other Front Doors, and FD-003 keeps that list complete.
+  - `merge-candidates`: skill pairs invoked in the same session in most of their sessions (`mergeCoInvocationShare` of the less-used skill's sessions, each with `mergeMinSpans` spans). A pair joined by `parent_invocation_id`, directly or through a chain of parents, is skipped, because Delegation is no merge signal. So is a Front Door with its own Internal Skill, linked or not, and a pair of which one skill declares the other in `metadata.requires`. So are two Front Doors, because `authoring-reshape-skills` does not merge them. A skill that suggests Front Doors is in no pair, because the one that it suggests follows it by design. That is `ask` with `ask-suggest-skills`: the check knows it by its `metadata.requires`, which names more than half of the other Front Doors, and FD-003 keeps that list complete.
   - `missed-trigger-hotspots`: skills with `missedTriggerMin` or more judged misses in the window, with the count still unjudged.
   - `uncovered-workflows`: the top patterns by session support.
 - **Retro** (`harness store retro [--days 30] [--skill <name>] [--json]`): it looks back at the Plugin's own skills, names no other skill, and calls no model.
@@ -680,7 +680,7 @@ The thresholds are config values, and they apply to `lucid:*` skills only.
 |---|---|
 | weak | a rate (error, denial, interrupt, correction or retry) at 2x or more of the Plugin median, with at least 10 Invocations in 30 days |
 | unused | 0 Invocations in 60 days, for a skill older than 60 days |
-| merge candidate | a pair co-invoked in 70% or more of either skill's spans, with at least 10 spans |
+| merge candidate | a pair co-invoked in 70% or more of either skill's spans, with at least 10 spans; never two Front Doors, or a skill with one that it declares |
 | missed trigger | 3 or more judge-confirmed misses in 30 days |
 | confirmed regression | a Verdict of confirmed (section 8.8) |
 

@@ -424,9 +424,28 @@ describe("merge-candidates", () => {
       `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
        VALUES (?, 'src', ?, ?, 'user', 'typed_command', ?, ?, 'turn_end', 'success', 1000)`,
     );
-    for (let i = 0; i < 10; i++) ["ask", "ask-suggest-skills", "workspace", "thinking"].forEach((s, k) => inv.run(`s${i}`, k, `${OWN}:${s}`, NOW + k, NOW + k));
+    for (let i = 0; i < 10; i++) ["ask", "ask-suggest-skills", "git-commit-changes", "thinking-critique-idea"].forEach((s, k) => inv.run(`s${i}`, k, `${OWN}:${s}`, NOW + k, NOW + k));
     const merges = detectFindings(db, { config: qcfg, now: NOW }).filter((f) => f.kind === "merge");
-    expect(merges.map((f) => f.skill)).toEqual(["thinking+workspace"]);
+    expect(merges.map((f) => f.skill)).toEqual(["git-commit-changes+thinking-critique-idea"]);
+    db.close();
+  });
+
+  test("two Front Doors are no pair, and neither are two skills of which one declares the other", () => {
+    const db = openStore(":memory:");
+    const reg = db.query("INSERT INTO skill_registry (skill_name, description, requires, source, registered_at) VALUES (?, ?, ?, ?, 0)");
+    reg.run(`${OWN}:building`, "Builds code. Use when code must change.", `${OWN}:building-cover-code`, OWN);
+    reg.run(`${OWN}:workspace`, "Resumes work. Use when work goes on.", "", OWN);
+    // Declares workspace, which is another Front Door than its own, and git-commit-changes only as a part of a longer name.
+    reg.run(`${OWN}:inquiry-research-question`, `Researches a question. Internal to ${OWN}:inquiry.`, `${OWN}:git-commit-changes-later ${OWN}:workspace`, OWN);
+    reg.run(`${OWN}:git-commit-changes`, `Commits changes. Internal to ${OWN}:git.`, "", OWN);
+    const inv = db.query(
+      `INSERT INTO skill_invocations (session_id, source, seq, skill_name, invoked_by, anchor_kind, started_at, ended_at, end_kind, outcome, duration_ms)
+       VALUES (?, 'src', ?, ?, 'claude', 'skill_tool_use', ?, ?, 'next_anchor', 'success', 1000)`,
+    );
+    for (let i = 0; i < 10; i++)
+      ["building", "workspace", "inquiry-research-question", "git-commit-changes"].forEach((s, k) => inv.run(`s${i}`, k, `${OWN}:${s}`, NOW + k, NOW + k));
+    const merges = detectFindings(db, { config: qcfg, now: NOW }).filter((f) => f.kind === "merge").map((f) => f.skill).sort();
+    expect(merges).toEqual(["building+git-commit-changes", "building+inquiry-research-question", "git-commit-changes+inquiry-research-question", "git-commit-changes+workspace"]);
     db.close();
   });
 

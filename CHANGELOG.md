@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- When you work on Lucid's own skills, `bun run harness improve` no longer pays to merge two Front Doors, or a skill with one that it uses by design.
+
 ## 0.19.1 - 2026-12-29
 
 ### What changed

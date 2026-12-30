@@ -159,8 +159,9 @@ export function unusedSkills(db: Database, cfg: QueryConfig, now = Date.now()): 
  * the sessions with both over the sessions of the less-used skill; each skill needs `mergeMinSpans` spans.
  * A pair joined by `parent_invocation_id`, directly or through a chain of parents, in more than half of the
  * sessions with both is skipped: a Delegation always co-occurs, so it is no merge signal (ADR 0015). A Front Door and
- * its own Internal Skill are always skipped, because rows from before the parent links hold no link. So is a skill that
- * suggests Front Doors: the one that it suggests follows it by design.
+ * its own Internal Skill are always skipped, because rows from before the parent links hold no link. So are two skills
+ * of which one declares the other in `metadata.requires`, and two Front Doors, which `authoring-reshape-skills` does not
+ * merge. So is a skill that suggests Front Doors: the one that it suggests follows it by design.
  */
 export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b: string; share: number; together: number }[] {
   const rows = db.query("SELECT skill_name, session_id, COUNT(*) AS n FROM skill_invocations GROUP BY skill_name, session_id").all() as {
@@ -194,6 +195,8 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
   }
   const doorOf = new Map((db.query("SELECT skill_name AS skill, description FROM skill_registry").all() as { skill: string; description: string }[]).map((r) => [r.skill, internalTo(r.description)]));
   const guides = suggesters(db);
+  const doors = frontDoors(db);
+  const requires = new Map((db.query("SELECT skill_name AS skill, requires FROM skill_registry WHERE requires IS NOT NULL").all() as { skill: string; requires: string }[]).map((r) => [r.skill, new Set(r.requires.split(" "))]));
   const names = [...sessions.keys()].filter((s) => (spans.get(s) ?? 0) >= cfg.mergeMinSpans && !guides.has(s)).sort();
   const out: { a: string; b: string; share: number; together: number }[] = [];
   for (let i = 0; i < names.length; i++) {
@@ -201,6 +204,8 @@ export function mergeCandidates(db: Database, cfg: QueryConfig): { a: string; b:
       const a = sessions.get(names[i]!)!;
       const b = sessions.get(names[j]!)!;
       if (doorOf.get(names[i]!) === names[j] || doorOf.get(names[j]!) === names[i]) continue;
+      if (doors.has(names[i]!) && doors.has(names[j]!)) continue;
+      if (requires.get(names[i]!)?.has(names[j]!) || requires.get(names[j]!)?.has(names[i]!)) continue;
       const together = [...a].filter((s) => b.has(s)).length;
       if ((linked.get(key(names[i]!, names[j]!))?.size ?? 0) * 2 > together) continue;
       const share = together / Math.min(a.size, b.size);
