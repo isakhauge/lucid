@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+- When you work on Lucid's own skills, the Improvement Loop no longer calls a long skill weak because one of its many tool calls failed. The error rate is now the share of tool calls that failed, without the ones that you denied.
+- When you work on Lucid's own skills, a weak Finding now says how many tool calls failed, and in which tools, so that a fix can start from the cause.
+- When you work on Lucid's own skills, `bun run harness improve` no longer pays to merge two Front Doors, or a skill with one that it uses by design.
+
 ## 0.19.1 - 2026-12-29
 
 ### What changed

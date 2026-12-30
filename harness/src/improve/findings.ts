@@ -66,7 +66,7 @@ export function detectFindings(db: Database, opts: DetectOptions): Finding[] {
     out.push({
       skill: bare(w.skill), kind: "weak", query: "weak-skills", threshold: `a rate at ${cfg.weakRateMultiple}x the Plugin median, with ${cfg.weakMinInvocations} or more Invocations in ${cfg.weakWindowDays} days`,
       value: round(w.worst), gap: round(w.worst - cfg.weakRateMultiple),
-      evidence: { invocations: w.invocations, flags: w.flags, rates: Object.fromEntries(Object.entries(w.rates).map(([k, v]) => [k, round(v)])), windowDays: cfg.weakWindowDays },
+      evidence: { invocations: w.invocations, flags: w.flags, rates: Object.fromEntries(Object.entries(w.rates).map(([k, v]) => [k, round(v)])), toolCalls: w.toolCalls, failedCalls: w.failedCalls, windowDays: cfg.weakWindowDays },
     });
   }
 
