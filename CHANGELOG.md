@@ -2,21 +2,13 @@
 
 ## Unreleased
 
-### What changed
-This version gives Lucid one way from an idea to finished work, in four phases: dream, explore, plan and build. You agree on the end at the start, and each reply says how far you are. The workflow is new, and nothing proves yet that it is better than the one before.
-- **`/lucid:exploring` takes the place of `/lucid:expedition`.** It finds what is true and possible for your goal in at most three rounds, and then stops. Lucid chooses the questions and answers several at the same time, so you no longer pick one after each stage. Its reply at the end lists them, with why it chose each. It changes nothing in your project, recommends none of the ways that it finds, and names `/lucid:planning` as the next step.
-- **`/lucid:dream` also takes a goal that you already have.** It then settles only the finish line: three to five checks that say when the goal is reached, one of them for what must never go wrong, and what is not part of it. You can still change the checks when you approve the plan.
-- **A small, clear job goes straight to `/lucid:building`.** That is one where you can say in one sentence what will be different and how you will check it, with nothing left to decide.
-- **The first line of each reply in these four phases says where you are**, such as "Explore · round 1 of at most 3 · 4 questions open · finish line: 0 of 4 checks pass · waiting for you: nothing". A script counts it from the saved files. Known fault of this beta: a reply that Lucid gives while helpers still work may lack this line.
-- **Good ideas that the goal does not need go on a Later list**, each with what goes wrong if it waits. You see the list when you approve the plan and at the final check.
-- **"Go on until you need me" works at any question.** Lucid takes the answers that it recommends and tells you which. It still asks before a merge, publishing, deleting, a cost or a new finish line, also after "yes to all".
-- **`/lucid:planning` goes on from an exploration.** It asks only about the decisions that are left. A fact that is missing is looked up as one question, without a new round.
-- **Your older expeditions still work.** `/lucid:expedition` says the new name and starts exploring, until the next version removes it. If you have a permission rule for the old command, add one for `/lucid:exploring`. A finished expedition stays as it is. For an open one, Lucid settles the finish line first, and then you hand it over to planning, go on or give it up.
-- When you work on Lucid's own skills, the Improvement Loop no longer calls a long skill weak because one of its many tool calls failed. The error rate is now the share of tool calls that failed, without the ones that you denied.
-- When you work on Lucid's own skills, a weak Finding now says how many tool calls failed, and in which tools, so that a fix can start from the cause.
-- When you work on Lucid's own skills, `bun run harness improve` no longer pays to merge two Front Doors, or a skill with one that it uses by design.
-- The README now says that Lucid is in beta: you can use it, but the way it works may change between versions, including commands and their names. The picture at the top, a new tag and the descriptions of the plugin and the npm package say so too.
-- The README describes exploring where it described the expedition, with a new feature card, and promises less where Lucid only gives Claude instructions.
+**Lucid is in beta**: how it works, and its commands, may change between versions. New is one way from an idea to finished work. Nothing proves yet that it is better than the old one.
+- **`/lucid:dream`** settles your goal and the checks that say when it is reached.
+- **`/lucid:exploring`** finds facts and possible ways in at most three rounds, and picks none.
+- **`/lucid:planning`** settles what is still open and puts the work in order.
+- **`/lucid:building`** does the work and checks it. Small, clear jobs start here.
+- **`/lucid:expedition` works in this version only.** Open expeditions go on with `/lucid:exploring`.
+- **Known faults:** the first line of a reply says where you are, but may be missing while helpers still work. In planning, it can count a decision twice.
 
 ## 0.19.1 - 2026-12-29
 
