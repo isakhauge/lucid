@@ -851,6 +851,82 @@ describe('a stage that is over', () => {
   })
 })
 
+describe('the status line', () => {
+  const at = (mission: string, phase: string) => run(join(mission, 'mission.md'), { phase }).out.split('\n').at(-1)
+  const put = (mission: string, name: string, body: string, head = 'status: open') => {
+    mkdirSync(join(mission, name, '..'), { recursive: true })
+    writeFileSync(join(mission, name), `---\n${head}\nupdated: ${TODAY}\nnext: go on\n---\n${body}\n`)
+  }
+  const opened = (more: Names = {}) => {
+    const { mission } = setup()
+    expect(run(join(mission, 'mission.md'), { ...OPEN, 'new-goal': 'yes', ...more }).code).toBe(0)
+    return mission
+  }
+  const agree = (mission: string, ...checks: string[]) => {
+    const index = join(mission, 'mission.md')
+    writeFileSync(index, read(index).replace('## Repos', () => `## Finish line\n\n${checks.join('\n')}\n- Out: logins\n\n## Repos`))
+  }
+  const FOUR = ['- [ ] A person marks an order', '- [ ] The list prints', '- [ ] Two unlike shops can use it', '- [ ] Never: a paid order is marked']
+
+  test('of an exploration counts rounds, the questions that no line closes, and the checks', () => {
+    const mission = opened()
+    agree(mission, ...FOUR)
+    const log = ['Goal: x', 'Round: 1', 'Question: Who marks, and when?', 'Question: Where is it kept?', 'Question: Which printer?', 'Question: Who pays?']
+    put(mission, 'research/exploration-orders.md', log.join('\n'))
+    expect(at(mission, 'Explore')).toBe('status line: Explore · round 1 of at most 3 · 4 questions open · finish line: 0 of 4 checks pass · waiting for you: nothing')
+    put(mission, 'research/exploration-orders.md', [...log, 'Answered: Who marks, and when?, the clerk', 'Round: 2', 'Decision: Where is it kept?, here or there', 'Assumed: Which printer?, any'].join('\n'))
+    expect(at(mission, 'Explore')).toContain('round 2 of at most 3 · 1 question open')
+  })
+
+  test('of a build counts the Tickets, also those that came on top, and never one that was given up', () => {
+    const mission = opened()
+    agree(mission, FOUR[0]!.replace('[ ]', '[x]'), ...FOUR.slice(1))
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) put(mission, `building/tickets/0${n}-a.md`, '', n < 6 ? 'status: done' : 'status: open')
+    expect(at(mission, 'Build')).toContain('Build · 5 of 7 tickets · ')
+    for (const n of [8, 9]) put(mission, `building/tickets/0${n}-a.md`, '', n === 8 ? 'status: open\nwaits-for: you' : 'status: open')
+    put(mission, 'building/tickets/10-a.md', '', 'status: dropped')
+    expect(at(mission, 'Build')).toBe('status line: Build · 5 of 9 tickets (was 7) · finish line: 1 of 4 checks pass · waiting for you: 1 answer')
+    expect(read(mission, 'mission.md').match(/^tickets: /gm)).toHaveLength(1)
+  })
+
+  test('of a plan counts what is decided and each question that waits, but not what is superseded', () => {
+    const mission = opened()
+    put(mission, 'planning/plan.md', '- 2026-03-04: Decided: a. Why: b.\n- 2026-03-04: Open: c?\n- 2026-03-04: Open: d?\n- 2026-03-03: Open: e?\n  Superseded on 2026-03-04: yes', 'status: open\nwaits-for: you')
+    put(mission, 'planning/decisions/01-a.md', '', 'status: done')
+    expect(at(mission, 'Plan')).toBe('status line: Plan · 2 decisions made, 2 open · finish line: not agreed yet · waiting for you: 2 answers')
+  })
+
+  test('comes with the save of a result, and after a refusal it does not', () => {
+    const mission = opened()
+    const result = { status: 'open', next: 'agree to the checks', 'waits-for': 'you', log: 'Wrote the checks', phase: 'Dream' }
+    expect(run(join(mission, 'dream-orders.md'), result, 'One').out).toEndWith('status line: Dream · finish line: not agreed yet · waiting for you: 1 answer')
+    expect(run(join(mission, 'dream-orders.md'), result, 'Other').out).not.toContain('status line')
+  })
+
+  test('needs no Mission and opens none, and leaves one that has ended as it is', () => {
+    const { home, mission } = setup()
+    expect(at(mission, 'Dream')).toBe('status line: Dream · finish line: not agreed yet · waiting for you: 1 answer')
+    expect(at(mission, 'Build')).toBe('status line: Build · no tickets · finish line: not agreed yet · waiting for you: nothing')
+    expect(existsSync(home)).toBe(false)
+    const over = opened({ 'waits-for': 'you' }), index = join(over, 'mission.md')
+    writeFileSync(index, read(index).replace('status: open', 'status: done'))
+    const before = everything(over)
+    expect(at(over, 'Build')).toContain('waiting for you: nothing')
+    expect(everything(over)).toEqual(before)
+  })
+
+  test('takes the four phases and no other word', () => {
+    expect(() => parse('/m/a/mission.md', text({ phase: 'Test' }))).toThrow('`phase:` is one of Dream, Explore, Plan, Build')
+  })
+
+  test('reads a flat Mission too', () => {
+    const { mission } = setup()
+    flat(mission)
+    put(mission, 'tickets/01-a.md', '', 'status: done')
+    expect(at(mission, 'Build')).toContain('1 of 1 ticket · ')
+  })
+})
+
 describe('a source that a kill cut off', () => {
   test('is named when a session starts on the Mission, in both layouts, and a whole one is not', () => {
     const { mission } = setup(), old = setup().mission
