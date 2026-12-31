@@ -19,7 +19,7 @@ Input: a set of tickets with what blocks what, as Workflow Files or in an issue 
 
 1. Check the input. If it is one ticket, or a plan with no tickets yet, or if the tickets leave a decision open, say so and stop: the Front Door routes the request. If the project has no git repo, say that this skill needs one, and stop. Done when the input is a set of tickets that can be built.
 2. Delegate to `lucid:tracking` for the tickets, their order and the ones that are ready. Read the project's domain documents, as [the domain document reference](references/domain-docs.md) says. Read every ticket and the plan behind them. If tickets wait for each other in a circle, or a ticket has no "Done when", say which and stop. If an earlier run stopped halfway, its tickets are still claimed: when the user says that it is not open in another window, have `lucid:tracking` take them over, and go on with the integration branch and the worktrees that they name. A ticket whose next step is the merge goes to step 6. Done when you know which tickets are ready.
-3. Show the user the order, which tickets can run at the same time, the name of the integration branch, and where it starts. Say that the skill makes commits, branches and worktrees in the tickets' Mission, leaves the user's checkout as it is, and pushes nothing. Settle the start and any uncommitted changes as [the worktree reference](references/worktrees.md) says, with its questions in this one. Wait for a yes. Done when the user agreed.
+3. Show the user the order, which tickets can run at the same time, the name of the integration branch, and where it starts. Say that it makes commits, branches and worktrees in the tickets' Mission, and pushes nothing. Settle the start and any uncommitted changes as [the worktree reference](references/worktrees.md) says, with its questions in this one. Wait for a yes. Done when the user agreed.
 4. Delegate to `lucid:workspace` a worktree in the tickets' Mission for the integration branch, from the agreed start. This is the shared worktree: the branch is merged into and checked only there. If the user asked for edits in their own checkout, that one is shared instead, and `lucid:git` makes the branch there. Run the project's checks. Done when you know which checks fail before any work.
 5. Build each ready ticket, following its "Checkout" line:
    - "Checkout: worktree": Delegate a worktree to `lucid:git`, on a branch of its own from the tip of the integration branch, at `<repo>-<branch>/`, with `-` for each `/`, in `worktrees/` of the Mission, or directly in one without `layout: 2`. If the ticket names a worktree that still exists, go on in that one. Have `lucid:workspace` record it. Give a subagent the paths of the ticket and the plan, not a copy, and the integration branch, and tell it to load `lucid:building-implement-change` with the Skill tool, have the result committed on its branch, and leave the ticket claimed.
@@ -30,7 +30,7 @@ Input: a set of tickets with what blocks what, as Workflow Files or in an issue 
 7. Ask `lucid:tracking` which tickets are ready now, and repeat steps 5 and 6. If a ticket fails twice, leave it open and claimed with what went wrong, and go on with those that do not wait for it. Done when no ticket is ready.
 8. Delegate the review of the whole branch, from its start, to `lucid:building-inspect-changes`. Fix each finding that breaks a documented rule or the spec, and run the checks again. Done when each such finding is fixed or explained.
 9. Delegate to `lucid:git` the removal of the worktrees made in step 5 whose branch is merged, and have `lucid:workspace` record each removal. `lucid:git` asks before it deletes git-ignored files that cannot plainly be rebuilt, such as `.env`: the yes from step 3 does not cover them, and without a new one that worktree stays. Done when only the shared worktree and those with unmerged work or with such files are left.
-10. Have `lucid:tracking` give back each ticket that this run still holds, with what it waits for. Report the integration branch with the full path of its worktree, each ticket with its state, the checks, the open findings, and any worktree that is left, with the reason. Then ask what happens to the integration branch, as the worktree reference says. Done when the report is given, and an answer, if any, is carried out.
+10. Have `lucid:tracking` give back each ticket that this run still holds, with what it waits for. If the Mission has a finish line, try each of its checks on the integration branch, and have `lucid:workspace` mark those that pass, with the proof. Report the integration branch with the full path of its worktree, each check of the finish line with its proof, each ticket with its state, the project's checks, the open findings, the Later list, and any worktree that is left, with the reason. Then ask what happens to the integration branch, as the worktree reference says. Done when the report is given, and an answer, if any, is carried out.
 
 ## Invariants
 
@@ -38,12 +38,10 @@ Input: a set of tickets with what blocks what, as Workflow Files or in an issue 
 - Wait for the user's yes before the first branch or commit.
 - All git work goes through `lucid:git`.
 - Build at most three tickets at a time.
-- Merge one branch at a time, and run the checks after each merge.
 - Close a ticket only when its change is on the integration branch and the checks pass there.
-- If the intents of two tickets conflict, stop that ticket and ask the user.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge the integration branch or push only after a yes.
 - Keep the branches when you remove worktrees.
 
 ## Definition of done
 
-One integration branch with every ticket built, checked and reviewed, or left open with what went wrong, and a report of the branch, each ticket with its state, the checks, the open findings and any worktree that is left. Stop when the report is given.
+One integration branch with every ticket built, checked and reviewed, or left open with what went wrong, and the report. Stop when the report is given.

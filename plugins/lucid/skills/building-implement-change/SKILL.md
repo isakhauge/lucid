@@ -27,7 +27,7 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
    - Write only the code that makes it pass, and run it again, with the tests at risk.
    - Judge any test that fails against your expectation, as step 7 says.
 
-   For a bug, the first test is the failure itself. If no seam can show the real failure, say so: that is a finding about the design. If the project has no tests, or the change is one that a test cannot see, such as a text or a style, prove it with a command or a screenshot. Done when every part of the change has its proof.
+   For a bug, the first test is the failure itself. If no seam can show it, say so. If the project has no tests, or the change is one that a test cannot see, such as a text or a style, prove it with a command or a screenshot. Done when every part of the change has its proof.
 7. Judge each failure first, and repair only the side that is wrong. Compare what the test expects with the request, the ticket, the project's documents and its worked examples, not with what the code returns:
    - _The code_, when those sources agree with the test.
    - _The test_, when they speak against what it expects, also when the user wrote it. Correct its expected value, and name the source.
@@ -35,9 +35,9 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
 
    If the sources disagree, or none of them settles it, ask the user which side is right. If a repair breaks a test that passed, undo that repair, so that you are back at the last state that passed, and judge again. A test that failed before your first edit is judged in the same way, but repaired only if it checks what you change. Otherwise, name it in the report. Done when each failure has its judgment, and no test that passed before fails now.
 8. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when all pass, or each failure is shown to exist without your change.
-9. Read every change you made. Remove debug output and anything the change did not ask for, and leave wider cleanup for the report. Done when every line serves the change.
+9. Read every change you made. Remove debug output and anything the change did not ask for. Done when every line serves the change.
 10. Commit as the worktree reference says, through `lucid:git`. Then settle the ticket, if any, as the ticket reference says. Done when both are settled.
-11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, and what is left. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
+11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, what is left, and in a Mission each check of its finish line that passes now, which `lucid:workspace` marks with its proof. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
 12. In a worktree of a Mission, ask what happens to the branch, as the reference says. A workflow that builds a set of tickets does this itself. Done when the answer is carried out, or the question ends the report.
 
 ## Invariants
