@@ -5,7 +5,7 @@ argument-hint: "[a topic, a goal you have, or nothing]"
 metadata:
   task-type: judgment
   deliverable: the result of the dream skill that fits the request
-  version: 0.1.2
+  version: 0.2.0
   status: active
   requires: lucid:dream-elicit-goal lucid:workspace
 ---

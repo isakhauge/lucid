@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.20.0 - 2026-12-31
 
+### What changed
 **Lucid is in beta**: how it works, and its commands, may change between versions. New is one way from an idea to finished work. Nothing proves yet that it is better than the old one.
 - **`/lucid:dream`** settles your goal and the checks that say when it is reached.
 - **`/lucid:exploring`** finds facts and possible ways in at most three rounds, and picks none.
@@ -9,6 +10,36 @@
 - **`/lucid:building`** does the work and checks it. Small, clear jobs start here.
 - **`/lucid:expedition` works in this version only.** Open expeditions go on with `/lucid:exploring`.
 - **Known faults:** the first line of a reply says where you are, but may be missing while helpers still work. In planning, it can count a decision twice.
+
+### Skill versions
+- ask: 0.4.0 → 0.5.0 (breaking: breaking change)
+- ask-suggest-skills: 0.9.0 → 0.10.0 (breaking: wording; breaking change)
+- authoring-check-skill: 0.10.0 → 0.11.0 (breaking: breaking change)
+- authoring-draft-skill: 0.9.0 → 0.10.0 (breaking: breaking change)
+- authoring-refine-skill: 0.11.0 → 0.12.0 (breaking: breaking change)
+- authoring-reshape-skills: 0.9.0 → 0.10.0 (breaking: breaking change)
+- building: 0.5.0 → 0.6.0 (minor: new references/phases.md)
+- building-deliver-tickets: 0.6.0 → 0.7.0 (minor: wording; feature)
+- building-implement-change: 0.8.0 → 0.9.0 (minor: wording; feature)
+- dream: 0.1.2 → 0.2.0 (breaking: a required input (argument-hint) changed)
+- dream-elicit-goal: 0.2.0 → 0.3.0 (breaking: the deliverable changed)
+- expedition: 0.3.0 → 0.4.0 (breaking: the deliverable changed; a required input (argument-hint) changed)
+- exploring: new at 0.4.0
+- exploring-pursue-goal: new at 0.11.0
+- inquiry-research-field: 0.4.0 → 0.5.0 (breaking: breaking change)
+- inquiry-research-question: 0.6.0 → 0.7.0 (breaking: breaking change)
+- inventory-map-skills: 0.5.1 → 0.6.0 (breaking: breaking change)
+- planning: 0.5.0 → 0.6.0 (minor: new references/phases.md)
+- planning-grill-plan: 0.5.2 → 0.6.0 (minor: wording; feature)
+- planning-resolve-ticket: 0.3.0 → 0.3.1 (patch: wording)
+- tracking-move-ticket: 0.5.0 → 0.6.0 (minor: wording; feature)
+- workspace-clear-files: 0.8.0 → 0.9.0 (minor: feature)
+- workspace-resume-work: 0.7.0 → 0.8.0 (breaking: wording; breaking change)
+- workspace-save-result: 0.8.1 → 0.9.0 (breaking: wording; breaking change)
+- workspace-toss-version: 0.5.0 → 0.6.0 (minor: feature)
+
+### Standard
+- 0.9.0 (unchanged)
 
 ## 0.19.1 - 2026-12-29
 

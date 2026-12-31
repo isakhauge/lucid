@@ -5,7 +5,7 @@ argument-hint: "[now /lucid:exploring]"
 metadata:
   task-type: judgment
   deliverable: the result of the exploring skill
-  version: 0.3.0
+  version: 0.4.0
   status: deprecated
   successor: exploring
   requires: lucid:exploring

@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: one goal that the user picked or brought, saved in a Mission with a finish line that they agreed to
-  version: 0.2.0
+  version: 0.3.0
   status: active
   requires: lucid:workspace lucid:exploring lucid:planning lucid:building
 ---
