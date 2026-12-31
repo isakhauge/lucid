@@ -25,10 +25,10 @@ Input: a plan, an idea or a design, as text or as a file. Check it first. If it 
 Resume and read first, and confirm the summary last.
 
 - **Resume and read**: Delegate to `lucid:workspace` to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and all that it names. If a saved `plan.md` holds earlier rounds, its decisions stand: ask about one again only when something new speaks against it, and name what that is. In an `exploration-<topic>.md`, the facts stand, each `Decision:` is an open question with the `Way:` lines as its options, and each `Assumed:` is an assumption to show.
-- **List the open questions**: List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material. Have `lucid:inquiry` answer a missing fact alone, and go on with what does not wait for it. Keep only the questions that need the person. Then test each one that is left:
+- **List the open questions**: List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material. A fact that a check or a decision depends on and the material lacks is a risk or an assumption only when it cannot be found: first have `lucid:inquiry` look it up, alone, before the round. Then test each question that needs the person:
   - Name two plausible answers, and what each would change in the work. Keep the question if the approach, the size or the order of the work would differ. If only a detail would differ that is quick to change later, such as a name, a label or a format, write down the likeliest answer as an assumption, with its reason. Do this also when the plan itself says that the detail is missing.
   - Take what the plan states at its word. Whether a stated goal, deadline or scope is firm, or which year a date is in, is an assumption too, unless something in the material speaks against it. What it leaves out of its scope stays out.
-- **Ask one round**: Send at most four questions, each saved first as an `Open:` entry, with `waits-for: you` for the file. Hold a question that depends on another open one for a later round. Give each question this form, with one thing asked in it:
+- **Ask one round**: Send at most four questions, most important first, each saved before as an `Open:` entry, with `waits-for: you` for the file. Hold a question that depends on another open one for a later round. Give each question this form, with one thing asked in it:
 
   ```markdown
   **<the question>**
@@ -60,11 +60,10 @@ Resume and read first, and confirm the summary last.
 ## Invariants
 
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
-- Ask at most four questions in a round, most important first.
 - An approach that the plan does not name is never an assumption: it is a question.
 - Before you list the open questions, be able to say the plan back in three sentences.
 - Each heading has its open questions or its assumptions, or says that the material answers it.
-- After each round, the file holds each answer, settled or as a new open question, so that nothing is asked twice.
+- After each round, the file holds each answer, settled or as a new open question.
 - No open question remains that the user has not deferred.
 
 ## Definition of done
