@@ -56,6 +56,24 @@ test("going on until the user is needed still stops before what is hard to take 
   expect(rule).toContain('"yes to all"');
 });
 
+test("each of the four phases follows the one phase rule, and opens with its status line", () => {
+  for (const [door, phase] of [["dream", "Dream"], ["exploring", "Explore"], ["planning", "Plan"], ["building", "Build"]] as const)
+    expect(skill(door)).toContain(`- Follow [the phase rule](references/phases.md) as ${phase}, and open each reply with its status line.`);
+  expect(shared("phases.md")).toContain("a script counts it, and you count and guess nothing");
+});
+
+test("a small, clear job goes straight to building, from building itself and from ask", () => {
+  expect(skill("building")).toContain("A small, clear job is built at once: one sentence says what will be different and how to check it, with nothing left to decide.");
+  expect(skill("ask-suggest-skills")).toContain("A small, clear job goes straight to `lucid:building`");
+});
+
+test("a plan takes an exploration as its input, and its approval shows the finish line and the Later list", () => {
+  const text = skill("planning-grill-plan");
+  expect(text).toContain("each `Decision:` is an open question with the `Way:` lines as its options, and each `Assumed:` is an assumption to show");
+  expect(text.match(/^- \*\*Confirm the summary\*\*.*$/m)?.[0]).toContain("the finish line and the whole Later list");
+  expect(skill("building-deliver-tickets")).toContain("Later");
+});
+
 test("a claim holds the session, and the skill that claims looks for it before it asks", () => {
   expect(shared("ticket-files.md")).toMatch(/^claimed: .*, session <ID>$/m);
   const claim = skill("tracking-move-ticket").match(/^ *- _Claim_.*$/m)?.[0] ?? "";
