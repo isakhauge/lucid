@@ -141,7 +141,7 @@ const command = (skill: Node) => `/${skill.full ?? skill.label}`
 
 /** One group: its name and size on the left; the commands that start it, each with what it gives the user, and its internal skills folded away, since a user cannot start those. */
 export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
-  const typed = skills.filter(node => node.kind !== 'internal')
+  const typed = skills.filter(node => node.kind !== 'internal' && !node.isOld)
   const internal = skills.filter(node => node.kind === 'internal')
   return (
     <section className="e-dom">

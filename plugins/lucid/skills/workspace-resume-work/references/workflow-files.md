@@ -7,9 +7,7 @@ A result that feeds a later step is saved as a Workflow File in a Mission, so th
 
 `~/.lucid/missions/<goal>/<folder>/<file>`. Write the full path: `echo ~` prints the home folder. If the user names another home for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead of `~/.lucid/missions/`. A relative one starts at the working folder.
 
-`<goal>` is a short kebab-case name, such as `offline-sync`. All steps toward one goal share one Mission, also when they touch several repos. Never use the name of a Mission with another goal: add a word that tells the two apart. No name of a folder below, such as `research`, is a name for a Mission.
-
-Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there.
+`<goal>` is a short kebab-case name, such as `offline-sync`. All steps toward one goal share one Mission, also when they touch several repos. Never use the name of a Mission with another goal: add a word that tells the two apart. No name of a folder below, such as `research`, is a name for a Mission. Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there.
 
 | Result | Folder | File |
 |---|---|---|
@@ -17,7 +15,7 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | research findings | `research/` | `research-<topic>.md` |
 | a field's map, picks and findings | `research/` | `research-<topic>-map.md`, `research-<topic>-picks.md`, `research-<topic>-findings.md` |
 | the text of a source, and the report on it | `research/` | `sources/<source>.md`, `reports/<source>.md` |
-| the log of an expedition | `research/` | `expedition-<topic>.md` |
+| the log of an exploration, or in earlier versions of an expedition | `research/` | `exploration-<topic>.md`, `expedition-<topic>.md` |
 | a code map | `research/` | `code-<area>.md` |
 | a diagnosis | `research/` | `diagnosis-<symptom>.md` |
 | a concept list | `research/` | `concepts-<domain>.md` |
@@ -27,7 +25,7 @@ Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there
 | a plan summary | `planning/` | `plan.md` |
 | a decision map | `planning/` | `map.md` |
 | the map's decision tickets | `planning/` | `decisions/<NN>-<slug>.md` |
-| the goal that a dream ended in, with the rejected goals and the conditions | `planning/` | `dream-<topic>.md` |
+| the goal that a dream ended in, with its finish line and any rejected goals | `planning/` | `dream-<topic>.md` |
 | a critique of an idea | `planning/` | `critique-<topic>.md` |
 | the likely causes of failure of a plan | `planning/` | `premortem-<topic>.md` |
 | a problem broken down into its parts | `planning/` | `problem-<topic>.md` |
@@ -89,12 +87,13 @@ While the Mission has open tickets, the `next` of `mission.md` is "take the next
 - <YYYY-MM-DD>: <what was found, decided or tried, with the file that holds it>
 ```
 
-A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. Only a script writes "Sessions", and a Mission can lack that part. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
+A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. Only a script writes "Sessions", and the line `tickets:` at the top, which holds how many Tickets the building began with. Two parts above "Repos" come with a goal that has a finish line. "Finish line" holds each check as `- [ ] <check>`, or once it passes as `- [x] <check>. <YYYY-MM-DD>: <what proved it>`, and `- Out: <what is not part of the goal>`. "Later" holds `- <what can wait>. If it waits: <what goes wrong>`. A Mission can lack these three parts. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
 
 ## Changing a file
 
 Replace only the opening lines. Everything below them is a record:
 
 - Add what is new as an entry with its date. Keep its conditions and numbers exact.
+- In "Finish line", a check gets its `x` only with its proof, and loses it when it fails again. Change, add or remove one only after a yes from the user, and log `- <YYYY-MM-DD>: Finish line changed, because <reason>. Before: <the old check, or none>`.
 - When an entry no longer holds, keep its text, and add "Superseded on <YYYY-MM-DD>: <what holds now>" to it. Do the same with an open question that is answered.
 - Start an entry on something that did not work with "Failed:", and say what was tried and what happened.

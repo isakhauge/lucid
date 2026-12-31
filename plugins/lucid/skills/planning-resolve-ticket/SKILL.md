@@ -46,7 +46,7 @@ Take the moves in this order. Claim before any work, because another session may
 ## Invariants
 
 - Ask the user every question as [the question rule](references/questions.md) says: in the platform's question dialog, if it has one.
-- Where the type needs the user, the answer comes from the user: never answer in their place.
+- Where the type needs the user, the answer comes from the user: never answer in their place, unless they said to go on until you need them.
 - Settle one ticket per request, except research tickets, which may go together.
 - Write no code: this Skill Domain writes none.
 - In a `task` ticket, do nothing outside the project without the user's agreement.

@@ -72,6 +72,15 @@ const DOORS_FILES = {
   ...skillAt("annex-check-bolt"),
 };
 
+/** The fixture Plugin where `annex` is the old name of `mid`, and leads to it. */
+const OLD_DOOR_FILES = (successor: string) => ({
+  ...PLUGIN_FILES,
+  [LAYERS_PATH]: DOORS_FILES[LAYERS_PATH]!,
+  ...skillAt("annex", steps("mid"), { metadata: { ...VALID_METADATA, status: "deprecated", successor, requires: `${PLUGIN}:mid` } }),
+});
+
+const successor = (s: Skill) => (fm(s)?.metadata as Record<string, unknown> | undefined)?.successor;
+
 /** Repo files without one skill. */
 const without = (files: Record<string, string>, skill: string) => Object.fromEntries(Object.entries(files).filter(([p]) => p !== `skills/${skill}/SKILL.md`));
 
@@ -157,17 +166,19 @@ export const FD_004 = defineRule({
   id: "FD-004",
   severity: "error",
   profiles: ["claude-code"],
-  statement: "In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors.",
+  statement: "In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors, except a deprecated Front Door that names its successor.",
   rationale:
-    "A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002).",
+    "A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002). A renamed Front Door leaves its old command behind for one Release, and all that it does is to lead to the new one (ADR 0029).",
   fixtures: {
     pass: [
       { note: "the main Front Door Delegates to the extra one", files: DOORS_FILES },
       { note: "an extra Front Door that is not active yet", files: { ...DOORS_FILES, ...skillAt("mid", steps("mid-check-part", "mid-check-bolt")), ...skillAt("annex", steps("annex-check-part", "annex-check-bolt"), { metadata: { ...VALID_METADATA, status: "scoped", requires: `${PLUGIN}:annex-check-part ${PLUGIN}:annex-check-bolt` } }) } },
+      { note: "a deprecated extra one that leads to its successor", files: OLD_DOOR_FILES("mid") },
     ],
     fail: [
       { note: "the main Front Door leaves the extra one out", files: { ...without(DOORS_FILES, "mid"), ...skillAt("mid", steps("mid-check-part", "mid-check-bolt")) } },
       { note: "the extra Front Door names the main one", files: { ...DOORS_FILES, ...skillAt("annex", steps("annex-check-part", "annex-check-bolt", "mid")) } },
+      { note: "a deprecated extra one that names a Front Door which is not its successor", files: OLD_DOOR_FILES("none") },
       { note: "an Internal Skill names a Front Door of its Skill Domain", files: { ...DOORS_FILES, ...skillAt("annex-check-bolt", steps("mid")) } },
     ],
   },
@@ -179,7 +190,7 @@ export const FD_004 = defineRule({
       for (const s of c.skills.filter((x) => domainOf(x, c.taxonomy) === d.id)) {
         const names = new Map([...declared(s).map((n) => [n, "SKILL.md"] as const), ...referenced(s)]);
         for (const door of doors.filter((x) => x !== s)) {
-          if (s.name !== d.id && names.has(door.name))
+          if (s.name !== d.id && names.has(door.name) && !(status(s) === "deprecated" && successor(s) === door.name))
             out.push({ skill: s.name, file: names.get(door.name)!, message: `names \`${PLUGIN}:${door.name}\`, a Front Door of its own Skill Domain; name the Internal Skill it needs` });
           if (s.name === d.id && status(door) === "active" && !declared(s).includes(door.name))
             out.push({ skill: s.name, file: "SKILL.md", message: `does not Delegate to \`${PLUGIN}:${door.name}\`, an extra Front Door of its Skill Domain; add a row for it, and name it in \`metadata.requires\`` });

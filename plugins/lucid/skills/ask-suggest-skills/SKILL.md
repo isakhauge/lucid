@@ -7,7 +7,7 @@ metadata:
   deliverable: the Front Doors that fit a request, each with why and how to start it
   version: 0.9.0
   status: active
-  requires: lucid:authoring lucid:building lucid:dream lucid:expedition lucid:git lucid:handoff lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:tracking lucid:workspace
+  requires: lucid:authoring lucid:building lucid:dream lucid:expedition lucid:exploring lucid:git lucid:handoff lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:tracking lucid:workspace
 ---
 ## North star
 
@@ -21,7 +21,7 @@ Restate before Match, because a request names a task and the catalog is matched 
 
 - **Read the catalog**: Read [the Front Door catalog](references/front-doors.md). It lists every other Front Door of the Plugin with its description.
 - **Restate**: Restate the request in one sentence, as the outcome the user wants. If the request is too vague to match, ask one question about the outcome, and wait.
-- **Match**: Match the outcome to the catalog. Keep each Front Door whose description covers it, at most three, best fit first. A request that spans steps, such as questioning a plan and then turning it into tickets, gets one Front Door per step, in order.
+- **Match**: Match the outcome to the catalog. Keep each Front Door whose description covers it, at most three, best fit first. A request that spans steps, such as questioning a plan and then turning it into tickets, gets one Front Door per step, in order. For work toward a goal, take the first that has something to do: `lucid:dream` without a goal or a finish line, `lucid:exploring` when facts are missing, `lucid:planning` when choices are open, `lucid:building` when nothing is left to decide. A small, clear job goes straight to `lucid:building`: one sentence can say what will be different and how to check it. Never suggest an old name.
 - **Deliver**: For each Front Door: its slash command with the input it needs (`/lucid:<name> <input>`), and one line on why it fits. If none fits, say that no Lucid skill covers the request.
 
 ## Invariants

@@ -186,14 +186,14 @@ Each command is an entry point. You say what you want, and it picks the right he
 |---|---|
 | `/lucid:thinking` | the weak points of an idea, the likely ways a plan fails, or a problem broken into its basic parts |
 | `/lucid:planning` | a plan settled by questions, a comparison of options with one recommendation, a map of the open decisions, tickets, or a record of a decision |
-| `/lucid:dream` | one goal worth pursuing, for when you have none yet |
+| `/lucid:dream` | one goal, and how you will know that it is reached, also for a goal that you already have |
 
 **Find out**
 
 | Command | What you get |
 |---|---|
 | `/lucid:inquiry` | an answer with its sources, how some code works, the cause of a bug, or a questionnaire |
-| `/lucid:expedition` | findings toward a goal, over several rounds, where you choose each next question |
+| `/lucid:exploring` | what is true and what is possible for a goal, in at most three rounds of questions |
 
 **Build**
 

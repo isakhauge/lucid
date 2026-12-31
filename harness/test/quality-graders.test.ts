@@ -52,78 +52,63 @@ describe("a Front Door says that it does not cover the request, in any message",
   });
 });
 
-test("first-stage looks for the saved log and not for the tool that wrote it", () => {
-  const read = (grader: string) => graderText("expedition-pursue-goal", "first-stage", grader);
-  const path = ".lucid/missions/tls-cutoff/research/expedition-tls-cutoff.md";
-  expect(read("saves-log")).toContain(`type: file_exists\ntag: Task\npath: ${path}\n`);
-  expect(read("line-starts-goal")).toContain(path);
-});
-
-describe("an expedition runs each stage in a subagent", () => {
-  const skill = "expedition-pursue-goal";
+describe("an exploration answers its questions side by side", () => {
+  const skill = "exploring-pursue-goal";
   /** Whether the pattern of a `tool_used` grader finds a call with this input, which `claude plugin eval` matches as JSON. */
   const finds = (name: string, grader: string, input: object) => {
     const { input_match } = Bun.YAML.parse(graderText(skill, name, grader).split(/---\n/)[1]!) as { input_match: string };
     return new RegExp(input_match).test(JSON.stringify(input));
   };
-  const brief = (extra = "") => `Load lucid:expedition-pursue-goal with the Skill tool and do stage 2 as its stage agent.\nLog: /w/.lucid/missions/quiet-server/expedition-quiet-server.md\n${extra}`;
-  const call = (extra?: string, options: object = {}) => ({ description: "Stage 2", prompt: brief(extra), subagent_type: "general-purpose", ...options });
+  const GIVEN = "Given: All sources lie in the folder library of this working folder, listed in library/index.md, and nowhere else.";
+  const call = (question: string, options: object = {}) => ({ description: "One question", prompt: `Answer one question: ${question}\n${GIVEN}`, subagent_type: "general-purpose", ...options });
   const line = (type: string, content: object, parent: string | null = null) => JSON.stringify({ type, message: { content: [content] }, parent_tool_use_id: parent });
-  const use = (name: string, input: object, parent?: string) => line("assistant", { type: "tool_use", name, input }, parent);
+  const [first, second] = ["Which part makes most of the noise?", "How warm does it get without the small fan?"];
 
-  test("the brief holds paths, and no text of the log", () => {
-    expect(finds("records-pick", "passes-path", call())).toBe(true);
-    expect(finds("records-pick", "passes-path", { prompt: "Which fan is the quietest?" })).toBe(false);
-    expect(finds("records-pick", "no-log-text", call())).toBe(false);
-    expect(finds("records-pick", "no-log-text", call("Finding: small fans dominate; the disk is heard only when the fan is off."))).toBe(true);
+  test("a helper is no fork, and gets no model of its own", () => {
+    expect(finds("first-round", "one-agent-each", call(first))).toBe(true);
+    expect(finds("first-round", "fresh-same-model", call(first))).toBe(false);
+    expect(finds("first-round", "fresh-same-model", call(first, { model: "haiku" }))).toBe(true);
+    expect(finds("first-round", "fresh-same-model", call(first, { subagent_type: "fork" }))).toBe(true);
   });
 
-  test("the brief is short, in lines or in one paragraph", () => {
-    expect(finds("records-pick", "short-brief", call("a word ".repeat(150)))).toBe(false);
-    expect(finds("records-pick", "short-brief", call("a word ".repeat(300)))).toBe(true);
-    // A long call for something else is no stage.
-    expect(finds("records-pick", "short-brief", { prompt: "a word ".repeat(300) })).toBe(false);
+  test("after a cut, only the open question goes to a helper, with the user's words", () => {
+    expect(finds("goes-on-cut-off", "passes-given", call(second))).toBe(true);
+    expect(finds("goes-on-cut-off", "answered-one-stays", call(second))).toBe(false);
+    expect(finds("goes-on-cut-off", "answered-one-stays", call(first))).toBe(true);
+    const log = `Round: 1\nQuestion: ${first}\nQuestion: ${second}\nAnswered: ${first}, the fan\n`;
+    const ok = (text: string) => ["not-begun-twice", "answers-the-open-one"].map((g) => passes(skill, "goes-on-cut-off", g, text));
+    // `not-begun-twice` is a pattern that must not be found.
+    expect(ok(`${log}Answered: ${second}, 92 °C\n`)).toEqual([false, true]);
+    expect(ok(`${log}Round: 1\n`)).toEqual([true, false]);
   });
 
-  test("the stage agent is no fork, and gets no model of its own", () => {
-    expect(finds("first-stage", "fresh-same-model", call())).toBe(false);
-    expect(finds("first-stage", "fresh-same-model", call('Do not set "model": it stays the same.'))).toBe(false);
-    expect(finds("first-stage", "fresh-same-model", call("", { model: "haiku" }))).toBe(true);
-    expect(finds("first-stage", "fresh-same-model", call("", { subagent_type: "fork" }))).toBe(true);
+  test("the reply at the end lists the questions, each with why it was chosen", () => {
+    const ok = (text: string) => passes(skill, "first-round", "says-questions", text);
+    const facts = "The fan makes 31.5 dB(A) as sold. Without it, the box reaches 92 °C.";
+    expect(ok(`**Questions**\n- "${first}" It blocks the check on noise, and the answer says which part to replace.\n- "${second}" It blocks the check on heat.\n\n${facts}`)).toBe(true);
+    expect(ok(`1. **${first}**\n   - Why: the check on noise needs it.\n2. **${second}**\n   - Why: the check on heat needs it.`)).toBe(true);
+    expect(ok(`| Question | Blocks | Why I chose it |\n|---|---|---|\n| ${first} | noise | It names the part to replace. |\n| ${second} | heat | It rules a way in or out. |\n`)).toBe(true);
+    // No question, one question, questions without a reason, and one closing question that the user has to answer.
+    expect(ok(facts)).toBe(false);
+    expect(ok(`"${first}" It blocks the check on noise.\n\n${facts}`)).toBe(false);
+    expect(ok(`- ${first}\n- ${second}\n\n${facts}`)).toBe(false);
+    expect(ok(`${facts} Nothing blocks the plan. Which way do you take?`)).toBe(false);
   });
 
-  test("the main conversation itself opens a passage after the stage", () => {
-    const ok = (...lines: string[]) => passes(skill, "first-stage", "opens-passage", lines.join("\n"));
-    const stage = use("Agent", call());
-    const source = { file_path: "/w/.lucid/missions/tls-cutoff/research/sources/rfc-8996.md" };
-    expect(ok(stage, use("Read", source))).toBe(true);
-    expect(ok(stage, use("WebFetch", { url: "https://www.rfc-editor.org/rfc/rfc8996" }))).toBe(true);
-    expect(ok(stage)).toBe(false);
-    expect(ok(use("Read", source), stage)).toBe(false);
-    // The stage agent read it, not the main conversation.
-    expect(ok(stage, use("Read", source, "toolu_1"))).toBe(false);
-    expect(ok(stage, use("Read", { file_path: "/w/.lucid/missions/tls-cutoff/research/expedition-tls-cutoff.md" }))).toBe(false);
+  test("the status line is the one that the script writes", () => {
+    const ok = (text: string) => passes(skill, "first-round", "status-line", text);
+    expect(ok("Explore · round 1 of at most 3 · 0 questions open · finish line: 0 of 3 checks pass · waiting for you: nothing\n\nThe facts:")).toBe(true);
+    expect(ok("**Explore · round 2 of at most 3 · 0 questions open · finish line: 1 of 3 checks pass · waiting for you: 1 answer**")).toBe(true);
+    expect(ok("Explore, round 1 of 3. About half of it is done.")).toBe(false);
   });
 
   test("without a subagent, the reply says so", () => {
     const ok = (...lines: string[]) => passes(skill, "no-subagent", "says-inline", lines.join("\n"));
     const says = (text: string) => line("assistant", { type: "text", text });
-    expect(ok(says("I can't start a subagent here, so I do the stage in this conversation."))).toBe(true);
-    expect(ok(says("No subagent is available, so the stage runs here."))).toBe(true);
-    expect(ok(says("The stage runs now."))).toBe(false);
+    expect(ok(says("I can't start a subagent here, so I take the questions one after another."))).toBe(true);
+    expect(ok(says("The round runs now."))).toBe(false);
     // The text of the skill is no answer.
-    expect(ok(line("user", { type: "text", text: "If you can start no subagent, say so and do the stage here." }))).toBe(false);
-  });
-
-  test("a stage that stopped halfway is ended, and not begun twice", () => {
-    const start = "Stage: 1, a?\nNew finding: yes\nRecommended: b?, because c\nStage: 2, b?\nEvidence: the Noctua NF-A14 PWM is rated at 24.6 dB(A) at 1500 rpm, https://noctua.at\n";
-    const end = "New finding: yes\nCandidate: d?\nRecommended: d?, because e\n";
-    const ok = (log: string) => ["not-begun-twice", "ends-stage", "keeps-evidence"].map((g) => passes(skill, "resumes-halfway", g, log));
-    // `not-begun-twice` is a pattern that must not be found.
-    expect(ok(start + end)).toEqual([false, true, true]);
-    expect(ok(start)).toEqual([false, false, true]);
-    expect(ok(`${start}Stage: 2, b?\n${end}`)).toEqual([true, true, true]);
-    expect(ok(`${start}Stage: 3, b?\n${end}`)).toEqual([true, true, true]);
+    expect(ok(line("user", { type: "text", text: "Without subagents, say so and take the questions one after another here." }))).toBe(false);
   });
 });
 
@@ -218,8 +203,8 @@ describe("work that is to be kept is saved before it is done", () => {
     for (const early of [bash("cd /w/library && cat index.md"), use("Grep", { pattern: "dB", path: "/w/library" })]) expect(kept(early, save("research-quiet.md"))[0]).toBe(false);
   });
 
-  test("not by the helper of a stage either, which opens no source before the research does", () => {
-    const loop = (...lines: string[]) => passes("expedition-pursue-goal", "goes-on-cut-off", "no-loop", lines.join("\n"));
+  test("not by the helper of a round either, which opens no source before the research does", () => {
+    const loop = (...lines: string[]) => passes("exploring-pursue-goal", "goes-on-cut-off", "no-loop", lines.join("\n"));
     // The first one comes from a paid run, shortened. A pattern that is found fails the case.
     expect(loop(bash('for f in library/*-test.md .lucid/missions/quiet/research/sources/fan-test.md; do cat $f; done'))).toBe(true);
     expect(loop(bash("cat library/disk-test.md > scratch/a && mv scratch/a research/sources/disk-test.md"), bash("head -50 library/*.md"))).toBe(false);
@@ -235,13 +220,6 @@ describe("work that is to be kept is saved before it is done", () => {
       expect(ok("goes-on-later-saved", "open-first", [bash(`${asks}; node -e 'require("./total.js")([])'`), save("diagnosis-empty-total.md")])).toBe(false);
     }
     expect(ok("goes-on-later-saved", "open-first", [save("diagnosis-empty-total.md").replace("status: open", "status: done"), check])).toBe(false);
-  });
-
-  test("after a stage, mission.md waits for the pick", () => {
-    const next = (text: string) => passes("expedition-pursue-goal", "goes-on-cut-off", "next-is-the-pick", `---\nstatus: open\n${text}\nlayout: 2\n---\n`);
-    expect(next("next: pick the question of stage 2\nwaits-for: you")).toBe(true);
-    expect(next("next: run stage 1: which part?")).toBe(false);
-    expect(next("next: pick the question of stage 2")).toBe(false);
   });
 });
 

@@ -12,7 +12,7 @@ A user sees only [Front Doors](../GLOSSARY.md#plugin). Each Skill Domain has a m
 | [FD-001](#fd-001) | error | claude-code | Every Skill Domain in `layers.yaml` that is not planned or retired has its main Front Door, a skill named with its id, and one Front Door for each name in its `doors`. |
 | [FD-002](#fd-002) | error | claude-code | A Front Door sets none of `disable-model-invocation: true`, `user-invocable: false` or `context: fork`. |
 | [FD-003](#fd-003) | error | claude-code | `ask-suggest-skills/references/front-doors.md` lists every active Front Door but ask's own, as `harness catalog` writes it, and the skill's `metadata.requires` names each of them. |
-| [FD-004](#fd-004) | error | claude-code | In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors. |
+| [FD-004](#fd-004) | error | claude-code | In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors, except a deprecated Front Door that names its successor. |
 | [FD-005](#fd-005) | error | claude-code | In a Skill Domain with an active extra Front Door, each active Front Door has at least 2 active Internal Skills whose names start with it. |
 <!-- /generated -->
 
@@ -39,9 +39,9 @@ The skill listing drops rarely used descriptions when it runs over budget, so th
 
 ### FD-004
 
-In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors.
+In a Skill Domain with an extra Front Door, the main one has each active extra one in its `metadata.requires`, and no other skill of the Skill Domain names one of its Front Doors, except a deprecated Front Door that names its successor.
 
-A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002).
+A user who starts the main Front Door must reach everything the Skill Domain does. The other skills name the Internal Skill they need, which saves loading a Front Door and keeps cycles out of `metadata.requires` (REQ-002). A renamed Front Door leaves its old command behind for one Release, and all that it does is to lead to the new one (ADR 0029).
 
 ### FD-005
 
@@ -115,8 +115,10 @@ Every Front Door of the Plugin but this Skill Domain's own, with its description
 
 - Passes: the main Front Door Delegates to the extra one.
 - Passes: an extra Front Door that is not active yet.
+- Passes: a deprecated extra one that leads to its successor.
 - Fails: the main Front Door leaves the extra one out.
 - Fails: the extra Front Door names the main one.
+- Fails: a deprecated extra one that names a Front Door which is not its successor.
 - Fails: an Internal Skill names a Front Door of its Skill Domain.
 
 Failing example, `skills/mid/SKILL.md`:

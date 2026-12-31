@@ -15,7 +15,7 @@ The user sees at once where the work stands, and after their yes it goes on from
 
 ## Moves
 
-Input: a goal or a topic whose saved work may exist, from the user or a skill. Or neither, as with "continue" or "what was I working on?". If a skill only wants this session listed in a Mission, run the script of step 6, give back its notes, and stop.
+Input: a goal or a topic whose saved work may exist, from the user or a skill. Or neither, as with "continue". If a skill only wants this session listed in a Mission, run the script of step 6, give back its notes, and stop.
 
 1. Read [the workflow file reference](references/workflow-files.md), and list the folders in the home of Missions, `~/.lucid/missions/` unless the user names another. Done when you have the list, or know that nothing is saved.
 2. Choose the Mission. Read only opening lines, titles, claims and "Repos".
@@ -26,8 +26,8 @@ Input: a goal or a topic whose saved work may exist, from the user or a skill. O
    Done when you have one, several or a new name, or know that none is open.
 3. Find work that was merged since, for all of them at once. Give `lucid:git` each branch in "Repos" whose line does not say "Removed on" and that no note in `artifacts/` names, with the path of its repo, and ask which are merged, also by squash or rebase. If all are `no work` or `not merged`, go on. Otherwise do as [the merge reference](references/merged.md) says. Done when each branch has its answer.
 4. Read `mission.md`, then the files that its open work needs. If it is missing, go by the other files and worktrees. An entry marked as superseded no longer holds, and one with "Failed:" needs a new reason for a second try. An empty or cut source is not saved. The next step is the first of these:
-   1. What waits for the user: an open file with `waits-for: you`, where an expedition log that went on since outranks `mission.md`, or an open expedition log whose last stage has a `Recommended:` line and no `Picked:`.
-   2. What stopped halfway: a last stage without `Recommended:`, a pick whose stage has not begun, or a claimed Ticket.
+   1. What waits for the user: an open file with `waits-for: you`, where an expedition log that went on since outranks `mission.md`, or one whose last stage has a `Recommended:` line and no `Picked:`.
+   2. What stopped halfway: a last stage without `Recommended:`, a pick whose stage has not begun, an open `Question:` of an exploration, or a claimed Ticket.
    3. The next ready Ticket, as [the ticket file reference](references/ticket-files.md) says.
    4. The `next` of `mission.md`. If it names only closed Tickets, or says to check the goal, compare what was done with the goal. The next step is what is missing, or else to close the Mission.
 

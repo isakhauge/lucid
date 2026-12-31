@@ -88,11 +88,14 @@ The Skill Domain of writing and reviewing code in the user's project. Its output
 **planning**:
 The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of grilling a person until a plan is settled. Its output is decisions. Its Identity Hook is _wayfinder_.
 
+**exploring**:
+The Skill Domain of finding what is true and what is possible for a goal, in at most three rounds of questions that its **finish line** waits for. Its output is facts and possible ways, with none chosen. Unlike **inquiry**, which answers the question it is given, it finds the questions too. Its Identity Hook is _basecamp-to-summit expedition_.
+
 **expedition**:
-The Skill Domain of pursuing a goal over several stages, where each stage ends with candidates for the next question and the user picks one. Its output is findings. Unlike **inquiry**, which answers the question it is given, it goes on to the next one. Its Identity Hook is _basecamp-to-summit expedition_.
+The old name of **exploring**, whose command leads there. An expedition in an older Mission is a log of stages, where the user picked each next question.
 
 **dream**:
-The Skill Domain of finding a goal worth pursuing: it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal that the user picked. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
+The Skill Domain of settling what the user wants and when it is done. Without a goal, it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal with a **finish line**. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
 
 **git**:
 The Skill Domain of all git work: commits, branches, worktrees, merges, history and pull requests. No other skill gives a git command; it Delegates to this Front Door. Its Identity Hook is _version-control steward_.
@@ -118,10 +121,19 @@ The Skill Domain of work that is saved and picked up later. Its main Front Door 
 The Front Door of the **workspace** Skill Domain for passing work from one session or agent to another: writing one file that a reader with no context can go on from, picking a saved one up, and deleting old ones. Unlike a **Mission**, which keeps the state of a goal while the work goes on, a handoff carries one session's work across. Its Identity Hook is _relay runner_.
 
 **Mission**:
-The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it, and it lists those sittings by their session IDs, each with the date of its latest work. An **expedition** is one way to reach the goal. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then `dropped` in its file. A pause is open, and one that has ended can be opened again. Its home is `~/.lucid/missions/`, unless the user names another.
+The folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. It holds the goal with its records, research, handoffs, scratch files and worktrees, over as many sittings as the work needs, so that any agent can go on from it, and it lists those sittings by their session IDs, each with the date of its latest work. A Mission is open until its goal is reached, and then done, or until the user gives the goal up, and then `dropped` in its file. A pause is open, and one that has ended can be opened again. Its home is `~/.lucid/missions/`, unless the user names another.
+
+**Finish line**:
+The 3 to 5 checks that tell when a goal is reached, with what is not part of it. One of them says what must never go wrong. It stands in the `mission.md` of the **Mission**, and only the user changes it.
+
+**Later list**:
+What came up and no check of the **finish line** needs, each entry with what goes wrong if it waits. It stands in `mission.md`.
+
+**Status line**:
+The one line that opens each reply of Dream, Explore, Plan and Build: where the phase stands, how many checks pass and what waits for the user. A script counts it from the files.
 
 **Mission pane**:
-The pane beside the chat that shows the goal of the open **Mission**, its next step or current stage, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+The pane beside the chat that shows the goal of the open **Mission**, its next step or current round, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
 
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user deletes the Mission. An ADR or a Glossary entry is permanent, and is not one.

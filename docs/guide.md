@@ -66,16 +66,45 @@ To compare two ways, ask for both: "try both with real code". Each version gets 
 
 The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
 
+## From an idea to finished work
+
+Four commands lead there. Each one ends by naming the next, and a phase with nothing to do is skipped.
+
+| Command | Start here when | You end up with |
+|---|---|---|
+| `/lucid:dream` | you have no goal, or cannot say yet when it is reached | a goal with a finish line |
+| `/lucid:exploring` | facts are missing | what is true and which ways are possible, with none chosen |
+| `/lucid:planning` | the facts are known and choices are open | decisions, and the work in order |
+| `/lucid:building` | nothing is left to decide | finished work, checked |
+
+**Small jobs go straight to `/lucid:building`.** If you can say in one sentence what will be different and how you will check it, with nothing left to decide, you need none of the others.
+
+**The finish line** is three to five checks that say when the goal is reached, and what is not part of it. One of them says what must never go wrong. If you bring a goal, `/lucid:dream` settles only this. Nobody but you changes it, and a good time to do so is when you approve the plan.
+
+**Exploring** takes three rounds at most. Lucid chooses the questions and answers several at the same time. It lets one in only when a check depends on it. Its reply at the end lists them, with why it chose each. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
+
+**The Later list** holds good ideas that no check needs, each with what goes wrong if it waits. You see it when you approve the plan and again at the end.
+
+**The first line of each reply** says where you are. A script counts it from the saved files:
+
+> Explore · round 1 of at most 3 · 4 questions open · finish line: 0 of 4 checks pass · waiting for you: nothing
+
+**"Go on until you need me"** makes Lucid take the answers that it recommends, and tell you which. It still stops before a merge, publishing, deleting, a cost or a new finish line. That is also so after "yes to all".
+
+**You have an expedition from before?** `/lucid:expedition` still works for now, says the new name and starts exploring. A finished one stays as it is. For an open one, Lucid first settles the finish line with you, and then you hand it over to planning, go on or give it up.
+
+This workflow is new, and nothing proves yet that it is better than the one before.
+
 ## Missions
 
-**What it is.** A Mission is the folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. Skills whose result feeds a later step save it there, in `~/.lucid/missions/<goal>/`. An expedition is one way to reach the goal, and not the only one. A Mission can span several repos, and its `mission.md` names each one with its path and branch.
+**What it is.** A Mission is the folder for one goal, big or small, such as a bug to fix, an idea to test or a skill to write. Skills whose result feeds a later step save it there, in `~/.lucid/missions/<goal>/`. The way from an idea to finished work has four phases, and you can start with any of them: see [From an idea to finished work](#from-an-idea-to-finished-work). A Mission can span several repos, and its `mission.md` names each one with its path and branch.
 
 ```
 ~/.lucid/
 ├── missions/
 │   └── <goal>/
-│       ├── mission.md      start here: the goal, its repos, its sessions, what happened, the next step
-│       ├── research/       findings, expedition logs, code maps, causes of bugs, explanations, facts from git
+│       ├── mission.md      start here: the goal, its finish line, its repos, its sessions, what happened, the next step
+│       ├── research/       findings, exploration logs, code maps, causes of bugs, explanations, facts from git
 │       │   ├── sources/    the text of each source
 │       │   └── reports/    the report on each source
 │       ├── planning/       the plan, the decision map, the chosen goal, critiques, compared options, names
@@ -93,20 +122,20 @@ A folder is there only when something is in it. Missions from before this layout
 
 **What is saved only for a reason.** These come in full in the reply: the cause of a bug, a map of some code, a list of concepts, a review of changes, a critique, a pre-mortem, a broken-down problem, a comparison of options and the check of a skill. Lucid saves them too when a Mission for the work is open or you name one, when you ask or say that the work goes on later or goes to someone else, when the work stops halfway, when another skill needs the file, or when helper agents did part of the work. A search for a bug is also saved from the moment that its first suspect proves innocent. Otherwise Lucid writes no file, and you can say "save this" to keep the result. It then keeps the reply as it stood. When the chat no longer holds that reply and Lucid cannot find it, it says that it saves a retold version. That also works after an explanation, a search for a name or a question about git history, which Lucid does not save by itself.
 
-**One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no expedition. Before Lucid opens a new Mission, it looks at the others of the same repo. If an open one has the same goal, also in other words, the result goes there. If one that has ended has it, Lucid asks whether to go on with that one.
+**One goal, one Mission.** You can start in any way, such as with a question about an idea or a review, and need no dream or exploration first. Before Lucid opens a new Mission, it looks at the others of the same repo. If an open one has the same goal, also in other words, the result goes there. If one that has ended has it, Lucid asks whether to go on with that one.
 
 **Sessions.** Each `mission.md` lists the Claude Code sessions that worked on the Mission, each with its ID and the date of its latest work. If you go on in a second window on the same day, Lucid says that another session is on it too. It holds no text from the chat. In the folder where a session ran, `claude --resume <ID>` opens it again, as long as Claude Code still has it on this computer. After a resume or a compaction, Lucid tells Claude which open Mission the session works in, and after `/clear` which one the pane still shows. A new session in a folder with open Missions gets one short line about them, which you do not see. That works only for Missions in `~/.lucid/missions/`. Other tools than Claude Code may give no ID, and then nothing is listed.
 
 **What stays.** What was found, decided or tried stays on record, so a later session can go on from the files alone, from any folder. Say "continue", or type `/lucid:workspace` with nothing after it, and you get the same short answer each time:
 
 > You were working on: **halve our food waste**. Last worked on: 7 December.
-> Done: stage 1. Most waste is bread.
-> Next: finish stage 2, "Why is bread left over?" It stopped halfway, with two sources saved.
+> Done: round 1. Most waste is bread.
+> Next: finish round 2, "Why is bread left over?" It stopped halfway, with two sources saved.
 > **Go on?** Yes / Something else / Not now (it stays open) / Give up this goal
 
 Nothing starts before you answer. If you name the step yourself, such as "do ticket 3", Lucid does it without the question. If several Missions are open, you get a numbered list, those of the current repo first. If none is open, Lucid names the last one that ended. The next step is what waits for you, then what stopped halfway, then the next ready ticket.
 
-**Saved while you work.** You can close the window at any time. Research keeps each source as soon as it is read, unless the first one settles your question. If you say that you go on later, it saves the question before it reads anything, with each limit that you gave, such as where the sources are. It saves a bug before its first test in the same way. A source that was only half saved is read again. An expedition writes its log as it goes, and a dream keeps its four goals from the moment you see them. The next session goes on from there and does not read or test the same things again.
+**Saved while you work.** You can close the window at any time. Research keeps each source as soon as it is read, unless the first one settles your question. If you say that you go on later, it saves the question before it reads anything, with each limit that you gave, such as where the sources are. It saves a bug before its first test in the same way. A source that was only half saved is read again. An exploration writes its log as it goes, and a dream keeps its four goals and the draft of the finish line from the moment you see them. The next session goes on from there and does not read or test the same things again.
 
 **Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. You can give a ticket back when you stop halfway. Before you give up a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
 
@@ -143,11 +172,11 @@ To keep Missions somewhere else, name the place in your `CLAUDE.md`, such as "Th
 
 ### Pause, finish or change the goal
 
-You need no command for a pause: say "stop", or close the window. The work stays open, with its next step. After each stage of an expedition, you choose between the next questions, "Pause, it stays open" and "Finish, write the summary". Only the last one closes it.
+You need no command for a pause: say "stop", or close the window. The work stays open, with its next step. An exploration ends by itself, after three rounds at most.
 
-When the last open part is done, Lucid compares the result with your goal. If you are there, it offers to close the Mission. If not, it notes what is missing as the next step.
+When the last open part is done, Lucid compares the result with your goal and with each check of its finish line. If you are there, it offers to close the Mission. If not, it notes what is missing as the next step.
 
-Before a Mission ends, Lucid names what is still open in it, such as an expedition, a plan, a ticket or a worktree, and asks what to do. It changes nothing that you leave. A Mission that has ended can be opened again: `/lucid:workspace open the Mission offline-sync again, because the sync still fails on trains`.
+Before a Mission ends, Lucid names what is still open in it, such as an exploration, a plan, a ticket or a worktree, and asks what to do. It changes nothing that you leave. A Mission that has ended can be opened again: `/lucid:workspace open the Mission offline-sync again, because the sync still fails on trains`.
 
 If your goal changes, say so: `/lucid:workspace the goal of offline-sync is now that notes sync without a server`. The Mission goes on with the new goal, and its log keeps the old one with your reason.
 
