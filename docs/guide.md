@@ -1,6 +1,6 @@
 # Guide to Lucid
 
-The details behind the [README](../README.md): look things up here when you need them.
+The details behind the [README](../README.md): look things up here when you need them. Lucid is in beta, so what stands here may change between versions.
 
 - [Update](#update)
 - [Uninstall](#uninstall)
