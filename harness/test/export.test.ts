@@ -95,6 +95,16 @@ describe("exportDomain", () => {
     expect(lintExport("notes", bad).findings.map((f) => f.ruleId)).toEqual(["PORT-001"]);
   });
 
+  test("leaves out the old name of a Front Door, which only leads to the new command", () => {
+    const old = md({ name: "memo", description: "Deprecated: use lucid:notes. Use when typed.", metadata: meta({ status: "deprecated", successor: "notes" }) }, "1. Load `lucid:notes`.\n");
+    const files = Object.fromEntries(source.skills.flatMap((s) => [...s.files].map(([p, t]) => [`skills/${s.name}/${p}`, t] as const)));
+    const c = corpusFromFiles({ ...files, ...Object.fromEntries(source.skills.map((s) => [`skills/${s.name}/SKILL.md`, s.skillMd!])), "skills/memo/SKILL.md": old });
+    const r = exportDomain(c, { ...DOMAIN, doors: [{ name: "memo", concern: "The old name." }] }, "1.4.0");
+    if ("skip" in r) throw new Error(r.skip);
+    expect(r.skills).not.toContain("memo");
+    expect(JSON.stringify(r.files)).not.toContain("Deprecated");
+  });
+
   test("skips repo-bound Domains and Domains without a Front Door", () => {
     expect(exportDomain(source, { ...DOMAIN, export: false }, "1.0.0")).toEqual({ domain: "notes", skip: "export: false (repo-bound)" });
     expect(exportDomain(source, { ...DOMAIN, id: "other" }, "1.0.0")).toMatchObject({ skip: "no active Front Door named other" });

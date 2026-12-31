@@ -178,6 +178,8 @@ export type Node = {
   card?: string,
   /** The situations a Front Door takes, the first column of its Match table. */
   asks?: string[],
+  /** Whether it is deprecated, such as the old name of a command. */
+  isOld?: boolean,
 }
 export type Edge = {
   a: string, b: string, k: 'routes' | 'next' | 'uses' | 'runs' | 'calls' | 'imports',
@@ -348,6 +350,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
       about: description || undefined, fields: fields(skill.text), full: fullName(skill),
       asks: isDoor ? situations(skill.body) : undefined, concern: isDoor && skill.name !== domain ? extra.get(skill.name)!.concern || undefined : undefined,
       card: isDoor ? (skill.name === domain ? registry?.get(domain) : extra.get(skill.name))?.card : undefined,
+      isOld: skill.meta.status === 'deprecated' || undefined,
     })
 
     // A Front Door routes to the skills it names, as does a ## Routes section; the first kind found for a pair wins.
@@ -410,7 +413,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
     const domain: Domain = { id, title: id, text: head?.about ? firstSentence(head.about) : `${count} skill${count === 1 ? '' : 's'}.`, row: Math.floor(i / PER_ROW), warnings: [] }
     if (!registry) return domain
     const entry = registry.get(id)
-    const also = nodes.filter(node => node.domain === id && node.kind === 'door' && node.id !== id).map(node => `/${node.full}`)
+    const also = nodes.filter(node => node.domain === id && node.kind === 'door' && node.id !== id && !node.isOld).map(node => `/${node.full}`)
     return {
       ...domain, row: layers.indexOf(layerOf(id)), layer: layerOf(id), concern: entry?.concern || undefined, card: entry?.card, also: also.length ? also : undefined,
       note: count ? undefined : `No skills in this folder${entry?.status ? `, status ${entry.status}` : ''}.`,

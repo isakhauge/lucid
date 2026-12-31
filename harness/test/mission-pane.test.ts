@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isOpenFor, missionFiles, namesFolder, openLine, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
-import { parse, save } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
+import { parse, save, statusLine } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
 
 // These tests can run inside a session of Claude Code, which has an ID of its own.
 delete process.env.CLAUDE_CODE_SESSION_ID
@@ -292,20 +292,36 @@ test('reads a Mission that is dropped in the form of the workflow file rule', ()
   ])
 })
 
-test('reads the lines that expedition-pursue-goal writes', () => {
-  const text = ['SKILL.md', 'references/stage.md'].map(file => skill(`plugins/lucid/skills/expedition-pursue-goal/${file}`)).join('\n')
+test('reads the lines that exploring-pursue-goal writes, and the script counts the same questions', () => {
+  const text = skill('plugins/lucid/skills/exploring-pursue-goal/SKILL.md')
   const line = (tag: string) => written(text, new RegExp(`(?<=\`)${tag}: <[^\`]*(?=\`)`))
-  const candidate = line('Candidate').slice('Candidate: '.length)
-  const file = (...lines: string[]) => ({ name: 'expedition-x.md', text: lines.join('\n') })
-  expect(readMission([main, file(line('Goal'), line('Stage'), line('Evidence'), line('Candidate'), line('Recommended'))])).toEqual([
+  const file = (...lines: string[]) => ({ name: 'exploration-x.md', text: `---\nstatus: open\nupdated: 2026-01-02\nnext: answer them\n---\n${lines.join('\n')}\n` })
+  const asked = [line('Goal'), line('Round'), line('Question'), line('Evidence')]
+  expect(readMission([main, file(...asked)])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
-    { title: 'Stage', body: ['number, the question of the stage'] },
-    { title: 'Next step', body: ['Your turn: pick the next question.', 'Recommended: candidate'] },
-    { title: 'Open questions (1)', body: [candidate] },
+    { title: 'Round', body: ['1 of at most 3'] },
+    { title: 'Next step', body: ['answer them'] },
+    { title: 'Open questions (1)', body: ['question'] },
     { title: 'Latest evidence', body: ['claim, source'] },
   ])
-  for (const tag of ['Picked', 'Rejected', 'Dropped'])
-    expect(open(file(line('Candidate'), line(tag).replace(': candidate', `: ${candidate}`)))?.body).toEqual([])
+  const root = mkdtempSync(join(tmpdir(), 'mission-count-'))
+  try {
+    writeFileSync(join(root, 'mission.md'), main.text)
+    for (const [closing, count] of [[[], '1 question'], [['Answered'], '0 questions'], [['Decision'], '0 questions'], [['Assumed'], '0 questions']] as const) {
+      const log = file(...asked, ...closing.map(line))
+      writeFileSync(join(root, log.name), log.text.replace('Round: number', 'Round: 1'))
+      expect(statusLine(root, 'Explore')).toContain(`round 1 of at most 3 · ${count} open`)
+      expect(open(log)?.title).toBe(`Open questions (${count[0]})`)
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('an open exploration comes before the expedition that it took over, and a finished one says so', () => {
+  const next = { name: 'exploration-x.md', text: '---\nstatus: open\nupdated: 2026-12-22\nnext: answer them\n---\nRound: 1\nQuestion: q?\n' }
+  const old = { ...log, text: log.text.replace('status: open', 'status: done') }
+  expect(open(old, next)?.body).toEqual(['q?'])
+  const over = { ...next, text: next.text.replace('status: open', 'status: done') }
+  expect(readMission([main, old, over])?.find(part => part.title === 'Next step')?.body).toEqual(['The exploration is finished.', 'start an expedition'])
 })
 
 test('reads the conditions that dream-elicit-goal writes', () => {

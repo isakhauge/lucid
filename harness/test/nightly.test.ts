@@ -368,7 +368,7 @@ describe("the medians of weak-skills", () => {
 
 describe("a Front Door that starts another Front Door in the same turn", () => {
   const door = "Routes a request. Use when a request needs a skill.";
-  const QUIET = ["git", "language", "handoff", "dream", "expedition"];
+  const QUIET = ["git", "language", "handoff", "dream", "exploring"];
   const SKILLS: Record<string, { description: string; requires?: string }> = {
     planning: { description: door, requires: "lucid:planning-grill-plan" },
     "planning-grill-plan": { description: "Does the work. Internal to lucid:planning.", requires: "lucid:tracking lucid:building" },

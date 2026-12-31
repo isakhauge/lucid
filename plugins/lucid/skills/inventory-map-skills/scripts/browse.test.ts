@@ -92,8 +92,8 @@ test('a skill carries the name a user starts it by, and a Front Door the situati
   expect(situations('| Situation | Delegate to |\n|---|---|\n| a bug to fix | `lucid:x`, then `lucid:y` |\n| see `x` | none |\n')).toEqual(['a bug to fix'])
   const { nodes, domains } = suite(PLUGIN), doors = nodes.filter(node => node.kind === 'door')
   expect(doors.find(node => node.id === 'inquiry')!.full).toBe('lucid:inquiry')
-  // Those of ask and dream have no table to choose from.
-  for (const door of doors) expect(door.asks!.length, door.id).toBeGreaterThan(door.id === 'ask' || door.id === 'dream' ? -1 : 0)
+  // Those of ask and dream have no table to choose from, and an old name has none at all.
+  for (const door of doors) expect(door.asks!.length, door.id).toBeGreaterThan(door.id === 'ask' || door.id === 'dream' || door.isOld ? -1 : 0)
   expect(domains).not.toEqual([])
 })
 
@@ -152,8 +152,9 @@ test('the map is of the Plugin this file is part of, by Skill Domain under its F
   expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort())
     .toEqual(readdirSync(join(PLUGIN, 'skills')).filter(name => existsSync(join(PLUGIN, 'skills', name, 'SKILL.md'))).sort())
   const doors = live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()
-  // `handoff` is an extra Front Door of `workspace`, so it has no Skill Domain of its own.
-  expect([...live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id), 'handoff'].sort()).toEqual(doors)
+  // `handoff` is an extra Front Door of `workspace`, and `expedition` the old name of `exploring`, so they have no Skill Domain of their own.
+  expect([...live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id), 'handoff', 'expedition'].sort()).toEqual(doors)
+  expect(live.nodes.filter(node => node.isOld).map(node => node.id)).toEqual(['expedition'])
   expect(live.nodes.find(node => node.id === 'handoff')!.domain).toBe('workspace')
   expect(live.nodes.find(node => node.id === 'inventory-map-skills')!.kind).toBe('internal')
   expect(live.edges).toContainEqual({ a: 'authoring', b: 'authoring-scope-skill', k: 'routes' })

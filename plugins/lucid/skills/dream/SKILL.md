@@ -1,6 +1,6 @@
 ---
 name: dream
-description: Moonshot catalyst that stretches what seems possible, from modest to wildly ambitious, until the user picks one goal. Use when the user has no goal yet, or wants ideas for one.
+description: Moonshot catalyst that stretches what seems possible, and ends in one goal with a finish line. Use when the user has no goal, wants ideas for one, or has one with no finish line.
 argument-hint: "[a topic, or nothing]"
 metadata:
   task-type: judgment

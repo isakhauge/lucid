@@ -32,8 +32,11 @@ export type DomainExport = { domain: string; files: Record<string, string>; skil
 const metaOf = (s: Skill) => ((s.frontmatter ?? {}) as Record<string, unknown>).metadata as Record<string, unknown> | undefined;
 /** What an export says of itself: the descriptions of its Front Doors, the main one first, so that a request for any of them finds it. */
 const joined = (domain: Domain, descriptionOf: (door: string) => string | undefined) =>
-  [domain.id, ...domain.doors.map((d) => d.name)].flatMap((door) => descriptionOf(door)?.trim() || []).join(" ");
+  [domain.id, ...domain.doors.map((d) => d.name)].flatMap((door) => descriptionOf(door)?.trim() || []).filter((text) => !text.startsWith("Deprecated:")).join(" ");
 const statusOf = (s: Skill) => String(metaOf(s)?.status ?? "");
+
+/** The old name of a Front Door only leads a user to the new command, and other surfaces have no commands. */
+const isOldCommand = (s: Skill) => !s.name.includes("-") && statusOf(s) === "deprecated";
 
 /** Frontmatter as YAML: flow style accepts JSON values, so every value is JSON-encoded. */
 function frontmatterText(fm: Record<string, unknown>): string {
@@ -108,7 +111,7 @@ function portableCatalog(text: string, c: Corpus): string {
 /** The export of one Domain, from the Plugin's skills. */
 export function exportDomain(c: Corpus, domain: Domain, pluginVersion: string, o: { repoBound?: boolean } = {}): DomainExport {
   if (!domain.export && !o.repoBound) return { domain: domain.id, skip: "export: false (repo-bound)" };
-  const skills = c.skills.filter((s) => domainOfName(s.name, { domains: [domain] }) === domain.id && SHIPPED.includes(statusOf(s)));
+  const skills = c.skills.filter((s) => domainOfName(s.name, { domains: [domain] }) === domain.id && SHIPPED.includes(statusOf(s)) && !isOldCommand(s));
   const front = skills.find((s) => s.name === domain.id);
   if (!front) return { domain: domain.id, skip: `no active Front Door named ${domain.id}` };
   const others = skills.filter((s) => s !== front).sort((a, b) => a.name.localeCompare(b.name));

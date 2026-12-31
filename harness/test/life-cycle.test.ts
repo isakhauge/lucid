@@ -22,10 +22,30 @@ test("a Mission is opened again or gets another goal through the script, with a 
   expect(ending).toContain("`change-goal: ");
 });
 
-test("the question after a stage has a pause and an end as two choices, and a plain stop is a pause", () => {
-  const text = skill("expedition-pursue-goal");
-  expect(text).toContain('"Pause, it stays open" and "Finish, write the summary"');
-  expect(text).toContain('a plain "stop" is a pause');
+test("a stop in an exploration is a pause, and an older expedition can go on, be handed over or be given up", () => {
+  expect(skill("exploring-pursue-goal")).toContain("If the user says to stop, that is a pause: leave the log `open`");
+  const older = skill("exploring-pursue-goal", "references/older-logs.md");
+  for (const choice of ["Hand over to planning", "Go on", "Give up"]) expect(older).toContain(`- **${choice}**`);
+  expect(older.indexOf("the finish line comes first")).toBeLessThan(older.indexOf("ask what comes next"));
+});
+
+test("an exploration has at most three rounds, chooses no way and names planning", () => {
+  const text = skill("exploring-pursue-goal");
+  expect(text).toContain("- At most three rounds. Choose none of the ways and recommend none.");
+  expect(text.match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("`/lucid:planning exploration-<topic>.md`");
+  expect(text).toContain("Let it in only when it blocks a check and these answers lead to different or additional work.");
+});
+
+test("the old command says the new name and leads there", () => {
+  const old = skill("expedition");
+  expect(old).toContain("has a new name, `/lucid:exploring`");
+  expect(old).toMatch(/^  successor: exploring$/m);
+});
+
+test("going on until the user is needed still stops before what is hard to take back", () => {
+  const rule = shared("phases.md").split("## Go on until you need me")[1]!;
+  expect(rule).toContain("Always stop and ask before a merge, publishing, deleting, a cost or a new finish line.");
+  expect(rule).toContain('"yes to all"');
 });
 
 test("a claim holds the session, and the skill that claims looks for it before it asks", () => {
@@ -57,7 +77,7 @@ test("one continue gets one question, also for a claimed Ticket, a handoff and a
   expect(resume).toContain("or asks itself");
   expect(skill("handoff-resume-session")).toContain("say that you ask the question yourself");
   // The skill that offers the end names the open parts in the same question.
-  for (const name of ["tracking-move-ticket", "expedition-pursue-goal"]) expect(skill(name)).toMatch(/have `lucid:workspace` offer to close /);
+  for (const name of ["tracking-move-ticket", "exploring-pursue-goal"]) expect(skill(name)).toMatch(/have `lucid:workspace` offer to close /);
 });
 
 test("the plain words and the older ones both start the right Front Door", () => {
@@ -96,11 +116,9 @@ test("what the user said about the sources is in the file from the start, and go
   expect(start).toContain("Otherwise save nothing yet");
   const symptom = skill("inquiry-diagnose-bug").match(/^- \*\*State the symptom\*\*.*$/m)?.[0] ?? "";
   expect(symptom).toContain("before you run anything, save `diagnosis-<symptom>.md` as `open`");
-  const expedition = skill("expedition-pursue-goal");
-  expect(expedition.match(/^- \*\*Open the log\*\*.*$/m)?.[0]).toContain("`Given: ");
-  expect(expedition.match(/^- \*\*Run the stage\*\*.*$/m)?.[0]).toContain("each `Given:` line word for word");
-  expect(skill("expedition-pursue-goal", "references/stage.md").match(/^- \*\*Send the question\*\*.*$/m)?.[0]).toContain("each `Given:` line");
-  expect(skill("expedition-pursue-goal", "references/stage.md")).toContain("Open no source yourself before that");
+  const exploring = skill("exploring-pursue-goal");
+  expect(exploring).toContain("`Given: <the user's words>` for each limit or address that they gave");
+  expect(exploring.match(/^- \*\*Answer them\*\*.*$/m)?.[0]).toContain("each `Given:` line word for word");
   expect(skill("workspace-save-result", "references/ending.md")).toContain("quote no line of the file");
 });
 
@@ -110,10 +128,6 @@ test("a source gets its name when it is complete, and an empty one is read again
   expect(rule).toContain("An empty or cut one is not saved");
 });
 
-test("a stage ends through the script, which sets the log and mission.md together", () => {
-  const recommend = skill("expedition-pursue-goal", "references/stage.md").match(/^- \*\*Recommend\*\*.*$/m)?.[0] ?? "";
-  // The script knows a stage in `next` by its number.
-  expect(recommend).toContain("`next: pick the question of stage <the next number>`");
-  expect(skill("expedition-pursue-goal")).toContain("`next: run stage <number>: <the pick>`");
+test("a saved file and mission.md get their next step together, through the script", () => {
   expect(skill("workspace-save-result")).toContain("sets the opening lines of the file and of `mission.md`");
 });

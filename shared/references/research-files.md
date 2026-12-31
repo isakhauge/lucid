@@ -18,7 +18,7 @@ After the opening lines, both files name the source:
 
 ## What the user said
 
-Each limit and each address that the user gives for the sources stands in the research file, and in the log of an expedition, as a line `Given: <their words>`, from the start. Leave a password or a key out. Give these lines word for word to every helper, and search nowhere that they rule out.
+Each limit and each address that the user gives for the sources stands in the research file, and in the log of an exploration, as a line `Given: <their words>`, from the start. Leave a password or a key out. Give these lines word for word to every helper, and search nowhere that they rule out.
 
 ## What counts as saved
 
