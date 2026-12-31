@@ -26,6 +26,7 @@ test("a stop in an exploration is a pause, and an older expedition can go on, be
   expect(skill("exploring-pursue-goal")).toContain("If the user says to stop, that is a pause: leave the log `open`");
   const older = skill("exploring-pursue-goal", "references/older-logs.md");
   for (const choice of ["Hand over to planning", "Go on", "Give up"]) expect(older).toContain(`- **${choice}**`);
+  expect(older).toContain("take Hand over with what the log holds, and start no round");
   expect(older.indexOf("the finish line comes first")).toBeLessThan(older.indexOf("ask what comes next"));
 });
 
@@ -33,6 +34,11 @@ test("an exploration has at most three rounds, chooses no way and names planning
   const text = skill("exploring-pursue-goal");
   expect(text).toContain("- At most three rounds. Choose none of the ways and recommend none.");
   expect(text.match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("`/lucid:planning exploration-<topic>.md`");
+  expect(text).toContain("Stop when no question is open, after round 3, or when the user says that it is enough.");
+  expect(text.match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("Turn each open question into a `Decision:` when the user has to choose, or into an `Assumed:` line.");
+  expect(text).toContain("set the log `dropped`, with the reason");
+  // Helpers that work side by side would overwrite each other's lines in mission.md.
+  expect(text).toContain("saves nothing in the Mission but its trial, also not through `lucid:inquiry`");
   expect(text).toContain("Let it in only when it blocks a check and these answers lead to different or additional work.");
 });
 
@@ -71,7 +77,13 @@ test("a plan takes an exploration as its input, and its approval shows the finis
   const text = skill("planning-grill-plan");
   expect(text).toContain("each `Decision:` is an open question with the `Way:` lines as its options, and each `Assumed:` is an assumption to show");
   expect(text.match(/^- \*\*Confirm the summary\*\*.*$/m)?.[0]).toContain("the finish line and the whole Later list");
-  expect(skill("building-deliver-tickets")).toContain("Later");
+  for (const last of ["building-deliver-tickets", "building-implement-change", "tracking-move-ticket"]) expect(skill(last)).toContain("Later list");
+});
+
+test("a question of a plan is open and waits for the user until it is answered, so that the status line counts it right", () => {
+  const text = skill("planning-grill-plan");
+  expect(text).toContain("each saved first as an `Open:` entry, with `waits-for: you` for the file");
+  expect(text).toContain("mark the `Open:` entry of an answered question as superseded");
 });
 
 test("a claim holds the session, and the skill that claims looks for it before it asks", () => {

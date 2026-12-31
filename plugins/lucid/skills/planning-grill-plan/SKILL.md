@@ -22,15 +22,13 @@ The user and the plan say the same thing, with every decision that would change 
 
 Input: a plan, an idea or a design, as text or as a file. Check it first. If it is not a plan, idea or design that the user wants drawn out by questions, rather than judged, say what it is instead and stop: the Front Door routes the request.
 
-Resume and read first, and confirm the summary last. Record each round before you ask the next one.
+Resume and read first, and confirm the summary last.
 
 - **Resume and read**: Delegate to `lucid:workspace` to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](references/domain-docs.md) says. Then read the plan and all that it names. If a saved `plan.md` holds earlier rounds, its decisions stand: ask about one again only when something new speaks against it, and name what that is. In an `exploration-<topic>.md`, the facts stand, each `Decision:` is an open question with the `Way:` lines as its options, and each `Assumed:` is an assumption to show.
 - **List the open questions**: List the open questions under six headings: goal, scope (in and out), constraints, decisions, risks, and how the user will know it is done. Answer every question you can from the material. Have `lucid:inquiry` answer a missing fact alone, and go on with what does not wait for it. Keep only the questions that need the person. Then test each one that is left:
-  - Name two plausible answers, and what each would change in the work. Keep the question if the approach, the size or the order of the work would differ. If only a detail would differ that is quick to change later, such as a name, a label or a format, write down the likeliest answer as an assumption, with its reason.
+  - Name two plausible answers, and what each would change in the work. Keep the question if the approach, the size or the order of the work would differ. If only a detail would differ that is quick to change later, such as a name, a label or a format, write down the likeliest answer as an assumption, with its reason. Do this also when the plan itself says that the detail is missing.
   - Take what the plan states at its word. Whether a stated goal, deadline or scope is firm, or which year a date is in, is an assumption too, unless something in the material speaks against it. What it leaves out of its scope stays out.
-
-  Note which questions depend on the answer to another.
-- **Ask one round**: Send at most four questions, each saved as an `Open:` entry first. Hold a question that depends on another open one for a later round. Give each question this form, with one thing asked in it:
+- **Ask one round**: Send at most four questions, each saved first as an `Open:` entry, with `waits-for: you` for the file. Hold a question that depends on another open one for a later round. Give each question this form, with one thing asked in it:
 
   ```markdown
   **<the question>**
@@ -41,7 +39,7 @@ Resume and read first, and confirm the summary last. Record each round before yo
   Recommend a real answer, also when you have to guess: "keep deleted files for 30 days", not "decide how long to keep them".
 
   In a question dialog, the two lines become the options. Show the new assumptions before the questions, one line each, and say that the user can correct any of them. If no question is left, show them and go to Confirm the summary.
-- **Record the answers**: Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Then save the round to the Workflow File `plan.md` through `lucid:workspace`, before you ask the next one. Add one entry for each answer and each assumption, under its heading:
+- **Record the answers**: Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Then save the round to the Workflow File `plan.md` through `lucid:workspace`, before you ask the next one. Add one entry for each answer and each assumption, under its heading, and mark the `Open:` entry of an answered question as superseded:
 
   ```markdown
   - <YYYY-MM-DD>: Decided: <the decision>. Why: <the reason>. Rejected: <each other option>, because <why it lost>.
@@ -55,7 +53,7 @@ Resume and read first, and confirm the summary last. Record each round before yo
   - When an answer settles what a project term means, or goes against the Glossary, offer to define it. If the user agrees, Delegate it to `lucid:language`.
   - When a decision is hard to reverse, would surprise a later reader, and chose one real option over another, offer an ADR. If the user agrees, Delegate it to `lucid:planning-record-decision`.
 
-  Offer each one once, in the next round, save the answer with that round, and then go on with the questions.
+  Offer each one once, in the next round, and save the answer with that round.
 - **Repeat**: Go back to Ask one round until every heading is settled or the user defers it.
 - **Confirm the summary**: Show the summary, with the parts that Definition of done names, the finish line and the whole Later list, and ask the user to confirm it: this approves the plan, and is the time to change a check. Then save it the same way, as a part "Summary" below the entries of the rounds, with `status: done`, and name the next step: tickets for several changes, or building for one.
 
@@ -64,7 +62,7 @@ Resume and read first, and confirm the summary last. Record each round before yo
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Ask at most four questions in a round, most important first.
 - An approach that the plan does not name is never an assumption: it is a question.
-- Before you list the open questions, be able to say the plan back in three sentences, and know which questions are already answered.
+- Before you list the open questions, be able to say the plan back in three sentences.
 - Each heading has its open questions or its assumptions, or says that the material answers it.
 - After each round, the file holds each answer, settled or as a new open question, so that nothing is asked twice.
 - No open question remains that the user has not deferred.
