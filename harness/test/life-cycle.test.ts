@@ -83,7 +83,7 @@ test("a plan takes an exploration as its input, and its approval shows the finis
 test("a question of a plan is open and waits for the user until it is answered, so that the status line counts it right", () => {
   const text = skill("planning-grill-plan");
   expect(text).toContain("each saved first as an `Open:` entry, with `waits-for: you` for the file");
-  expect(text).toContain("mark the `Open:` entry of an answered question as superseded");
+  expect(text).toContain("mark the `Open:` entry of a question that is answered or deferred as superseded");
 });
 
 test("a claim holds the session, and the skill that claims looks for it before it asks", () => {

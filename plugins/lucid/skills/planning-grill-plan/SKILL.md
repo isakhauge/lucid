@@ -39,7 +39,7 @@ Resume and read first, and confirm the summary last.
   Recommend a real answer, also when you have to guess: "keep deleted files for 30 days", not "decide how long to keep them".
 
   In a question dialog, the two lines become the options. Show the new assumptions before the questions, one line each, and say that the user can correct any of them. If no question is left, show them and go to Confirm the summary.
-- **Record the answers**: Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Then save the round to the Workflow File `plan.md` through `lucid:workspace`, before you ask the next one. Add one entry for each answer and each assumption, under its heading, and mark the `Open:` entry of an answered question as superseded:
+- **Record the answers**: Read the answers. Turn a vague answer into a concrete one with a follow-up: "fast" becomes a number with a unit, "later" becomes a date or a trigger. Then save the round to the Workflow File `plan.md` through `lucid:workspace`, before you ask the next one. Add one entry for each answer and each assumption, under its heading, and mark the `Open:` entry of a question that is answered or deferred as superseded:
 
   ```markdown
   - <YYYY-MM-DD>: Decided: <the decision>. Why: <the reason>. Rejected: <each other option>, because <why it lost>.

@@ -895,12 +895,11 @@ describe('the status line', () => {
     expect(at(mission, 'Plan')).toBe('status line: Plan · 1 decision made, 2 open · finish line: not agreed yet · waiting for you: 2 answers')
   })
 
-  test('of a decision map counts each ticket once, also when a plan holds what settled it', () => {
+  test('of a plan shows the questions that came after a finished decision map', () => {
     const mission = opened()
-    put(mission, 'planning/plan.md', '- 2026-03-04: Decided: a. Why: b.\n- 2026-03-04: Decided: c. Why: d.')
     put(mission, 'planning/decisions/01-a.md', '', 'status: done')
-    put(mission, 'planning/decisions/02-b.md', '')
-    expect(at(mission, 'Plan')).toContain('Plan · 1 decision made, 1 open · ')
+    put(mission, 'planning/plan.md', '- 2026-03-04: Open: c?\n- 2026-03-04: Open: d?', 'status: open\nwaits-for: you')
+    expect(at(mission, 'Plan')).toBe('status line: Plan · 1 decision made, 2 open · finish line: not agreed yet · waiting for you: 2 answers')
   })
 
   test('comes with the save of a result, and after a refusal it does not', () => {
