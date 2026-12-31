@@ -277,7 +277,7 @@ You get a version in a worktree, and Lucid says what it can reach when it runs. 
 
 `/lucid:dream` settles what you want. If you have no goal yet, it asks what you care about and offers four, from modest to wildly ambitious, each with what would have to be true for it. You pick one, and agree on its finish line: three to five checks that say when the goal is reached. If you bring a goal, it settles only the finish line.
 
-`/lucid:exploring` finds out what is true and what is possible for that goal, in at most three rounds. Lucid chooses the questions, and helper agents answer several at the same time. It ends with the facts, their sources and the possible ways. It chooses none of them, and is told to change nothing in your project. If the goal has no finish line yet, you settle that first.
+`/lucid:exploring` finds out what is true and what is possible for that goal, in at most three rounds. Lucid chooses the questions, and helper agents answer several at the same time. Its reply at the end lists the questions, with why it chose each, the facts with their sources, and the possible ways. It chooses none of the ways, and is told to change nothing in your project. If the goal has no finish line yet, you settle that first.
 
 Then `/lucid:planning` settles the choices that are left, and `/lucid:building` does the work. Skip a step that has nothing to do: a small, clear job goes straight to `/lucid:building`. The guide [describes all four](docs/guide.md#from-an-idea-to-finished-work).
 
