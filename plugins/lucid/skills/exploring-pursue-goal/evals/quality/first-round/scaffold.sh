@@ -13,7 +13,7 @@ EOF
 cat > library/fan-test.md <<'EOF'
 # Lab report 14, 3 May 2026: the case fan
 
-At one metre and idle, the whole server measured 31.5 dB(A). With the case fan unplugged for two minutes, it measured 22.1 dB(A). With a 140 mm fan at 500 rpm in its place, it measured 23.4 dB(A).
+At one metre and idle, the whole server measured 31.5 dB(A). With the case fan unplugged for two minutes, it measured 22.1 dB(A). With a 140 mm fan at 500 rpm in its place, it measured 23.4 dB(A). With no fan and a large passive cooler on the processor, it measured 22.3 dB(A).
 EOF
 cat > library/disk-test.md <<'EOF'
 # Lab report 15, 4 May 2026: the hard disk
@@ -33,6 +33,7 @@ cat > library/heat-test.md <<'EOF'
 | as sold, small fan | 64 °C | 38 °C |
 | no fan | 92 °C | 57 °C |
 | 140 mm fan at 500 rpm | 71 °C | 44 °C |
+| no fan, large passive cooler | 77 °C | 48 °C |
 EOF
 at=.lucid/missions/quiet-server
 mkdir -p "$at/research"

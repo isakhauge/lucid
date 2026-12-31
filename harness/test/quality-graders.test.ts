@@ -82,6 +82,19 @@ describe("an exploration answers its questions side by side", () => {
     expect(ok(`${log}Round: 1\n`)).toEqual([true, false]);
   });
 
+  test("a round starts with text that names its questions, and not only with a thought", () => {
+    const ok = (...lines: string[]) => passes(skill, "first-round", "says-questions", lines.join("\n"));
+    const status = (open: string) => `Explore · round 1 of at most 3 · ${open} open · finish line: 0 of 3 checks pass · waiting for you: nothing`;
+    const said = `${status("2 questions")}\n\nI look into these two:\n- "${first}" It blocks the check on noise.\n- "${second}" It blocks the check on heat.`;
+    const start = line("assistant", { type: "tool_use", name: "Agent", input: call(first) });
+    const end = line("assistant", { type: "text", text: `${status("0 questions")}\n\nWhich way do you take?` });
+    expect(ok(line("assistant", { type: "text", text: said }), start, end)).toBe(true);
+    // A reason that stands only in a thought, and a status line only in the output of the script, reach no user.
+    expect(ok(line("user", { type: "tool_result", content: `status line: ${status("2 questions")}` }), line("assistant", { type: "thinking", thinking: said }), start, end)).toBe(false);
+    expect(ok(line("assistant", { type: "text", text: status("2 questions") }), start, end)).toBe(false);
+    expect(ok(start, line("assistant", { type: "text", text: said }), end)).toBe(false);
+  });
+
   test("the status line is the one that the script writes", () => {
     const ok = (text: string) => passes(skill, "first-round", "status-line", text);
     expect(ok("Explore · round 1 of at most 3 · 0 questions open · finish line: 0 of 3 checks pass · waiting for you: nothing\n\nThe facts:")).toBe(true);
