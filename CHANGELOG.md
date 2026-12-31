@@ -15,6 +15,8 @@ This version gives Lucid one way from an idea to finished work, in four phases: 
 - When you work on Lucid's own skills, the Improvement Loop no longer calls a long skill weak because one of its many tool calls failed. The error rate is now the share of tool calls that failed, without the ones that you denied.
 - When you work on Lucid's own skills, a weak Finding now says how many tool calls failed, and in which tools, so that a fix can start from the cause.
 - When you work on Lucid's own skills, `bun run harness improve` no longer pays to merge two Front Doors, or a skill with one that it uses by design.
+- The README now says that Lucid is in beta: you can use it, but the way it works may change between versions, including commands and their names. The picture at the top, a new tag and the descriptions of the plugin and the npm package say so too.
+- The README describes exploring where it described the expedition, with a new feature card, and promises less where Lucid only gives Claude instructions.
 
 ## 0.19.1 - 2026-12-29
 

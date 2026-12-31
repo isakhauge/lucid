@@ -4,11 +4,12 @@
   <source srcset="docs/assets/hero-light-still.webp" media="(prefers-color-scheme: light) and (prefers-reduced-motion: reduce)">
   <source srcset="docs/assets/hero-still.webp" media="(prefers-reduced-motion: reduce)">
   <source srcset="docs/assets/hero-light.webp" media="(prefers-color-scheme: light)">
-  <img src="docs/assets/hero.webp" width="100%" alt="Lucid: Dream beyond the horizon">
+  <img src="docs/assets/hero.webp" width="100%" alt="Lucid, beta: Dream beyond the horizon">
 </picture>
 
 <h3>🏔️ Ambitious Gear For Any Intellectual Expedition 🔭</h3>
 
+[![Status: beta](https://img.shields.io/badge/status-beta-2f68e6?style=plastic)](https://github.com/isakhauge/lucid/issues)
 [![npm version](https://img.shields.io/npm/v/lucid-skills?style=plastic&label=npm)](https://www.npmjs.com/package/lucid-skills)
 [![Downloads per week on npm](https://img.shields.io/npm/dw/lucid-skills?style=plastic&label=downloads)](https://www.npmjs.com/package/lucid-skills)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757?style=plastic&logo=claude&logoColor=white)](https://code.claude.com/docs/en/plugins)
@@ -17,6 +18,8 @@
 [![MIT license](https://img.shields.io/github/license/isakhauge/lucid?style=plastic&color=2f68e6)](LICENSE)
 
 </div>
+
+> **Lucid is in beta.** You can use it today, but the way it works may change between versions, including commands and their names. The new workflow (dream, explore, plan, build) is not proven yet. If something gets in your way, please [open an issue](https://github.com/isakhauge/lucid/issues).
 
 **Skills for Claude Code that help you think, plan, investigate, build and write.**
 
@@ -42,8 +45,8 @@ It is a plugin. You type a command and say what you want in your own words, and 
     <img src="docs/assets/card-dream-light.svg" width="360" alt="Dream. Aim for the moon. Four goals, from modest to wild. You pick the one to pursue.">
   </picture>
   <picture>
-    <source srcset="docs/assets/card-expedition-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-expedition-light.svg" width="360" alt="Expedition. One stage at a time. Every stage ends with findings. You choose the next question.">
+    <source srcset="docs/assets/card-exploring-dark.svg" media="(prefers-color-scheme: dark)">
+    <img src="docs/assets/card-exploring-light.svg" width="360" alt="Exploring. Find out first. A few questions at a time. At most three rounds. Then you can plan.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-thinking-dark.svg" media="(prefers-color-scheme: dark)">
@@ -121,7 +124,7 @@ A plain request without a slash command can start the right skill too. How often
 
 ## What you get back
 
-One small plan, from its weak points to its first working piece. The output is real, but shortened. The plan, in `plan.md`:
+One small plan, from its weak points to its first working piece. The output is real, but shortened, and it comes from a version before the new workflow. The plan, in `plan.md`:
 
 > Goal: by Friday 8 January, every photo from the trip is in one folder per day.
 > 1. Copy the photos from both phones and the camera into one folder, `photos/`.
@@ -222,7 +225,7 @@ Each command is an entry point. You say what you want, and it picks the right he
 
 **Thinking or planning?** Thinking shows you what is weak, and settles nothing. Planning settles something: a decision, a plan or its tickets.
 
-**Inquiry or expedition?** Inquiry answers your question and stops. An expedition goes on: each stage ends with candidates for the next question, and you pick one.
+**Inquiry or exploring?** Inquiry answers one question and stops. Exploring starts from a goal: it looks for the facts that the goal still needs, in at most three rounds of questions, and shows the possible ways without choosing one.
 
 A few requests need [Bun](https://bun.sh) or another program. The guide [lists them](docs/guide.md#what-some-requests-need).
 
@@ -265,18 +268,20 @@ When only your project's own code can answer the question, ask for that:
 
 You get a version in a worktree, and Lucid says what it can reach when it runs. Unless you have the optional program `srt`, which puts a wall around it, nothing starts until you say yes, because it can then do anything that you can do. [Prototypes with real code](docs/guide.md#prototypes-with-real-code) in the guide says what the wall holds back and what it does not, and how to compare two versions.
 
-## Find a goal, then pursue it
+## From a goal to finished work
 
 ```
 /lucid:dream
-/lucid:expedition can a small web service turn off TLS 1.0 without cutting off users?
+/lucid:exploring turn off TLS 1.0 in our web service without cutting off users
 ```
 
-`/lucid:dream` is for when you have no goal yet. It asks what you care about and offers four goals, from modest to wildly ambitious, each with what would have to be true for it. It saves the one you pick, with the ones you rejected, in a Mission: the folder for that goal.
+`/lucid:dream` settles what you want. If you have no goal yet, it asks what you care about and offers four, from modest to wildly ambitious, each with what would have to be true for it. You pick one, and agree on its finish line: three to five checks that say when the goal is reached. If you bring a goal, it settles only the finish line.
 
-`/lucid:expedition` pursues a goal stage by stage. A stage names the possible answers before it looks, has `/lucid:inquiry` research the question, and saves the evidence. It then offers candidates for the next question and recommends one. You pick each time, so an expedition does not run unattended. Each stage runs in a helper agent of its own, and your conversation gets only its result, so it stays small over many stages.
+`/lucid:exploring` finds out what is true and what is possible for that goal, in at most three rounds. Lucid chooses the questions, and helper agents answer several at the same time. Its reply at the end lists the questions, with why it chose each, the facts with their sources, and the possible ways. It chooses none of the ways, and is told to change nothing in your project. If the goal has no finish line yet, you settle that first.
 
-Both are new, and the design of the expedition is not proven. In a blind comparison at an equal token budget, it won only one of three topics against a field study by `/lucid:inquiry`.
+Then `/lucid:planning` settles the choices that are left, and `/lucid:building` does the work. Skip a step that has nothing to do: a small, clear job goes straight to `/lucid:building`. The guide [describes all four](docs/guide.md#from-an-idea-to-finished-work).
+
+This workflow is new and not proven: no comparison shows yet that it is better than the one before. It replaces `/lucid:expedition`, where you picked each next question yourself.
 
 ## Pick up where you left off
 
@@ -295,9 +300,9 @@ To pass on the session itself, run `/lucid:handoff`. In a session that has done 
 
 ### Where the work is saved
 
-**Your checkout stays as it is.** When Lucid edits files in a git repo, it works in a separate copy (a worktree) on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. Your own checkout changes only when you ask for that or agree to it, such as with a commit, a merge, or log lines that help to find a bug. Two cases differ: if you start Claude Code in a worktree that you made, Lucid edits right there, and in a folder without git it asks first.
+**Lucid works beside your checkout.** Its skills tell Claude to leave your own files alone. They are instructions and not a lock, so look at what changed before you merge. When Lucid edits files in a git repo, it works in a separate copy (a worktree) on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. Your own checkout changes only when you ask for that or agree to it, such as with a commit, a merge, or log lines that help to find a bug. Two cases differ: if you start Claude Code in a worktree that you made, Lucid edits right there, and in a folder without git it asks first.
 
-**Your work is kept.** Plans, research, tickets and mockups go into a Mission, the folder for one goal: `~/.lucid/missions/<goal>/`. The goal can be big or small, such as a bug to fix, an idea to test or a skill to write, and an expedition is one way to reach it. Start with its `mission.md`: the rest is sorted into folders such as `research/` and `planning/`. A later session can go on from the files alone, from any folder. A short result, such as the cause of a bug, stays in the reply, and you can say "save this" to keep it.
+**Your work is saved in files.** Plans, research, tickets and mockups go into a Mission, the folder for one goal: `~/.lucid/missions/<goal>/`. The goal can be big or small, such as a bug to fix, an idea to test or a skill to write. Start with its `mission.md`: the rest is sorted into folders such as `research/` and `planning/`. A later session can go on from the files alone, from any folder. A short result, such as the cause of a bug, stays in the reply, and you can say "save this" to keep it.
 
 **You can see where you are.** In Claude Code 2.1.287 or later, a pane beside the chat shows the goal of the Mission and what comes next. `/lucid:workspace` with nothing after it shows what you were working on.
 
