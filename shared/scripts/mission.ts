@@ -393,7 +393,11 @@ export function statusLine(mission: string, phase: string): string {
       const rounds = log?.text.match(/^Round: \d/gm)?.length ?? 0
       return [rounds === 0 ? 'no round yet' : `round ${rounds} of at most 3`, `${many(openQuestions(log?.text ?? ''), 'question')} open`]
     },
-    Plan: () => [`${many(entriesOf(plan?.text ?? '', 'Decided') + done(decisions), 'decision')} made, ${entriesOf(plan?.text ?? '', 'Open') + decisions.length - done(decisions)} open`],
+    // With a decision map, its tickets are the decisions. plan.md only holds what a ticket was settled with.
+    Plan: () => {
+      const [made, open] = decisions.length > 0 ? [done(decisions), decisions.length - done(decisions)] : [entriesOf(plan?.text ?? '', 'Decided'), entriesOf(plan?.text ?? '', 'Open')]
+      return [`${many(made, 'decision')} made, ${open} open`]
+    },
     Build: () => [tickets.length === 0 ? 'no tickets' : `${done(tickets)} of ${many(tickets.length, 'ticket')}${was === tickets.length ? '' : ` (was ${was})`}`],
   }[phase]!()
   const checks = within(main?.text ?? '', 'Finish line').flatMap(line => /^- \[([ xX])\] /.exec(line)?.[1] ?? [])
