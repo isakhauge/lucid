@@ -160,8 +160,8 @@ describe("a run of the changed skills", () => {
 describe("the committed Smoke Set", () => {
   const smoke = loadConfig().changedEvals.smokeCases;
 
-  test("holds one plain request for each Front Door", () => {
-    const doors = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX).skills.filter((s) => s.frontmatter?.["user-invocable"] !== false).map((s) => s.name);
+  test("holds one plain request for each Front Door but an old name", () => {
+    const doors = loadCorpus(REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX).skills.filter((s) => s.frontmatter?.["user-invocable"] !== false && (s.frontmatter?.metadata as Record<string, unknown>).status !== "deprecated").map((s) => s.name);
     expect(smoke.map((c) => c.split("/")[0]!).sort()).toEqual(doors.sort());
     for (const c of smoke) {
       const [skill, name] = c.split("/") as [string, string];

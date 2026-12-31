@@ -57,7 +57,7 @@ Source: [Grilling: decide one metaphor per Skill Domain and the sibling boundari
 
 ### 2.1 Family rule
 
-Each Skill Domain has its own metaphor family, and no core noun appears in two Domains' hooks. The one exception is planning and expedition, which share a journey family and are told apart by role: planning **charts** the route and outputs decisions, and expedition **travels** it and outputs findings. Inquiry takes no map imagery.
+Each Skill Domain has its own metaphor family, and no core noun appears in two Domains' hooks. The one exception is planning and exploring, which share a journey family and are told apart by role: planning **charts** the route and outputs decisions, and exploring **travels** ahead and outputs findings. Inquiry takes no map imagery.
 
 The hook appears only in the Front Door's description. No body names it, and no Internal Skill names a role inside the metaphor.
 
@@ -66,8 +66,8 @@ The hook appears only in the Front Door's description. No body names it, and no 
 | Domain | Layer | Identity Hook | Why |
 |---|---|---|---|
 | ask | 7 | Lucid concierge | Points the user to the right Front Door. It suggests and never Delegates. "Oracle" is dropped: two images. |
-| dream | 6 | moonshot catalyst | Goals from modest to wildly ambitious; the user picks one. |
-| expedition | 5 | basecamp-to-summit expedition | Stages are waypoints; the user picks the next question. |
+| dream | 6 | moonshot catalyst | Goals from modest to wildly ambitious; the user picks one, and says when it is reached. |
+| exploring | 5 | basecamp-to-summit expedition | The summit is the finish line, and three rounds at most lead there. |
 | inventory | 5 | read-only cataloguer | Lists and links what Lucid holds, and changes nothing. |
 | authoring | 5 | skill foundry | Casts, inspects, recasts and melts down skills: the whole lifecycle. Avoids "editor", which belongs to language. |
 | building | 5 | master builder | Implementation, tests, prototypes, review and architecture. |
@@ -91,7 +91,8 @@ The hooks are Glossary terms through each Domain entry's `Its Identity Hook is _
 | `research` | `inquiry-research-field` and `inquiry-research-question` |
 | `handoff` | `handoff-pack-session` and `handoff-resume-session` ([ADR 0018](adr/0018-handoffs-have-their-own-skill-domain.md)) |
 | `stupefy` | `language-explain-concept` |
-| `thinking`, `dream`, `expedition`, `ask` | the Front Doors of the same name |
+| `thinking`, `dream`, `ask` | the Front Doors of the same name |
+| `expedition` | `exploring` ([ADR 0029](adr/0029-one-workflow-of-four-phases-with-an-agreed-end.md)) |
 | `learn` | none: out of scope, a possible future Domain |
 
 ### 2.4 Sibling boundaries
@@ -100,11 +101,12 @@ Each pair below goes into the Boundaries section of both skills, and into the No
 
 | Pair | Boundary |
 |---|---|
-| dream / expedition | Dream ends when the user has picked where to go (one goal). Expedition starts from a goal already picked and travels toward it in stages. |
+| dream / exploring | Dream ends when the user has agreed to one goal and its finish line. Exploring starts there, and finds what is true and possible. |
 | planning / thinking | Planning's output is decisions someone acts on (maps, Tickets, ADRs). Thinking's output is insight no one has to act on. Critiquing or pre-morteming a plan is thinking; settling the plan is planning. |
 | inquiry / `planning-grill-plan` | Inquiry asks a person for facts and concepts they already hold. Grill-plan stress-tests a plan until its decisions are settled. "Interview me" goes to inquiry; "grill my plan" goes to planning. |
 | workspace / git | Workspace owns Mission state (Workflow Files, `.lucid`). Anything that needs a git command, including committing those files and creating Mission worktrees, is Delegated to git. |
-| expedition / inquiry | Inquiry answers the question it is given; expedition goes on to the next one. |
+| exploring / inquiry | Inquiry answers the question it is given; exploring chooses the questions that a finish line needs. |
+| exploring / planning | Exploring leaves facts and possible ways, and chooses none. Planning leaves the choices. |
 | planning / tracking | Planning decides what the Tickets are; tracking files, claims and closes them. |
 | `language-define-term` / `inquiry-elicit-concepts`, `inquiry-extract-concepts` | Inquiry finds the concepts; language writes the Glossary entry. |
 
