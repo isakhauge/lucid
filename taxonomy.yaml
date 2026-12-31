@@ -200,7 +200,7 @@ capabilities:
       status: active
   dream:
     - name: dream-elicit-goal
-      deliverable: "one goal that the user picked, saved in a Mission"
+      deliverable: "one goal that the user picked or brought, saved in a Mission with a finish line that they agreed to"
       status: active
 
 verbs:

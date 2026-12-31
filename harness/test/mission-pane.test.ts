@@ -325,7 +325,7 @@ test('an open exploration comes before the expedition that it took over, and a f
 })
 
 test('reads the conditions that dream-elicit-goal writes', () => {
-  const text = skill('plugins/lucid/skills/dream-elicit-goal/SKILL.md')
+  const text = skill('plugins/lucid/skills/dream-elicit-goal/references/dream-file.md')
   const lines = [written(text, /^ *## What would have to be true$/m), written(text, /^ *2\. .*Unchecked\.$/m)]
   expect(open({ name: 'dream-x.md', text: lines.join('\n\n') })?.body).toEqual(['condition.'])
 })

@@ -36,6 +36,14 @@ test("an exploration has at most three rounds, chooses no way and names planning
   expect(text).toContain("Let it in only when it blocks a check and these answers lead to different or additional work.");
 });
 
+test("a dream takes a goal that the user has, and the finish line waits for a yes", () => {
+  const text = skill("dream-elicit-goal");
+  expect(text).toContain("For a goal that the user brings, go from Resume straight to Draw the finish line: write no other goals.");
+  expect(text).toContain('One starts with "Never:"');
+  expect(text).toContain("only the finish line stays a draft");
+  expect(text).toContain("two real cases that are unlike each other, with everyday examples and not only printed ones");
+});
+
 test("the old command says the new name and leads there", () => {
   const old = skill("expedition");
   expect(old).toContain("has a new name, `/lucid:exploring`");
