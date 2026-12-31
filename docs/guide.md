@@ -81,7 +81,7 @@ Four commands lead there. Each one ends by naming the next, and a phase with not
 
 **The finish line** is three to five checks that say when the goal is reached, and what is not part of it. One of them says what must never go wrong. If you bring a goal, `/lucid:dream` settles only this. Nobody but you changes it, and a good time to do so is when you approve the plan.
 
-**Exploring** takes three rounds at most. Lucid chooses the questions, says which, and answers several at the same time. It lets one in only when a check depends on it. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
+**Exploring** takes three rounds at most. Lucid chooses the questions and answers several at the same time. It lets one in only when a check depends on it. Its reply at the end lists them, with why it chose each. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
 
 **The Later list** holds good ideas that no check needs, each with what goes wrong if it waits. You see it when you approve the plan and again at the end.
 

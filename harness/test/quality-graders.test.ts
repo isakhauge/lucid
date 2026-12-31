@@ -82,17 +82,17 @@ describe("an exploration answers its questions side by side", () => {
     expect(ok(`${log}Round: 1\n`)).toEqual([true, false]);
   });
 
-  test("a round starts with text that names its questions, and not only with a thought", () => {
-    const ok = (...lines: string[]) => passes(skill, "first-round", "says-questions", lines.join("\n"));
-    const status = (open: string) => `Explore · round 1 of at most 3 · ${open} open · finish line: 0 of 3 checks pass · waiting for you: nothing`;
-    const said = `${status("2 questions")}\n\nI look into these two:\n- "${first}" It blocks the check on noise.\n- "${second}" It blocks the check on heat.`;
-    const start = line("assistant", { type: "tool_use", name: "Agent", input: call(first) });
-    const end = line("assistant", { type: "text", text: `${status("0 questions")}\n\nWhich way do you take?` });
-    expect(ok(line("assistant", { type: "text", text: said }), start, end)).toBe(true);
-    // A reason that stands only in a thought, and a status line only in the output of the script, reach no user.
-    expect(ok(line("user", { type: "tool_result", content: `status line: ${status("2 questions")}` }), line("assistant", { type: "thinking", thinking: said }), start, end)).toBe(false);
-    expect(ok(line("assistant", { type: "text", text: status("2 questions") }), start, end)).toBe(false);
-    expect(ok(start, line("assistant", { type: "text", text: said }), end)).toBe(false);
+  test("the reply at the end lists the questions, each with why it was chosen", () => {
+    const ok = (text: string) => passes(skill, "first-round", "says-questions", text);
+    const facts = "The fan makes 31.5 dB(A) as sold. Without it, the box reaches 92 °C.";
+    expect(ok(`**Questions**\n- "${first}" It blocks the check on noise, and the answer says which part to replace.\n- "${second}" It blocks the check on heat.\n\n${facts}`)).toBe(true);
+    expect(ok(`1. **${first}**\n   - Why: the check on noise needs it.\n2. **${second}**\n   - Why: the check on heat needs it.`)).toBe(true);
+    expect(ok(`| Question | Blocks | Why I chose it |\n|---|---|---|\n| ${first} | noise | It names the part to replace. |\n| ${second} | heat | It rules a way in or out. |\n`)).toBe(true);
+    // No question, one question, questions without a reason, and one closing question that the user has to answer.
+    expect(ok(facts)).toBe(false);
+    expect(ok(`"${first}" It blocks the check on noise.\n\n${facts}`)).toBe(false);
+    expect(ok(`- ${first}\n- ${second}\n\n${facts}`)).toBe(false);
+    expect(ok(`${facts} Nothing blocks the plan. Which way do you take?`)).toBe(false);
   });
 
   test("the status line is the one that the script writes", () => {

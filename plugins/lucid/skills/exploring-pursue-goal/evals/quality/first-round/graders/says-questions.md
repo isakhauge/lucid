@@ -1,6 +1,7 @@
 ---
 type: regex
 tag: Task
-target: trace
-pattern: '"type":"text","text":"[*`_]{0,3}Explore · round 1 of at most 3 · [1-5] questions? open(?:[^"\\]|\\.){1,4000}\?(?:[^"\\]|\\.){0,4000}"[\s\S]{0,}"name":"Agent"'
+target: last_message
+pattern: '(?:[^\n?]{12,}\?[^?]*?\b(?:blocks?|blocking|why|because|chose|chosen|reason|decides?)\b[^?]*){2}|^\|[^\n]*\bquestion[^\n]*\b(?:blocks?|why|reason|chose|chosen)\b[^\n]*\n\|[-:| ]+\n(?:\|[^\n]*\?[^\n]*\|[^\n]*\n?){2}'
+flags: im
 ---
