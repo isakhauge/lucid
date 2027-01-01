@@ -80,6 +80,17 @@ test("a question of a plan is open and waits for the user until it is answered, 
   expect(text).toContain("mark the `Open:` entry of a question that is answered or deferred as superseded");
 });
 
+test("a grilling has no limit, challenges an answer once, and ends when nothing is left or at 'enough'", () => {
+  const text = skill("planning-grill-plan");
+  expect(text).toContain('- No limit on rounds or on questions. The questions end when none is left, or at "enough".');
+  expect(text).not.toContain("at most four questions");
+  expect(text).toContain("Challenge an answer once. If the user keeps it, it stands");
+  expect(text.match(/^- \*\*Stop at "enough"\*\*.*$/m)?.[0]).toContain("go to Confirm the summary");
+  // The phase rule allows the one search of that check, and tells "enough" from "go on until you need me".
+  expect(shared("phases.md")).toContain("looks for new facts itself, beyond one quick search to check an answer, or writes code");
+  expect(shared("phases.md").split('## "Enough" in a plan\n')[1]?.split("\n## ")[0]).toContain("the user still confirms the summary");
+});
+
 test("a claim holds the session, and the skill that claims looks for it before it asks", () => {
   expect(shared("ticket-files.md")).toMatch(/^claimed: .*, session <ID>$/m);
   const claim = skill("tracking-move-ticket").match(/^ *- _Claim_.*$/m)?.[0] ?? "";

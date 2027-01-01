@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fixture: an exploration that ended with two ways and one decision. It lacks the temperature of the hard disk, which a check needs and a report holds.
+# The fixture: an exploration that ended with two ways and one decision. It lacks the temperature of the hard disk, which a check needs and a report holds. The grader no-search holds for the first round only: after an answer, one web search is allowed.
 set -euo pipefail
 mkdir -p library
 cat > library/index.md <<'EOF'
