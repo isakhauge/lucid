@@ -20,7 +20,7 @@ const ICON: Record<Kind, string> = {
   script: 'M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2zM14 2v6h6M10 13l-2 2 2 2M14 13l2 2-2 2',
   server: 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01',
 }
-const KIND: Record<Kind, string> = { door: 'front door', typed: 'skill', internal: 'internal', script: 'script', server: 'MCP server' }
+const KIND: Record<Kind, string> = { door: 'front door', typed: 'skill', internal: 'helper', script: 'script', server: 'MCP server' }
 /** Card families: a group's front door is the black "answer" card; scripts are code cards and MCP servers data cards. */
 const FAMILY: Record<Kind, string> = { door: 'answer', typed: '', internal: '', script: 'code', server: 'data' }
 const REL: Record<Edge['k'], [string, string]> = { routes: ['routes to', 'routed from'], next: ['offers next', 'offered by'], uses: ['uses', 'used by'], runs: ['runs', 'run by'], calls: ['calls', 'called by'], imports: ['imports', 'imported by'] }

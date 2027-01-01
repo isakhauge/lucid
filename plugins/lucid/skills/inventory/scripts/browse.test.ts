@@ -90,8 +90,8 @@ test('a skill node carries its intent, its whole description and its front matte
 test('a Front Door carries the situations of its Match table', () => {
   expect(situations('| Situation | Delegate to |\n|---|---|\n| a bug to fix | `lucid:x`, then `lucid:y` |\n| see `x` | none |\n| a page | [notes-keep-page](references/notes-keep-page.md) |\n')).toEqual(['a bug to fix', 'a page'])
   const { nodes, domains } = suite(PLUGIN), doors = nodes.filter(node => node.kind === 'door')
-  // Those of ask, dream and inventory have no table to choose from.
-  for (const door of doors) expect(door.asks!.length, door.id).toBeGreaterThan(door.id === 'ask' || door.id === 'dream' || door.id === 'inventory' ? -1 : 0)
+  // ask, dream, exploring and inventory do one job themselves, so they have no table.
+  for (const door of doors) expect(door.asks!.length, door.id).toBeGreaterThan(['ask', 'dream', 'exploring', 'inventory'].includes(door.id) ? -1 : 0)
   expect(domains).not.toEqual([])
 })
 
@@ -281,10 +281,10 @@ test('serve answers health, the script and both pages with the plugin name, and 
   expect(home).toContain('A kit of fixture skills.')
   expect(home).toContain('Dream beyond the horizon')
   expect(home).toContain('src="/gem.webp"')
-  expect(home).toContain('5 skills · 2 scripts · 1 MCP server')
+  expect(home).toContain('4 skills · 1 helper · 2 scripts · 1 MCP server')
   expect(home).toContain('href="/graph#/skill/alpha-make-thing">alpha-make-thing</a>')
   // Internal skills are folded away: a user cannot start them.
-  expect(home).toContain('<details class="e-base"><summary>1 internal skill</summary><p><span>beta-read-y</span></p></details>')
+  expect(home).toContain('<details class="e-base"><summary>1 helper</summary><p><span>beta-read-y</span></p></details>')
   // What the group says already is not said again beside the command; when to use it is.
   expect(home).toContain('<p class="e-more">Routes alpha work.</p>')
   expect(home).toContain('>alpha</a></dt><dd>Use when starting.</dd>')

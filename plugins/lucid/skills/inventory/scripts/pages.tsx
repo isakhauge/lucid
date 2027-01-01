@@ -139,19 +139,19 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
 /** The name a user starts a skill by. */
 const command = (skill: Node) => skill.label
 
-/** One group: its name and size on the left; the commands that start it, each with what it gives the user, and its internal skills folded away, since a user cannot start those. */
+/** One group: its name and size on the left; the commands that start it, each with what it gives the user, and its helpers (Internal Skills) folded away, since a user cannot start those and they do not count as skills. */
 export function Domain({ group, skills }: { group: Group, skills: Node[] }) {
   const typed = skills.filter(node => node.kind !== 'internal' && !node.isOld)
   const internal = skills.filter(node => node.kind === 'internal')
   return (
     <section className="e-dom">
-      <div className="e-l"><h2>{group.title}</h2><p className="e-say">{plural(skills.length, 'skill')}</p></div>
+      <div className="e-l"><h2>{group.title}</h2><p className="e-say">{plural(skills.length - internal.length, 'skill')}</p></div>
       <div className="e-r">
         {!group.card && <p className="e-more">{group.text}</p>}
         {typed.length > 0 && <dl className="e-doors">{typed.map(skill => (
           <div><dt><a href={`/graph#/skill/${encodeURIComponent(skill.id)}`}>{command(skill)}</a></dt>{said(skill, group) && <dd>{said(skill, group)}</dd>}</div>
         ))}</dl>}
-        {internal.length > 0 && <details className="e-base"><summary>{plural(internal.length, 'internal skill')}</summary><p>{internal.map(node => <span>{node.label}</span>)}</p></details>}
+        {internal.length > 0 && <details className="e-base"><summary>{plural(internal.length, 'helper')}</summary><p>{internal.map(node => <span>{node.label}</span>)}</p></details>}
       </div>
     </section>
   )
@@ -163,7 +163,7 @@ export function landing({ plugin, nodes, domains }: ReturnType<typeof suite>): s
   // The one that helps to choose first, then the largest, whatever rows the graph puts them on; a registered group with no skills is only on the graph.
   const size = (group: Group) => skills.filter(node => node.domain === group.id).length
   const groups = domains.filter(group => !group.id.startsWith(':') && size(group)).sort((a, b) => Number(b.id === 'ask') - Number(a.id === 'ask') || size(b) - size(a) || a.id.localeCompare(b.id))
-  const counts = [plural(skills.length, 'skill'), plural(count('script'), 'script'), count('server') > 0 && plural(count('server'), 'MCP server')].filter(Boolean).join(' · ')
+  const counts = [plural(skills.length - count('internal'), 'skill'), count('internal') > 0 && plural(count('internal'), 'helper'), plural(count('script'), 'script'), count('server') > 0 && plural(count('server'), 'MCP server')].filter(Boolean).join(' · ')
   const byName = (a: Node, b: Node) => Number(b.id === b.domain) - Number(a.id === a.domain) || Number(b.kind === 'door') - Number(a.kind === 'door') || a.label.localeCompare(b.label)
   return String(
     <Page title={plugin.name}>
