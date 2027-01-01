@@ -19,4 +19,4 @@ Have `lucid:tracking` save the progress: what holds now and by which test, the b
 Settle the ticket through `lucid:tracking`:
 
 - _You build it alone_: close it, with what changed, its evidence and where the change is as the result.
-- _You build it for a set of tickets_: leave it open and claimed, and save the merge into the integration branch as its next step. That workflow closes it after the merge.
+- _You build it for a set of tickets_: leave it open and claimed, and save its review as its next step. That workflow closes it after the merge.

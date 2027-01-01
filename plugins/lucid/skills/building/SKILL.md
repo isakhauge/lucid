@@ -20,10 +20,10 @@ Input: code to build, test, prototype, review or restructure. Otherwise no row f
 | Situation | Delegate to | Expect back |
 |---|---|---|
 | one change, ticket, fix with a known cause, or chosen version to build | `lucid:building-implement-change` | the change, with tests that failed before it |
-| a bug whose cause is not known | `lucid:inquiry`, then `lucid:building-implement-change` | the root cause with its evidence, then the tested fix |
-| working code with too few tests | `lucid:building-cover-code` | tests, each shown to fail when the code breaks, and any bug found |
-| tickets to build together | `lucid:building-deliver-tickets` | one branch with every ticket, and each one's state |
-| a mockup, demo or prototype: new, another way, start, stop or verdict | `lucid:building-prototype-design` | versions to try, and any verdict |
+| a bug whose cause is not known | `lucid:inquiry`, then `lucid:building-implement-change` | the root cause, its evidence and a tested fix |
+| working code with too few tests | `lucid:building-cover-code` | tests that fail when the code breaks, and bugs found |
+| tickets to build together | `lucid:building-deliver-tickets` | each ticket merged alone, or why not |
+| a mockup, demo or prototype: new, another way, start, stop or verdict; a technical question to try | `lucid:building-prototype-design` | versions to try, a verdict or an answer |
 | a diff, a branch or a pull request to review | `lucid:building-inspect-changes` | findings against the standards and the spec |
 | code whose structure makes changes hard | `lucid:building-survey-architecture` | ranked candidates, no code changed |
 

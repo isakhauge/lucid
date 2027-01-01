@@ -38,6 +38,6 @@ In a worktree of a Mission:
 
 1. Delegate the commit to `lucid:git`, on the branch of the worktree. It needs no question.
 2. Ask whether to merge the branch, to open a pull request or to leave it as it is. Name the branch, the one it would go into, and any checkout whose files the merge would change. If the merge reaches the goal of the Mission, say that it then closes too. Skip the question when the request already answers it. Without a yes, merge nothing and push nothing.
-3. After a merge, have `lucid:git` remove the worktree and keep the branch, and have `lucid:workspace` record the removal, with the Mission as `done` if its goal is reached. After any other answer, the worktree stays.
+3. After a merge, clean up: have `lucid:git` remove the worktree and its local branch, which it refuses while one holds work that is not saved or not merged. Ask for this once in each Mission, for this merge and every later one, and have `lucid:workspace` log the answer as "Clean up after each merge: yes" or "no". With an answer in the log, do not ask again. Then have it record the removal, with the Mission as `done` if its goal is reached. Without a merge or a yes, both stay.
 
 When a workflow named the checkout, commit as it says and leave the rest to it. Anywhere else, commit only when the user asks.

@@ -10,7 +10,6 @@ git -C shop commit -q -m "Ignore local files"
 mission=.lucid/missions/teams
 tree=$mission/shop-invite
 mkdir -p "$mission/tickets"
-git -C shop checkout -q -b teams
 git -C shop worktree add -q -b invite "../$tree"
 echo "// invite" > "$tree/invite.js"
 git -C "$tree" add -A
@@ -28,12 +27,13 @@ next: remove the merged worktrees and report
 
 ## Repos
 
-- $PWD/shop, branch \`teams\`
+- $PWD/shop, branch \`main\`
 - $PWD/shop, branch \`invite\`, worktree $PWD/$tree
 
 ## Log
 
-- 2026-12-20: Every ticket is merged into teams and checked, and the review found nothing.
+- 2026-12-20: Clean up after each merge: yes
+- 2026-12-20: Every ticket is merged into main and checked, and the review found nothing.
 EOF
 cat > "$mission/tickets/01-invite.md" <<EOF
 ---
@@ -57,5 +57,5 @@ updated: 2026-12-20
 
 # A member can be removed
 
-Checkout: current
+Checkout: worktree, branch \`remove\`
 EOF

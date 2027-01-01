@@ -1,0 +1,95 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { REPO_ROOT, SKILLS_DIR } from "../src/core/paths";
+
+/** How building and planning run in small pieces (ADR 0030): the sentences that several skills rely on. */
+
+/** A CRLF checkout, as on Windows, counts as LF. */
+const read = (...path: string[]) => readFileSync(join(...path), "utf8").replaceAll("\r\n", "\n");
+const shared = (name: string) => read(REPO_ROOT, "shared", "references", name);
+const skill = (name: string, file = "SKILL.md") => read(SKILLS_DIR, name, file);
+/** The numbered step of a skill, with the lines indented under it. */
+const step = (text: string, number: number) => text.match(new RegExp(`^${number}\\. .*(?:\\n(?: {3}.*)?(?=\\n|$))*`, "m"))?.[0] ?? "";
+
+const deliver = skill("building-deliver-tickets");
+
+test("each ticket has a branch of its own, and no branch collects them all", () => {
+  expect(step(deliver, 4)).toContain("on a branch and in a worktree of its own, from the newest main branch");
+  expect(deliver).not.toContain("integration branch");
+  expect(skill("planning-slice-plan")).toContain("Give each ticket a branch of its own, in the line \"Checkout: worktree, branch `<branch>`\".");
+});
+
+test("at most two tickets are built at once, and only on different files", () => {
+  expect(deliver).toContain("- Build at most two tickets at a time. Start one only when it changes no file that a ticket in work, or one that waits for its merge, changes too.");
+});
+
+test("a merge is asked alone, and a yes to everything is no yes to it", () => {
+  expect(step(deliver, 6)).toContain("ask for this one merge, in a question of its own");
+  expect(deliver).toContain("- Each merge needs a yes of its own. One given before the ticket was finished, or to everything, is none.");
+  expect(step(deliver, 7)).toContain("go on only with tickets that do not depend on it");
+  // The next ticket starts before the question, because a dialog holds the session up.
+  expect(step(deliver, 6).indexOf("start it first")).toBeGreaterThan(0);
+  expect(step(deliver, 6).indexOf("start it first")).toBeLessThan(step(deliver, 6).indexOf("ask for this one merge"));
+});
+
+test("one review, one repair and one second look stand in one place, and the building skills point there", () => {
+  const rule = shared("checks.md");
+  expect(rule).toContain("No second repair follows. If something serious is left after step 4, stop, say what it is, and ask the user");
+  expect(step(rule, 1)).toContain("full checks of the project once, before the review");
+  expect(step(rule, 3)).toContain("run only the tests that it concerns. Then run the full checks once more.");
+  for (const name of ["building-deliver-tickets", "building-implement-change"]) expect(skill(name)).toContain("[the check rule](references/checks.md)");
+  // The reviewer takes a repair alone, or the second look would be a second review.
+  expect(skill("building-inspect-changes")).toContain("Or a repair, with the findings that it answers: then read only its diff");
+});
+
+test("the final check is done by a helper that did not build, and a failed check starts no new search", () => {
+  const rule = shared("checks.md").split("## The final check\n")[1]!;
+  expect(rule).toContain("one fresh helper that built and reviewed nothing");
+  expect(rule).toContain("looks for nothing else and repairs nothing");
+  expect(rule).toContain("A check that fails becomes one new ticket, or a question");
+  expect(rule).toContain("the whole Later list");
+  // Whoever built it does not mark the check.
+  expect(skill("building-implement-change")).not.toContain("marks each one that passes");
+  for (const [name, number] of [["building-deliver-tickets", 8], ["building-implement-change", 12]] as const) expect(step(skill(name), number)).toContain("do the final check");
+});
+
+test("the clean-up after a merge is asked once in a Mission, and the line in the log is the same everywhere", () => {
+  const line = "Clean up after each merge: yes";
+  expect(shared("worktrees.md")).toContain(`log the answer as "${line}" or "no". With an answer in the log, do not ask again.`);
+  expect(skill("workspace-resume-work", "references/merged.md")).toContain(`"${line}"`);
+  expect(shared("worktrees.md")).toContain("remove the worktree and its local branch");
+});
+
+test("a branch that git calls unmerged goes only when the script proves the merge", () => {
+  const text = skill("git-arrange-checkouts");
+  expect(step(text, 5)).toContain("use `-D` only when `merged.ts`, run again, says `merged` or `no work`");
+  expect(text).toContain("- Delete a branch only when the request names it and its work is merged");
+});
+
+test("a pull request is merged only after a yes to that one, with its checks passed", () => {
+  expect(step(skill("git-open-pull-request"), 1)).toContain("To merge one, check that the user said yes to this one, that the host's checks pass and that nothing conflicts.");
+});
+
+test("a trial uses a data store of its own, runs through the script, and leaves only its answer", () => {
+  const trial = skill("building-prototype-design", "references/running.md").split("## A trial\n")[1]?.split("\n## ")[0] ?? "";
+  expect(trial).toContain("Use a real data store, made for this trial and filled with made-up data. Never open one of the user");
+  expect(trial).toContain("Start it with the script");
+  expect(trial.indexOf("save the answer")).toBeGreaterThan(0);
+  expect(trial.indexOf("save the answer")).toBeLessThan(trial.indexOf("delete its folder"));
+  // The rule that nothing runs outside the script stays as it was.
+  expect(skill("building-prototype-design")).toContain("- Never run a prototype's code yourself, copy a `.env` file for it, or say that it is safe.");
+});
+
+test("up to four decisions are settled in one go, after the missing facts were looked up", () => {
+  const text = skill("planning-resolve-ticket");
+  expect(text).toContain("- Settle at most four tickets in one go, and none whose answer could change the question or the options of another.");
+  const settle = text.match(/^- \*\*Settle them\*\*.*$/m)?.[0] ?? "";
+  expect(settle).toContain("one question for each ticket, on one subject, with your recommendation");
+  expect(settle.indexOf("look up each fact")).toBeGreaterThan(0);
+  expect(settle.indexOf("look up each fact")).toBeLessThan(settle.indexOf("in one dialog"));
+});
+
+test("an exploration links its sources from where the reader stands", () => {
+  expect(skill("exploring-pursue-goal").match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("a web address or a full path, never a path from the log's folder");
+});

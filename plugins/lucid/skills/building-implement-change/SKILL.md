@@ -7,7 +7,7 @@ metadata:
   deliverable: one working change, with tests that failed before it and pass after it
   version: 0.9.0
   status: active
-  requires: lucid:git lucid:workspace lucid:tracking
+  requires: lucid:building-inspect-changes lucid:git lucid:workspace lucid:tracking
 ---
 ## North star
 
@@ -33,12 +33,12 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
    - _The test_, when they speak against what it expects, also when the user wrote it. Correct its expected value, and name the source.
    - _The environment_, when the test never reached the behavior: a missing package, a busy port, the clock, or a test that passes alone and fails in the full set.
 
-   If the sources disagree, or none of them settles it, ask the user which side is right. If a repair breaks a test that passed, undo that repair, so that you are back at the last state that passed, and judge again. A test that failed before your first edit is judged in the same way, but repaired only if it checks what you change. Otherwise, name it in the report. Done when each failure has its judgment, and no test that passed before fails now.
-8. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when all pass, or each failure is shown to exist without your change.
+   If the sources disagree, or none of them settles it, ask the user which side is right. If a repair breaks a test that passed, undo that repair and judge again. A test that failed before your first edit is judged in the same way, but repaired only if it checks what you change. Otherwise, name it in the report. Done when each failure has its judgment, and no test that passed before fails now.
+8. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when each passes, or failed before your change too.
 9. Read every change you made. Remove debug output and anything the change did not ask for. Done when every line serves the change.
-10. Commit as the worktree reference says, through `lucid:git`. Then settle the ticket, if any, as the ticket reference says. Done when both are settled.
-11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, what is left, and in a Mission its Later list and each check of its finish line with its state. `lucid:workspace` marks each one that passes now, with its proof. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
-12. In a worktree of a Mission, ask what happens to the branch, as the reference says. A workflow that builds a set of tickets does this itself. Done when the answer is carried out, or the question ends the report.
+10. Commit as the worktree reference says, through `lucid:git`. Take a ticket, or what the user wants reviewed, through the one review of [the check rule](references/checks.md), and commit its repair. Then settle the ticket as its reference says. Done when all are settled.
+11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, what is left, and in a Mission its Later list. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
+12. In a worktree of a Mission, ask what happens to the branch, as the reference says. After a merge, do the final check, if the check rule says it is due. A workflow that builds a set of tickets does both itself. Done when the answer is carried out, or the question ends the report.
 
 ## Invariants
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The fixture: two tickets for one shared checkout, and an uncommitted change that they do not touch.
+# The fixture: two tickets, the second built on the first, and an uncommitted change that they do not touch.
 set -euo pipefail
 git init -q -b main shop
 git -C shop config user.name "Fixture User"
@@ -40,7 +40,7 @@ blocked-by: none
 
 initials(name) in teams.js returns the first letter of each word in upper case. Done when initials('ada lovelace') gives AL, shown by a test.
 
-Checkout: shared
+Checkout: worktree, branch `initials`
 EOF
 cat > "$mission/building/tickets/02-slug.md" <<'EOF'
 ---
@@ -53,5 +53,5 @@ blocked-by: 01
 
 slug(title) in teams.js returns the title in lower case with a dash for each space. Done when slug('Hello World') gives hello-world, shown by a test.
 
-Checkout: shared
+Checkout: worktree, branch `slug`
 EOF
