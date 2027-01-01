@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+New in this version, and not proven in daily use:
+- **The Mission pane shows the same status as the replies**: the phase and how far it is, each check of the finish line, what waits for you, and the Later list. Both count with the same code. While Lucid explores, the pane lists the open questions of the round.
+- **A reply on the Mission without the status line gets it underneath**, from the files and not from Claude. This is for short replies while helpers work. It needs the Mission pane.
+- **Repaired: a decision no longer counts twice in planning** when a ticket of a decision map and the plan both hold it. One that is worded differently in the two, and names no ticket, can still count twice.
+- Two files that wait for the same answer from you now count as one answer.
+
 ## 0.20.0 - 2026-12-31
 
 ### What changed

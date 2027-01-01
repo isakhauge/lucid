@@ -511,12 +511,12 @@ describe('what waits for the user', () => {
     const { mission } = setup()
     run(join(mission, 'dream-a.md'), { ...OPEN, ...PICK }, 'Four goals')
     expect(read(mission, 'planning', 'dream-a.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: pick a goal\nwaits-for: you\n---\n')
-    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: pick a goal\nwaits-for: you\nlayout: 2\n---\n')
+    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: pick a goal\nwaits-for: you\nlayout: 2\nphase: Dream\n---\n')
     expect(run(join(mission, 'dream-a.md'), { ...OPEN, ...PICK }, 'Four goals').out).not.toMatch(/^(?!kept: )/m)
     run(join(mission, 'mission.md'), {}, '', TODAY, 's1')
     expect(read(mission, 'mission.md')).toContain('waits-for: you\n')
     run(join(mission, 'plan.md'), RESULT, 'A plan')
-    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: fix it\nlayout: 2\n---\n')
+    expect(read(mission, 'mission.md')).toStartWith('---\nstatus: open\nupdated: 2026-03-04\nnext: fix it\nlayout: 2\nphase: Plan\n---\n')
     run(join(mission, 'mission.md'), { next: 'choose the font', 'waits-for': 'you' })
     expect(read(mission, 'mission.md')).toContain('\nnext: choose the font\nwaits-for: you\nlayout: 2\n')
   })
@@ -716,7 +716,7 @@ describe('the layout', () => {
     const { shop, home, mission, tree } = setup()
     git(shop, 'worktree', 'add', '-q', '-b', 'late', tree)
     expect(run(join(mission, 'plan.md'), { ...OPEN, ...RESULT, branch: 'late', repo: shop }, 'x').out).toContain(`kept: the worktree ${plain(tree)}`)
-    expect(read(mission, 'mission.md')).toContain('\nlayout: 2\n---\n')
+    expect(read(mission, 'mission.md')).toContain('\nlayout: 2\nphase: Plan\n---\n')
     const old = join(home, 'old')
     git(shop, 'worktree', 'add', '-q', '-b', 'old', join(old, 'my shop'))
     expect(run(join(old, 'plan.md'), { ...OPEN, ...RESULT, branch: 'old', repo: shop }, 'x').out).toContain(`saved: ${plain(old)}/plan.md`)
@@ -900,6 +900,41 @@ describe('the status line', () => {
     put(mission, 'planning/decisions/01-a.md', '', 'status: done')
     put(mission, 'planning/plan.md', '- 2026-03-04: Open: c?\n- 2026-03-04: Open: d?', 'status: open\nwaits-for: you')
     expect(at(mission, 'Plan')).toBe('status line: Plan · 1 decision made, 2 open · finish line: not agreed yet · waiting for you: 2 answers')
+  })
+
+  test('of a plan counts a decision once, also when the ticket of a map and plan.md both hold it', () => {
+    const mission = opened()
+    put(mission, 'planning/decisions/01-store.md', '# 01: Which store?\n\n## Result\n\nUse one SQLite file. It needs no server.', 'status: done')
+    put(mission, 'planning/decisions/02-day.md', '# 02: Which day?\n\n## Result\n\nFriday', 'status: done')
+    const entries = ['- 2026-03-04: Decided: Use one SQLite file. Why: no server.', '- 2026-03-04: Decided: Lists go out on Friday. Why: it is quiet (planning/decisions/02-day.md)']
+    const made = (...more: string[]) => { put(mission, 'planning/plan.md', [...entries, ...more].join('\n')); return at(mission, 'Plan') }
+    expect(made()).toContain('Plan · 2 decisions made, 0 open')
+    // Another decision is never taken for one of a ticket.
+    expect(made('- 2026-03-04: Decided: One SQLite file. Why: a.', '- 2026-03-04: Decided: Yes. Why: a.', '- 2026-03-04: Decided: Yes. Why: b.', '- 2026-03-04: Decided: Sunday is off. Why: rest (planning/decisions/02-day.md)')).toContain('Plan · 6 decisions made')
+    put(mission, 'planning/decisions/01-store.md', '# 01: Which store?\n\n## Result\n\nWe will not use one SQLite file.', 'status: done')
+    expect(made()).toContain('Plan · 3 decisions made')
+    put(mission, 'planning/decisions/01-store.md', '# 01: Which store?\n\n## Result\n\nUse one SQLite file. It needs no server.', 'status: done')
+    expect(made('- 2026-03-04: Decided: The clerk pays. Why: habit.', '- 2026-03-04: Open: which printer?', '', '## Summary', '', '- Decided: The clerk pays')).toContain('Plan · 3 decisions made, 1 open')
+  })
+
+  test('of an open expedition counts its stages and the questions that are left', () => {
+    const mission = opened()
+    put(mission, 'research/expedition-a.md', 'Stage: 1, why?\nCandidate: q1\nCandidate: q2\nRecommended: q1, because it is cheap\nPicked: q1\nLeg: 2, q1?\nCandidate: q3\nRecommended: q3, because it is cheap')
+    expect(at(mission, 'Explore')).toContain('Explore · stage 2 · 2 questions open · finish line: not agreed yet · waiting for you: 1 answer')
+  })
+
+  test('is kept as the phase of the Mission once, and the name of a file says it without the line', () => {
+    const mission = opened(), index = join(mission, 'mission.md'), phases = () => read(index).match(/^phase: .*$/gm)
+    expect(phases()).toBe(null)
+    for (const [file, phase] of [['dream-a.md', 'Dream'], ['exploration-a.md', 'Explore'], ['plan.md', 'Plan'], ['research-a.md', 'Plan']] as const) {
+      expect(run(join(mission, file), { status: 'open', next: 'go on', log: `Saved ${file}` }, 'x').out).not.toContain('status line')
+      expect(phases()).toEqual([`phase: ${phase}`])
+    }
+    at(mission, 'Build')
+    run(join(mission, 'plan.md'), { status: 'done', next: 'go on', log: 'Ended the plan' })
+    expect(phases()).toEqual(['phase: Build'])
+    at(mission, 'Explore')
+    expect(phases()).toEqual(['phase: Explore'])
   })
 
   test('comes with the save of a result, and after a refusal it does not', () => {
