@@ -35,7 +35,7 @@ test("a merge is asked alone, and a yes to everything is no yes to it", () => {
 
 test("one review, one repair and one second look stand in one place, and the building skills point there", () => {
   const rule = shared("checks.md");
-  expect(rule).toContain("No second repair follows. If something serious is left after step 4, stop, say what it is, and ask the user");
+  expect(rule).toContain("No second repair follows. If something serious is left after step 4, offer no merge, say what it is, and ask the user");
   expect(step(rule, 1)).toContain("full checks of the project once, before the review");
   expect(step(rule, 3)).toContain("run only the tests that it concerns. Then run the full checks once more.");
   for (const name of ["building-deliver-tickets", "building-implement-change"]) expect(skill(name)).toContain("[the check rule](references/checks.md)");
@@ -56,9 +56,12 @@ test("the final check is done by a helper that did not build, and a failed check
 
 test("the clean-up after a merge is asked once in a Mission, and the line in the log is the same everywhere", () => {
   const line = "Clean up after each merge: yes";
-  expect(shared("worktrees.md")).toContain(`log the answer as "${line}" or "no". With an answer in the log, do not ask again.`);
+  expect(shared("worktrees.md")).toContain(`look in the log of the Mission for "${line}" or "no". If neither is there, ask once`);
   expect(skill("workspace-resume-work", "references/merged.md")).toContain(`"${line}"`);
-  expect(shared("worktrees.md")).toContain("remove the worktree and its local branch");
+  expect(shared("worktrees.md")).toContain("remove the worktree and its local branch, now and after every later merge");
+  // phases.md asks before each deletion, and names this one exception.
+  expect(shared("phases.md")).toContain("Only the clean-up after merges is asked once for the whole Mission.");
+  expect(step(deliver, 9)).toContain("Clean up each merged worktree that is still there.");
 });
 
 test("a branch that git calls unmerged goes only when the script proves the merge", () => {
@@ -92,4 +95,26 @@ test("up to four decisions are settled in one go, after the missing facts were l
 
 test("an exploration links its sources from where the reader stands", () => {
   expect(skill("exploring-pursue-goal").match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("a web address or a full path, never a path from the log's folder");
+});
+
+test("a ticket that was offered and not answered is offered again in the next run", () => {
+  expect(step(deliver, 2)).toContain("A ticket whose next step is the merge was reviewed: take it back, also when nobody holds it, and go to step 6 with it.");
+});
+
+test("a ticket with something serious left is not offered, and one built alone closes only after its merge", () => {
+  expect(step(deliver, 5)).toContain("With something serious left, it is not offered");
+  const alone = skill("building-implement-change", "references/tickets.md").match(/^- _You build it alone_: .*$/m)?.[0] ?? "";
+  expect(alone).toContain("close it once its branch is merged, or at once where no merge follows");
+  const text = skill("building-implement-change");
+  expect(step(text, 10)).not.toContain("settle the ticket");
+  expect(step(text, 12)).toContain("Then settle the ticket");
+});
+
+test("the next ticket starts from what was merged on the host", () => {
+  expect(step(skill("git-arrange-checkouts"), 3)).toContain("run `git fetch` first, and start from the host's when it is ahead");
+});
+
+test("a Mission with a finish line is done only when each check is marked", () => {
+  expect(shared("worktrees.md")).toContain("With a finish line, the goal is reached only when each check there is marked as passed.");
+  expect(skill("workspace-resume-work", "references/merged.md")).toContain("If no Ticket and no check of the finish line is open either");
 });

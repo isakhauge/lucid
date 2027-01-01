@@ -29,4 +29,4 @@ Each reply opens with it. Have `lucid:workspace` give it for your phase, in the 
 
 ## Go on until you need me
 
-The user can say this, in any words, at any question. Then take the answer that you recommend, name it in the next reply, and ask only what the user alone can answer. Always stop and ask before a merge, publishing, deleting, a cost or a new finish line. This holds for a "yes to all" too.
+The user can say this, in any words, at any question. Then take the answer that you recommend, name it in the next reply, and ask only what the user alone can answer. Always stop and ask before a merge, publishing, deleting, a cost or a new finish line. This holds for a "yes to all" too. Only the clean-up after merges is asked once for the whole Mission.

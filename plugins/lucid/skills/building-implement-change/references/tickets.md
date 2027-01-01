@@ -14,9 +14,9 @@ If the claim names another path or branch than the checkout you settled, have `l
 
 Have `lucid:tracking` save the progress: what holds now and by which test, the branch, the last commit, what is not committed, and what comes next.
 
-## After the commit
+## After the review
 
 Settle the ticket through `lucid:tracking`:
 
-- _You build it alone_: close it, with what changed, its evidence and where the change is as the result.
+- _You build it alone_: close it once its branch is merged, or at once where no merge follows, such as without a git repo. The result is what changed, its evidence and where the change is. Until then, and while something serious is left, give it back, with the merge or your question as its `next` and `waits-for: you`.
 - _You build it for a set of tickets_: leave it open and claimed, and save its review as its next step. That workflow closes it after the merge.

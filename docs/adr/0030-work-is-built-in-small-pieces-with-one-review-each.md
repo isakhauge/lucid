@@ -1,6 +1,6 @@
 # Work is built in small pieces, with one review each
 
-Building a set of tickets collected all of them on one integration branch. It was reviewed once, at the end, when it was large, and the user could merge everything or nothing. A review of a large change finds much, each repair gives a reason for another review, and no rule said when to stop. In a large project, most of the work went into building, reviewing and repairing.
+Building a set of tickets collected all of them on one integration branch. It was reviewed once, at the end, when it was large, and the user could merge everything or nothing. A review of a large change finds much, each repair gives a reason for another review, and no rule said when to stop.
 
 These rules hold now:
 
@@ -30,6 +30,6 @@ This changes earlier decisions. In [ADR 0014](0014-skills-name-where-work-goes-t
 
 - The user gets more questions about merges, each about a smaller change.
 - Each ticket installs the packages of the project in a worktree of its own, which takes time and room.
-- A ticket that builds on another one waits until the user merged that one.
+- A ticket closes only when its change is merged, also when it is built alone. One that builds on it waits until then.
 - A run from an earlier version, whose claims name an integration branch, goes on and merges into that branch.
 - After a squash merge, git itself refuses to delete the branch. Lucid deletes it only when `merged.ts` finds its last commit in the merged pull request.

@@ -36,9 +36,9 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
    If the sources disagree, or none of them settles it, ask the user which side is right. If a repair breaks a test that passed, undo that repair and judge again. A test that failed before your first edit is judged in the same way, but repaired only if it checks what you change. Otherwise, name it in the report. Done when each failure has its judgment, and no test that passed before fails now.
 8. Run the project's own checks: the types after each cycle, and the full set once at the end. Done when each passes, or failed before your change too.
 9. Read every change you made. Remove debug output and anything the change did not ask for. Done when every line serves the change.
-10. Commit as the worktree reference says, through `lucid:git`. Take a ticket, or what the user wants reviewed, through the one review of [the check rule](references/checks.md), and commit its repair. Then settle the ticket as its reference says. Done when all are settled.
+10. Commit as the worktree reference says, through `lucid:git`. Take a ticket in no set, or what the user wants reviewed, through the one review of [the check rule](references/checks.md), and commit its repair. Done when nothing serious is left, or you asked.
 11. Report what changed in behavior, the checkout's full path and branch, uncommitted changes left behind in the user's checkout, the assumptions, the seams, the new tests with their output before and after, what is left, and in a Mission its Later list. Name each test at risk with its result before your first edit and at the end. For each unexpected failure, say which side was wrong and what showed it. Done when the report is given.
-12. In a worktree of a Mission, ask what happens to the branch, as the reference says. After a merge, do the final check, if the check rule says it is due. A workflow that builds a set of tickets does both itself. Done when the answer is carried out, or the question ends the report.
+12. In a worktree of a Mission, ask what happens to the branch. Then settle the ticket, both as their references say, and do the final check if the check rule says so. A workflow that builds a set asks and checks itself. Done when the answer is carried out, or the question ends the report.
 
 ## Invariants
 
