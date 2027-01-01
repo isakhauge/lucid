@@ -1,13 +1,16 @@
-// Retakes the README's two pictures of the skill map, light and dark, from the page that the inventory skill opens.
+// Retakes the README's pictures, light and dark: of the skill map, from the page that the inventory skill opens, and of
+// the gallery, from the example in gallery-example/.
 //
 //   bun run pictures
 //
-// Run it when layers.yaml changes, or the look of the map does. It needs Chrome or
+// Run it when layers.yaml changes, or the look or the words of the map or the gallery do. It needs Chrome or
 // Chromium; BUN_CHROME_PATH names one that Bun does not find by itself. It writes nothing unless every Skill Domain of
 // layers.yaml is in the picture, on its Layer.
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { show } from "../plugins/lucid/skills/workspace/scripts/gallery";
 import { LAYERS_FILE, PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR } from "./skills";
 
 /** GitHub shows a README about 838 px wide. At this width the map still draws its links, and its names stay near their real size there. */
@@ -74,6 +77,18 @@ async function take(view: Bun.WebView, base: string, theme: "light" | "dark"): P
   return { cards, image: Buffer.from(data, "base64") };
 }
 
+/** The gallery of the example, whole. It follows the color scheme of the system, and its frames fill after it has loaded. */
+async function takeGallery(view: Bun.WebView, url: string, theme: "light" | "dark"): Promise<Buffer> {
+  await view.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+  await view.navigate(url);
+  await view.evaluate("document.fonts.ready.then(() => true)");
+  await Bun.sleep(1000);
+  const { said, height } = await view.evaluate<{ said: string; height: number }>("({ said: document.body.innerText, height: document.documentElement.scrollHeight })");
+  for (const part of ["A label on each late order", "Late orders at the top", "Say in the chat"]) if (!said.includes(part)) throw new Error(`the gallery does not show "${part}"`);
+  const { data } = await view.cdp<{ data: string }>("Page.captureScreenshot", { format: "webp", quality: 90, captureBeyondViewport: true, clip: { x: 0, y: 0, width: WIDTH, height, scale: SCALE } });
+  return Buffer.from(data, "base64");
+}
+
 if (import.meta.main) {
   const registry = Bun.YAML.parse(readFileSync(LAYERS_FILE, "utf8")) as { id: string; layer: number }[];
   const layers = new Map(registry.map(({ id, layer }) => [id, layer]));
@@ -85,6 +100,12 @@ if (import.meta.main) {
     const view = new Bun.WebView({ width: WIDTH, height: HEIGHT, backend: { type: "chrome", url: false } });
     const taken = [];
     for (const theme of ["light", "dark"] as const) taken.push({ theme, ...(await take(view, base, theme)) });
+    // The script writes beside the notes, so it gets a copy. The folder's name is the name of the Mission in the picture.
+    const mission = join(data, "late-orders");
+    cpSync(join(import.meta.dir, "gallery-example"), mission, { recursive: true });
+    const gallery = pathToFileURL(show(join(mission, "artifacts"), () => {}).path).href;
+    const galleries = [];
+    for (const theme of ["light", "dark"] as const) galleries.push({ theme, image: await takeGallery(view, gallery, theme) });
     view.close();
     const wrong = [...new Set(taken.flatMap(({ cards }) => problems(cards, layers)))];
     for (const one of wrong) console.error(`error: ${one}`);
@@ -94,6 +115,11 @@ if (import.meta.main) {
         const path = join("docs", "assets", `map-${theme}.webp`);
         await Bun.write(join(REPO_ROOT, path), image);
         console.log(`${path}: ${layers.size} Skill Domains, ${Math.round(image.length / 1024)} KB`);
+      }
+      for (const { theme, image } of galleries) {
+        const path = join("docs", "assets", `gallery-${theme}.webp`);
+        await Bun.write(join(REPO_ROOT, path), image);
+        console.log(`${path}: ${Math.round(image.length / 1024)} KB`);
       }
     }
   } finally {
