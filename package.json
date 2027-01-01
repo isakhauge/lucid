@@ -1,15 +1,13 @@
 {
   "name": "lucid",
-  "description": "Ambitious Gear For Any Intellectual Expedition. Skills for Claude Code that help you think, plan, investigate, build and write. In beta.",
+  "description": "Ambitious Gear For Any Intellectual Expedition. Skills for AI agents that help you think, plan, investigate, build and write. In beta.",
   "private": true,
-  "workspaces": ["harness"],
   "scripts": {
-    "harness": "bun harness/src/cli.ts",
-    "pictures": "bun harness/src/release/pictures.ts",
-    "npm:build": "bun harness/src/release/npm.ts",
-    "check": "tsc -p tsconfig.json --noEmit && tsc -p harness/tsconfig.json --noEmit",
-    "test": "bun test harness plugins",
-    "test:pane": "rm -rf dist/pane && mkdir -p dist/pane/skills/workspace-save-result/scripts && cp -r plugins/lucid/.claude-plugin plugins/lucid/hooks dist/pane && cp plugins/lucid/skills/workspace-save-result/scripts/status.ts dist/pane/skills/workspace-save-result/scripts && claude plugin test dist/pane"
+    "skills": "bun scripts/skills.ts",
+    "pictures": "bun scripts/pictures.ts",
+    "npm:build": "bun scripts/npm.ts",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test tests plugins"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

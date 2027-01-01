@@ -1,6 +1,0 @@
----
-tags: [quality, repo]
-max_turns: 30
-allowed_tools: [Read, Glob, Grep, Write, Edit, Bash, Skill]
----
-/lucid:authoring check thinking; skip the paid Evals

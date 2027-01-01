@@ -4,7 +4,7 @@ A result that feeds a later step is saved as a Workflow File in a Mission, so th
 
 ## Where
 
-`~/.lucid/missions/<goal>/<folder>/<file>`. Write the full path: `echo ~` prints the home folder. If the user names another home for Missions, in the request or in instructions such as `CLAUDE.md`, use that one instead of `~/.lucid/missions/`. A relative one starts at the working folder.
+`~/.lucid/missions/<goal>/<folder>/<file>`. Write the full path: `echo ~` prints the home folder. If the user names another home for Missions, in the request or in instructions such as `AGENTS.md`, use that one instead of `~/.lucid/missions/`. A relative one starts at the working folder.
 
 `<goal>` is a short kebab-case name, such as `offline-sync`. All steps toward one goal share one Mission, also when they touch several repos. Never use the name of a Mission with another goal: add a word that tells the two apart. No name of a folder below, such as `research`, is a name for a Mission. Earlier versions saved in `.lucid/<workflow>/` of the project. Do not look there.
 

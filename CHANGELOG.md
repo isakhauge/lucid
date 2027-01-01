@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Lucid works with any agent that reads Agent Skills, and with any model.** The skills no longer use keys, variables or tools that only Claude Code has. To install Lucid elsewhere, copy the folders in `plugins/lucid/skills/`.
+- **There are 14 skills in place of 68.** The helpers are now files inside the skill that uses them. `/lucid:<skill>` still works in Claude Code, but a helper can no longer be started by its own name, such as `/lucid:git-commit-changes`.
+- **The Mission pane and `/mission` are gone.** The status line at the top of a reply stays. A reply that lacks it no longer gets one from the pane, and a new or resumed session is no longer told which Missions are open: say "continue".
+- **More questions about permissions are possible.** Lucid no longer tells Claude Code that the gallery and the skill map may run their own script.
+- **A Mission lists its sessions in any agent** that sets `LUCID_SESSION_ID`. In Claude Code, it still works by itself.
+- **The server of `inventory`** keeps its port file in `~/.lucid/inventory`.
+- **The harness, the Evals and the Skill Standard are gone from the repo.** `bun run skills check` keeps the checks that need no model. Skills have no version of their own any more.
+
 ## 0.21.0 - 2027-01-01
 
 ### What changed

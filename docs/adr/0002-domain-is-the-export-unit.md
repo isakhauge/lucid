@@ -1,5 +1,7 @@
 # The Domain is the export unit; shared content is vendored
 
+Superseded by [ADR 0031](0031-lucid-is-neutral-and-has-no-harness.md).
+
 Partly superseded by [ADR 0007](0007-front-doors-delegate-to-internal-skills.md).
 
 Partly superseded on 2026-12-23 ([#212](https://github.com/isakhauge/lucid/issues/212)): Releases no longer ship one Portable Export per Skill Domain, because a Skill Domain that Delegates to another cannot do all its work alone. The reasons and what stays are in [ADR 0001](0001-source-skills-with-portable-export.md). The Skill Domain stays the unit that `harness export` writes, and Shared Files stay vendored.

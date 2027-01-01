@@ -1,14 +1,8 @@
 ---
 name: exploring
-description: Basecamp-to-summit expedition that finds what is true and possible for a goal, in at most three rounds. Use when a goal lacks facts, or an exploration or expedition should go on.
-argument-hint: "[a goal and when it is reached]"
-metadata:
-  task-type: judgment
-  deliverable: the result of the exploring skill that fits the request
-  version: 0.4.1
-  status: active
-  requires: lucid:exploring-pursue-goal lucid:workspace
+description: "Basecamp-to-summit expedition that finds what is true and possible for a goal, in at most three rounds. Use when a goal lacks facts, or an exploration or expedition should go on."
 ---
+
 ## North star
 
 The user knows what is true and what is possible for their goal, and can choose a way.
@@ -19,10 +13,10 @@ Input: a goal to explore, one question that came up later, or an exploration or 
 
 | Situation | Delegate to | Expect back |
 |---|---|---|
-| a goal with unknown facts, a missing fact for a plan or a build, or a saved exploration or expedition | `lucid:exploring-pursue-goal` | the facts and the possible ways, with none chosen; or one answer; or where it stands |
+| a goal with unknown facts, a missing fact for a plan or a build, or a saved exploration or expedition | [exploring-pursue-goal](references/exploring-pursue-goal.md) | the facts and the possible ways, with none chosen; or one answer; or where it stands |
 
-1. Match the request to the row. If the goal has no finish line, neither in the request nor in its Mission, settle that first: load the Front Door whose description says so, and come back with the saved goal. Only to say where saved work stands, it can wait. If it is one question with no goal behind it, or there is no goal yet, no row fits: say in one line that this command explores a chosen goal. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the command that fits. Done when the row fits, or none does and the request is settled.
-2. Delegate: load the row's skill with the Skill tool and follow it with the request as its input. Done when that skill reaches its own end.
+1. Match the request to the row. If the goal has no finish line, neither in the request nor in its Mission, settle that first: read the Front Door whose description says so, and come back with the saved goal. Only to say where saved work stands, it can wait. If it is one question with no goal behind it, or there is no goal yet, no row fits: say in one line that this skill explores a chosen goal. Then, if the user sent it, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the skill that fits. Done when the row fits, or none does and the request is settled.
+2. Delegate: read the file in the row's link and follow it with the request as its input. Done when that skill reaches its own end.
 3. Compose: check that the reply holds what the row expects back, and that the log is saved. If a part is missing, say which. Done when the user has the result.
 
 ## Invariants

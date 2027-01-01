@@ -1,5 +1,7 @@
 # Every skill body follows one template
 
+Partly superseded by [ADR 0031](0031-lucid-is-neutral-and-has-no-harness.md): an Internal Skill is a reference file, and no Linter or Eval checks this rule.
+
 The body used to have no template, only a shape set by `metadata.task-type`, and a skill changed shape only at its next rewrite ([#104](https://github.com/isakhauge/lucid/issues/104)). Every body now uses up to eight sections with exact H2 headings, in this order: `## North star`, `## Terms`, `## Principles`, `## Moves`, `## Invariants`, `## Definition of done`, `## Failure modes`, `## Boundaries`. North star, Moves, Invariants and Definition of done are required. A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. `metadata.task-type` now shapes only the Moves section. All 63 skills are rewritten to the template, so the "no mass rewrite" clause of #104 is superseded. A new warning, BODY-004, checks the sections. Intent and principles come first because principles with their reasons generalize to cases no step foresaw, while hard constraints stay verbatim in Invariants ([Research: evidence for identity framing, terms of art and principle-first skill bodies](https://github.com/isakhauge/lucid/issues/126)).
 
 ## Considered Options

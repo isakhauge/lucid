@@ -1,0 +1,37 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      # The wall that a prototype runs behind, in the version that run.ts names. Ubuntu's own AppArmor profile
+      # for bwrap denies every capability inside the wall, so another one takes its place.
+      - name: Install the wall
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q bubblewrap socat ripgrep
+          npm install -g --ignore-scripts @anthropic-ai/sandbox-runtime@0.0.84
+          if [ -f /etc/apparmor.d/bwrap-userns-restrict ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/bwrap-userns-restrict
+          fi
+          printf '%s\n' 'abi <abi/4.0>,' 'include <tunables/global>' 'profile bwrap /usr/bin/bwrap flags=(unconfined) {' '  userns,' '}' | sudo tee /etc/apparmor.d/bwrap > /dev/null
+          sudo apparmor_parser -r /etc/apparmor.d/bwrap
+          printf '%s\n' LUCID_TEST_WALL=1 LUCID_SHOW_WALL=1 >> "$GITHUB_ENV"
+      - run: bun run skills check
+      - run: bun run test

@@ -4,7 +4,7 @@ How a skill asks when it needs an answer from the user.
 
 ## Where
 
-Ask in the platform's question dialog. In Claude Code that is the `AskUserQuestion` tool. If the platform has none, ask in plain text at the end of the reply, in the form below. A subagent gives its question back to the session that started it.
+Ask in the platform's question dialog, if it has one. If the platform has none, ask in plain text at the end of the reply, in the form below. A subagent gives its question back to the session that started it.
 
 Two kinds stay in plain text, also where a dialog exists:
 

@@ -12,7 +12,7 @@ In `artifacts/` of the Mission, `~/.lucid/missions/<goal>/` unless the user name
 
 `<idea>` is a short kebab-case name for the question, such as `late-orders`. The first version is `a`, and the next one takes the next free letter. Never use a letter again.
 
-A version that runs the project's own code has a note and no page. Its text names the worktree, the branch, the commit and the command that starts it.
+A version that runs the project's own code has a note and no page. Its text names the worktree, the branch, the commit and the request that starts it.
 
 ## The note
 

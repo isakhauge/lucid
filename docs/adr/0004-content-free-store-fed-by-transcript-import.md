@@ -1,5 +1,7 @@
 # The Store is content-free and fed by transcript import
 
+Superseded by [ADR 0031](0031-lucid-is-neutral-and-has-no-harness.md).
+
 The Store records every skill Invocation from every plugin, but the transcripts it reads hold employer work data, so it keeps no prompt, file or tool-argument text: paths and branches are hashed, prompts survive only as Fingerprints, and mining reads live transcripts in memory while Claude Code still keeps them. Capture is one idempotent transcript importer (checkpoint: last record uuid plus content hash), triggered by a user-level SessionEnd hook and runnable by hand, instead of hooks that write on every tool call. Only per-skill aggregates for this Plugin's own skills, at day granularity, and Eval results may leave the Store for the public repo.
 
 ## Considered Options

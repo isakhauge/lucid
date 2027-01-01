@@ -20,11 +20,11 @@ Without a goal or a finish line, start with Dream. With a finish line but unknow
 
 ## The Later list
 
-What no check of the finish line needs goes there, however good it is: have `lucid:workspace` add it to "Later" in `mission.md`, with what goes wrong if it waits. Show the whole list when the user approves the plan, and again at the final check.
+What no check of the finish line needs goes there, however good it is: have [workspace](../../workspace/SKILL.md) add it to "Later" in `mission.md`, with what goes wrong if it waits. Show the whole list when the user approves the plan, and again at the final check.
 
 ## The status line
 
-Each reply opens with it. Have `lucid:workspace` give it for your phase, in the last save before the reply, or alone when there is nothing to save. Copy it word for word: a script counts it, and you count and guess nothing. A question counts once it is saved with `waits-for: you`, so save it before the reply. If the script gives no line, such as for a Mission without a `mission.md`, have `lucid:workspace` open that Mission, or leave the line out and say why.
+Each reply opens with it. Have [workspace](../../workspace/SKILL.md) give it for your phase, in the last save before the reply, or alone when there is nothing to save. Copy it word for word: a script counts it, and you count and guess nothing. A question counts once it is saved with `waits-for: you`, so save it before the reply. If the script gives no line, such as for a Mission without a `mission.md`, have [workspace](../../workspace/SKILL.md) open that Mission, or leave the line out and say why.
 
 ## Go on until you need me
 
