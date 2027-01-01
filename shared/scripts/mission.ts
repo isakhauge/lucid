@@ -24,7 +24,8 @@
 //   next        where the whole work goes on
 //   waits-for   you, when that next step is the user's. The next request with a `next` and without this line takes it out
 //   log         what was found, decided or tried
-//   phase       Dream, Explore, Plan or Build. The last line of the answer is then the status line of that phase
+//   phase       Dream, Explore, Plan or Build. The last line of the answer is then the status line of that phase, and
+//               mission.md keeps the phase for the Mission pane. Without this line, a dream, an exploration, a plan or a map says it
 //
 // The status line is counted from the files alone: the rounds and questions of an exploration, the decisions of a plan, the
 // Tickets, the checks of the finish line and what waits for the user. For mission.md with only a phase, it needs no Mission.
@@ -43,6 +44,7 @@ import { Database } from 'bun:sqlite'
 import { spawnSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, normalize, sep } from 'node:path'
+import { field, filesFrom, FORM, isEnded, mainOf, statusLine as lineOf, ticketsOf } from './status.ts'
 
 const NAMES = ['goal', 'new-goal', 'open-again', 'change-goal', 'repo', 'new-branch', 'branch', 'from', 'status', 'next', 'waits-for', 'log', 'phase'] as const
 export type Request = { file: string, body: string } & Partial<Record<typeof NAMES[number], string>>
@@ -234,8 +236,6 @@ function place(mission: string, repo: Repo, request: Request, isNewLayout: boole
     : { path, branch, isThere: false, add: [path, branch] }
 }
 
-const FORM = /^---\n([\s\S]*?\n)---\n/
-const field = (text: string, name: string) => new RegExp(`^${name}: (.*)$`, 'm').exec(FORM.exec(text)?.[1] ?? '')?.[1]?.trim()
 const WAITS = 'waits-for: you\n'
 const asForm = (status: string, today: string, next: string, rest: string, more = '') => `---\nstatus: ${status}\nupdated: ${today}\nnext: ${next}\n${more}---\n\n${rest.trim()}\n`
 
@@ -352,59 +352,22 @@ function cutSources(mission: string, isNewLayout: boolean): string[] {
   }).map(one => `${base}sources/${one.name}`).sort()
 }
 
-/** Every file of the Mission that the status line counts, by its name in a flat one. */
+/** Every file of the Mission that the status line counts. */
 const filesOf = (mission: string) => {
   const index = join(mission, 'mission.md')
   if (!existsSync(index)) return []
   const isNew = field(readFileSync(index, 'utf8').replaceAll('\r\n', '\n'), 'layout') === '2'
-  return (isNew ? ['', 'research', 'planning', 'planning/decisions', 'building', 'building/tickets', 'artifacts'] : ['', 'decisions', 'tickets', 'artifacts']).flatMap(folder => {
+  return filesFrom((isNew ? ['', 'research', 'planning', 'planning/decisions', 'building', 'building/tickets', 'artifacts'] : ['', 'decisions', 'tickets', 'artifacts']).flatMap(folder => {
     const at = join(mission, folder)
     if (!existsSync(at)) return []
-    return readdirSync(at, { withFileTypes: true }).filter(one => one.isFile() && one.name.endsWith('.md')).map(({ name }) => {
-      const text = readFileSync(join(at, name), 'utf8').replaceAll('\r\n', '\n')
-      return { name: `${folder.replace(/^(?:research|planning|building)(?:\/|$)/, '')}/${name}`.replace(/^\//, ''), text, status: field(text, 'status') ?? 'open' }
-    })
-  })
+    return readdirSync(at, { withFileTypes: true }).filter(one => one.isFile() && one.name.endsWith('.md')).map(({ name }) => ({ name: `${folder}/${name}`.replace(/^\//, ''), text: readFileSync(join(at, name), 'utf8') }))
+  }))
 }
-const isEnded = (status: string) => status === 'done' || status === 'dropped'
-const ticketsOf = (files: ReturnType<typeof filesOf>, folder: string) => files.filter(one => one.name.startsWith(`${folder}/`) && /\/\d/.test(one.name) && one.status !== 'dropped')
-/** The entries of a plan with this word that still hold. An entry goes on in the indented lines below it. */
-const entriesOf = (text: string, word: string) =>
-  text.split(/^(?= *- )/m).filter(one => new RegExp(`^ *- (?:\\d{4}-\\d{2}-\\d{2}: )?${word}: `).test(one) && !/Superseded on \d{4}/.test(one)).length
-/** The questions of an exploration that no later line closes. Such a line names its question first. */
-const openQuestions = (log: string) => log.split('\n').map(line => line.trim()).reduce<string[]>((open, line) => {
-  const [, tag, rest = ''] = /^(Question|Answered|Decision|Assumed): (.*)$/.exec(line) ?? []
-  if (tag === 'Question') return open.includes(rest) ? open : [...open, rest]
-  return tag === undefined ? open : open.filter(one => rest !== one && !rest.startsWith(`${one}, `))
-}, []).length
-
-/** Where a phase stands. Without a Mission, the one reply that a dream can give is a question. */
-export function statusLine(mission: string, phase: string): string {
-  const files = filesOf(mission), main = files.find(one => one.name === 'mission.md')
-  const plan = files.find(one => one.name === 'plan.md'), decisions = ticketsOf(files, 'decisions'), tickets = ticketsOf(files, 'tickets')
-  const log = files.filter(one => one.name.startsWith('exploration-'))
-    .sort((a, b) => Number(isEnded(a.status)) - Number(isEnded(b.status)) || (field(b.text, 'updated') ?? '').localeCompare(field(a.text, 'updated') ?? ''))[0]
-  const many = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`
-  const done = (all: typeof files) => all.filter(one => one.status === 'done').length
-  const was = Number(field(main?.text ?? '', 'tickets') ?? tickets.length)
-  const own = {
-    Dream: () => [],
-    Explore: () => {
-      const rounds = log?.text.match(/^Round: \d/gm)?.length ?? 0
-      return [rounds === 0 ? 'no round yet' : `round ${rounds} of at most 3`, `${many(openQuestions(log?.text ?? ''), 'question')} open`]
-    },
-    // A decision that a ticket of a map settled can stand in plan.md too, and then counts twice as made. What is open is never too low.
-    Plan: () => [`${many(entriesOf(plan?.text ?? '', 'Decided') + done(decisions), 'decision')} made, ${entriesOf(plan?.text ?? '', 'Open') + decisions.length - done(decisions)} open`],
-    Build: () => [tickets.length === 0 ? 'no tickets' : `${done(tickets)} of ${many(tickets.length, 'ticket')}${was === tickets.length ? '' : ` (was ${was})`}`],
-  }[phase]!()
-  const checks = within(main?.text ?? '', 'Finish line').flatMap(line => /^- \[([ xX])\] /.exec(line)?.[1] ?? [])
-  const passed = checks.filter(one => one !== ' ').length
-  const isTurn = (one: { text: string, status: string }) => !isEnded(one.status) && field(one.text, 'waits-for') === 'you'
-  // A plan asks several questions at once. mission.md only says again what another file waits for.
-  const asked = files.filter(one => one !== main && isTurn(one)).reduce((sum, one) => sum + (one === plan ? Math.max(1, entriesOf(one.text, 'Open')) : 1), 0)
-  const waiting = main === undefined ? Number(phase === 'Dream') : isEnded(main.status) ? 0 : asked || Number(isTurn(main))
-  return [phase, ...own, `finish line: ${checks.length === 0 ? 'not agreed yet' : `${passed} of ${checks.length} checks pass`}`, `waiting for you: ${waiting === 0 ? 'nothing' : many(waiting, 'answer')}`].join(' · ')
-}
+/** Where a phase stands, as `status.ts` counts it. */
+export const statusLine = (mission: string, phase: string) => lineOf(filesOf(mission), phase)
+/** The phase that a request is for. The name of a file says it too, because a save while helpers work can lack the line. */
+const phaseOf = (request: Request) => request.phase
+  ?? (/^dream-/.test(basename(request.file)) ? 'Dream' : /^exploration-/.test(basename(request.file)) ? 'Explore' : /^(?:plan|map)\.md$/.test(basename(request.file)) ? 'Plan' : undefined)
 
 /** Puts a file in the place of another one. It is written beside it first, so that nobody ever reads half a file. */
 function replaceFile(mission: string, file: string, text: string, isWindows: boolean): void {
@@ -523,12 +486,13 @@ function work(request: Request, today: string, session: string, lines: string[])
     : `- ${plain(repo.main)}, branch \`${tree?.branch ?? repo.branch}\`${tree ? `, worktree ${plain(tree.path)}` : ''}`
   // The line gets the date of today below, so one that the request gives already would stand there twice.
   const log = request.log?.replace(`${today}: `, (date, at) => at === 0 ? '' : date)
+  const phase = phaseOf(request)
   const entry = log !== undefined ? isResult && !log.includes(name) ? `${log} (${name})` : log
     : tree && !tree.isThere ? `Made the worktree ${plain(tree.path)} on the branch \`${tree.branch}\`${tree.start ? `, from ${tree.start}` : ''}` : old === undefined ? 'Opened the Mission' : undefined
   if (old === undefined) {
     const bare = `# ${request.goal}\n\n## Repos\n\n${line ?? '- none'}\n\n## Log\n\n- ${today}: ${entry}`
     const text = session === '' ? bare : withSession(bare, session, today)
-    writeFileSync(index, asForm('open', today, next!, text, `${waits}${isNewLayout ? 'layout: 2\n' : ''}`), { flag: 'wx' })
+    writeFileSync(index, asForm('open', today, next!, text, `${waits}${isNewLayout ? 'layout: 2\n' : ''}${phase === undefined ? '' : `phase: ${phase}\n`}`), { flag: 'wx' })
     lines.push(`opened: ${plain(index)}`)
     return
   }
@@ -555,6 +519,11 @@ function work(request: Request, today: string, session: string, lines: string[])
   if (over !== undefined) {
     text = text.replace(FORM, head => withNext(head, over.next, over.waits))
     added.push(`the next step, ${over.why}`)
+  }
+  // The Mission pane shows the phase too.
+  if (phase !== undefined && phase !== field(text, 'phase')) {
+    text = text.replace(FORM, head => `${head.replace(/^phase: .*\n/m, '').replace(/---\n$/, '')}phase: ${phase}\n---\n`)
+    added.push('the phase')
   }
   // How many Tickets the building began with, so that a later count shows what came on top.
   const tickets = request.phase === 'Build' && field(text, 'tickets') === undefined ? ticketsOf(filesOf(mission), 'tickets').length : 0
@@ -592,7 +561,7 @@ export function save(request: Request, { today = new Date().toLocaleDateString('
   try {
     const { mission } = locate(request.file), home = dirname(mission)
     // Only a look, so nothing is opened, and a Mission that ended stays as it is.
-    if (phase !== undefined && basename(request.file) === 'mission.md' && Object.keys(request).length === 3 && filesOf(mission).every(one => one.name !== 'mission.md' || isEnded(one.status))) return { code: 0, lines: [status()] }
+    if (phase !== undefined && basename(request.file) === 'mission.md' && Object.keys(request).length === 3 && isEnded(mainOf(filesOf(mission))?.status ?? 'done')) return { code: 0, lines: [status()] }
     mkdirSync(home, { recursive: true })
     // The system frees this lock when the process ends, also when it is killed. The file itself stays empty.
     lock = new Database(join(home, '.lock'), { create: true, readwrite: true })

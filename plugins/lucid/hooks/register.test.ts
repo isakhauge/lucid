@@ -27,7 +27,7 @@ test('shows the parts, and whose turn it is, on each surface once a Mission is r
   expect(opened.length).toBe(1)
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...pane, surface })
-    for (const text of [/Why the river rises/, /is snowmelt enough/, /Your turn: pick the next question/, /what about rain/, /gauge data/])
+    for (const text of [/Why the river rises/, /is snowmelt enough/, /Waiting for you: 1 answer/, /Pick the next question. Recommended: what about rain/, /gauge data/])
       expect((await ui.find({ type: 'Text', text }))?.text === undefined).toBe(false)
     await ui.unmount()
   }
@@ -112,7 +112,7 @@ test('reading the mission.md of others does not switch, working in one does', as
   expect(await shows($, /Goal A/)).toBe(true)
   await $.tool.call({ tool: 'Read', file_path: `${B}/plan.md` })
   expect(await shows($, /Goal B/)).toBe(true)
-  expect(await shows($, /Open questions \(1\)/)).toBe(true)
+  expect(await shows($, /Open decisions \(1\)/)).toBe(true)
   await $.tool.call({ tool: 'Edit', file_path: `${A}/mission.md` } as any)
   expect(await shows($, /Goal A/)).toBe(true)
   expect(opened.length).toBe(3)
@@ -284,4 +284,30 @@ test('a new session in a folder with open Missions hears of them in one line, wi
   expect(await told($, 'clear', 's9', '/w/shop')).toBe(line)
   expect(await told($, 'startup', 's9', '/w/other')).toBe('of another hook')
   expect(await shows($, /No Mission is open/)).toBe(true)
+})
+
+test('shows the status line under a reply of the Mission that lacks it, and under no other', async ($, on) => {
+  const missions: Record<string, Record<string, string>> = {
+    [A]: { 'mission.md': mission('Goal A').replace('next: plan it', 'next: plan it\nphase: Build') },
+    [B]: { 'mission.md': mission('Goal B') },
+  }
+  world(on, missions)
+  // As Claude Code does: without another mod, the text is the answer itself.
+  let other: string | undefined
+  on('turn.complete', (_: any, e: any) => ({ text: other ?? e.answer }))
+  await start($)
+  const under = async (more: object = {}) => ((await $.turn.complete({ turnId: 't', reason: 'answer', answer: 'The helpers are still at work.', isAborted: false, durationMs: 1, ...more } as any)) as any)?.text
+  const answer = 'The helpers are still at work.'
+  expect(await under()).toBe(answer)
+  await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  const line = 'Build · no tickets · finish line: not agreed yet · waiting for you: nothing'
+  expect(await under()).toBe(line)
+  expect(await under({ answer: `${line}\n\nDone.` })).toBe(`${line}\n\nDone.`)
+  expect(await under({ agentId: 'helper' })).toBe(answer)
+  expect(await under({ reason: 'aborted', isAborted: true })).toBe(answer)
+  other = 'Done in 12 seconds'
+  expect(await under()).toBe(`Done in 12 seconds · ${line}`)
+  other = undefined
+  delete missions[A]
+  expect(await under()).toBe(answer)
 })

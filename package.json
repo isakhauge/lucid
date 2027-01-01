@@ -9,7 +9,7 @@
     "npm:build": "bun harness/src/release/npm.ts",
     "check": "tsc -p tsconfig.json --noEmit && tsc -p harness/tsconfig.json --noEmit",
     "test": "bun test harness plugins",
-    "test:pane": "rm -rf dist/pane && mkdir -p dist/pane && cp -r plugins/lucid/.claude-plugin plugins/lucid/hooks dist/pane && claude plugin test dist/pane"
+    "test:pane": "rm -rf dist/pane && mkdir -p dist/pane/skills/workspace-save-result/scripts && cp -r plugins/lucid/.claude-plugin plugins/lucid/hooks dist/pane && cp plugins/lucid/skills/workspace-save-result/scripts/status.ts dist/pane/skills/workspace-save-result/scripts && claude plugin test dist/pane"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isOpenFor, missionFiles, namesFolder, openLine, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
+import { isOpenFor, lineOf, missionFiles, namesFolder, openLine, placesOf, readMission } from '../../plugins/lucid/hooks/mission'
 import { parse, save, statusLine } from '../../plugins/lucid/skills/workspace-save-result/scripts/mission'
 
 // These tests can run inside a session of Claude Code, which has an ID of its own.
@@ -15,8 +15,16 @@ const log = {
 }
 const dream = { name: 'dream-x.md', text: '---\nstatus: done\n---\n## What would have to be true\n\n1. Cause is shared. Unchecked.\n2. Counting works. Checked.\n' }
 const plan = (text: string) => ({ name: 'plan.md', text: `---\nstatus: open\n---\n${text}` })
-const open = (...files: { name: string; text: string }[]) =>
-  readMission([main, ...files])?.find(part => part.title.startsWith('Open questions'))
+type Files = { name: string; text: string }[]
+/** A part of the pane, without the mark before each entry of a list. */
+const partOf = (title: string, files: Files) => {
+  const part = readMission(files)?.find(part => part.title.startsWith(title))
+  return part && { ...part, body: part.body.map(one => one.replace(/^- /, '')) }
+}
+const open = (...files: Files) => partOf('Open questions', [main, ...files])
+const undecided = (...files: Files) => partOf('Open decisions', [main, ...files])
+const waiting = (...files: Files) => partOf('Waiting for you', files)?.body
+const NOTHING = { title: 'Waiting for you: nothing', body: [] }, NO_CHECKS = { title: 'Finish line: not agreed yet', body: [] }
 
 test('reads the same from both layouts', () => {
   const files = [log, dream, plan('- 2026-12-20: Open: who pays?\n'), ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim'), ticket('decisions/02-store.md', '02: Which store?')]
@@ -35,9 +43,12 @@ test('nothing without mission.md', () => expect(readMission([log])).toBeUndefine
 test('reads an expedition log by its fixed line starts', () => {
   expect(readMission([main, log])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
+    { title: 'Phase: Explore', body: ['stage 2 · 1 question open'] },
     { title: 'Stage', body: ['2, q1?'] },
+    NOTHING,
     { title: 'Next step', body: ['Stage 2 is not finished.'] },
-    { title: 'Open questions (1)', body: ['q3'] },
+    { title: 'Open questions (1)', body: ['- q3'] },
+    NO_CHECKS,
     { title: 'Latest evidence', body: ['b, src2'] },
   ])
 })
@@ -50,17 +61,18 @@ test('an older log, with `Leg:` for a stage, still shows its current stage', () 
 })
 
 test('when a stage ends with candidates, it is the user\'s turn, with the recommended one', () => {
-  const turn = (text: string) => readMission([main, { ...log, text }])?.find(part => part.title === 'Next step')?.body
-  const waiting = `${log.text}Candidate: q4\nDropped: q5, too near q1\n`
+  const turn = (text: string) => [waiting(main, { ...log, text }), partOf('Next step', [main, { ...log, text }])?.body]
+  const asked = `${log.text}Candidate: q4\nDropped: q5, too near q1\n`
   // Until the recommendation stands there, the stage can still be cut off.
-  expect(turn(waiting)).toEqual(['Stage 2 is not finished.'])
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\n`)).toEqual(['Your turn: pick the next question.', 'Recommended: q4'])
+  expect(turn(asked)).toEqual([[], ['Stage 2 is not finished.']])
+  expect(turn(`${asked}Recommended: q4, because it is cheap\n`)).toEqual([['Pick the next question. Recommended: q4'], undefined])
   // Older logs give the reason in their own way, and say `Leg:`.
-  expect(turn(`${waiting}Recommended: q4 (gap). It is cheap.\n`.replaceAll('Stage: ', 'Leg: '))).toEqual(['Your turn: pick the next question.', 'Recommended: q4 (gap). It is cheap.'])
+  expect(turn(`${asked}Recommended: q4 (gap). It is cheap.\n`.replaceAll('Stage: ', 'Leg: '))).toEqual([['Pick the next question. Recommended: q4 (gap). It is cheap.'], undefined])
   // The user picked, and then the next stage runs.
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\n`)).toEqual(['The next stage has not begun: q4'])
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\n`)).toEqual(['Stage 3 is not finished.'])
-  expect(turn(`${waiting}Recommended: q4, because it is cheap\nPicked: q4\nStage: 3, q4?\nCandidate: q6\n`)).toEqual(['Stage 3 is not finished.'])
+  const picked = `${asked}Recommended: q4, because it is cheap\nPicked: q4\n`
+  expect(turn(picked)).toEqual([[], ['The next stage has not begun: q4']])
+  expect(turn(`${picked}Stage: 3, q4?\n`)).toEqual([[], ['Stage 3 is not finished.']])
+  expect(turn(`${picked}Stage: 3, q4?\nCandidate: q6\n`)).toEqual([[], ['Stage 3 is not finished.']])
 })
 
 test('the goal is the one of mission.md, which can change, and that of a log only without it', () => {
@@ -71,18 +83,21 @@ test('the goal is the one of mission.md, which can change, and that of a log onl
 
 test('a finished expedition says so beside its last stage, and then how the Mission goes on', () => {
   const done = { ...log, text: `${log.text}Candidate: q4\n`.replace('status: open', 'status: done') }
-  const parts = (goal = main, ...files: { name: string; text: string }[]) => readMission([goal, done, ...files])?.slice(1, 3)
-  const stage = { title: 'Stage', body: ['2, q1?'] }
-  expect(parts()).toEqual([stage, { title: 'Next step', body: ['The expedition is finished.', 'start an expedition'] }])
-  expect(parts(main, ticket('tickets/01-invite.md', '01: Invite a member')))
-    .toEqual([stage, { title: 'Next step', body: ['The expedition is finished.', 'Ready: 01: Invite a member'] }])
-  expect(parts({ ...main, text: main.text.replace(/^next: .*$/m, 'next: none') })?.[1]?.body).toEqual(['The expedition is finished.'])
-  expect(parts({ ...main, text: main.text.replace('status: open', 'status: done') })).toEqual([stage, { title: 'Next step', body: ['Finished.'] }])
+  const next = (...files: Files) => partOf('Next step', [main, done, ...files])?.body
+  expect(partOf('Stage', [main, done])?.body).toEqual(['2, q1?'])
+  expect(next()).toEqual(['The expedition is finished.', 'start an expedition'])
+  expect(next(ticket('tickets/01-invite.md', '01: Invite a member'))).toEqual(['The expedition is finished.', 'Ready: 01: Invite a member'])
+  expect(partOf('Next step', [{ ...main, text: main.text.replace(/^next: .*$/m, 'next: none') }, done])?.body).toEqual(['The expedition is finished.'])
 })
 
-test('a Mission whose goal is reached is finished, also without an expedition', () => {
-  const done = { ...main, text: main.text.replace('status: open', 'status: done') }
-  expect(readMission([done])?.[1]).toEqual({ title: 'Next step', body: ['Finished.'] })
+test('a Mission that has ended says how, and has no next step and no turn', () => {
+  const ended = (status: string, ...checks: string[]) => readMission([{ ...main, text: waits(main).text.replace('status: open', `status: ${status}\nphase: Build`).replace('## Log', `## Finish line\n\n${checks.join('\n')}\n\n## Log`) }])
+  expect(ended('done', '- [x] It prints. 2026-12-20: seen')?.slice(1, 4)).toEqual([
+    { title: 'Ended', body: ['Finished.'] }, { title: 'Last phase: Build', body: ['no tickets'] }, { title: 'Finish line: 1 of 1 checks pass', body: ['✓ It prints'] },
+  ])
+  expect(ended('done', '- [x] It prints', '- [ ] It is fast')?.[1]?.body).toEqual(['Closed, but not every check passes.'])
+  expect(ended('dropped', '- [ ] It prints')?.[1]?.body).toEqual(['You gave up this Mission. Its files are still there.'])
+  for (const status of ['done', 'dropped']) expect(ended(status)?.some(part => /^(?:Waiting|Next)/.test(part.title))).toBe(false)
 })
 
 test('a candidate that a later stage offers again is open again, and shows once', () => {
@@ -94,16 +109,20 @@ test('an expedition without a stage shows its next step', () => {
   const fresh = { name: 'expedition-x.md', text: '---\nstatus: open\nnext: stage one\n---\nGoal: Real goal\n' }
   expect(readMission([main, fresh])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
+    { title: 'Phase: Explore', body: ['no round yet · 0 questions open'] },
+    NOTHING,
     { title: 'Next step', body: ['stage one'] },
     { title: 'Open questions (0)', body: [] },
+    NO_CHECKS,
   ])
 })
 
 test('a Mission from a dream has a next step and a log entry, not a stage and evidence', () => {
   expect(readMission([main, dream])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
+    NOTHING,
     { title: 'Next step', body: ['start an expedition'] },
-    { title: 'Open questions (1)', body: ['Cause is shared.'] },
+    { title: 'Not checked yet (1)', body: ['- Cause is shared.'] },
     { title: 'Latest log entry', body: ['2026-12-21: dream ended'] },
   ])
 })
@@ -132,18 +151,19 @@ test('leaves out the open questions when no file holds any kind of them', () => 
 })
 
 test('counts the open entries of a plan, without the superseded ones', () => {
-  expect(open(plan([
+  expect(undecided(plan([
     '- 2026-12-20: Decided: Bun. Why: fast. Rejected: Node, because slow.',
     '- 2026-12-20: Open: who pays?',
     '- 2026-12-20: Open: which region? Superseded on 2026-12-21: Norway.',
     '- 2026-12-20: Open: which day?',
     '  Superseded on 2026-12-21: Friday.',
     '- 2026-12-20: Deferred: the logo, until May.',
-  ].join('\n')))).toEqual({ title: 'Open questions (1)', body: ['who pays?'] })
+  ].join('\n')))).toEqual({ title: 'Open decisions (1)', body: ['who pays?'] })
 })
 
 test('shows the open questions of a plan beside those of an expedition', () => {
-  expect(open(log, plan('- 2026-12-20: Open: who pays?\n'))?.body).toEqual(['q3', 'who pays?'])
+  const files = [log, plan('- 2026-12-20: Open: who pays?\n')]
+  expect([open(...files)?.body, undecided(...files)?.body]).toEqual([['q3'], ['who pays?']])
 })
 
 // The Tickets of a Mission, by the path of each file in it. A claim is a folder, so it has no text.
@@ -186,7 +206,7 @@ test('keeps the next of mission.md without open Tickets, and says when all are c
   expect(next(ticket('tickets/01-invite.md', '01: Invite a member', 'done')))
     .toEqual(['Every Ticket is closed.', 'Check whether the goal is reached.'])
   const others = { ...main, text: main.text.replace('start an expedition', 'print the menu') }
-  expect(readMission([others, ticket('tickets/01-invite.md', '01: Invite a member', 'done')])?.[1]?.body).toEqual(['Every Ticket is closed.', 'print the menu'])
+  expect(readMission([others, ticket('tickets/01-invite.md', '01: Invite a member', 'done')])?.find(part => part.title === 'Next step')?.body).toEqual(['Every Ticket is closed.', 'print the menu'])
 })
 
 /** With the line that says whose move it is. */
@@ -197,44 +217,45 @@ test('what waits for the user comes first, then what is half done, then the read
   const tickets = [ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim'), ticket('tickets/02-remove.md', '02: Remove a member')]
   const dreamt = { name: 'planning/dream-x.md', text: '---\nstatus: open\nnext: pick one of four goals\n---\n' }
   expect(steps(log, ...tickets)).toEqual(['Stage 2 is not finished.', 'In work: 01: Invite a member', 'Ready: 02: Remove a member'])
-  expect(steps(log, ...tickets, waits(dreamt))?.[0]).toBe('Your turn: pick one of four goals')
-  expect(steps({ ...log, text: `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\n` }, ...tickets))
-    .toEqual(['Your turn: pick the next question.', 'Recommended: q4', 'In work: 01: Invite a member', 'Ready: 02: Remove a member'])
+  expect(waiting(main, log, ...tickets, waits(dreamt))).toEqual(['pick one of four goals'])
+  const pick = { ...log, text: `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\n` }
+  expect(steps(pick, ...tickets)).toEqual(['In work: 01: Invite a member', 'Ready: 02: Remove a member'])
+  expect(readMission([main, pick, ...tickets])?.map(part => part.title).slice(3, 5)).toEqual(['Waiting for you: 1 answer', 'Next step'])
 })
 
 test('a Ticket that waits for the user is not ready, and says what it waits for', () => {
   const asked = ticket('tickets/01-invite.md', '01: Invite a member')
   const text = waits(asked).text.replace('status: open\n', 'status: open\nnext: choose the text of the mail\n')
-  expect(next({ ...asked, text })).toEqual(['Your turn: 01: Invite a member: choose the text of the mail'])
-  expect(next({ ...asked, text }, ticket('tickets/02-remove.md', '02: Remove a member')))
-    .toEqual(['Your turn: 01: Invite a member: choose the text of the mail', 'Ready: 02: Remove a member'])
+  const turn = ['01: Invite a member: choose the text of the mail']
+  expect([waiting(main, { ...asked, text }), next({ ...asked, text })]).toEqual([turn, undefined])
+  expect(next({ ...asked, text }, ticket('tickets/02-remove.md', '02: Remove a member'))).toEqual(['Ready: 02: Remove a member'])
   expect(next({ ...asked, text: text.replace('status: open', 'status: done') })?.[0]).toBe('Every Ticket is closed.')
 })
 
 test('says once what several files wait for, and takes that of mission.md only when no other waits', () => {
-  const steps = (...files: { name: string; text: string }[]) => readMission(files)?.find(part => part.title === 'Next step')?.body
   const mine = waits(main)
-  expect(steps(mine)).toEqual(['Your turn: start an expedition'])
+  expect(waiting(mine)).toEqual(['start an expedition'])
   const version = (letter: string) => waits({ name: `artifacts/late-${letter}.md`, text: '---\nstatus: open\nnext: pick a version\n---\n# Red\n' })
-  expect(steps(mine, version('a'), version('b'))).toEqual(['Your turn: pick a version'])
+  expect(waiting(mine, version('a'), version('b'))).toEqual(['pick a version'])
   // Only the opening lines count, and only of a file that is open.
-  expect(steps(main, { name: 'plan.md', text: '---\nstatus: open\n---\nwaits-for: you\n' })).toEqual(['start an expedition'])
-  expect(steps(main, { ...version('a'), text: version('a').text.replace('status: open', 'status: done') })).toEqual(['start an expedition'])
+  expect(waiting(main, { name: 'plan.md', text: '---\nstatus: open\n---\nwaits-for: you\n' })).toEqual([])
+  expect(waiting(main, { ...version('a'), text: version('a').text.replace('status: open', 'status: done') })).toEqual([])
 })
 
 test('a pick in the log ends the turn that mission.md still names, until mission.md is newer', () => {
-  const steps = (updated: string, text: string) => readMission([
-    { ...main, text: waits(main).text.replace('status: open\n', `status: open\nupdated: ${updated}\n`) }, { ...log, text },
-  ])?.find(part => part.title === 'Next step')?.body
+  const turn = (updated: string, text: string) => {
+    const files = [{ ...main, text: waits(main).text.replace('status: open\n', `status: open\nupdated: ${updated}\n`) }, { ...log, text }]
+    return [waiting(...files), partOf('Next step', files)?.body]
+  }
   const picked = `${log.text}Candidate: q4\nRecommended: q4, because it is cheap\nPicked: q4\n`
-  expect(steps('2026-12-21', picked)).toEqual(['The next stage has not begun: q4'])
-  expect(steps('2026-12-21', `${picked}Stage: 3, q4?\n`)).toEqual(['Stage 3 is not finished.'])
-  expect(steps('2026-12-22', picked)).toEqual(['Your turn: start an expedition', 'The next stage has not begun: q4'])
+  expect(turn('2026-12-21', picked)).toEqual([[], ['The next stage has not begun: q4']])
+  expect(turn('2026-12-21', `${picked}Stage: 3, q4?\n`)).toEqual([[], ['Stage 3 is not finished.']])
+  expect(turn('2026-12-22', picked)).toEqual([['start an expedition'], ['The next stage has not begun: q4']])
 })
 
 test('of two open expeditions, shows the one that was worked on last', () => {
   const at = (name: string, date: string, question: string) => ({ name: `expedition-${name}.md`, text: `---\nstatus: open\nupdated: ${date}\n---\nStage: 1, ${question}\n` })
-  expect(readMission([main, at('a', '2026-12-20', 'old?'), at('b', '2026-12-22', 'new?')])?.[1]?.body).toEqual(['1, new?'])
+  expect(readMission([main, at('a', '2026-12-20', 'old?'), at('b', '2026-12-22', 'new?')])?.[2]?.body).toEqual(['1, new?'])
 })
 
 test('a new session hears in one line of the open Missions of its folder, and else of none', () => {
@@ -262,9 +283,9 @@ test('reads a Ticket in the form of the ticket file rule', () => {
 test('a Mission that was given up says so, and offers no Ticket and no other next step', () => {
   const dropped = { ...main, text: main.text.replace('status: open', 'status: dropped').replace(/^next: .*$/m, 'next: none') + '- 2026-12-22: Dropped, because the shop closes\n' }
   const parts = readMission([dropped, ticket('tickets/01-invite.md', '01: Invite a member'), claim('tickets/01-invite.claim')])
-  expect(parts?.find(part => part.title === 'Next step')?.body).toEqual(['You gave up this Mission. Its files are still there.'])
+  expect(parts?.find(part => part.title === 'Ended')?.body).toEqual(['You gave up this Mission. Its files are still there.'])
   expect(parts?.find(part => part.title === 'Latest log entry')?.body).toEqual(['2026-12-22: Given up, because the shop closes'])
-  expect(readMission([dropped, log])?.map(part => part.title)).toEqual(['Goal', 'Next step', 'Left open (1)', 'Latest evidence'])
+  expect(readMission([dropped, log])?.map(part => part.title)).toEqual(['Goal', 'Ended', 'Last phase: Explore', 'Left open (1)', 'Finish line: not agreed yet', 'Latest evidence'])
 })
 
 // The line formats as the skills give them, with each <placeholder> filled in.
@@ -278,8 +299,8 @@ const written = (text: string, format: RegExp) => {
 test('reads the lines that planning-grill-plan and the workflow file rule write', () => {
   const entry = written(skill('plugins/lucid/skills/planning-grill-plan/SKILL.md'), /^ *- .*Open: .*$/m)
   const mark = written(skill('shared/references/workflow-files.md'), /Superseded on <[^>]*>: <[^>]*>/)
-  expect(open(plan(entry))?.body).toEqual(['a question that is still to ask'])
-  expect(open(plan(`${entry} ${mark}`))?.body).toEqual([])
+  expect(undecided(plan(entry))?.body).toEqual(['a question that is still to ask'])
+  expect(undecided(plan(`${entry} ${mark}`))).toBeUndefined()
 })
 
 test('reads a Mission that is dropped in the form of the workflow file rule', () => {
@@ -287,7 +308,7 @@ test('reads a Mission that is dropped in the form of the workflow file rule', ()
   const status = rule.match(/`(status: dropped)`/)?.[1] ?? '', entry = written(rule, /- <YYYY-MM-DD>: Dropped, because <[^>]*>/)
   const parts = readMission([{ name: 'mission.md', text: `---\n${status}\nnext: none\n---\n# A goal\n\n## Log\n\n${entry}\n` }])
   expect(parts?.slice(1)).toEqual([
-    { title: 'Next step', body: ['You gave up this Mission. Its files are still there.'] },
+    { title: 'Ended', body: ['You gave up this Mission. Its files are still there.'] },
     { title: 'Latest log entry', body: ["2026-12-20: Given up, because the user's reason"] },
   ])
 })
@@ -299,9 +320,11 @@ test('reads the lines that exploring-pursue-goal writes, and the script counts t
   const asked = [line('Goal'), line('Round'), line('Question'), line('Evidence')]
   expect(readMission([main, file(...asked)])).toEqual([
     { title: 'Goal', body: ['Heading goal'] },
-    { title: 'Round', body: ['1 of at most 3'] },
+    { title: 'Phase: Explore', body: ['no round yet · 1 question open'] },
+    NOTHING,
     { title: 'Next step', body: ['answer them'] },
-    { title: 'Open questions (1)', body: ['question'] },
+    { title: 'Open questions (1)', body: ['- question'] },
+    NO_CHECKS,
     { title: 'Latest evidence', body: ['claim, source'] },
   ])
   const root = mkdtempSync(join(tmpdir(), 'mission-count-'))
@@ -327,7 +350,7 @@ test('an open exploration comes before the expedition that it took over, and a f
 test('reads the conditions that dream-elicit-goal writes', () => {
   const text = skill('plugins/lucid/skills/dream-elicit-goal/references/dream-file.md')
   const lines = [written(text, /^ *## What would have to be true$/m), written(text, /^ *2\. .*Unchecked\.$/m)]
-  expect(open({ name: 'dream-x.md', text: lines.join('\n\n') })?.body).toEqual(['condition.'])
+  expect(partOf('Not checked yet', [main, { name: 'dream-x.md', text: lines.join('\n\n') }])?.body).toEqual(['condition.'])
 })
 
 test('finds what the script saved of a critique, a premortem, a problem and options, in both layouts', () => {
@@ -351,6 +374,62 @@ test('finds what the script saved of a critique, a premortem, a problem and opti
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+/** The files of a Mission on disk, as the pane reads them. */
+const onDisk = (mission: string): Files => placesOf(readFileSync(join(mission, 'mission.md'), 'utf8')).flatMap(at => existsSync(join(mission, at))
+  ? readdirSync(join(mission, at)).filter(one => one.endsWith('.md')).map(one => ({ name: `${at}${one}`, text: readFileSync(join(mission, at, one), 'utf8') })) : [])
+
+test('the pane says the same as the status line of a reply, in each phase and while a helper works', () => {
+  const root = mkdtempSync(join(tmpdir(), 'mission-same-')), mission = join(root, 'a'), index = join(mission, 'mission.md')
+  const put = (name: string, body: string, head = 'status: open') => {
+    mkdirSync(join(mission, name, '..'), { recursive: true })
+    writeFileSync(join(mission, name), `---\n${head}\nupdated: 2026-01-02\nnext: go on\n---\n${body}\n`)
+  }
+  const said = (phase: string) => save(parse(index, `phase: ${phase}\n`)).lines.at(-1)!.replace('status line: ', '')
+  const shown = () => {
+    const files = onDisk(mission), at = (title: string) => partOf(title, files)!
+    return [at('Phase').title.slice(7), ...at('Phase').body, at('Finish line').title.replace('F', 'f'), at('Waiting').title.replace('W', 'w')].join(' · ')
+  }
+  const same = (phase: string, line: string) => {
+    expect(said(phase)).toBe(line)
+    expect(shown()).toBe(line)
+    expect(lineOf(onDisk(mission), 'Still at work.')).toBe(line)
+    expect(lineOf(onDisk(mission), `**${line}**\n\nDone.`)).toBeUndefined()
+  }
+  try {
+    save(parse(index, 'goal: Late orders stand out\nnext: agree to the checks\nwaits-for: you\nphase: Dream\n'))
+    same('Dream', 'Dream · finish line: not agreed yet · waiting for you: 1 answer')
+    writeFileSync(index, readFileSync(index, 'utf8').replace('waits-for: you\n', '').replace('## Repos', '## Finish line\n\n- [x] It prints. 2026-01-02: seen on paper\n- [ ] Never: a paid order\n  is marked\n- Out: logins\n\n## Later\n\n- Colours. If it waits: it looks dull\n- Sound. Superseded on 2026-01-02: not wanted\n\n## Repos'))
+    put('research/exploration-a.md', 'Round: 1\nQuestion: Who marks?\nQuestion: Who marks, and when?\nQuestion: Which printer?')
+    same('Explore', 'Explore · round 1 of at most 3 · 3 questions open · finish line: 1 of 2 checks pass · waiting for you: nothing')
+    expect(partOf('Open questions', onDisk(mission))).toEqual({ title: 'Open questions (3)', body: ['Who marks?', 'Who marks, and when?', 'Which printer?'] })
+    expect(partOf('Finish line', onDisk(mission))?.body).toEqual(['✓ It prints', '○ Never: a paid order is marked'])
+    expect(partOf('Later', onDisk(mission))).toEqual({ title: 'Later (1)', body: ['Colours. If it waits: it looks dull'] })
+    put('research/exploration-a.md', 'Round: 1\nQuestion: Who marks\nQuestion: Who marks, and when?\nAnswered: Who marks, and when?, the clerk', 'status: done')
+    expect(partOf('Open questions', onDisk(mission))?.body).toEqual(['Who marks'])
+    put('planning/decisions/01-store.md', '# 01: Which store?', 'status: open\nwaits-for: you')
+    put('planning/decisions/02-day.md', '# 02: Which day?')
+    put('planning/plan.md', '- 2026-01-02: Open: who pays?\n- 2026-01-02: Open: which size?', 'status: open\nwaits-for: you')
+    same('Plan', 'Plan · 0 decisions made, 4 open · finish line: 1 of 2 checks pass · waiting for you: 3 answers')
+    expect(partOf('Waiting', onDisk(mission))?.body).toEqual(['01: Which store?: go on', 'who pays?', 'which size?'])
+    expect(partOf('Open decisions', onDisk(mission))?.body).toEqual(['who pays?', 'which size?', '01: Which store?', '02: Which day?'])
+    for (const name of ['planning/decisions/01-store.md', 'planning/decisions/02-day.md', 'planning/plan.md']) put(name, '', 'status: done')
+    for (const n of [1, 2]) put(`building/tickets/0${n}-a.md`, '', n === 1 ? 'status: done' : 'status: open')
+    same('Build', 'Build · 1 of 2 tickets · finish line: 1 of 2 checks pass · waiting for you: nothing')
+    put('building/tickets/03-a.md', '')
+    same('Build', 'Build · 1 of 3 tickets (was 2) · finish line: 1 of 2 checks pass · waiting for you: nothing')
+    for (const status of ['done', 'dropped']) {
+      const over = onDisk(mission).map(f => f.name === 'mission.md' ? { ...f, text: f.text.replace('status: open', `status: ${status}`) } : f)
+      expect(lineOf(over, 'Done.')).toBeUndefined()
+      expect(partOf('Last phase: Build', over)?.body).toEqual(['1 of 3 tickets (was 2)'])
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('a Mission from before the phase was kept shows no phase, and guesses none', () => {
+  expect(readMission([main, plan('')])?.some(part => /hase/.test(part.title))).toBe(false)
+  expect(lineOf([main, plan('')], 'Done.')).toBeUndefined()
 })
 
 test('finds the Mission files that a tool call names', () => {
