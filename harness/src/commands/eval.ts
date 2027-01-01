@@ -6,6 +6,7 @@ import { noHook } from "../core/home";
 import { PLUGIN_ROOT, REPO_ROOT, SKILLS_DIR, SKILLS_PREFIX } from "../core/paths";
 import { BASELINE_FILE, checkStatic, parseBaseline } from "../eval/baseline";
 import { changedSkills } from "../eval/changed";
+import { formatLoad, loadCases } from "../eval/load";
 import { type Budget, estimateEvals, formatEstimate, formatEvalReport, formatSummary, runEvals } from "../eval/run";
 import { type Kind, KINDS } from "../eval/stage";
 import { loadCorpus } from "../lint/corpus";
@@ -37,13 +38,14 @@ const typed = (args: string[]) => args.map((a) => (/^[\w./:@^~=-]+$/.test(a) ? a
 export const evalCommand: Command = {
   path: ["eval"],
   summary:
-    "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--cap <usd>: lower the cap of the budget] [--json]. It shows the runs and the most they can cost, and starts nothing. With --paid it costs money and runs them. eval --static checks the static Baselines and eval --estimate shows only the plan; both are free, also next to --paid.",
+    "Run Evals: eval [skill...] [--changed <commit>: the skills changed since that commit, then the Smoke Set] [--summary <file>: add a Markdown summary to it] [--budget local|ci|nightly|release] [--kind trigger|quality] [--case <folder name>]... [--model fable|opus|sonnet|haiku]... [--runs n] [--control: also run the quality cases with no skill, and report Uplift] [--concurrency 1-8] [--cap <usd>: lower the cap of the budget] [--json]. It shows the runs and the most they can cost, and starts nothing. With --paid it costs money and runs them. eval --static checks the static Baselines, eval --load loads each case and runs its scaffold as a paid run does, with no model, and eval --estimate shows only the plan; all are free, also next to --paid.",
   tool: "eval",
   async run(args) {
     let budget: Budget = "local";
     let runs: number | undefined;
     let json = false;
     let staticOnly = false;
+    let load = false;
     let estimate = false;
     let paid = false;
     let control = false;
@@ -59,6 +61,7 @@ export const evalCommand: Command = {
       const a = args[i]!;
       if (a === "--json") json = true;
       else if (a === "--static") staticOnly = true;
+      else if (a === "--load") load = true;
       else if (a === "--estimate") estimate = true;
       else if (a === "--control") control = true;
       else if (a === "--changed") {
@@ -134,6 +137,13 @@ export const evalCommand: Command = {
       const bad = results.filter((r) => r.result === "mismatch");
       const message = json ? JSON.stringify(results) : `${results.map((r) => `${r.skill}: static Baseline ${r.result}`).join("\n") || "no skills"}\n${denylistNote(report.denylist)}`;
       return { ok: bad.length === 0, message, data: results };
+    }
+
+    if (load) {
+      const claude = claudeCommand();
+      if (!claude && !Bun.which("claude")) return { ok: false, message: "--load needs Claude Code, which was not found" };
+      const r = await loadCases({ pluginRoot: PLUGIN_ROOT, repoRoot: REPO_ROOT, skills, kinds: kinds.length ? kinds : undefined, cases: only, claude });
+      return { ok: r.problems.length === 0, message: json ? JSON.stringify(r) : formatLoad(r), data: r };
     }
 
     const config = loadConfig();

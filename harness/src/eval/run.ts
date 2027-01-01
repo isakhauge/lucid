@@ -226,7 +226,7 @@ const addResolved = (i: Invocation, models: string[]) => {
  * Removes the temp folder `e-*` that holds a run's `out/trace.jsonl`, and nothing else: any other path is left alone.
  * The tool makes the folder and parts of it read-only, so write access is given back first.
  */
-function removeRunTemp(tracePath: string): void {
+export function removeRunTemp(tracePath: string): void {
   const out = dirname(tracePath);
   const temp = dirname(out);
   if (basename(tracePath) !== "trace.jsonl" || basename(out) !== "out" || !basename(temp).startsWith("e-") || !existsSync(temp)) return;

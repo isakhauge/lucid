@@ -3,10 +3,21 @@
 ## Unreleased
 
 ### What changed
-New in this version, and not proven in daily use:
+**Building goes in small pieces now.** This is new, and nothing proves yet that it is better than before.
+- **Each ticket has a branch and a pull request of its own**, and Lucid asks about each merge alone, also after "yes to all". Before, all tickets went onto one branch that you got at the end. At most two are built at a time.
+- **One review, one repair, one second look.** If something serious is left, Lucid stops and asks you.
+- **A final check by a helper that did not build.** When the last ticket is merged, it tries each check of your finish line and shows what it ran.
+- **Copies go after a merge.** Lucid asks once for each Mission whether to remove the worktree and its local branch, and keeps whatever is not saved or not merged. It asks before an ignored file such as `.env` goes with a worktree.
+- **A ticket that waits for your answer is free again**, so another session can take it. It no longer looks as if somebody works on it.
+- **A trial can use a real database**, one of its own with made-up data. Lucid keeps the answer and deletes the copy.
+- **`/lucid:planning` asks up to four decisions at once**, after it looked up the missing facts.
+- **Fixed:** the links to sources at the end of an exploration could lead nowhere.
+
+**The Mission pane and the replies agree.** This is new too, and not proven in daily use.
 - **The Mission pane shows the same status as the replies**: the phase and how far it is, each check of the finish line, what waits for you, and the Later list. Both count with the same code. While Lucid explores, the pane lists the open questions of the round.
 - **A reply on the Mission without the status line gets it underneath**, from the files and not from Claude. This is for short replies while helpers work. It needs the Mission pane.
 - **Repaired: a decision no longer counts twice in planning** when a ticket of a decision map and the plan both hold it. One that is worded differently in the two, and names no ticket, can still count twice.
+- **Repaired: no false status line** for saved work without a `mission.md`. It said that nothing was open. Lucid now says why there is none.
 - Two files that wait for the same answer from you now count as one answer.
 
 ## 0.20.0 - 2026-12-31

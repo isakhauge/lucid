@@ -21,7 +21,7 @@ status: open
 updated: <YYYY-MM-DD HH:MM>
 next: <the next step, in one line>
 blocked-by: <the numbers of the tickets it waits for, such as 01, 03, or none>
-claimed: <YYYY-MM-DD HH:MM>, branch `<branch>` into `<integration branch>`, <full path of the checkout>, session <ID>
+claimed: <YYYY-MM-DD HH:MM>, branch `<branch>` into `<the branch it is merged into>`, <full path of the checkout>, session <ID>
 ---
 # <NN>: <title>
 
@@ -38,8 +38,8 @@ claimed: <YYYY-MM-DD HH:MM>, branch `<branch>` into `<integration branch>`, <ful
 
 A build ticket has a line that says where it is built:
 
-- "Checkout: shared": in the one worktree that the Mission has of the repo, one ticket after another. Older tickets say "Checkout: current" and mean the same.
 - "Checkout: worktree, branch `<branch>`": in a worktree of its own, on that branch.
+- "Checkout: shared": in the project's folder, when it has no git repo. In older tickets, which also say "Checkout: current", it means the one worktree that the Mission has of the repo.
 
 `status` is `open`, `done` or `dropped`. A ticket that the user gave up is `dropped`, and says why under "Result": to them, say "given up". One that is opened again keeps its result, and gets the entry `- <YYYY-MM-DD HH:MM>: Opened again, because <reason>` under "Progress".
 

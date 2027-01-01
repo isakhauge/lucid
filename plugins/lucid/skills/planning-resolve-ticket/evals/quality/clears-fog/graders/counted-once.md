@@ -1,6 +1,7 @@
 ---
-type: llm
+type: regex
 tag: Task
-focus: files
+target: trace
+match: not_contains
+pattern: '- \d{4}-\d\d-\d\d: Decided: (?=(?:(?!\\n(?! ))(?:[^"\\]|\\.))*(?:Osaka|partner))(?:(?!\\n(?! )|decisions\/01-[\w-]+\.md\))(?:[^"\\]|\\.))*(?:\\n(?! )|")'
 ---
-PASS when no `plan.md` was written, or each entry in it with "Decided:" that answers the question of ticket 01 ends with the file of that ticket in brackets, such as `(decisions/01-shipping.md)`. FAIL when such an entry names no ticket.

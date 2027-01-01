@@ -66,6 +66,8 @@ To compare two ways, ask for both: "try both with real code". Each version gets 
 
 The last one builds the chosen version new, with tests. The prototype's branch is never merged. Lucid names each part that it took over, and asks before it merges.
 
+To settle a technical question, such as whether a database is fast enough, ask for a trial. It gets a database of its own with made-up data, never yours, and follows the same rules about the wall. Lucid keeps the answer and deletes the copy.
+
 ## From an idea to finished work
 
 Four commands lead there. Each one ends by naming the next, and a phase with nothing to do is skipped.
@@ -82,6 +84,8 @@ Four commands lead there. Each one ends by naming the next, and a phase with not
 **The finish line** is three to five checks that say when the goal is reached, and what is not part of it. One of them says what must never go wrong. If you bring a goal, `/lucid:dream` settles only this. Nobody but you changes it, and a good time to do so is when you approve the plan.
 
 **Exploring** takes three rounds at most. Lucid chooses the questions and answers several at the same time. It lets one in only when a check depends on it. Its reply at the end lists them, with why it chose each. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
+
+**Building** goes ticket by ticket. Each one is a small change on a branch of its own, with a pull request if your repo has a host. Lucid builds at most two at a time, reviews each one once, repairs once and looks once more at the repair. If something serious is left, it stops and asks you. Then it asks about the merge of this one ticket, and goes on with work that does not depend on your answer. When the last ticket is merged, a helper that built none of it tries each check of the finish line, and you see what it ran. A check that fails becomes one new ticket or a question to you.
 
 **The Later list** holds good ideas that no check needs, each with what goes wrong if it waits. You see it when you approve the plan and again at the end.
 
@@ -139,13 +143,13 @@ Nothing starts before you answer. If you name the step yourself, such as "do tic
 
 **Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. You can give a ticket back when you stop halfway. Before you give up a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
 
-When `/lucid:planning` splits a plan into tickets, it also decides where to build each one: in one worktree that the tickets share, or in its own when tickets can run side by side. It creates no worktree itself. `/lucid:building` creates them inside the Mission when you ask it to build the whole set, and it asks you first.
+When `/lucid:planning` splits a plan into tickets, it gives each one a branch of its own, and says which can be built at the same time. It creates no worktree itself. `/lucid:building` creates them inside the Mission when you ask it to build the whole set, and it asks you first. With several decisions open, `/lucid:planning` asks up to four at once, each with its recommendation, when none depends on another.
 
 When a decision or a term should outlive the plan, `/lucid:planning` offers to record it as an ADR or in your Glossary.
 
 ### Your checkout
 
-When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder.
+When Lucid edits files in a git repo, such as code, tests, an ADR or your Glossary, it leaves your checkout alone and works in a worktree inside the Mission, on a branch of its own. It commits there, then asks whether to merge the branch, open a pull request or leave it. To look at the work, open the worktree's folder. After the first merge of a Mission, Lucid asks once whether to remove the worktree and its local branch, now and after each later merge. It keeps both while they hold anything that is not saved or not merged.
 
 Some things do happen in your own checkout:
 
