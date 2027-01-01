@@ -14,9 +14,9 @@ A reviewer who was not there knows what the change does, why, and how far it was
 
 ## Moves
 
-Input: a branch with commits to share, a pull request whose text or commits are out of date, or findings to post on one. The same steps hold for a host that calls it a merge request.
+Input: a branch with commits to share, a pull request whose text or commits are out of date, one to merge, or findings to post on one. The same steps hold for a host that calls it a merge request.
 
-1. Check the input. If the work is not committed yet, say so and stop: the Front Door routes the request. The same holds when the commits sit on the main branch and need a branch of their own. To post findings on a pull request, show the text, post it when the user agrees, and go to step 8. If other uncommitted work is in the checkout, say that it will not be part of the pull request. Done when the input is a branch with commits.
+1. Check the input. If the work is not committed yet, say so and stop: the Front Door routes the request. The same holds when the commits sit on the main branch and need a branch of their own. To post findings on a pull request, show the text, post it when the user agrees, and go to step 8. To merge one, check that the user said yes to this one, that the host's checks pass and that nothing conflicts. Then merge it as the project's history shows, and go to step 8. Otherwise say what stands in the way. If other uncommitted work is in the checkout, say that it will not be part of the pull request. Done when the input is a branch with commits.
 2. Find the remote, the base branch and the tool for the host, such as `gh` or `glab`. Take the base that the user named, otherwise the one the branch started from. Check whether the branch already has a pull request: then update that one. Done when you know the base, and whether the pull request is new.
 3. Read every commit and the whole diff from the base. Find the reason for the change in the ticket, the issue or the conversation. If the diff holds a secret, or work that does not belong to this change, say so and ask before you push. Done when you can say what changes for a user, an operator or another system, and why.
 4. Write the title and the text. Use the project's pull request template if it has one. Otherwise give, in this order:
