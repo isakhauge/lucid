@@ -29,5 +29,5 @@ The compressed text, in the file or the reply, with every fact of the list prese
 
 ## Failure modes
 
-- **Softened claim**: "may have lowered" becomes "lowers". Fix: in pass 3, check strength, tense and scope, not only presence.
+- **Overclaim**: "may have lowered" becomes "lowers". Fix: in pass 3, check strength, tense and scope, not only presence.
 - **Lost negation or condition**: "only when" or "not" cut as filler. Fix: in pass 1, list each as its own fact.
