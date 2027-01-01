@@ -281,7 +281,7 @@ You get a version in a worktree, and Lucid says what it can reach when it runs. 
 
 Then `/lucid:planning` settles the choices that are left, and `/lucid:building` does the work. Skip a step that has nothing to do: a small, clear job goes straight to `/lucid:building`. The guide [describes all four](docs/guide.md#from-an-idea-to-finished-work).
 
-This workflow is new and not proven: no comparison shows yet that it is better than the one before. It replaces `/lucid:expedition`, where you picked each next question yourself.
+This workflow is new and not proven: no comparison shows yet that it is better than the one before. It took the place of `/lucid:expedition`, which is gone. There, you picked each next question yourself.
 
 ## Pick up where you left off
 

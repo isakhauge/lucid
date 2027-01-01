@@ -95,7 +95,7 @@ Four commands lead there. Each one ends by naming the next, and a phase with not
 
 **"Go on until you need me"** makes Lucid take the answers that it recommends, and tell you which. It still stops before a merge, publishing, deleting, a cost or a new finish line. That is also so after "yes to all".
 
-**You have an expedition from before?** `/lucid:expedition` still works for now, says the new name and starts exploring. A finished one stays as it is. For an open one, Lucid first settles the finish line with you, and then you hand it over to planning, go on or give it up.
+**You have an expedition from before?** Use `/lucid:exploring`: the command `/lucid:expedition` is gone. A finished one stays as it is. For an open one, Lucid first settles the finish line with you, and then you hand it over to planning, go on or give it up.
 
 This workflow is new, and nothing proves yet that it is better than the one before.
 

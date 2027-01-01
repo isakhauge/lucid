@@ -152,9 +152,9 @@ test('the map is of the Plugin this file is part of, by Skill Domain under its F
   expect(live.nodes.filter(node => ['door', 'typed', 'internal'].includes(node.kind)).map(node => node.id).sort())
     .toEqual(readdirSync(join(PLUGIN, 'skills')).filter(name => existsSync(join(PLUGIN, 'skills', name, 'SKILL.md'))).sort())
   const doors = live.nodes.filter(node => node.kind === 'door').map(node => node.id).sort()
-  // `handoff` is an extra Front Door of `workspace`, and `expedition` the old name of `exploring`, so they have no Skill Domain of their own.
-  expect([...live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id), 'handoff', 'expedition'].sort()).toEqual(doors)
-  expect(live.nodes.filter(node => node.isOld).map(node => node.id)).toEqual(['expedition'])
+  // `handoff` is an extra Front Door of `workspace`, so it has no Skill Domain of its own.
+  expect([...live.domains.filter(d => !d.id.startsWith(':')).map(d => d.id), 'handoff'].sort()).toEqual(doors)
+  expect(live.nodes.filter(node => node.isOld).map(node => node.id)).toEqual([])
   expect(live.nodes.find(node => node.id === 'handoff')!.domain).toBe('workspace')
   expect(live.nodes.find(node => node.id === 'inventory-map-skills')!.kind).toBe('internal')
   expect(live.edges).toContainEqual({ a: 'authoring', b: 'authoring-scope-skill', k: 'routes' })

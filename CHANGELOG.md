@@ -2,23 +2,33 @@
 
 ## Unreleased
 
-### What changed
-**Building goes in small pieces now.** This is new, and nothing proves yet that it is better than before.
+Lucid is still in beta: how it works, and its commands, may change between versions.
+
+- **`/lucid:expedition` is gone.** Use `/lucid:exploring` instead. It can also go on with an open expedition from before.
+
+#### Building goes in small pieces
+
+This is new, and nothing proves yet that it is better than before.
+
 - **Each ticket has a branch and a pull request of its own**, and Lucid asks about each merge alone, also after "yes to all". Before, all tickets went onto one branch that you got at the end. At most two are built at a time.
 - **One review, one repair, one second look.** If something serious is left, Lucid stops and asks you.
 - **A final check by a helper that did not build.** When the last ticket is merged, it tries each check of your finish line and shows what it ran.
-- **Copies go after a merge.** Lucid asks once for each Mission whether to remove the worktree and its local branch, and keeps whatever is not saved or not merged. It asks before an ignored file such as `.env` goes with a worktree.
-- **A ticket that waits for your answer is free again**, so another session can take it. It no longer looks as if somebody works on it.
+- **Lucid offers to clean up after a merge.** It asks once for each Mission whether to remove the worktree and its local branch, and keeps whatever is not saved or not merged. It asks before an ignored file such as `.env` goes with a worktree.
+- **A ticket that waits for your answer is free again**, so another session can take it.
 - **A trial can use a real database**, one of its own with made-up data. Lucid keeps the answer and deletes the copy.
 - **`/lucid:planning` asks up to four decisions at once**, after it looked up the missing facts.
 - **Fixed:** the links to sources at the end of an exploration could lead nowhere.
 
-**The Mission pane and the replies agree.** This is new too, and not proven in daily use.
-- **The Mission pane shows the same status as the replies**: the phase and how far it is, each check of the finish line, what waits for you, and the Later list. Both count with the same code. While Lucid explores, the pane lists the open questions of the round.
-- **A reply on the Mission without the status line gets it underneath**, from the files and not from Claude. This is for short replies while helpers work. It needs the Mission pane.
-- **Repaired: a decision no longer counts twice in planning** when a ticket of a decision map and the plan both hold it. One that is worded differently in the two, and names no ticket, can still count twice.
-- **Repaired: no false status line** for saved work without a `mission.md`. It said that nothing was open. Lucid now says why there is none.
-- Two files that wait for the same answer from you now count as one answer.
+#### The Mission pane and the replies agree
+
+This is new too, and not proven in daily use.
+
+- **The Mission pane shows the same status as the replies**: the phase and how far it is, each check of the finish line, what waits for you, and the Later list. While Lucid explores, it lists the open questions of the round.
+- **A short reply without the status line gets it underneath**, counted from the saved files. This needs the Mission pane.
+- **Two files that wait for the same answer from you** now count as one answer.
+- **Fixed:** planning no longer counts a decision twice when a ticket and the plan both hold it. If the two are worded differently and name no ticket, it still can.
+- **Fixed:** saved work without a `mission.md` no longer gets a status line that says nothing is open. Lucid now says why there is none.
+- **Known fault:** the status line does not count a question about the clean-up.
 
 ## 0.20.0 - 2026-12-31
 
