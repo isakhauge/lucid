@@ -104,7 +104,7 @@ Four skills lead there. Each one ends by naming the next, and a phase with nothi
 
 **You have an expedition from before?** Use `exploring`: it took its place. A finished one stays as it is. For an open one, Lucid first settles the finish line with you, and then you hand it over to planning, go on or give it up.
 
-This workflow is new, and nothing proves yet that it is better than the one before.
+This workflow is new, and no comparison shows yet that it works better than going without it.
 
 ## Missions
 

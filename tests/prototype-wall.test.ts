@@ -1,6 +1,6 @@
 // What Lucid says about a running prototype, tried with one that does its best to get out. It runs without a wall first,
 // which shows that this test would notice, and then behind the wall as run.ts starts it. A way out that is not in KNOWN
-// fails the test. Do not add one without a look at LABEL in run.ts and at ADR 0022: they may claim no more than holds here.
+// fails the test. Do not add one without a look at LABEL in run.ts and at ADR 0006: they may claim no more than holds here.
 //
 // It needs `srt` in the version that run.ts names, and is skipped without it. LUCID_TEST_WALL=1 makes it a must, as in CI.
 import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";

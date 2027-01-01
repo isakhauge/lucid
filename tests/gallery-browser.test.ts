@@ -1,7 +1,7 @@
 // What the gallery says about a page, tried in Chrome with pages that do their best to get out. Every page runs three
 // times: as it is, prepared but opened by itself, and in the gallery. The first run shows that this test would notice.
 // A way out that is not in KNOWN fails the test. Do not add one without a look at LABEL and WARNING in look.ts and at
-// ADR 0021: they may claim no more than what holds here.
+// ADR 0005: they may claim no more than what holds here.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { createSocket } from "node:dgram";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { shared, skill } from "./texts";
 
-/** How building and planning run in small pieces (ADR 0030): the sentences that several skills rely on. */
+/** How building and planning run in small pieces (ADR 0008): the sentences that several skills rely on. */
 
 /** The numbered step of a skill, with the lines indented under it. */
 const step = (text: string, number: number) => text.match(new RegExp(`^${number}\\. .*(?:\\n(?: {3}.*)?(?=\\n|$))*`, "m"))?.[0] ?? "";

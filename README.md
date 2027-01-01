@@ -235,7 +235,7 @@ Use the exploring skill: turn off TLS 1.0 in our web service without cutting off
 
 Then `planning` settles the choices that are left, and `building` does the work. Skip a step that has nothing to do: a small, clear job goes straight to `building`. The guide [describes all four](docs/guide.md#from-an-idea-to-finished-work).
 
-This workflow is new and not proven: no comparison shows yet that it is better than the one before. It took the place of the older expeditions. There, you picked each next question yourself.
+This workflow is new and not proven: no comparison shows yet that it works better than going without it.
 
 ## Pick up where you left off
 
@@ -275,7 +275,7 @@ The `inventory` skill opens a local page that shows every skill, and how the ski
 
 [CONTRIBUTING.md](CONTRIBUTING.md) follows one small change from setup to pull request.
 
-Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, which this page calls helpers, or to Front Doors of lower Layers. A Skill Domain can have more than one: `workspace` and `handoff` share one. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](docs/adr/0008-domain-layering.md) and [ADR 0020](docs/adr/0020-a-skill-domain-can-have-several-front-doors.md) give the reasons, [ADR 0031](docs/adr/0031-lucid-is-neutral-and-has-no-harness.md) says why Lucid is tied to no agent or model, and [`layers.yaml`](plugins/lucid/skills/inventory/assets/layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
+Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, which this page calls helpers, or to Front Doors of lower Layers. A Skill Domain can have more than one: `workspace` and `handoff` share one. [ADR 0002](docs/adr/0002-skill-domains-have-layers-and-one-owner-per-concern.md) gives the reasons, [ADR 0001](docs/adr/0001-lucid-is-neutral.md) says why Lucid is tied to no agent or model, and [`layers.yaml`](plugins/lucid/skills/inventory/assets/layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
 
 ## Inspired by
 
@@ -284,8 +284,8 @@ The ideas below inspired Lucid. No text of an outside skill is copied: the words
 - **[Matt Pocock's skills](https://github.com/mattpocock/skills)**: the idea of grilling a person on a plan. Eight more parts of Lucid have a counterpart there: [building test-first](https://github.com/mattpocock/skills/tree/main/skills/engineering/tdd), [building a set of tickets](https://github.com/mattpocock/skills/tree/main/skills/engineering/implement-spec), [prototypes](https://github.com/mattpocock/skills/tree/main/skills/engineering/prototype), [code review](https://github.com/mattpocock/skills/tree/main/skills/engineering/code-review), [the search for weak architecture](https://github.com/mattpocock/skills/tree/main/skills/engineering/improve-codebase-architecture), [working through decision tickets](https://github.com/mattpocock/skills/tree/main/skills/engineering/wayfinder), [questionnaires](https://github.com/mattpocock/skills/tree/main/skills/productivity/to-questionnaire) and [handoffs](https://github.com/mattpocock/skills/tree/main/skills/productivity/handoff).
 - **[Refactoring](https://martinfowler.com/books/refactoring.html)**, the book by Martin Fowler: the names of the code smells that a code review looks for.
 - **[ASD-STE100 Simplified Technical English](https://www.asd-ste100.org/)**: the writing rules that `language` follows to make English plain. Lucid does not use its dictionary, so the result is not STE-compliant.
-- **[Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978)**, by Dylan Zhang et al.: support for keeping the records of a Mission as they are, and adding to them instead of rewriting them ([ADR 0012](docs/adr/0012-missions-hold-all-saved-work.md)).
-- **[Language Model Goal Selection Differs from Humans' in a Self-Directed Learning Task](https://arxiv.org/abs/2603.03295)**, by Gaia Molinaro et al.: a reason why the first version of exploring let the user pick each next question ([ADR 0013](docs/adr/0013-expedition-and-dream-are-two-skill-domains.md)). Lucid now picks those questions itself, but only the user picks the goal ([ADR 0029](docs/adr/0029-one-workflow-of-four-phases-with-an-agreed-end.md)).
+- **[Useful Memories Become Faulty When Continuously Updated by LLMs](https://arxiv.org/abs/2605.12978)**, by Dylan Zhang et al.: support for keeping the records of a Mission as they are, and adding to them instead of rewriting them ([ADR 0003](docs/adr/0003-a-mission-holds-all-saved-work-for-one-goal.md)).
+- **[Language Model Goal Selection Differs from Humans' in a Self-Directed Learning Task](https://arxiv.org/abs/2603.03295)**, by Gaia Molinaro et al.: a reason why only you pick the goal and its finish line, also where Lucid picks the questions ([ADR 0008](docs/adr/0008-one-workflow-of-four-phases-with-an-agreed-end.md)).
 
 ## License
 

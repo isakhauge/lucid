@@ -1,4 +1,4 @@
-# The Layer Registry: every Skill Domain, its Layer and its concern (ADR 0008).
+# The Layer Registry: every Skill Domain, its Layer and its concern (ADR 0002).
 # Layer 0 is the foundation; a higher Layer is more abstract. A skill Delegates to or References only its own
 # Skill Domain and the Front Doors of lower Layers. `card` is what the skill map says of a Front Door, in words for the
 # user; a description is written for agents, and does not repeat it.

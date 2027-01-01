@@ -4,10 +4,10 @@ How Lucid is built. The [ADRs](adr/) give the reasons behind the decisions that 
 
 ## 1. Principles
 
-- **Neutral.** A skill is plain text in the open [Agent Skills](https://agentskills.io) format. It names no model, no agent and no tool that only one agent has. It asks for an ability, such as subagents, and says what to do without it ([ADR 0031](adr/0031-lucid-is-neutral-and-has-no-harness.md)).
+- **Neutral.** A skill is plain text in the open [Agent Skills](https://agentskills.io) format. It names no model, no agent and no tool that only one agent has. It asks for an ability, such as subagents, and says what to do without it ([ADR 0001](adr/0001-lucid-is-neutral.md)).
 - **One verb, one deliverable.** Every skill does one job and belongs to one Skill Domain.
 - **Users see only Front Doors.** A Front Door sends each request to an Internal Skill of its own, or to a Front Door of a lower Layer. One with a single job, such as `ask`, does it itself, so that the agent reads one file less.
-- **Dependencies point downward.** A skill links only to its own Skill Domain and to Front Doors of lower Layers ([ADR 0008](adr/0008-domain-layering.md)).
+- **Dependencies point downward.** A skill links only to its own Skill Domain and to Front Doors of lower Layers ([ADR 0002](adr/0002-skill-domains-have-layers-and-one-owner-per-concern.md)).
 - **A human decides.** A merge, a deletion and a new finish line wait for a yes. So does a plan, and each choice in it that the user would notice or mind is asked, unless they say "enough".
 - **One source of truth.** Terms are in the Glossary, Skill Domains and Layers in `layers.yaml`, and decisions in ADRs.
 

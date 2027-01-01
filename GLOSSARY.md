@@ -71,9 +71,6 @@ The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of
 **exploring**:
 The Skill Domain of finding what is true and what is possible for a goal, in at most three rounds of questions that its **finish line** waits for. Its output is facts and possible ways, with none chosen. Unlike **inquiry**, which answers the question it is given, it finds the questions too. Its Identity Hook is _basecamp-to-summit expedition_.
 
-**expedition**:
-The old name of **exploring**. An expedition in an older Mission is a log of stages, where the user picked each next question.
-
 **dream**:
 The Skill Domain of settling what the user wants and when it is done. Without a goal, it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal with a **finish line**. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
 
@@ -171,19 +168,3 @@ _Avoid_: vocabulary list
 **Release**:
 A version of Lucid: a number in `plugin.json`, its section in `CHANGELOG.md` and a tag.
 _Avoid_: version cut
-
-## Flagged ambiguities
-
-Append-only. Each entry records a word that meant two things and how it was resolved.
-
-- **research** was both a planned Domain and an activity. Resolved: the Domain is **inquiry**; "research" is an activity inside it.
-- **router** described both the Front Door and any skill that dispatches work. Resolved: the Domain-level router is the **Front Door**; "router" stays an everyday word.
-- **plugin** was both an everyday word and the name for this one. Resolved: **Plugin** (capitalized) is Lucid; lowercase "plugin" is the form in which some agents install it. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
-- **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by a skill that Delegates to it.
-- **grilling** a person on a plan was listed under **inquiry**, whose output is knowledge, but it settles decisions. Resolved: it belongs to **planning**. Asking a person for the concepts they use stays in **inquiry**.
-- **session** was proposed as the name for a goal and its saved state, and it already means one sitting with an agent. Resolved: the goal and its state are a **Mission**; "session" stays an everyday word for one sitting.
-- **clear** meant to delete Missions and handoffs for good, and in some agents a command of that name only empties the chat. Resolved: Lucid says "delete" to a user. `clear` stays in the names of skills, and a user who says it still gets there, with the same question before anything is deleted.
-- **drop** and **toss** sound like deleting, and both keep the files. Resolved: a user "gives up" a Mission, an expedition, a plan or a **Ticket**, and "sets aside" a version (**Set aside**). Files keep the value `dropped`, and the skill keeps `toss` in its name.
-- **release** meant both a plugin version and to end the claim on a Ticket. Resolved: a **Release** is the version, and a Ticket is "given back". A claim is no longer called quiet, nor its session gone: Lucid asks "Is it still open in another window?"
-- **rival** meant a second version of a design and a second answer to a question. Resolved: "the other versions" and "possible answers". Older logs still have the word.
-- **harness** meant Lucid's own linter and eval runner, and also the program around a model. Resolved: Lucid has no harness of its own any more, and the program around a model is the "agent" or the "platform".

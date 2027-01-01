@@ -395,7 +395,7 @@ export function suite(root: string): { plugin: { name: string, description: stri
     }
   }
 
-  // The Layer rule (ADR 0008): a skill links only to its own Skill Domain and to Front Doors of lower Layers. A group
+  // The Layer rule (ADR 0002): a skill links only to its own Skill Domain and to Front Doors of lower Layers. A group
   // with no Layer has nothing to compare, so its links break nothing.
   const byId = new Map(nodes.map(node => [node.id, node]))
   for (const edge of edges) {

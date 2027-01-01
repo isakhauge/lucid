@@ -17,6 +17,7 @@
 - **Planning challenges an answer with a bad consequence**, once, and says what the consequence is. If you keep the answer, the plan notes the risk.
 - **Say "enough" to end the questions of a plan.** Lucid then takes its own recommendations for what is still open, and you still confirm the summary.
 - The README says who inspired Lucid.
+- **The ADRs start afresh**: eight of them say what holds today, in place of 31 that also described what is gone.
 
 ## 0.21.0 - 2027-01-01
 
