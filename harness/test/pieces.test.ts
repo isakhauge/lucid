@@ -28,6 +28,7 @@ test("a merge is asked alone, and a yes to everything is no yes to it", () => {
   expect(step(deliver, 6)).toContain("ask for this one merge, in a question of its own");
   expect(deliver).toContain("- Each merge needs a yes of its own. One given before the ticket was finished, or to everything, is none.");
   expect(step(deliver, 7)).toContain("go on only with tickets that do not depend on it");
+  expect(step(deliver, 6)).toContain("run the checks, and only if they pass, have a pull request's branch pushed and merge.");
   // The next ticket starts before the question, because a dialog holds the session up.
   expect(step(deliver, 6).indexOf("start it first")).toBeGreaterThan(0);
   expect(step(deliver, 6).indexOf("start it first")).toBeLessThan(step(deliver, 6).indexOf("ask for this one merge"));
@@ -35,7 +36,7 @@ test("a merge is asked alone, and a yes to everything is no yes to it", () => {
 
 test("one review, one repair and one second look stand in one place, and the building skills point there", () => {
   const rule = shared("checks.md");
-  expect(rule).toContain("No second repair follows. If something serious is left after step 4, offer no merge, say what it is, and ask the user");
+  expect(rule).toContain("No second repair follows. If something serious is left after step 4, the change is neither merged nor offered, also on an earlier request. Say what it is, and ask the user");
   expect(step(rule, 1)).toContain("full checks of the project once, before the review");
   expect(step(rule, 3)).toContain("run only the tests that it concerns. Then run the full checks once more.");
   for (const name of ["building-deliver-tickets", "building-implement-change"]) expect(skill(name)).toContain("[the check rule](references/checks.md)");
@@ -107,7 +108,7 @@ test("a ticket with something serious left is not offered, and one built alone c
   expect(alone).toContain("close it once its branch is merged, or at once where no merge follows");
   const text = skill("building-implement-change");
   expect(step(text, 10)).not.toContain("settle the ticket");
-  expect(step(text, 12)).toContain("With something serious left, offer no merge.");
+  expect(step(text, 12)).toContain("With something serious left, do not merge or offer to, even if asked.");
 });
 
 test("the next ticket starts from what was merged on the host", () => {

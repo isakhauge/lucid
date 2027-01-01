@@ -13,7 +13,7 @@ Each ticket gets this once, and so does any other change that the user wants rev
 
 If the review finds nothing serious, steps 3 and 4 fall away. A check of the host that fails because of the change is a serious finding too.
 
-No second repair follows. If something serious is left after step 4, offer no merge, say what it is, and ask the user: cut the ticket into a smaller piece, or make the decision that is missing. Recommend one. Name the other findings in the report, and repair none of them unasked.
+No second repair follows. If something serious is left after step 4, the change is neither merged nor offered, also on an earlier request. Say what it is, and ask the user: cut the ticket into a smaller piece, or make the decision that is missing. Recommend one. Name the other findings in the report, and repair none of them unasked.
 
 ## The final check
 
