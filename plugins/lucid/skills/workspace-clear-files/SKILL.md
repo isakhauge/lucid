@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: sequential
   deliverable: a home of Missions without the ones the user chose to delete
-  version: 0.8.0
+  version: 0.9.0
   status: active
   requires: lucid:git
 ---

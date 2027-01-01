@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: a map of a research field, and findings from the sources picked from it
-  version: 0.4.0
+  version: 0.5.0
   status: active
   requires: lucid:workspace
 ---
