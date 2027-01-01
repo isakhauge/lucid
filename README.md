@@ -54,7 +54,7 @@ Use the thinking skill: is it a good idea to move our weekly meeting to Friday?
   </picture>
   <picture>
     <source srcset="docs/assets/card-planning-dark.svg" media="(prefers-color-scheme: dark)">
-    <img src="docs/assets/card-planning-light.svg" width="360" alt="Planning. Settle it first. Answer a few questions. Get a plan you can build.">
+    <img src="docs/assets/card-planning-light.svg" width="360" alt="Planning. Settle it first. Answer what matters to you. Get a plan you can build.">
   </picture>
   <picture>
     <source srcset="docs/assets/card-inquiry-dark.svg" media="(prefers-color-scheme: dark)">

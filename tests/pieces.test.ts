@@ -88,6 +88,15 @@ test("up to four decisions are settled in one go, after the missing facts were l
   expect(settle.indexOf("look up each fact")).toBeLessThan(settle.indexOf("in one dialog"));
 });
 
+test("a decision ticket closes after 'enough' only when the user confirmed the recommendation, and the plan and the ticket give the same reason", () => {
+  const text = skill("planning-resolve-ticket");
+  expect(text).toContain("the ticket stays open until the user confirms the summary");
+  const reason = '"user stopped: <why this answer>"';
+  expect(text.match(/^ *- `grilling`: .*$/m)?.[0]).toContain(reason);
+  expect(text.match(/^- \*\*Close them\*\*.*$/m)?.[0]).toContain(reason);
+  expect(skill("planning-grill-plan").match(/^- \*\*Stop at "enough"\*\*.*$/m)?.[0]).toContain(reason);
+});
+
 test("an exploration links its sources from where the reader stands", () => {
   expect(skill("exploring").match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("a web address or a full path, never a path from the log's folder");
 });

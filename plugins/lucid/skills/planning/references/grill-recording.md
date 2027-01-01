@@ -2,7 +2,7 @@
 
 ## Entries in `plan.md`
 
-Add one entry for each answer and each assumption, under its heading, and mark the `Open:` entry of a question that is answered or deferred as superseded. End a `Decided:` from a decision ticket with its file, as in `(decisions/02-store.md)`:
+Add one entry for each answer and each assumption, under its heading, and mark the `Open:` entry of a question that is answered or deferred as superseded. End a `Decided:` or an `Assumed:` from a decision ticket with its file, as in `(decisions/02-store.md)`:
 
 ```markdown
 - <YYYY-MM-DD>: Decided: <the decision>. Why: <the reason>. Rejected: <each other option>, because <why it lost>.
