@@ -1,6 +1,6 @@
 import type { Register } from 'claude-code'
 
-import { isOpenFor, missionFiles, namesFolder, openLine, placesOf, readMission, type Part } from './mission'
+import { isOpenFor, lineOf, missionFiles, namesFolder, openLine, placesOf, readMission, type Part } from './mission'
 
 // The Mission pane. It reads the files of a Mission, changes none, and sends nothing.
 const PANE = 'mission'
@@ -11,10 +11,15 @@ const NONE = 'No Mission is open in this session. To open one, ask /lucid:worksp
 let folder: string | undefined
 let seen: string | undefined
 let view: Part[] | undefined
+// The files behind the pane, for the status line of a reply that lacks it.
+let texts: { name: string; text: string }[] = []
 let isTicking = false
 let isInteractive = false
 // Whether the pane opened for this Mission. After a resume it is filled first, and opens when the work goes on.
 let isShown = false
+// Whether this turn worked in the Mission or started a helper, and the helpers that are at work.
+let isWorked = false
+const helpers = new Set<string>()
 
 async function refresh($: any) {
   const from = folder
@@ -27,13 +32,14 @@ async function refresh($: any) {
         files.push({ ...f, name: `${at}${f.name}` })
   const mark = files.map((f: any) => `${f.name}:${f.mtimeMs}:${f.size}`).join('|')
   if (from !== folder || mark === seen) return
-  const texts = []
+  const read: typeof texts = []
   for (const f of files)
-    texts.push({ name: f.name, text: f.name.endsWith('.claim') ? '' : await $.fs.read(`${from}/${f.name}`) })
+    read.push({ name: f.name, text: f.name.endsWith('.claim') ? '' : await $.fs.read(`${from}/${f.name}`) })
   // The Mission can change while its files are read.
   if (from !== folder) return
   seen = mark
-  view = readMission(texts)
+  texts = read
+  view = readMission(read)
   // Without its mission.md, the Mission is gone.
   if (view === undefined) folder = undefined
   $.ui.invalidate('ui.render')
@@ -89,6 +95,7 @@ async function show($: any, at: string) {
   folder = at
   seen = undefined
   view = undefined
+  texts = []
   isShown = false
   await refresh($)
   if (isTicking) return
@@ -111,6 +118,7 @@ async function follow($: any, tool: string, input: object) {
   if (at === folder) await refresh($)
   else if (folder !== undefined && !isWork) return
   else await show($, at)
+  isWorked = true
   if (!isShown) void open($)
 }
 
@@ -129,6 +137,7 @@ export const register: Register = on => {
 
   on('classic.SessionStart', async ($, e, next) => {
     const result = await next(e)
+    if (e.source === 'clear') { isWorked = false; helpers.clear() }
     const text = await reminder($, e).catch(() => undefined)
     return text === undefined ? result : { ...result, additionalContext: [...(result.additionalContext ?? []), text] }
   })
@@ -143,8 +152,28 @@ export const register: Register = on => {
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
     // The pane never fails a tool call.
+    if (e.agentId !== undefined) helpers.add(e.agentId)
+    else if (e.tool === 'Agent') isWorked = true
     if (isInteractive) await follow($, e.tool, e).catch(() => {})
     return ran
+  })
+
+  // Claude can forget the line in a short reply, such as while helpers work. This one comes from the files, without Claude.
+  on('turn.complete', async ($, e, next) => {
+    const result = await next(e)
+    if (e.agentId !== undefined) {
+      helpers.delete(e.agentId)
+      return result
+    }
+    const isOfMission = isWorked || helpers.size > 0
+    isWorked = false
+    if (!isInteractive || !isShown || !isOfMission || e.reason !== 'answer') return result
+    await refresh($).catch(() => {})
+    const line = view && lineOf(texts, e.answer ?? '')
+    if (line === undefined) return result
+    // Without another mod, the text is the answer itself, which stands above already.
+    const other = result?.text === e.answer ? undefined : result?.text
+    return { ...result, text: other ? `${other} · ${line}` : line }
   })
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
@@ -153,7 +182,10 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column" gap={1}>
         {view.map(part => (
-          <Box flexDirection="column"><Text bold>{part.title}</Text>{part.body.map(b => <Text>{b}</Text>)}</Box>
+          <Box flexDirection="column"><Text bold>{part.title}</Text>{part.body.map(b => {
+            const [, mark, text] = /^([-✓○]) (.*)$/s.exec(b) ?? []
+            return mark === undefined ? <Text>{b}</Text> : <Box flexDirection="row" gap={1}><Text>{mark}</Text><Text>{text}</Text></Box>
+          })}</Box>
         ))}
       </Box>
     )

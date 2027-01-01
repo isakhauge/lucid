@@ -130,10 +130,10 @@ The 3 to 5 checks that tell when a goal is reached, with what is not part of it.
 What came up and no check of the **finish line** needs, each entry with what goes wrong if it waits. It stands in `mission.md`.
 
 **Status line**:
-The one line that opens each reply of Dream, Explore, Plan and Build: where the phase stands, how many checks pass and what waits for the user. A script counts it from the files.
+The one line that opens each reply of Dream, Explore, Plan and Build: where the phase stands, how many checks pass and what waits for the user. A script counts it from the files, and the **Mission pane** with the same code.
 
 **Mission pane**:
-The pane beside the chat that shows the goal of the open **Mission**, its next step or current round, its open questions, and its latest log entry or evidence. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+The pane beside the chat that shows the goal of the open **Mission**, its phase and how far it is, what waits for the user, the next step, the open questions, the **finish line** and the **Later list**. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
 
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user deletes the Mission. An ADR or a Glossary entry is permanent, and is not one.

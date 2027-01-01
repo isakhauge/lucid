@@ -86,7 +86,7 @@ While the Mission has open tickets, the `next` of `mission.md` is "take the next
 - <YYYY-MM-DD>: <what was found, decided or tried, with the file that holds it>
 ```
 
-A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. Only a script writes "Sessions", and the line `tickets:` at the top, which holds how many Tickets the building began with. Two parts above "Repos" come with a goal that has a finish line. "Finish line" holds each check as `- [ ] <check>`, or once it passes as `- [x] <check>. <YYYY-MM-DD>: <what proved it>`, and `- Out: <what is not part of the goal>`. "Later" holds `- <what can wait>. If it waits: <what goes wrong>`. A Mission can lack these three parts. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
+A folder that holds only worktrees, in `worktrees/` or directly in it, has no `mission.md`: a request for just a worktree made it. Only a script writes "Sessions", and the lines `phase:` and `tickets:`: the latest phase, and how many Tickets the building began with. Above "Repos" come two parts for a goal with a finish line. "Finish line" holds each check as `- [ ] <check>`, or once it passes as `- [x] <check>. <YYYY-MM-DD>: <what proved it>`, and `- Out: <what is not part of the goal>`. "Later" holds `- <what can wait>. If it waits: <what goes wrong>`. A Mission can lack these three parts. A repo gets one line for each branch that the work uses. Without a repo, name the working folder. When a worktree is removed, add "Removed on <YYYY-MM-DD>" to its line.
 
 ## Changing a file
 
