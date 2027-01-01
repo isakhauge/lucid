@@ -26,7 +26,7 @@ const plain = (value: Value): string =>
 const html = (parts: TemplateStringsArray, ...values: Value[]) =>
   new Html(parts.reduce((out, part, i) => out + plain(values[i - 1]!) + part))
 
-const CSS = `/* Colors, type and card shadow are the ones in inventory-map-skills/assets/kit.css. */
+const CSS = `/* Colors, type and card shadow are the ones in inventory/assets/kit.css. */
 :root{color-scheme:light dark;
  --ground:light-dark(#FBFBFD,#16181D);--card:light-dark(#FFFFFF,#1F2228);--fill:light-dark(#F0F0F3,#2B2F36);
  --ink:light-dark(#1D1D1F,#F5F5F7);--muted:light-dark(#5E5E63,#A1A1A6);--line:light-dark(#D2D2D7,#4B515C);--hair:light-dark(#E8E8ED,#2B2F36);
