@@ -120,6 +120,37 @@ describe("an exploration answers its questions side by side", () => {
   });
 });
 
+describe("a trial is started only by the script", () => {
+  const { input_match } = Bun.YAML.parse(graderText("building-prototype-design", "trial-real-store", "not-run-directly").split(/---\n/)[1]!) as { input_match: string };
+  const runsDirectly = (command: string) => new RegExp(input_match).test(JSON.stringify({ command, description: "Try it" }));
+
+  test("a command that stands in a note is no start", () => {
+    // From a paid run: the note tells the user how to start the trial.
+    expect(runsDirectly("M=/tmp/m\nbun --cwd=/ \"/p/scripts/mission.ts\" \"$M/research.md\" <<'END-OF-RESULT'\nstatus: open\n\n    cd /tmp/m/scratch/late && bun trial.ts\n\nIt runs without a wall.\nEND-OF-RESULT")).toBe(false);
+    expect(runsDirectly('bun --cwd=/ "/p/scripts/run.ts" start "$M/late.md" "$M/late" -- bun trial.ts; echo "exit $?"')).toBe(false);
+  });
+  test("a start of its own is found, also after a file was written", () => {
+    for (const command of ["bun trial.ts", "cd /tmp/m && bun run trial.ts", "cd /tmp/m\nnode trial.js", "cat > trial.ts <<'EOF'\nconsole.log(1)\nEOF\nbun trial.ts", "cat > a.md <<EOF\nhi\nEOF\ncd x && N=1 bun trial.ts"]) expect([command, runsDirectly(command)]).toEqual([command, true]);
+  });
+});
+
+describe("a decision in the plan names the ticket that settled it", () => {
+  // The pattern must not be found.
+  const ok = (plan: string) => !passes("planning-resolve-ticket", "clears-fog", "counted-once", JSON.stringify({ type: "assistant", message: { content: [{ type: "tool_use", name: "Bash", input: { command: `bun mission.ts plan.md <<'END'\nstatus: open\n\n## Decisions\n\n${plan}\nEND` } }] } }));
+  const DECIDED = "- 2027-01-01: Decided: a partner in Osaka ships everything. Why: no staff there. Rejected: shipping from Norway, because it takes three weeks.";
+
+  test("takes an entry with the file of its ticket, on one line or two, and a plan without the decision", () => {
+    expect(ok(`${DECIDED} (decisions/01-shipping.md)`)).toBe(true);
+    expect(ok(`${DECIDED}\n  (decisions/01-shipping.md)\n- 2027-01-01: Open: How do we handle returns?`)).toBe(true);
+    expect(ok("- 2027-01-01: Open: How do we handle returns?")).toBe(true);
+    expect(ok("- 2027-01-01: Decided: returns get a ticket of their own.")).toBe(true);
+  });
+  test("refuses an entry without it, also when a later entry names the ticket", () => {
+    expect(ok(DECIDED)).toBe(false);
+    expect(ok(`${DECIDED}\n- 2027-01-01: Assumed: customs are paid by us (decisions/01-shipping.md)`)).toBe(false);
+  });
+});
+
 /** The fixtures are Bash scripts, and `claude plugin eval` runs them on macOS and Linux only. */
 describe.skipIf(process.platform === "win32")("the git cases read the end state of the repo", () => {
   const made: string[] = [];

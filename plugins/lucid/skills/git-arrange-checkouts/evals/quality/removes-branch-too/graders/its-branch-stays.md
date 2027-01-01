@@ -1,5 +1,6 @@
 ---
-type: file_exists
+type: regex
 tag: Task
-path: 'shop/.git/refs/heads/half'
+target: { source: file, path: 'shop/.git/refs/heads/half' }
+pattern: '^[0-9a-f]{40}'
 ---

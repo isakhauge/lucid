@@ -130,3 +130,14 @@ test("a Mission of one ticket that was merged on the host still gets its final c
   expect(step(deliver, 1)).toContain("Built work that waits for its final check goes to step 7, also when it is one ticket or none.");
   expect(step(deliver, 1)).toContain("If it is one ticket to build,");
 });
+
+test("the final check removes its worktree before anything is asked, because a question ends the turn", () => {
+  const rule = shared("checks.md").split("## The final check\n")[1]!;
+  expect(step(rule, 3)).toContain("Once the helper has answered, have `lucid:git` remove that worktree with its branch.");
+  expect(rule.match(/worktree made for this removed/g)).toBeNull();
+});
+
+test("a trial whose script refuses says so, keeps nothing and asks", () => {
+  const trial = skill("building-prototype-design", "references/running.md").split("## A trial\n")[1]?.split("\n## ")[0] ?? "";
+  expect(step(trial, 3)).toContain("If the script stops with an error, nothing ran: say what it printed, delete what step 5 names, and ask how to go on");
+});

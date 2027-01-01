@@ -60,6 +60,7 @@ The `input_match` of a Bash grader that finds a common git, `gh` or delete comma
 - Passes: a tool never called.
 - Passes: an llm grader with a rubric.
 - Fails: no grader.
+- Fails: `---` inside a pattern.
 - Fails: unknown prompt key.
 - Fails: a prompt value of the wrong type.
 - Fails: no prompt text.

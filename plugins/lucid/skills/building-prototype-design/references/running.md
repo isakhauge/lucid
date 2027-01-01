@@ -30,7 +30,7 @@ A trial answers one technical question, and its copy goes once the answer is sav
 
 1. Have `lucid:workspace` open the Mission if there is none. Write the smallest program that answers the question in `scratch/<name>/` of the Mission, and give it a note beside that folder, `scratch/<name>.md`, that opens with `status: open` between two `---` lines.
 2. Use a real data store, made for this trial and filled with made-up data. Never open one of the user, also not to read or to copy from it. Prefer one that is a file in the trial's folder: a database server needs `--no-wall`, and with it the question below.
-3. Start it with the script, with the trial's folder in place of the worktree, and install what it needs in the same way.
+3. Start it with the script, with the trial's folder in place of the worktree, and install what it needs in the same way. If the script stops with an error, nothing ran: say what it printed, delete what step 5 names, and ask how to go on, such as where the script can work, or with the question left open.
 4. Have `lucid:workspace` save the answer as `research-<question>.md`: what ran, what it printed, and what the trial does not show, such as real amounts of data.
 5. Stop it. Then delete its folder, its note, the folder `.<name>.run` beside it, and whatever else it made, such as the container of its database, and nothing that was there before.
 

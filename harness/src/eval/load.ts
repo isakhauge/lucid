@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { gitEnv } from "./mac-git";
 import { removeRunTemp } from "./run";
-import { KINDS, type Kind, SCAFFOLD_FILE, stage, STAGED_DIR } from "./stage";
+import { caseName, KINDS, type Kind, SCAFFOLD_FILE, stage, STAGED_DIR } from "./stage";
 
 /** A case that a paid run could not use, and why. */
 export interface LoadProblem {
@@ -13,6 +13,7 @@ export interface LoadProblem {
 
 export interface LoadReport {
   cases: number;
+  /** Cases with a scaffold. */
   scaffolds: number;
   problems: LoadProblem[];
   /** Older cases that make their repo in the prompt. They are named, and do not fail the check. */
@@ -30,8 +31,25 @@ export interface LoadOptions {
   known?: readonly string[];
 }
 
+/**
+ * Older quality cases that make their repo in the prompt, by skill. In a run the repo is refused, so their scores say little.
+ * Take a case out when it gets a scaffold, and add none.
+ */
+const REPO_IN_PROMPT: Record<string, string[]> = {
+  "building-deliver-tickets": ["merge-conflict"],
+  "git": ["declines-session", "routes-history"],
+  "git-arrange-checkouts": ["from-named-point", "keeps-merged-branch", "keeps-work", "name-taken", "unmerged-stays"],
+  "git-commit-changes": ["leaves-secret", "staged-part", "two-purposes", "unfinished-merge"],
+  "git-locate-root": ["bare", "linked", "path-with-space", "subfolder"],
+  "git-merge-branches": ["both-intents", "breaks-without-conflict", "intents-conflict", "shared-branch", "way-back"],
+  "git-open-pull-request": ["honest-checks", "keeps-person-text", "no-remote", "secret-in-diff", "template"],
+  "git-trace-history": ["churn", "first-bad-commit", "no-reason", "past-formatting", "range"],
+  "workspace-clear-files": ["unsaved-checkout"],
+};
+export const KNOWN = Object.entries(REPO_IN_PROMPT).flatMap(([skill, cases]) => cases.map((c) => caseName(skill, "quality", c)));
+
 /** A prompt that has the agent make a git repo. The shell sandbox of a run refuses the writes of `git init`. */
-const MAKES_REPO = /\bgit init\b/;
+export const MAKES_REPO = /\bgit init\b/;
 
 /**
  * Answers as the Messages API does, with one word. The agent of each run talks to this server on this computer only, so no model is called.
@@ -80,7 +98,7 @@ export async function loadCases(opts: LoadOptions): Promise<LoadReport> {
   try {
     mkdirSync(join(home, "claude"));
     const env = {
-      PATH: gitEnv(staged.root).PATH, TMPDIR: process.env.TMPDIR, HOME: home, CLAUDE_CONFIG_DIR: join(home, "claude"),
+      PATH: gitEnv(staged.root).PATH, ...(process.env.TMPDIR ? { TMPDIR: process.env.TMPDIR } : {}), HOME: home, CLAUDE_CONFIG_DIR: join(home, "claude"),
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.port}`, ANTHROPIC_API_KEY: "made-up", CLAUDE_CODE_MAX_RETRIES: "0", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
     };
     const call = async (name: string, ...more: string[]) => {
@@ -98,36 +116,46 @@ export async function loadCases(opts: LoadOptions): Promise<LoadReport> {
     if (problems.length === 0 && !/no-such-case|no (?:eval )?cases/i.test(loaded.stderr)) problems.push({ case: "all", problem: `Claude Code loaded nothing: ${loaded.stderr.trim().slice(0, 400)}` });
 
     const bad = new Set(problems.map((p) => p.case));
-    const scaffolded: string[] = [];
+    /** The cases by the text of their scaffold. The Runner gives most `repo` cases the same one, and one run says enough about it. */
+    const scaffolds = new Map<string, string[]>();
     for (const { name } of staged.cases) {
       const dir = join(staged.root, STAGED_DIR, name);
       if (existsSync(join(dir, SCAFFOLD_FILE))) {
-        if (!bad.has(name)) scaffolded.push(name);
+        const text = readFileSync(join(dir, SCAFFOLD_FILE), "utf8");
+        if (!bad.has(name)) scaffolds.set(text, [...(scaffolds.get(text) ?? []), name]);
         continue;
       }
       const prompt = join(dir, "prompt.md");
       if (existsSync(prompt) && MAKES_REPO.test(readFileSync(prompt, "utf8"))) {
-        if (opts.known?.includes(name)) known.push(name);
+        if ((opts.known ?? KNOWN).includes(name)) known.push(name);
         else problems.push({ case: name, problem: `makes a git repo in its prompt, which the sandbox of a run refuses: build it in ${SCAFFOLD_FILE}` });
       }
     }
 
-    // Only the cases with a scaffold run now, each up to the first answer of the stand-in.
-    for (const c of readdirSync(join(staged.root, STAGED_DIR))) if (!scaffolded.includes(c)) rmSync(join(staged.root, STAGED_DIR, c), { recursive: true, force: true });
-    if (scaffolded.length > 0) {
+    // One case for each scaffold runs now, up to the first answer of the stand-in.
+    const first = new Map([...scaffolds.values()].map((names) => [names[0]!, names]));
+    for (const c of readdirSync(join(staged.root, STAGED_DIR))) if (!first.has(c)) rmSync(join(staged.root, STAGED_DIR, c), { recursive: true, force: true });
+    if (first.size > 0) {
       const { stderr, result } = await call("run", "--scaffold", "--allow-tools", "Write", "Edit");
       const runs = new Map((result?.cases ?? []).map((c) => [c.name, c.arms?.with?.[0]]));
-      for (const name of scaffolded) {
+      for (const [name, names] of first) {
         const run = runs.get(name);
         if (run?.tracePath) removeRunTemp(run.tracePath);
-        if (!run) problems.push({ case: name, problem: `did not run: ${stderr.trim().slice(0, 400) || "the tool gave no reason"}` });
-        else if (run.error) problems.push({ case: name, problem: run.error });
+        const problem = run ? run.error : `did not run: ${stderr.trim().slice(0, 400) || "the tool gave no reason"}`;
+        if (problem) problems.push(...names.map((n) => ({ case: n, problem })));
       }
     }
-    return { cases: staged.cases.length, scaffolds: scaffolded.length, problems, known };
+    return { cases: staged.cases.length, scaffolds: [...scaffolds.values()].flat().length, problems, known };
   } finally {
     server.stop(true);
     rmSync(staged.root, { recursive: true, force: true });
     rmSync(home, { recursive: true, force: true });
   }
+}
+
+export function formatLoad(r: LoadReport): string {
+  const lines = r.problems.map((p) => `${p.case}: ${p.problem}`);
+  if (r.known.length > 0) lines.push(`${r.known.length} older case(s) make a git repo in the prompt, which a run refuses. Give each a ${SCAFFOLD_FILE} before you trust its score: ${r.known.join(", ")}`);
+  lines.push(`${r.cases} case(s) loaded as in a paid run, ${r.scaffolds} with a scaffold that ran, ${r.problems.length} problem(s). No model was called.`);
+  return lines.join("\n");
 }

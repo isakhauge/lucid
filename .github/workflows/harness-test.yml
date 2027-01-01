@@ -44,6 +44,10 @@ jobs:
         run: |
           npm install -g --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@2.1.357
           bun run test:pane
+      # Free as well: the real tool loads every Eval case and runs every scaffold, with a stand-in for the model.
+      - name: Load the Eval cases
+        if: matrix.os == 'ubuntu-latest'
+        run: bun run harness eval --load
       # The portable Profile: export every Skill Domain, the repo-bound ones too, and lint the export.
       - run: bun run harness export --repo-bound
       - name: Check the Improvement Proposal body

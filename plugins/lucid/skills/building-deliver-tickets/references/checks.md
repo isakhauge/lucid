@@ -22,6 +22,6 @@ It is due when a Mission with a finish line has no open ticket left and its last
 
 1. Have `lucid:git` make a new worktree from the newest state of the branch that holds the merged result, or use the folder where the change was made.
 2. Start one fresh helper that built and reviewed nothing. Give it the finish line and that worktree, and no ticket, review or history. It tries each check there, looks for nothing else and repairs nothing. For each check it gives back whether it passes, with its proof: the command and its output, or a picture. Without subagents, say so, and do this yourself.
-3. Have `lucid:workspace` mark each check that passes, with its proof. A check that only a person can judge is a question to the user.
+3. Once the helper has answered, have `lucid:git` remove that worktree with its branch. Have `lucid:workspace` mark each check that passes, with its proof. A check that only a person can judge is a question to the user.
 4. A check that fails becomes one new ticket, or a question when the user has to choose. Once that ticket is merged, have a fresh helper try this check and the "Never:" one again, and no other. If it fails again, ask the user, and file no further ticket.
-5. Show each check with its proof, and the whole Later list. If all passed, offer to close the Mission, through `lucid:workspace`. Then have a worktree made for this removed.
+5. Show each check with its proof, and the whole Later list. If all passed, offer to close the Mission, through `lucid:workspace`.

@@ -83,6 +83,10 @@ function checkPattern(pattern: unknown, flags: unknown): string | undefined {
   }
 }
 
+/** `claude plugin eval` ends the frontmatter at the first `---`, also one inside a pattern, and then drops the case. */
+const cutsFrontmatter = (text: string) => /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1]?.includes("---") ?? false;
+const CUT = "`---` inside the frontmatter ends it there for `claude plugin eval`, which then drops the case: write `-{3}` in a pattern";
+
 /** Problems in one grader file. */
 function checkGrader(path: string, text: string): Violation[] {
   const { frontmatter: fm, body } = parseSkillMd(text);
@@ -90,7 +94,7 @@ function checkGrader(path: string, text: string): Violation[] {
   const type = String(fm.type ?? "");
   const spec = GRADERS[type];
   if (!spec) return [violation(`grader type "${type}" is not one of ${Object.keys(GRADERS).join(", ")}`, path)];
-  const out: Violation[] = [];
+  const out: Violation[] = cutsFrontmatter(text) ? [violation(CUT, path)] : [];
   for (const key of Object.keys(fm))
     if (!COMMON_GRADER_KEYS.includes(key) && !spec.options.includes(key)) out.push(violation(`\`${key}\` is not an option of a ${type} grader`, path));
     else {
@@ -136,6 +140,7 @@ export const EVAL_001 = defineRule({
     ],
     fail: [
       { note: "no grader", files: files(undefined, undefined, { "evals/trigger/one/prompt.md": PROMPT }) },
+      { note: "`---` inside a pattern", files: okCase({ "evals/trigger/one/graders/cut.md": "---\ntype: regex\npattern: '^status: open\\n---$'\n---\n" }) },
       { note: "unknown prompt key", files: okCase({ "evals/trigger/one/prompt.md": "---\ntimeout: 5\n---\nGo.\n" }) },
       { note: "a prompt value of the wrong type", files: okCase({ "evals/trigger/one/prompt.md": "---\nallowed_tools: Read\n---\nGo.\n" }) },
       { note: "no prompt text", files: okCase({ "evals/trigger/one/prompt.md": "---\ntags: [trigger]\n---\n" }) },
