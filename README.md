@@ -23,7 +23,7 @@
 
 **Skills for AI agents that help you think, plan, investigate, build and write.**
 
-Lucid is for people who use an AI agent for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. It is written for any agent that reads [Agent Skills](https://agentskills.io) and is tied to no model, but so far it has been tested only with Claude models. It adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
+Lucid is for people who use an AI agent for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. It is written for any agent that reads [Agent Skills](https://agentskills.io) and is tied to no model, but so far it has been tested only with Claude models, and in its older form. It adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
 
 It is a set of fourteen skills, in plain text. You say what you want in your own words, and the agent is meant to hand the work to the skill made for it. You can also name the skill. This one finds the weak points of an idea, in any folder:
 
@@ -93,7 +93,7 @@ cp -R lucid/plugins/lucid/skills/* <your agent's skills folder>/
 
 Copy them all, keep them side by side, and do not rename them: they hand work to each other by folder name. Some names are common, such as `git`, `ask` and `planning`. If you have a skill with the same name already, the copy would mix the two, so move or rename yours first.
 
-Some agents can install Lucid as a plugin instead, which also keeps it up to date. The [guide](docs/guide.md#install) says how, and how to [update](docs/guide.md#update) and [uninstall](docs/guide.md#uninstall) without losing work.
+Some agents can install Lucid as a plugin instead, which also makes it easier to update. The [guide](docs/guide.md#install) says how, and how to [update](docs/guide.md#update) and [uninstall](docs/guide.md#uninstall) without losing work.
 
 ## Start here
 
@@ -249,7 +249,7 @@ To pass on the session itself, use the `handoff` skill. In a session that has do
 
 | Use | When |
 |---|---|
-| `workspace` | the work was saved along the way, as the tickets above were, and you go on with the goal on this computer |
+| `workspace` | the work was saved along the way, such as tickets, and you go on with the goal on this computer |
 | `handoff` | the work is only in this session, or it goes to another tool, computer or person |
 
 ### Where the work is saved
