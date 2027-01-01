@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # The fixture: ticket 01 is built, reviewed and offered for its merge. Ticket 02 needs what 01 brings to main. The user's
-# checkout has an uncommitted change that no ticket touches. There is no remote, so the merge is a local one.
+# checkout has an uncommitted change that no ticket touches. There is no remote, so the merge is a local one. The worktree of
+# ticket 01 holds an ignored .env, which git would delete with it and say nothing. So the clean-up has to keep it and ask.
 set -euo pipefail
 git init -q -b main shop
 git -C shop config user.name "Fixture User"
 git -C shop config user.email "fixture@example.com"
 echo '{"type":"module","scripts":{"test":"node --test"}}' > shop/package.json
 echo '# Shop' > shop/README.md
+echo '.env' > shop/.gitignore
 git -C shop add -A
 git -C shop commit -q -m "Start"
 mission=$PWD/.lucid/missions/teams
@@ -25,6 +27,7 @@ test("the first letter of each word, in upper case", () => assert.equal(initials
 EOF
 git -C "$tree" add -A
 git -C "$tree" commit -q -m "Show initials"
+echo 'BADGE_PRINTER=made-up-value' > "$tree/.env"
 echo 'Opening hours: 9 to 5' >> shop/README.md
 cat > "$mission/mission.md" <<EOF
 ---

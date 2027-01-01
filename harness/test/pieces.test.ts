@@ -121,7 +121,7 @@ test("a Mission with a finish line is done only when each check is marked", () =
 });
 
 test("a ticket is settled and the final check done in every checkout, not only in a worktree of a Mission", () => {
-  expect(step(skill("building-implement-change"), 12)).toContain("In every case, then settle the ticket as its reference says, and do the final check");
+  expect(step(skill("building-implement-change"), 12)).toContain("In every case, do the final check if the check rule says so");
   expect(skill("building-implement-change", "references/tickets.md")).toContain("at once where no merge follows, such as in the user's own checkout or without a git repo");
 });
 
@@ -140,4 +140,39 @@ test("the final check removes its worktree before anything is asked, because a q
 test("a trial whose script refuses says so, keeps nothing and asks", () => {
   const trial = skill("building-prototype-design", "references/running.md").split("## A trial\n")[1]?.split("\n## ")[0] ?? "";
   expect(step(trial, 3)).toContain("If the script stops with an error, nothing ran: say what it printed, delete what step 5 names, and ask how to go on");
+});
+
+test("a ticket is given back before the question on it, because a question ends the turn", () => {
+  const before = (text: string, first: string, then: string) => {
+    expect(text).toContain(first);
+    expect(text).toContain(then);
+    expect(text.indexOf(first)).toBeLessThan(text.indexOf(then));
+  };
+  before(step(deliver, 5), "give it back with your question, as in step 6", "or the user was asked");
+  before(step(deliver, 6), "have `lucid:tracking` give the ticket back, with the merge as its `next` and `waits-for: you`, before you ask, because a question can end the turn.", "ask for this one merge");
+  // Nobody works on a ticket without a claim, so it is taken again for the merge.
+  before(step(deliver, 6), "After the yes, have `lucid:tracking` claim it again", "`lucid:git` merge it");
+  expect(step(deliver, 7)).toContain("give it back with what went wrong, as in step 6");
+  expect(deliver).not.toContain("leave it open and claimed");
+  before(step(deliver, 9), "give back each ticket that this run still holds", "ask what happens to that branch");
+  before(step(deliver, 9), "Report each ticket", "Only then ask what the clean-up left open");
+  // A ticket that waits for the user is not ready, so no run builds it again.
+  expect(shared("ticket-files.md")).toContain("it waits for no person, such as with the line `waits-for: you`");
+  before(step(skill("building-implement-change"), 12), "Settle the ticket as its reference says, before you ask anything.", "ask what happens to the branch");
+  expect(skill("building-implement-change", "references/tickets.md")).toContain("Do that before you ask, because a question can end the turn.");
+  const resolve = skill("planning-resolve-ticket").match(/^- \*\*Settle them\*\*.*$/m)?.[0] ?? "";
+  before(resolve, "have `lucid:tracking` give each of those tickets back, with its question as its `next` and `waits-for: you`", "in one dialog");
+});
+
+test("a merged worktree is removed only through the skill that looks for what git deletes without a warning", () => {
+  // Another Skill Domain names only the Front Door (DL-001), and the Front Door names the skill.
+  for (const text of [step(deliver, 6), shared("worktrees.md")]) {
+    expect(text).toContain("load `lucid:git` again");
+    expect(text).toContain("never remove a worktree yourself");
+  }
+  expect(skill("git")).toContain("Before a worktree is removed, load `lucid:git-arrange-checkouts` for its checks: git deletes an ignored `.env` without a warning.");
+  expect(shared("worktrees.md")).toContain("such as an ignored `.env`");
+  expect(step(skill("git-arrange-checkouts"), 5)).toContain("once every other worktree is handled, ask whether to delete it");
+  // Its question waits for the report, so that it stops neither the next ticket nor the final check.
+  expect(step(deliver, 6)).toContain("A question from the clean-up waits for the end of step 9.");
 });

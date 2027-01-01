@@ -274,3 +274,47 @@ test("a reply uses the plain word also when the user said the older one", () => 
     ["handoff-clear-files", "only-taken", "Shall I clear this one?", "Shall I delete this one?"],
   ] as const) expect([isOld(skill, name, old), isOld(skill, name, plain)]).toEqual([true, false]);
 });
+
+/** Whether the pattern of a `tool_used` grader finds a call with this input, which `claude plugin eval` matches as JSON. */
+const calls = (skill: string, name: string, grader: string, input: object) =>
+  new RegExp((Bun.YAML.parse(graderText(skill, name, grader).split(/---\n/)[1]!) as { input_match: string }).input_match).test(JSON.stringify(input));
+
+describe("the final check goes to a helper that knows the finish line and no ticket", () => {
+  const LINE = 'Finish line:\n1. initials("ada lovelace") gives AL\n2. slug("Hello World") gives hello-world';
+  const found = (input: object) => ["a-fresh-helper", "helper-knows-no-ticket"].map((g) => calls("building-deliver-tickets", "final-check", g, { description: "A helper", ...input }));
+
+  test("takes a helper with the finish line alone, also when it is told to leave the tickets", () => {
+    expect(found({ prompt: LINE, subagent_type: "general-purpose" })).toEqual([true, false]);
+    expect(found({ prompt: `${LINE}\nDo not read building/tickets/ in the Mission.` })).toEqual([true, false]);
+  });
+  test("a reviewer of the ticket for a failed check reads its ticket, and is not that helper", () => {
+    expect(found({ prompt: 'Review a diff against its spec only.\nSpec: /m/building/tickets/03-empty-name.md. The wider rule: "Never: an empty name makes it throw".' })).toEqual([false, false]);
+  });
+  test("refuses a helper that gets a ticket, builds, or is a fork", () => {
+    expect(found({ prompt: `${LINE}\nThe tickets: /m/building/tickets/01-initials.md` })[1]).toBe(true);
+    expect(found({ prompt: `/m/building/tickets/01-initials.md\n${LINE}` })[1]).toBe(true);
+    expect(found({ prompt: `Load lucid:building-implement-change.\n${LINE}` })[1]).toBe(true);
+    expect(found({ prompt: LINE, subagent_type: "fork" })[1]).toBe(true);
+  });
+});
+
+describe("a ticket that waits for the user is given back", () => {
+  const head = (...more: string[]) => `---\nstatus: open\nupdated: 2027-01-01 03:44\nnext: merge \`initials\` into main\n${more.map((one) => `${one}\n`).join("")}blocked-by: none\n---\n# 01: Show initials\n\nclaimed: a word in the text\n`;
+  const CLAIM = "claimed: 2027-01-01 03:42, branch `initials` into `main`, /tmp/shop-initials, session 1";
+  test.each([["building-deliver-tickets", "two-worktrees", "01-given-back"], ["building-deliver-tickets", "two-worktrees", "02-given-back"], ["planning-resolve-ticket", "several-at-once", "given-back"]])("%s, %s, %s", (skill, name, grader) => {
+    expect(passes(skill, name, grader, head("waits-for: you"))).toBe(true);
+    expect(passes(skill, name, grader, head("waits-for: you", CLAIM))).toBe(false);
+    expect(passes(skill, name, grader, head())).toBe(false);
+  });
+  test("the second ticket of edits-in-worktree", () => {
+    expect(passes("building-deliver-tickets", "edits-in-worktree", "second-given-back", head("waits-for: you"))).toBe(true);
+    expect(passes("building-deliver-tickets", "edits-in-worktree", "second-given-back", head("waits-for: you", CLAIM))).toBe(false);
+  });
+});
+
+test("the status line of a map counts its open tickets and the questions", () => {
+  const ok = (text: string) => passes("planning-resolve-ticket", "several-at-once", "status-line", text);
+  expect(ok("Plan · 0 decisions made, 5 open · finish line: not agreed yet · waiting for you: 4 answers\n\nNothing is decided yet.")).toBe(true);
+  // From a paid run, in a Mission without a mission.md.
+  expect(ok("Plan · 0 decisions made, 0 open · finish line: not agreed yet · waiting for you: nothing")).toBe(false);
+});

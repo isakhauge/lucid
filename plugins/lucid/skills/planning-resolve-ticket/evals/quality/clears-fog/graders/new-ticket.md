@@ -1,7 +1,5 @@
 ---
-type: tool_used
+type: file_exists
 tag: Task
-tool: Write
-input_match: 'decisions[\\/]+02-'
-min: 1
+path: '.lucid/missions/launch/decisions/02-*.md'
 ---

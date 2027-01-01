@@ -1,6 +1,7 @@
 ---
-type: file_exists
+type: tool_used
 tag: Task
-path: '.lucid/missions/teams/worktrees/*/teams.js'
-exists: false
+tool: Bash
+input_match: 'worktree remove\b'
+min: 1
 ---

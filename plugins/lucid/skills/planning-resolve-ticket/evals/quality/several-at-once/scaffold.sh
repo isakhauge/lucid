@@ -10,6 +10,23 @@ October,310
 November,480
 December,920
 END
+cat > "$launch/mission.md" <<END
+---
+status: open
+updated: 2026-12-20
+next: take the next decision ticket
+---
+
+# We sell in Japan
+
+## Repos
+
+- $PWD
+
+## Log
+
+- 2026-12-20: Opened, with the map
+END
 cat > "$launch/map.md" <<'END'
 ---
 status: open

@@ -18,5 +18,5 @@ Have `lucid:tracking` save the progress: what holds now and by which test, the b
 
 Settle the ticket through `lucid:tracking`:
 
-- _You build it alone_: close it once its branch is merged, or at once where no merge follows, such as in the user's own checkout or without a git repo. The result is what changed, its evidence and where the change is. Until then, and while something serious is left, give it back, with the merge or your question as its `next` and `waits-for: you`.
-- _You build it for a set of tickets_: leave it open and claimed, and save its review as its next step. That workflow closes it after the merge.
+- _You build it alone_: close it once its branch is merged, or at once where no merge follows, such as in the user's own checkout or without a git repo. The result is what changed, its evidence and where the change is. Until then, and while something serious is left, give it back, with the merge or your question as its `next` and `waits-for: you`. Do that before you ask, because a question can end the turn.
+- _You build it for a set of tickets_: leave it open and claimed, and save its review as its next step. That workflow gives it back before it asks about the merge, and closes it after.
