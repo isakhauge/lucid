@@ -5,7 +5,7 @@ argument-hint: "[such as: turn plan.md into tickets]"
 metadata:
   task-type: judgment
   deliverable: the result of the planning skill that fits the request
-  version: 0.6.0
+  version: 0.7.0
   status: active
   requires: lucid:planning-grill-plan lucid:planning-chart-map lucid:planning-resolve-ticket lucid:planning-slice-plan lucid:planning-weigh-options lucid:planning-record-decision lucid:workspace
 ---

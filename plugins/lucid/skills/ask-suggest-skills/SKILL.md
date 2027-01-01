@@ -5,9 +5,9 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the Front Doors that fit a request, each with why and how to start it
-  version: 0.10.0
+  version: 0.10.1
   status: active
-  requires: lucid:authoring lucid:building lucid:dream lucid:expedition lucid:exploring lucid:git lucid:handoff lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:tracking lucid:workspace
+  requires: lucid:authoring lucid:building lucid:dream lucid:exploring lucid:git lucid:handoff lucid:inquiry lucid:inventory lucid:language lucid:planning lucid:thinking lucid:tracking lucid:workspace
 ---
 ## North star
 

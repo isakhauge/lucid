@@ -18,10 +18,6 @@
   layer: 5
   concern: Finding what is true and what is possible for a goal, in at most three rounds of questions. Its output is facts and possible ways.
   card: Find the facts a goal needs, in rounds.
-  doors:
-    - name: expedition
-      concern: The old name of exploring, which leads there until the next Release.
-      card: The old name of exploring.
   status: active
 - id: inventory
   layer: 5

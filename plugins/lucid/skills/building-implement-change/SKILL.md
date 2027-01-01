@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: one working change, with tests that failed before it and pass after it
-  version: 0.9.0
+  version: 0.10.0
   status: active
   requires: lucid:building-inspect-changes lucid:git lucid:workspace lucid:tracking
 ---

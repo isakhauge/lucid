@@ -65,8 +65,8 @@ test("the short question lines keep the dialog, the recommended option first, an
 });
 
 /** The Front Doors that say for themselves what they do without words: ask and dream help who has no task yet, handoff goes by
- *  the session, workspace offers the open Missions, and inventory takes no words. expedition, an old name, leaves it to its successor. */
-const OWN_ANSWER = ["ask", "dream", "expedition", "handoff", "inventory", "workspace"];
+ *  the session, workspace offers the open Missions, and inventory takes no words. */
+const OWN_ANSWER = ["ask", "dream", "handoff", "inventory", "workspace"];
 
 test("every other Front Door has the line for a command without words, word for word, in its Input", () => {
   const template = read(REPO_ROOT, "shared", "references", "body-template.md");
