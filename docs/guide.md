@@ -83,6 +83,8 @@ Four commands lead there. Each one ends by naming the next, and a phase with not
 
 **Exploring** takes three rounds at most. Lucid chooses the questions and answers several at the same time. It lets one in only when a check depends on it. Its reply at the end lists them, with why it chose each. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
 
+**Planning** asks you everything that it can ask now in one round, and then asks what your answers opened. There is no limit on rounds or questions. It asks only where you would notice or mind a wrong guess, and shows the rest as assumptions that you can correct. When an answer has a bad consequence, it says so once, and you decide. Say "enough" at any time: Lucid then takes its own recommendations for what is still open, and shows you the summary to confirm. "Go on until you need me" differs: it still asks what only you can answer.
+
 **The Later list** holds good ideas that no check needs, each with what goes wrong if it waits. You see it when you approve the plan and again at the end.
 
 **The first line of each reply** says where you are. A script counts it from the saved files:

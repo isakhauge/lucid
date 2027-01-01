@@ -8,6 +8,9 @@ New in this version, and not proven in daily use:
 - **A reply on the Mission without the status line gets it underneath**, from the files and not from Claude. This is for short replies while helpers work. It needs the Mission pane.
 - **Repaired: a decision no longer counts twice in planning** when a ticket of a decision map and the plan both hold it. One that is worded differently in the two, and names no ticket, can still count twice.
 - Two files that wait for the same answer from you now count as one answer.
+- **Planning asks without a limit**: a round holds every question that it can ask now, and not four at most. It asks wherever you would notice or mind a wrong guess. Ideas that your goal does not ask for go to the Later list and are no questions.
+- **Planning challenges an answer with a bad consequence**, once, and says what the consequence is. If you keep the answer, the plan notes the risk.
+- **Say "enough" to end the questions of a plan.** Lucid then takes its own recommendations for what is still open, and you still confirm the summary.
 
 ## 0.20.0 - 2026-12-31
 

@@ -297,7 +297,7 @@ const written = (text: string, format: RegExp) => {
 }
 
 test('reads the lines that planning-grill-plan and the workflow file rule write', () => {
-  const entry = written(skill('plugins/lucid/skills/planning-grill-plan/SKILL.md'), /^ *- .*Open: .*$/m)
+  const entry = written(skill('plugins/lucid/skills/planning-grill-plan/references/recording.md'), /^ *- .*Open: .*$/m)
   const mark = written(skill('shared/references/workflow-files.md'), /Superseded on <[^>]*>: <[^>]*>/)
   expect(undecided(plan(entry))?.body).toEqual(['a question that is still to ask'])
   expect(undecided(plan(`${entry} ${mark}`))).toBeUndefined()
