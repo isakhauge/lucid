@@ -2,11 +2,22 @@
 
 ## Unreleased
 
-### What changed
+- **Lucid is no longer tied to one agent or model.** It is written for any agent that reads Agent Skills, but so far it has been tested only with Claude models, and in its older form. The skills no longer need keys, variables or tools that only Claude Code has. To install Lucid elsewhere, copy the folders in `plugins/lucid/skills/`.
+- **There are 14 skills in place of 68.** The helpers are now text files inside the skill that uses them, and `ask`, `dream`, `exploring` and `inventory` do their one job themselves. `/lucid:<skill>` still works in Claude Code, but a helper can no longer be started by its own name, such as `/lucid:git-commit-changes`.
+- **The Mission pane and `/mission` are gone.** The status line at the top of a reply stays. A reply that lacks it no longer gets one from the pane, and a new or resumed session is no longer told which Missions are open: say "continue".
+- **More questions about permissions are possible.** Lucid no longer tells Claude Code that the gallery and the skill map may run their own script.
+- **A Mission lists its sessions in any agent** that sets `LUCID_SESSION_ID`. In Claude Code, it still works by itself.
+- **The server of `inventory`** keeps its port file in `~/.lucid/inventory`.
+- **The harness, the Evals and the Skill Standard are gone from the repo.** `bun run skills check` keeps the checks that need no model. Skills have no version of their own any more.
+- **Some skills say in one known word what took a phrase**: _red_, _cold reader_, _tracer bullet_ and _atomic_. What they ask for is meant to be the same, and no run has tested it.
+- **`authoring` is only for the skills of Lucid**, and its description now says so. It used to be offered for any skill, and then declined.
+- **The skill map counts skills and helpers apart.** It called each helper a skill.
+- **Each skill says how its links resolve**, and an agent reads a rule that several skills share only once.
 - **Planning asks without a limit**: a round holds every question that it can ask now, and not four at most. It asks wherever you would notice or mind a wrong guess. Ideas that your goal does not ask for go to the Later list and are no questions.
 - **Planning challenges an answer with a bad consequence**, once, and says what the consequence is. If you keep the answer, the plan notes the risk.
 - **Say "enough" to end the questions of a plan.** Lucid then takes its own recommendations for what is still open, and you still confirm the summary.
 - The README says who inspired Lucid.
+- **The ADRs start afresh**: eight of them say what holds today, in place of 31 that also described what is gone.
 
 ## 0.21.0 - 2027-01-01
 

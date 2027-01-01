@@ -1,8 +1,8 @@
 # Lucid
 
-The language of this repo: the Lucid Plugin, a set of agent skills governed by a written standard, checked by a harness, and improved through a human-gated loop.
+The language of this repo: Lucid, a set of agent skills that are tied to no agent and no model.
 
-An `_Avoid_` alias is wrong everywhere in this Plugin, and the Linter rejects it in every file. Everyday words with other meanings (prompt, command, plugin, cache, patch) are never listed.
+An `_Avoid_` alias is wrong everywhere in Lucid. Everyday words with other meanings (prompt, command, plugin, cache, patch) are never listed.
 
 ## Plugin
 
@@ -11,7 +11,7 @@ A folder with a `SKILL.md` (frontmatter plus instructions) that an agent loads o
 _Avoid_: agent prompt, prompt file
 
 **Plugin**:
-Lucid as a whole: the `lucid` plugin and every skill it ships. Lowercase "plugin" stays an everyday word for any Claude Code plugin.
+Lucid as a whole: every skill it ships. Lowercase "plugin" stays an everyday word for the form in which some agents install it.
 _Avoid_: Collection, skill library, skill pack, skill suite
 
 **Authoring Skill**:
@@ -19,7 +19,7 @@ A skill in the `authoring` Skill Domain: it scopes, drafts, checks, refines, res
 _Avoid_: meta-skill
 
 **Skill Brief**:
-A scoped skill before its body is written: a `SKILL.md` with full frontmatter and only its deliverable in the body, plus its evals.
+A scoped skill before its body is written: its deliverable, its planned row and its example requests, with no steps.
 _Avoid_: skill spec, skill stub
 
 **Skill Domain**:
@@ -27,22 +27,18 @@ A named, cohesive group of skills that share one concern. Every skill belongs to
 _Avoid_: skill category, skill bucket
 
 **Front Door**:
-A skill that a user can invoke, named with one word. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself. The main one of a Skill Domain also routes to the extra ones there.
+A skill that a user can invoke, named with one word. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself. One that has a single job has no Internal Skills, and does that job itself. The main one of a Skill Domain also routes to the extra ones there.
 _Avoid_: index skill, hub skill
 
 **Internal Skill**:
-A skill that a user cannot invoke. It is reached only when a skill of its own Skill Domain Delegates to it. Its home is the one Front Door that its name starts with.
+A file in the `references/` of its home that does one job. An agent does not list it, and it is reached only when a skill of its own Skill Domain Delegates to it. Its home is the one Front Door that its name starts with.
 _Avoid_: private skill, hidden skill
 
 **Delegate**:
-One skill telling the agent to load and follow another skill through the Skill tool, by its Qualified Name.
+One skill telling the agent to read another skill at a link, and to follow it.
 
 **Reference**:
 One skill naming another skill, or naming a file, term or output format that another skill owns.
-
-**Qualified Name**:
-A skill's `name` with the plugin namespace in front: `lucid:<name>`.
-_Avoid_: full name, namespaced name
 
 **Layer**:
 The integer rank of a Skill Domain. A higher Layer is more abstract and orchestrating; a skill may Delegate to or Reference only Front Doors of lower Layers, besides its own Skill Domain.
@@ -51,26 +47,10 @@ The integer rank of a Skill Domain. A higher Layer is more abstract and orchestr
 The file that lists every Skill Domain with its Layer, its concern and its extra Front Doors.
 
 **Shared File**:
-A reference, script or asset written once in `/shared` and vendored by the Harness as a committed copy into every skill that needs it.
+A reference, script or asset written once in `/shared` and copied by `bun run skills sync` into every Front Door that needs it, so that each folder is complete.
 _Avoid_: common file
 
-**Portable Export**:
-The copy of a Skill Domain the Harness generates for surfaces outside Claude Code: one skill whose `SKILL.md` is the main Front Door and whose references hold the Skill Domain's other skills, stripped to the six open-standard frontmatter keys.
-_Avoid_: compiled skill, skill build
-
 ## Skill Domains
-
-**Taxonomy**:
-The planned capabilities of each Skill Domain and the closed verb list for skill names.
-_Avoid_: skill catalog, skill registry
-
-**Gap**:
-A planned capability in the Taxonomy that no skill covers yet.
-_Avoid_: missing skill
-
-**Prior Art**:
-A public skill outside this Plugin that already does a planned capability. The Taxonomy links it, and the own skill must not lose to it in a head-to-head Eval.
-_Avoid_: competitor skill
 
 **ask**:
 The Skill Domain at the top Layer that knows every Front Door and suggests which ones fit a request. It suggests and does not Delegate. Its Identity Hook is _Lucid concierge_.
@@ -91,9 +71,6 @@ The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of
 **exploring**:
 The Skill Domain of finding what is true and what is possible for a goal, in at most three rounds of questions that its **finish line** waits for. Its output is facts and possible ways, with none chosen. Unlike **inquiry**, which answers the question it is given, it finds the questions too. Its Identity Hook is _basecamp-to-summit expedition_.
 
-**expedition**:
-The old name of **exploring**. An expedition in an older Mission is a log of stages, where the user picked each next question.
-
 **dream**:
 The Skill Domain of settling what the user wants and when it is done. Without a goal, it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal with a **finish line**. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.
 
@@ -105,7 +82,7 @@ The Skill Domain of words: their meaning (vocabulary, glossaries) and their word
 _Avoid_: writing domain
 
 **inventory**:
-The Skill Domain of looking at a set of skills from the outside: what it holds (skills, scripts, MCP servers) and how its parts link. It reads and never changes. Its Identity Hook is _read-only cataloguer_.
+The Skill Domain of looking at a set of skills from the outside: what it holds (skills and scripts) and how its parts link. It reads and never changes. Its Identity Hook is _read-only cataloguer_.
 
 **thinking**:
 The Skill Domain of reasoning tools applied to any problem, such as first principles, critique and pre-mortem. Its output is insight that no one has to act on. Its Identity Hook is _reasoning multitool_.
@@ -130,16 +107,13 @@ The 3 to 5 checks that tell when a goal is reached, with what is not part of it.
 What came up and no check of the **finish line** needs, each entry with what goes wrong if it waits. It stands in `mission.md`.
 
 **Status line**:
-The one line that opens each reply of Dream, Explore, Plan and Build: where the phase stands, how many checks pass and what waits for the user. A script counts it from the files, and the **Mission pane** with the same code.
-
-**Mission pane**:
-The pane beside the chat that shows the goal of the open **Mission**, its phase and how far it is, what waits for the user, the next step, the open questions, the **finish line** and the **Later list**. It reads the files of the Mission, changes none and sends nothing. It is code, and not a skill.
+The one line that opens each reply of Dream, Explore, Plan and Build: where the phase stands, how many checks pass and what waits for the user. A script counts it from the files.
 
 **Workflow File**:
 A document that a skill saves in a **Mission**, so that a later skill or session can go on from it. It lasts until the user deletes the Mission. An ADR or a Glossary entry is permanent, and is not one.
 
 **Artifact**:
-One version of an answer to a question that needs something to look at or to try, kept in the `artifacts/` folder of a **Mission** with a note that holds the question, the verdict and what it was made from. It is not a page that Claude publishes, which some apps also call an artifact.
+One version of an answer to a question that needs something to look at or to try, kept in the `artifacts/` folder of a **Mission** with a note that holds the question, the verdict and what it was made from. It is not a page that an agent publishes, which some apps also call an artifact.
 
 **Gallery**:
 The local page that shows the **Artifacts** of one Mission, with the question that was worked on last on top. A script writes it from the notes.
@@ -165,6 +139,12 @@ _Avoid_: freedom level
 **Leading Word**:
 A compact concept the model already knows from pretraining (such as _fog of war_ or _tight_) that a skill repeats to anchor a behavior in few tokens. A skill marks it in italics. A leading word that two or more skills use is a Glossary term.
 
+**Red**:
+The state of a test or a check that fails for the reason you expect: the behavior is missing or broken. One that fails for another reason, such as a typo or a missing package, is not red.
+
+**Cold reader**:
+A session, agent or person who was not there and has only the text in front of them. A handoff, a Ticket, an ADR, a pull request and a saved result are written for one.
+
 **Identity Hook**:
 The Leading Word that opens a Front Door's description and names what it is, as a metaphor. Each Front Door has its own.
 _Avoid_: persona
@@ -181,119 +161,10 @@ The style of the text a skill tells the agent to write for people, such as docs,
 
 ## Governance
 
-**Skill Standard**:
-The written, versioned rules every skill must meet: structure, frontmatter, size, scope, atomicity, naming, vocabulary, language and reuse. Each rule has an id, and its rule tables are generated from the Harness's rule registry.
-_Avoid_: skill guidelines, skill conventions, style guide
-
 **Glossary**:
-This file: the single source of meaning for terms used in skills and in the Harness.
+This file: the single source of meaning for terms used in skills.
 _Avoid_: vocabulary list
 
-**Profile**:
-A named set of frontmatter rules the Linter checks a skill against: `claude-code` for source skills, `portable` for the Portable Export.
-_Avoid_: lint mode, lint target
-
 **Release**:
-A plugin version, cut by merging a Release PR: it bumps every changed skill's version, writes the changelog and tags the plugin.
+A version of Lucid: a number in `plugin.json`, its section in `CHANGELOG.md` and a tag.
 _Avoid_: version cut
-
-**Release PR**:
-The pull request `harness release` opens on a `release/vX.Y.Z` branch. It bumps versions, writes `CHANGELOG.md` and re-records Baselines. Merging it tags the plugin and publishes the Release.
-_Avoid_: bump PR
-
-## Harness
-
-**Harness**:
-The Bun tooling that enforces the Skill Standard and feeds the Improvement Loop: Linter, Eval Runner and Store.
-_Avoid_: skill framework, skill toolkit
-
-**Linter**:
-The deterministic part of the Harness that checks a skill against the Skill Standard without calling a model.
-_Avoid_: skill validator, skill checker
-
-**Eval**:
-A model-run test of a skill's behavior, such as whether it triggers when it should or whether its output meets a rubric.
-_Avoid_: skill benchmark, skill test
-
-**Eval Runner**:
-The part of the Harness that runs Evals by wrapping `claude plugin eval`, and adds per-skill tags, Baselines, Verdicts and Store writes.
-_Avoid_: eval harness
-
-**Baseline**:
-The committed record of a skill's last accepted scores, in `evals/baseline.json`: a hash-gated static entry for Linter scores and a judged entry with mean, confidence interval and minimum detectable effect, over all cases and for each kind of case.
-_Avoid_: score snapshot
-
-**Smoke Set**:
-The fixed list of one plain request per Front Door that a run of changed skills adds, each run once, to notice a Front Door that broke.
-_Avoid_: smoke test, sanity check
-
-**Verdict**:
-The Eval Runner's call on a judged score change against the Baseline: no regression, inconclusive (below the minimum detectable effect) or confirmed.
-
-**Control**:
-The Eval arm that sends a quality case's request as plain words, with no skill visible.
-_Avoid_: no-skill arm, baseline arm
-
-**Uplift**:
-A skill's score minus the Control's score over the same cases: what the skill adds to plain Claude.
-_Avoid_: skill gain, score delta
-
-**Capability Skill**:
-A skill whose value is a better result than plain Claude gives. It must show Uplift.
-
-**Preference Skill**:
-A skill whose value is a result in the form the user wants, such as a fixed table or an ADR line. It needs no Uplift, but it must do no harm.
-
-**Store**:
-The per-user SQLite database, outside the repo, that holds usage, eval and diagnostic data. Never committed.
-_Avoid_: telemetry DB, telemetry database
-
-**Invocation**:
-One run of a skill as the Store counts it: from its anchor (a Skill tool call or a typed `/skill`) to the next anchor, the end of the user's turn, or the end of the session. Its parent is the Invocation that Delegated to it: the span open in the same turn when it anchored, or, for the first span of a subagent transcript, the span open when the Agent tool was called.
-_Avoid_: skill span, skill call record
-
-**Routing Miss**:
-A Front Door Invocation followed in the same session, within 2 user turns, by an anchor of a different Front Door, with no Delegation in between. A Front Door that hands a request on, in the same turn, to a Front Door it does not declare in `metadata.requires` is one too. It is the only measure the Store judges a Front Door on; a missed trigger is a prompt from a person that started no skill at all, in a session that had the skill. `ask` is not judged on it, because its work is to lead to other Front Doors.
-_Avoid_: misroute
-
-**Fingerprint**:
-A SimHash or MinHash sketch of a prompt that lets the Store group similar prompts without keeping their text.
-_Avoid_: prompt hash
-
-## Improvement
-
-**Improvement Loop**:
-The cycle that finds weak skills from Store data, Eval failures and feedback, and turns them into Improvement Proposals.
-_Avoid_: self-healing, auto-tuning
-
-**Finding**:
-A result of a named Store query, or a confirmed regression, that crosses its threshold. The Improvement Loop queues it, and at most one Improvement Proposal answers it. It leaves the queue by itself when it no longer crosses its threshold.
-_Avoid_: alert
-
-**Trigger Score**:
-The share of a Front Door's plain trigger requests that reach the right skill, from a short paid test of one exact text. The Improvement Loop compares a fix for a missed trigger with it. It is no Baseline.
-_Avoid_: trigger baseline
-
-**Improvement Proposal**:
-A pull request that changes an existing skill. A human always merges it.
-_Avoid_: auto-fix
-
-**Skill Suggestion**:
-A proposed new skill, drawn from Store data, external skill sets or the idea inbox. Accepting one adds a Gap to the Taxonomy.
-_Avoid_: skill request, skill idea
-
-## Flagged ambiguities
-
-Append-only. Each entry records a word that meant two things and how it was resolved.
-
-- **research** was both a planned Domain and an activity. Resolved: the Domain is **inquiry**; "research" is an activity inside it.
-- **router** described both the Front Door and any skill that dispatches work. Resolved: the Domain-level router is the **Front Door**; "router" stays an everyday word.
-- **build** meant both the Portable Export and ordinary software builds. Resolved: the generated Domain copy is the **Portable Export**; "build" stays an everyday word.
-- **plugin** was both an everyday word for any Claude Code plugin and the name for this one. Resolved: **Plugin** (capitalized) is Lucid; lowercase "plugin" stays an everyday word. The former name for the set of skills is now an `_Avoid_` alias of **Plugin**.
-- **User-invoked Skill** and **Model-invoked Skill** named who may start a skill. Resolved: retired. A **Front Door** can be started by a user and by the agent; an **Internal Skill** only by the agent.
-- **grilling** a person on a plan was listed under **inquiry**, whose output is knowledge, but it settles decisions. Resolved: it belongs to **planning**. Asking a person for the concepts they use stays in **inquiry**.
-- **session** was proposed as the name for a goal and its saved state, and it already means one sitting with Claude Code. Resolved: the goal and its state are a **Mission**; "session" stays an everyday word for one sitting.
-- **clear** meant to delete Missions and handoffs for good, and in Claude Code `/clear` only empties the chat. Resolved: Lucid says "delete" to a user. `clear` stays in the names of skills, and a user who says it still gets there, with the same question before anything is deleted.
-- **drop** and **toss** sound like deleting, and both keep the files. Resolved: a user "gives up" a Mission, an expedition, a plan or a **Ticket**, and "sets aside" a version (**Set aside**). Files keep the value `dropped`, and the skill keeps `toss` in its name.
-- **release** meant both a plugin version and to end the claim on a Ticket. Resolved: a **Release** is the version, and a Ticket is "given back". A claim is no longer called quiet, nor its session gone: Lucid asks "Is it still open in another window?"
-- **rival** meant a second version of a design and a second answer to a question. Resolved: "the other versions" and "possible answers". Older logs still have the word.

@@ -1,3 +1,2 @@
 [test]
-preload = ["./harness/test/fixtures/windows-limit.ts"]
-pathIgnorePatterns = ["plugins/lucid/hooks/**"]
+preload = ["./tests/fixtures/windows-limit.ts"]

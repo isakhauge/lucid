@@ -45,7 +45,7 @@ A build ticket has a line that says where it is built:
 
 The claim on a ticket is an empty folder `<NN>-<slug>.claim` next to its file. While it exists, one session works on the ticket, or one run that builds a set of tickets, and nobody else writes to it.
 
-`claimed` is there only while the ticket is claimed, with "into" only for a ticket of a set. `<ID>` is the ID of the session, in Claude Code the variable `CLAUDE_CODE_SESSION_ID`: leave the part out where there is none. "Progress" is there once a step is proven. Older tickets have none of these, and only a date in `updated`: they are valid as they are.
+`claimed` is there only while the ticket is claimed, with "into" only for a ticket of a set. `<ID>` is the ID of the session, if the platform gives it one: leave the part out where there is none. "Progress" is there once a step is proven. Older tickets have none of these, and only a date in `updated`: they are valid as they are.
 
 The last sign of work on a claimed ticket is the newer of `updated` and `claimed`. Without a `claimed` line, the time of the claim folder takes its place. A date without a time counts to the end of that day. When it is over 12 hours old by the system's clock, ask the user in plain words, such as "Is it still open in another window?" An old sign does not mean that the work was abandoned: only the user can say that.
 

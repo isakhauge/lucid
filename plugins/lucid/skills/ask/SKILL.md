@@ -1,38 +1,36 @@
 ---
 name: ask
-description: Lucid concierge that points each request to the Front Doors that fit it, and starts none of them. Use when the user asks which skill to use or which one fits, what Lucid can do, or where to start.
-argument-hint: "[what you need a skill for]"
-metadata:
-  task-type: judgment
-  deliverable: the result of the ask skill that fits the request
-  version: 0.5.1
-  status: active
-  requires: lucid:ask-suggest-skills
+description: "Lucid concierge that points each request to the Front Doors that fit it, and starts none of them. Use when the user asks which skill to use or which one fits, what Lucid can do, or where to start."
 ---
+
 ## North star
 
-The user knows which skill to start, why it fits, and what to type.
+The user can start the right skill at once, and never gets a skill suggested that does not cover their request.
 
 ## Moves
 
-Input: a task, goal or question, and the wish to know which skill fits. If the user wants it done, the answer is the command that does it.
+Input: a task, goal or question, and the wish to know which skill fits. If the user wants it done rather than a skill named, say in one line that this skill only suggests, and go on: the skill that does the task is the one to suggest.
 
-| Situation | Delegate to | Expect back |
-|---|---|---|
-| a task, goal or question, and the user wants to know which skill fits, or wants it done | `lucid:ask-suggest-skills` | one to three Front Doors, each with why it fits and the command that starts it |
+Restate before Match, because a request names a task and the catalog is matched by outcome.
 
-1. Match the request to the row. If the user asks to have the task done, say in one line that this command only suggests, and go on: the reply still gives the command that does it. Done when the row fits, or the user is told.
-2. Delegate: load the row's skill with the Skill tool and follow it with the user's request as its input. Done when that skill reaches its own end.
-3. Compose: give the user the suggestions as the skill returned them, best fit first. Done when the user has them.
+- **Read the catalog**: Read [the Front Door catalog](references/front-doors.md). It lists every other Front Door of Lucid with its description.
+- **Restate**: Restate the request in one sentence, as the outcome the user wants. If the request is too vague to match, ask one question about the outcome, and wait.
+- **Match**: Match the outcome to the catalog. Keep each Front Door whose description covers it, at most three, best fit first. A request that spans steps, such as questioning a plan and then turning it into tickets, gets one Front Door per step, in order. For work toward a goal, take the first that has something to do: [dream](../dream/SKILL.md) without a goal or a finish line, [exploring](../exploring/SKILL.md) when facts are missing, [planning](../planning/SKILL.md) when choices are open, [building](../building/SKILL.md) when nothing is left to decide. A small, clear job goes straight to [building](../building/SKILL.md): one sentence can say what will be different and how to check it. Never suggest an old name.
+- **Deliver**: For each Front Door: its name with a request that starts it ("Use the <name> skill: <input>"), and one line on why it fits. If none fits, say that no Lucid skill covers the request.
 
 ## Invariants
 
-- This Front Door only routes and composes. It suggests skills and starts none of them.
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
+- Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
+- Say what each question is about and what each option leads to. Ask an open question in plain text.
+- Suggest at most three Front Doors, best fit first, or in step order when the request spans steps.
+- Start none of them.
+- Keep a Front Door only when its description covers the outcome.
 
 ## Definition of done
 
-The user holds one to three Front Doors, best fit first, each with why it fits and the command that starts it, or knows that none fits. Stop when they are given.
+The Front Doors that fit a request, each with its name, a request that starts it and one line on why it fits; or the statement that no Lucid skill covers the request. Stop when the reply holds it.
 
 ## Boundaries
 
-- Doing the task, or showing what Lucid holds and how its parts connect, is not this command's work: suggest the command that does it.
+- Doing the task, or showing what Lucid holds and how its parts connect, is not this skill's work: suggest the request that does it.

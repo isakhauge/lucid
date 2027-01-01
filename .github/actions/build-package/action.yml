@@ -3,7 +3,7 @@ description: Tests the checkout, packs lucid-skills and keeps the package as the
 
 # release.yml runs this before it publishes, and package.yml on every pull request, so a pull request shows what
 # would stop a release. An action has the rights of the job that calls it, and no more.
-# The wall for prototypes is not installed here, so its tests are skipped. harness-test.yml runs them.
+# The wall for prototypes is not installed here, so its tests are skipped. test.yml runs them.
 outputs:
   package:
     description: The file name of the package.
@@ -28,7 +28,7 @@ runs:
       shell: bash
       run: |
         bun run check
-        bun run harness lint
+        bun run skills check
         bun run test
     - name: Build package
       shell: bash
