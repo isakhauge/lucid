@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.22.0 - 2027-01-01
 
 - **Lucid is no longer tied to one agent or model.** It is written for any agent that reads Agent Skills, but so far it has been tested only with Claude models, and in its older form. The skills no longer need keys, variables or tools that only Claude Code has. To install Lucid elsewhere, copy the folders in `plugins/lucid/skills/`.
 - **There are 14 skills in place of 68.** The helpers are now text files inside the skill that uses them, and `ask`, `dream`, `exploring` and `inventory` do their one job themselves. `/lucid:<skill>` still works in Claude Code, but a helper can no longer be started by its own name, such as `/lucid:git-commit-changes`.
