@@ -13,6 +13,10 @@
 - **`authoring` is only for the skills of Lucid**, and its description now says so. It used to be offered for any skill, and then declined.
 - **The skill map counts skills and helpers apart.** It called each helper a skill.
 - **Each skill says how its links resolve**, and an agent reads a rule that several skills share only once.
+- **Planning asks without a limit**: a round holds every question that it can ask now, and not four at most. It asks wherever you would notice or mind a wrong guess. Ideas that your goal does not ask for go to the Later list and are no questions.
+- **Planning challenges an answer with a bad consequence**, once, and says what the consequence is. If you keep the answer, the plan notes the risk.
+- **Say "enough" to end the questions of a plan.** Lucid then takes its own recommendations for what is still open, and you still confirm the summary.
+- The README says who inspired Lucid.
 
 ## 0.21.0 - 2027-01-01
 

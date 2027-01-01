@@ -90,6 +90,8 @@ Four skills lead there. Each one ends by naming the next, and a phase with nothi
 
 **Exploring** takes three rounds at most. Lucid chooses the questions and answers several at the same time. It lets one in only when a check depends on it. Its reply at the end lists them, with why it chose each. It changes nothing in your project: what it tries out, it tries on a copy. What is still open at the end becomes a decision for you, or an assumption that you can see.
 
+**Planning** asks you everything that it can ask now in one round, and then asks what your answers opened. There is no limit on rounds or questions. It asks only where you would notice or mind a wrong guess, and shows the rest as assumptions that you can correct. When an answer has a bad consequence, it says so once, and you decide. Say "enough" at any time: Lucid then takes its own recommendations for what is still open, and shows you the summary to confirm. "Go on until you need me" differs: it still asks what only you can answer.
+
 **Building** goes ticket by ticket. Each one is a small change on a branch of its own, with a pull request if your repo has a host. Lucid builds at most two at a time, reviews each one once, repairs once and looks once more at the repair. If something serious is left, it stops and asks you. Then it asks about the merge of this one ticket, and goes on with work that does not depend on your answer. When the last ticket is merged, a helper that built none of it tries each check of the finish line, and you see what it ran. A check that fails becomes one new ticket or a question to you.
 
 **The Later list** holds good ideas that no check needs, each with what goes wrong if it waits. You see it when you approve the plan and again at the end.
@@ -148,7 +150,7 @@ Nothing starts before you answer. If you name the step yourself, such as "do tic
 
 **Tickets.** Each ticket has its own file. A session claims it before it starts, and saves its progress there after each proven step, so several worktrees can share the work, and a new session can go on with a half-built ticket. If you come back to your own ticket in the same session, Lucid just goes on. In another one, it asks whether the ticket is still open in another window, and takes it over only when you say that it is not. You can give a ticket back when you stop halfway. Before you give up a ticket that others wait for, Lucid names them and asks what happens with each. A closed ticket can be opened again.
 
-When `planning` splits a plan into tickets, it gives each one a branch of its own, and says which can be built at the same time. It creates no worktree itself. `building` creates them inside the Mission when you ask it to build the whole set, and it asks you first. With several decisions open, `planning` asks up to four at once, each with its recommendation, when none depends on another.
+When `planning` splits a plan into tickets, it gives each one a branch of its own, and says which can be built at the same time. It creates no worktree itself. `building` creates them inside the Mission when you ask it to build the whole set, and it asks you first. With several decisions open on a decision map, `planning` asks up to four at once, each with its recommendation, when none depends on another.
 
 When a decision or a term should outlive the plan, `planning` offers to record it as an ADR or in your Glossary.
 
