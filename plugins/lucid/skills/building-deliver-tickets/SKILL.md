@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: each ticket built, reviewed and merged on its own, or left open with what it waits for
-  version: 0.7.0
+  version: 0.8.0
   status: active
   requires: lucid:building-implement-change lucid:building-inspect-changes lucid:git lucid:tracking lucid:workspace
 ---

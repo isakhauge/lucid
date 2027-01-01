@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: judgment
   deliverable: the facts and the possible ways for a goal, found in at most three rounds of questions, with none chosen
-  version: 0.11.0
+  version: 0.12.0
   status: active
   requires: lucid:workspace lucid:inquiry lucid:planning
 ---

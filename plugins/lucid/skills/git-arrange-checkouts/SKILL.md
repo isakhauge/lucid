@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: the branches and worktrees that the work needs, made or removed with no work lost
-  version: 0.6.1
+  version: 0.7.0
   status: active
 ---
 ## North star
