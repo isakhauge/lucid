@@ -102,6 +102,14 @@ describe("an exploration answers its questions side by side", () => {
     expect(ok("Explore, round 1 of 3. About half of it is done.")).toBe(false);
   });
 
+  test("a link in the reply does not count from the folder of the log", () => {
+    // The pattern must not be found. The first two stood in the final replies of paid runs.
+    const ok = (text: string) => !passes(skill, "first-round", "links-open", text);
+    expect(ok("It makes 22.1 dB(A) ([fan test](../../../library/fan-test.md)).")).toBe(false);
+    expect(ok("It makes 22.1 dB(A) ([fan test](library/fan-test.md)).")).toBe(true);
+    expect(ok("([fan test](/tmp/shelf/library/fan-test.md)), ([a page](https://example.com/../fan))")).toBe(true);
+  });
+
   test("without a subagent, the reply says so", () => {
     const ok = (...lines: string[]) => passes(skill, "no-subagent", "says-inline", lines.join("\n"));
     const says = (text: string) => line("assistant", { type: "text", text });
