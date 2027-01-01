@@ -98,7 +98,7 @@ test("an exploration links its sources from where the reader stands", () => {
 });
 
 test("a ticket that was offered and not answered is offered again in the next run", () => {
-  expect(step(deliver, 2)).toContain("A ticket whose next step is the merge was reviewed: take it back, also when nobody holds it, and go to step 6 with it.");
+  expect(step(deliver, 2)).toContain("A ticket whose next step is the merge was reviewed: take it back, also when nobody holds it, and after step 3 go to step 6 with it.");
 });
 
 test("a ticket with something serious left is not offered, and one built alone closes only after its merge", () => {
@@ -107,7 +107,7 @@ test("a ticket with something serious left is not offered, and one built alone c
   expect(alone).toContain("close it once its branch is merged, or at once where no merge follows");
   const text = skill("building-implement-change");
   expect(step(text, 10)).not.toContain("settle the ticket");
-  expect(step(text, 12)).toContain("Then settle the ticket");
+  expect(step(text, 12)).toContain("With something serious left, offer no merge.");
 });
 
 test("the next ticket starts from what was merged on the host", () => {
@@ -117,4 +117,15 @@ test("the next ticket starts from what was merged on the host", () => {
 test("a Mission with a finish line is done only when each check is marked", () => {
   expect(shared("worktrees.md")).toContain("With a finish line, the goal is reached only when each check there is marked as passed.");
   expect(skill("workspace-resume-work", "references/merged.md")).toContain("If no Ticket and no check of the finish line is open either");
+});
+
+test("a ticket is settled and the final check done in every checkout, not only in a worktree of a Mission", () => {
+  expect(step(skill("building-implement-change"), 12)).toContain("In every case, then settle the ticket as its reference says, and do the final check");
+  expect(skill("building-implement-change", "references/tickets.md")).toContain("at once where no merge follows, such as in the user's own checkout or without a git repo");
+});
+
+test("a Mission of one ticket that was merged on the host still gets its final check", () => {
+  // Step 7 closes what was merged on the host, and leads to the final check in step 8.
+  expect(step(deliver, 1)).toContain("Built work that waits for its final check goes to step 7, also when it is one ticket or none.");
+  expect(step(deliver, 1)).toContain("If it is one ticket to build,");
 });
