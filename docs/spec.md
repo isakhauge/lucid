@@ -8,7 +8,7 @@ How Lucid is built. The [ADRs](adr/) give the reasons behind the decisions that 
 - **One verb, one deliverable.** Every skill does one job and belongs to one Skill Domain.
 - **Users see only Front Doors.** A Front Door sends each request to an Internal Skill of its own, or to a Front Door of a lower Layer. One with a single job, such as `ask`, does it itself, so that the agent reads one file less.
 - **Dependencies point downward.** A skill links only to its own Skill Domain and to Front Doors of lower Layers ([ADR 0008](adr/0008-domain-layering.md)).
-- **A human decides.** A merge, a deletion and a new finish line wait for a yes. In a plan, each choice that the user would notice or mind is asked, with no limit on questions, until none is left or the user says "enough", and the user confirms the summary.
+- **A human decides.** A merge, a deletion and a new finish line wait for a yes. So does a plan, and each choice in it that the user would notice or mind is asked, unless they say "enough".
 - **One source of truth.** Terms are in the Glossary, Skill Domains and Layers in `layers.yaml`, and decisions in ADRs.
 
 ## 2. Repository layout
