@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### What changed
+**Building goes in small pieces now.** This is new, and nothing proves yet that it is better than before.
+- **Each ticket has a branch and a pull request of its own**, and Lucid asks about each merge alone, also after "yes to all". Before, all tickets went onto one branch that you got at the end. At most two are built at a time.
+- **One review, one repair, one second look.** If something serious is left, Lucid stops and asks you.
+- **A final check by a helper that did not build.** When the last ticket is merged, it tries each check of your finish line and shows what it ran.
+- **Copies go after a merge.** Lucid asks once for each Mission whether to remove the worktree and its local branch, and keeps whatever is not saved or not merged.
+- **A trial can use a real database**, one of its own with made-up data. Lucid keeps the answer and deletes the copy.
+- **`/lucid:planning` asks up to four decisions at once**, after it looked up the missing facts.
+- **Fixed:** the links to sources at the end of an exploration could lead nowhere.
+
 ## 0.20.0 - 2026-12-31
 
 ### What changed
