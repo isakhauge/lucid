@@ -24,6 +24,16 @@ Keep `--cwd=/`: without it, Bun can run code of the project before the script st
 - Both can run at once: start each with its own note and its own worktree, and the script gives each a port. They share the cookies of the browser, so if a version sets one, tell the user to open the other in a private window.
 - Show the gallery again after each start and stop. It links a version that runs, and it cannot notice a change by itself.
 
+## A trial
+
+A trial answers one technical question, and its copy goes once the answer is saved.
+
+1. Have `lucid:workspace` open the Mission if there is none. Write the smallest program that answers the question in `scratch/<name>/` of the Mission, and give it a note beside that folder, `scratch/<name>.md`, that opens with `status: open` between two `---` lines.
+2. Use a real data store, made for this trial and filled with made-up data. Never open one of the user, also not to read or to copy from it. Prefer one that is a file in the trial's folder: a database server needs `--no-wall`, and with it the question below.
+3. Start it with the script, with the trial's folder in place of the worktree, and install what it needs in the same way.
+4. Have `lucid:workspace` save the answer as `research-<question>.md`: what ran, what it printed, and what the trial does not show, such as real amounts of data.
+5. Stop it. Then delete its folder, its note, the folder `.<name>.run` beside it, and whatever else it made, such as the container of its database, and nothing that was there before.
+
 ## The question
 
 With exit code 3 nothing has started, and the script prints a question with its options. Ask it word for word, in the platform's question dialog, if it has one. No answer is not a yes.
