@@ -17,7 +17,7 @@ Input: the Mission whose Artifacts to show, or none.
    bun --cwd=/ "<full path of the workspace skill's folder>/scripts/gallery.ts" "<full path of the Mission>/artifacts"
    ```
 
-   Keep `--cwd=/`: without it, Bun can run code that a prototype left in the working folder. Keep the rest as it stands too, with the quotes and no `/` at the end: only this form runs without a question.
+   Keep `--cwd=/`: without it, Bun can run code that a prototype left in the working folder. Keep the quotes, because a path can hold a space.
 
    If the computer has no Bun, make no gallery yourself: give the full path of each page, and say that it was not prepared, so that nothing blocks its internet requests. If the command fails, show its error and stop. Done when the command printed a path, or the user has the pages or the error.
 3. Report the path of the gallery, and the question on top with the name of each of its versions. Repeat what the command printed about the internet and, if a version is a mockup, about mockups, and each "not shown" line with its reason. Done when the reply holds them.

@@ -25,7 +25,7 @@ Input: two branches to bring together, by a merge or a rebase, or one that stopp
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - If the intents of two sides conflict, do not choose: stop, show both, and ask.
 - Never take one whole side only to make the conflict go away.
 - A rebase writes new commits: use it only on a branch that nobody else has, or when the user agrees.

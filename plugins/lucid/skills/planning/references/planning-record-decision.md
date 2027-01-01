@@ -25,7 +25,7 @@ Input: a decision that is made, with what the user knows of why.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Write an ADR only when all three tests hold: hard to reverse, surprising without its context, and one real option chosen over another.
 - Change the documents that should link to the ADR only when the user asks.

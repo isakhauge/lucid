@@ -26,7 +26,7 @@ Input: code that already works and has no tests, or too few.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Take each expected value from what the code is meant to do. Do not copy it from a run of the code.
 - Leave a bug that you find as it is, and do not write a test that calls the wrong result right.

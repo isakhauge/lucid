@@ -27,7 +27,7 @@ Input: bugs, ideas or pieces of work to write down as Tickets, with the place: f
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - One problem or one outcome in each Ticket.
 - Mark what you do not know as unknown, and invent no steps.
 - Follow [the secrets rule](secrets.md), since a tracker can be public.

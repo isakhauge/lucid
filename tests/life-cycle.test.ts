@@ -17,15 +17,15 @@ test("a Mission is opened again or gets another goal through the script, with a 
 });
 
 test("a stop in an exploration is a pause, and an older expedition can go on, be handed over or be given up", () => {
-  expect(skill("exploring-pursue-goal")).toContain("If the user says to stop, that is a pause: leave the log `open`");
-  const older = skill("exploring-pursue-goal", "references/older-logs.md");
+  expect(skill("exploring")).toContain("If the user says to stop, that is a pause: leave the log `open`");
+  const older = skill("exploring", "references/older-logs.md");
   for (const choice of ["Hand over to planning", "Go on", "Give up"]) expect(older).toContain(`- **${choice}**`);
   expect(older).toContain("take Hand over with what the log holds, and start no round");
   expect(older.indexOf("the finish line comes first")).toBeLessThan(older.indexOf("ask what comes next"));
 });
 
 test("an exploration has at most three rounds, chooses no way and names planning", () => {
-  const text = skill("exploring-pursue-goal");
+  const text = skill("exploring");
   expect(text).toContain("- At most three rounds. Choose none of the ways and recommend none.");
   expect(text.match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("\"Use the planning skill: exploration-<topic>.md\"");
   expect(text).toContain("Stop when no question is open, after round 3, or when the user says that it is enough.");
@@ -37,7 +37,7 @@ test("an exploration has at most three rounds, chooses no way and names planning
 });
 
 test("a dream takes a goal that the user has, and the finish line waits for a yes", () => {
-  const text = skill("dream-elicit-goal");
+  const text = skill("dream");
   expect(text).toContain("For a goal that the user brings, go from Resume straight to Draw the finish line: write no other goals.");
   expect(text).toContain('One starts with "Never:"');
   expect(text).toContain("only the finish line stays a draft");
@@ -58,7 +58,7 @@ test("each of the four phases follows the one phase rule, and opens with its sta
 
 test("a small, clear job goes straight to building, from building itself and from ask", () => {
   expect(skill("building")).toContain("A small, clear job is built at once: one sentence says what will be different and how to check it, with nothing left to decide.");
-  expect(skill("ask-suggest-skills")).toContain("A small, clear job goes straight to `building`");
+  expect(skill("ask")).toContain("A small, clear job goes straight to `building`");
 });
 
 test("a plan takes an exploration as its input, and its approval shows the finish line and the Later list", () => {
@@ -84,7 +84,7 @@ test("a claim holds the session, and the skill that claims looks for it before i
 test("a handoff is marked taken after the yes, and the four goals of a dream are saved before the pick", () => {
   const handoff = skill("handoff-resume-session");
   expect(handoff.indexOf("ask whether to start it")).toBeLessThan(handoff.indexOf("`status: taken`"));
-  const offer = skill("dream-elicit-goal").match(/^- \*\*Offer the goals\*\*.*$/m)?.[0] ?? "";
+  const offer = skill("dream").match(/^- \*\*Offer the goals\*\*.*$/m)?.[0] ?? "";
   expect(offer.indexOf("save them")).toBeGreaterThan(0);
   expect(offer.indexOf("save them")).toBeLessThan(offer.indexOf("ask which one"));
 });
@@ -103,7 +103,7 @@ test("one continue gets one question, also for a claimed Ticket, a handoff and a
   expect(resume).toContain("or asks itself");
   expect(skill("handoff-resume-session")).toContain("say that you ask the question yourself");
   // The skill that offers the end names the open parts in the same question.
-  for (const name of ["tracking-move-ticket", "exploring-pursue-goal"]) expect(skill(name)).toMatch(/have `workspace` offer to close /);
+  for (const name of ["tracking-move-ticket", "exploring"]) expect(skill(name)).toMatch(/have `workspace` offer to close /);
 });
 
 test("the plain words and the older ones both start the right Front Door", () => {
@@ -142,7 +142,7 @@ test("what the user said about the sources is in the file from the start, and go
   expect(start).toContain("Otherwise save nothing yet");
   const symptom = skill("inquiry-diagnose-bug").match(/^- \*\*State the symptom\*\*.*$/m)?.[0] ?? "";
   expect(symptom).toContain("before you run anything, save `diagnosis-<symptom>.md` as `open`");
-  const exploring = skill("exploring-pursue-goal");
+  const exploring = skill("exploring");
   expect(exploring).toContain("`Given: <the user's words>` for each limit or address that they gave");
   expect(exploring.match(/^- \*\*Answer them\*\*.*$/m)?.[0]).toContain("each `Given:` line word for word");
   expect(skill("workspace-save-result", "references/ending.md")).toContain("quote no line of the file");

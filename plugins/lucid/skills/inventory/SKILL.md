@@ -24,6 +24,7 @@ Input: a wish to see what Lucid holds. Leave out any folder or skill that the re
 
 ## Invariants
 
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
 - Map only the Lucid that this skill is part of. Read its skills and never change them.
 - Write only the server's port file, in `~/.lucid/inventory`.
 - Run the command with no folder or skill added.

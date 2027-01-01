@@ -89,7 +89,7 @@ test("up to four decisions are settled in one go, after the missing facts were l
 });
 
 test("an exploration links its sources from where the reader stands", () => {
-  expect(skill("exploring-pursue-goal").match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("a web address or a full path, never a path from the log's folder");
+  expect(skill("exploring").match(/^- \*\*Hand over\*\*.*$/m)?.[0]).toContain("a web address or a full path, never a path from the log's folder");
 });
 
 test("a ticket that was offered and not answered is offered again in the next run", () => {

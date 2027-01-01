@@ -22,7 +22,7 @@ Input: the name of a Lucid skill, and a check report or the user's feedback.
 
 - Skills are changed only in a checkout of the Lucid repo. In any other repo, do step 1 only, tell the user so and stop.
 - Without a run that failed before and passes after, say that the fix is not proven.
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 
 ## Definition of done

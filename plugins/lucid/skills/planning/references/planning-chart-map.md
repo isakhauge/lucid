@@ -27,7 +27,7 @@ Fix the destination first, and save and report last. The moves between them feed
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Ask the user to confirm the destination before you list decisions.
 - Each ticket has one question and one type: `grilling`, `weighing`, `research`, `prototype` or `task`.
 - The order has no cycle.

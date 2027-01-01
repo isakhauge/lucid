@@ -21,7 +21,7 @@ Input: a version to set aside, with the user's reason if they gave one, or a ver
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Set aside only the version that the user named. A choice for one version removes no worktree of another.
 - Delete no page, no note and no branch. The branch stays until the user deletes it.
 - Never skip a commit check, force a removal or delete a file so that a removal goes through.

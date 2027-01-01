@@ -57,9 +57,9 @@ test("the short question lines keep the dialog, the recommended option first, an
   expect(shortLine()).toContain("No answer is not a yes");
 });
 
-/** The Front Doors that say for themselves what they do without words: ask and dream help who has no task yet, handoff goes by
+/** The Front Doors that say for themselves what they do without words: ask and dream help who has no task yet, exploring takes the goal of the session, handoff goes by
  *  the session, workspace offers the open Missions, and inventory takes no words. */
-const OWN_ANSWER = ["ask", "dream", "handoff", "inventory", "workspace"];
+const OWN_ANSWER = ["ask", "dream", "exploring", "handoff", "inventory", "workspace"];
 
 test("every other Front Door has the line for a command without words, word for word, in its Input", () => {
   const template = shared("body-template.md");

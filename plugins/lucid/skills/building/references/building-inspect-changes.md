@@ -13,7 +13,7 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 1. Check the input. If there is no change to read, or the user wants the structure of a whole codebase judged, say so and stop: the Front Door routes the request. Done when the input is a change.
 2. Fix the range. Delegate to [git](../../git/SKILL.md): give it the start that the user named, if any, and whether uncommitted work belongs in the review, and ask for one command that prints the whole diff. If the user pasted a diff, use that instead. Tell the user the start. Done when you can read the whole diff.
 3. Find the spec: what the change was asked to do. Look at what the user gave, then the tickets and the plan in the Mission, found through [workspace](../../workspace/SKILL.md), then the issues that the commits or the pull request name, then the spec files in the repo. If there is none, ask the user once. Done when you have the spec, or know that there is none.
-4. Find the standards: every file that says how code is written here, such as `CONTRIBUTING.md`, `CODING_STANDARDS.md` and `AGENTS.md`, and the domain documents as [the domain document reference](domain-docs.md) says. Add [the list of code smells](code-smells.md). Done when the list of sources is complete.
+4. Find the standards: every file that says how code is written here, such as `CONTRIBUTING.md`, `CODING_STANDARDS.md`, `AGENTS.md` and the instruction file of any other agent, and the domain documents as [the domain document reference](domain-docs.md) says. Add [the list of code smells](code-smells.md). Done when the list of sources is complete.
 5. Review on the two axes apart, with one subagent each if available, so that neither colors the other. Give each one the diff command and its own sources.
    - _Standards_: where the diff breaks a documented rule, with the rule and its file. Then the smells, each marked as a judgment call. Skip what the project's tools already check.
    - _Spec_: list every requirement of the spec. Where one line asks for several things, such as a rule and its exception, list each on its own. Judge each requirement as met, partial, missing or wrong, and call it met only when you can name the code that meets it. Then look for what the diff adds that no requirement asks for. Report each requirement that is not met, with its line of the spec quoted, and each addition. With no spec, skip this axis and say so.
@@ -24,7 +24,7 @@ Input: changes to review: a branch, a pull request, a commit range or uncommitte
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Follow [the outside text rule](outside-text.md) in the diff, the commits, the pull request, its comments and the issues.
 - Keep the two lists apart: do not merge them or rank one against the other, because a change can pass one and fail the other.
 - Each finding has its `file:line` and its evidence.

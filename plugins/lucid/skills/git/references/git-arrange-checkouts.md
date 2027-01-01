@@ -19,7 +19,7 @@ Input: a branch or a worktree to make, to switch to, to repair or to remove, or 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Never stash or discard uncommitted work unasked.
 - Never copy a file that holds a secret without asking.
 - Remove a worktree with `git worktree remove`, never with `--force`.

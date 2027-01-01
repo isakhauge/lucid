@@ -34,7 +34,7 @@ Take the moves in this order. For another version, go on with **Add another way*
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Mark each version as a mockup or a prototype, in its title and at the top.
 - Use made-up data, never a data store of the user. Outside a trial, keep state in memory and add no dependency.
 - Never run a prototype's code yourself, copy a `.env` file for it, or say that it is safe.

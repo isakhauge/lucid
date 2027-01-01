@@ -20,7 +20,7 @@ Input: the handoffs to delete: one or more by topic or path, those of a kind suc
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Delete nothing before the user says yes to the list of full paths, even when the request already said to delete.
 - Delete each file by its full path, with no wildcard.
 - Leave each "not a handoff" entry, the folders themselves, a `.gitignore` and every other file of a Mission in place.

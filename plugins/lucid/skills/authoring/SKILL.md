@@ -1,6 +1,6 @@
 ---
 name: authoring
-description: "Skill foundry, from idea to retirement. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, also by path, to write its body from a Skill Brief, to fix check findings, or when skills overlap or go unused, or a skill of Lucid made a mistake."
+description: "Skill foundry, from idea to retirement. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill of Lucid, also by path, to write its body from a Skill Brief, to fix check findings, or when skills of Lucid overlap, go unused or made a mistake."
 ---
 
 ## North star
@@ -9,7 +9,7 @@ The user gets the one lifecycle step they asked for, complete, and knows the nex
 
 ## Moves
 
-Input: a new idea, a Skill Brief, a skill or the notes of mistakes. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
+Input: a new idea for Lucid, a Skill Brief, a skill of Lucid or the notes of mistakes. Otherwise no row fits. With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.
 
 | Situation | Delegate to | Expect back | Next step |
 |---|---|---|---|
@@ -27,6 +27,7 @@ Input: a new idea, a Skill Brief, a skill or the notes of mistakes. Otherwise no
 
 ## Invariants
 
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - This Front Door only routes and composes. One request runs one step.
 
@@ -36,4 +37,5 @@ The user holds the row's result and next step, or the request is settled. Stop t
 
 ## Boundaries
 
+- A skill that is not Lucid's is not this skill's work: no row fits.
 - Mapping or listing skills, or doing a skill's own job, such as writing release notes, is not authoring: no row fits.

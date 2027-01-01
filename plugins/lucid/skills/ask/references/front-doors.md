@@ -3,7 +3,7 @@
 
 Every Front Door of Lucid but `ask`, with its description.
 
-- [authoring](../../authoring/SKILL.md): Skill foundry, from idea to retirement. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill, also by path, to write its body from a Skill Brief, to fix check findings, or when skills overlap or go unused, or a skill of Lucid made a mistake.
+- [authoring](../../authoring/SKILL.md): Skill foundry, from idea to retirement. Use when asked to scope, check, edit, improve, tighten, split, merge or retire a skill of Lucid, also by path, to write its body from a Skill Brief, to fix check findings, or when skills of Lucid overlap, go unused or made a mistake.
 - [building](../../building/SKILL.md): Master builder that implements, tests, prototypes and reviews code, every claim proven. Use when the user wants to fix a bug, implement a change or any ticket, add tests, make a mockup or prototype, review a diff or branch, or find weak architecture. Other small changes they spell out need no Lucid.
 - [dream](../../dream/SKILL.md): Moonshot catalyst that stretches what seems possible, and ends in one goal with a finish line. Use when the user has no goal, wants ideas for one, or has one with no finish line.
 - [exploring](../../exploring/SKILL.md): Basecamp-to-summit expedition that finds what is true and possible for a goal, in at most three rounds. Use when a goal lacks facts, or an exploration or expedition should go on.

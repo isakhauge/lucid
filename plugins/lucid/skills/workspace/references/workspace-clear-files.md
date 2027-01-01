@@ -20,7 +20,7 @@ Input: the Mission to delete, or all of them. With neither, the user chooses fro
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Delete nothing before the user says yes to the list of full paths, with the handoffs in them and the ignored files that cannot plainly be rebuilt, even when the request already said to delete.
 - A checkout that holds work that would be lost, or that git cannot check, stops the whole request: keep every chosen entry in place, also when the user says to delete it anyway.
 - Delete each folder by its full path, with no wildcard.

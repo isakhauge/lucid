@@ -28,7 +28,7 @@ Locate and Collect first, Write after every conflict is shown, and Report last.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Ask one question at a time.
 - The definition says what the term is, not how to use it, in one or two sentences.

@@ -23,9 +23,9 @@
 
 **Skills for AI agents that help you think, plan, investigate, build and write.**
 
-Lucid is for people who use an AI agent for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. It works with any agent that reads [Agent Skills](https://agentskills.io), whatever model is behind it, and adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
+Lucid is for people who use an AI agent for more than quick edits: to think an idea through, plan it, look something up, build it or write about it. It is written for any agent that reads [Agent Skills](https://agentskills.io) and is tied to no model, but so far it has been tested only with Claude models. It adds fixed ways of working: the risks of a plan are marked as evidence or guess, a change in code starts with a failing test wherever a test can show it, and longer work is saved so that a later session can go on.
 
-It is a set of fourteen skills, in plain text. You say what you want in your own words, and the agent hands the work to the skill made for it. You can also name the skill. This one finds the weak points of an idea, in any folder:
+It is a set of fourteen skills, in plain text. You say what you want in your own words, and the agent is meant to hand the work to the skill made for it. You can also name the skill. This one finds the weak points of an idea, in any folder:
 
 ```
 Use the thinking skill: is it a good idea to move our weekly meeting to Friday?
@@ -91,7 +91,7 @@ git clone https://github.com/isakhauge/lucid.git
 cp -R lucid/plugins/lucid/skills/* <your agent's skills folder>/
 ```
 
-Copy them all, and keep them side by side: they hand work to each other. If you have a skill with the same name already, such as `git`, the copy would mix the two, so move yours first.
+Copy them all, keep them side by side, and do not rename them: they hand work to each other by folder name. Some names are common, such as `git`, `ask` and `planning`. If you have a skill with the same name already, the copy would mix the two, so move or rename yours first.
 
 Some agents can install Lucid as a plugin instead, which also keeps it up to date. The [guide](docs/guide.md#install) says how, and how to [update](docs/guide.md#update) and [uninstall](docs/guide.md#uninstall) without losing work.
 
@@ -124,57 +124,9 @@ Some skills save their work in `~/.lucid`, outside your project, so your agent m
 
 A plain request can start the right skill too. How often it does depends on your agent and its model, and is not measured. If no skill starts, name one.
 
-## What you get back
-
-One small plan, from its weak points to its first working piece. The output is real, but shortened, and it comes from a version before the new workflow. The plan, in `plan.md`:
-
-> Goal: by Friday 8 January, every photo from the trip is in one folder per day.
-> 1. Copy the photos from both phones and the camera into one folder, `photos/`.
-> 2. Write a script that reads the day from each file name, and copies the photo to a folder for that day.
-> 3. Look through the result, then delete the photos from the phones and the camera.
-
-**1. Find what could sink it.** "Use the thinking skill: what could go wrong with plan.md?"
-
-> It is Friday 8 January 2027, and the plan failed. The folders in `sorted/` hold 4 of the 6 sample photos, and the originals are already deleted from the phones and the camera.
->
-> | Cause of failure | Likelihood | Basis |
-> |---|---|---|
-> | Photos with the same name overwrite each other | high | evidence: both phones have `IMG_20261204_153012.jpg`, and a trial copy of the 6 samples into one folder left 5 |
-> | The camera's photos have no day in their name | high | evidence: `DSC_0412.JPG` and `DSC_0413.JPG`, 2 of the 6 samples |
-> | A photo lands on the wrong day, because a clock was in another time zone | medium | guess |
-
-It listed six causes, and a cheap way to prevent each of the top three. It does not change the plan. That was up to us: photos with no day in their name now get a folder of their own, and no photo is written over.
-
-**2. Split it into tickets.** "Use the planning skill: split plan.md into tickets"
-
-> - 01: Photos with a day in their name land in that day's folder
-> - 02: Photos with no day in their name land in `no-day` (after 01)
-> - 03: Two photos that share a name are both kept, and the counts prove it (after 01 and 02)
-
-Each ticket is a file that also says when it is done and how to check it.
-
-**3. Build the first one.** "Use the building skill: implement ticket 01"
-
-It writes a test, sees it fail, then writes the code that makes it pass. The first test, before there was any code:
-
-```
-(fail) a photo with a day in its name lands in that day's folder
- 0 pass
- 1 fail
-```
-
-Both tests of the ticket, at the end:
-
-```
- 2 pass
- 0 fail
-```
-
-A run on the 6 samples then put 3 photos in the folder of their day, and left the originals as they were. The two camera photos wait for ticket 02, and the photo that shares its name with another waits for ticket 03.
-
 ## The fourteen skills
 
-Each skill is an entry point. You say what you want, and it picks the right helper among its references. You never have to know the helpers' names. We call these skills Front Doors.
+Each skill is an entry point. You say what you want, and it follows the right instructions. Most skills keep those in helpers, one text file for each job, and you never have to know their names. We call these skills Front Doors.
 
 **Not sure where to start**
 
@@ -323,7 +275,7 @@ The `inventory` skill opens a local page that shows every skill, and how the ski
 
 [CONTRIBUTING.md](CONTRIBUTING.md) follows one small change from setup to pull request.
 
-Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, or to Front Doors of lower Layers. A Skill Domain can have more than one: `workspace` and `handoff` share one. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](docs/adr/0008-domain-layering.md) and [ADR 0020](docs/adr/0020-a-skill-domain-can-have-several-front-doors.md) give the reasons, [ADR 0031](docs/adr/0031-lucid-is-neutral-and-has-no-harness.md) says why Lucid is tied to no agent or model, and [`layers.yaml`](plugins/lucid/skills/inventory/assets/layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
+Each Front Door belongs to one Skill Domain and Delegates to that domain's Internal Skills, which this page calls helpers, or to Front Doors of lower Layers. A Skill Domain can have more than one: `workspace` and `handoff` share one. [ADR 0007](docs/adr/0007-front-doors-delegate-to-internal-skills.md), [ADR 0008](docs/adr/0008-domain-layering.md) and [ADR 0020](docs/adr/0020-a-skill-domain-can-have-several-front-doors.md) give the reasons, [ADR 0031](docs/adr/0031-lucid-is-neutral-and-has-no-harness.md) says why Lucid is tied to no agent or model, and [`layers.yaml`](plugins/lucid/skills/inventory/assets/layers.yaml) lists the Layers. The [Glossary](GLOSSARY.md) defines the terms, and [the spec](docs/spec.md) describes the whole, with [the layout of this repo](docs/spec.md#2-repository-layout).
 
 ## License
 

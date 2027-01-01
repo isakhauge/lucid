@@ -32,7 +32,7 @@ Confirm first, and write nothing until the user agrees to the Design. Verify and
 - Write nothing until the user agrees to the new set.
 - Every invariant of an old skill has a place in the new set, or is named to the user as cut, with the reason.
 - A search for an old name finds it only in `CHANGELOG.md` and `docs/adr/`.
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 
 ## Definition of done

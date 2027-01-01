@@ -13,8 +13,19 @@ export const LAYERS_FILE = join(SKILLS_DIR, "inventory", "assets", "layers.yaml"
 const CATALOG = "ask/references/front-doors.md";
 /** The keys of the open Agent Skills format that Lucid uses. Any other key means something to one agent only. */
 const KEYS = ["name", "description", "compatibility"];
-/** Text that only one agent or model understands. */
-const VENDOR = /\b(?:claude|anthropic|openai|codex|gemini|copilot|cursor|sonnet|opus|haiku|gpt-\d\S*)\b|CLAUDE_|AskUserQuestion|\bSkill tool\b|\/?\blucid:[a-z]|\$ARGUMENTS\b/i;
+/** Known names that only one agent or model understands: of agents and models, tools, commands and variables. `cursor` is also a plain word, so it counts only with its capital. */
+const VENDOR = [
+  /\b(?:claude|anthropic|openai|codex|gemini|copilot|windsurf|sonnet|opus|haiku|gpt-\d\S*)\b|CLAUDE_|\/?\blucid:[a-z]|\$ARGUMENTS\b/i,
+  /\bCursor\b/,
+  /\b(?:AskUserQuestion|WebFetch|WebSearch|TodoWrite|TodoRead|ExitPlanMode|EnterPlanMode|EnterWorktree|ExitWorktree|NotebookEdit|MultiEdit|ToolSearch|SendMessage|BashOutput|KillShell|apply_patch|update_plan)\b/,
+  /\b(?:Skill|Task|Agent|Bash|Read|Edit|Write|Grep|Glob) tool\b/,
+  /(?<![\w./>-])\/(?:compact|clear|init|resume|agents|hooks|permissions|plugin)\b(?![\w/-]|\.\w)/,
+];
+/** The first such name in a text. */
+export const vendor = (text: string): string | undefined => VENDOR.map((one) => one.exec(text)?.[0]).find((one) => one !== undefined);
+
+/** How a link resolves. Agents differ: the Agent Skills format takes a path from the skill's root. So every Front Door says it, in these words. */
+export const LINKS = "- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.";
 
 /** The path of a file below `root`, with forward slashes. */
 const at = (root: string, path: string) => relative(root, path).replaceAll("\\", "/");
@@ -84,6 +95,9 @@ export function check(root = REPO_ROOT): { errors: string[]; warnings: string[] 
     if (!description.includes("Use when ")) errors.push(`${door}/SKILL.md: its description does not say "Use when …"`);
     if (description.length > 1024) errors.push(`${door}/SKILL.md: its description has ${description.length} characters, and agents take at most 1024`);
     for (const key of Object.keys(front)) if (!KEYS.includes(key)) errors.push(`${door}/SKILL.md: the key ${key} is not one that every agent reads`);
+    if (!read(file).split("\n").includes(LINKS)) errors.push(`${door}/SKILL.md: does not say how its links resolve, as the body template does`);
+    for (const one of filesIn(join(skills, door, "references")).map((path) => basename(path)))
+      if (one.startsWith(`${door}-`) && !read(file).includes(`](references/${one})`)) errors.push(`${door}/SKILL.md: does not link ${one}, so no request reaches that Internal Skill`);
   }
 
   const linked = new Set<string>();
@@ -91,8 +105,8 @@ export function check(root = REPO_ROOT): { errors: string[]; warnings: string[] 
     const path = at(skills, file);
     const text = read(file);
     text.split("\n").forEach((line, i) => {
-      const found = VENDOR.exec(line);
-      if (found) errors.push(`${path}:${i + 1}: "${found[0]}" means something to one agent only`);
+      const found = vendor(line);
+      if (found) errors.push(`${path}:${i + 1}: "${found}" means something to one agent only`);
     });
     if (/^Skill Brief\.$/m.test(text) && !text.includes("```")) warnings.push(`${path}: is still a Skill Brief`);
     for (const [, target] of text.replace(/```[\s\S]*?```/g, "").matchAll(/\]\(([^)\s#]+)[^)]*\)/g)) {

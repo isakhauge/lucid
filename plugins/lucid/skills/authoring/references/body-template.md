@@ -17,7 +17,7 @@ Exact H2 headings, in this order. A section that appears is in this order, and t
 | `## Failure modes` | no | 3 to 6 named failures, each with its fix. |
 | `## Boundaries` | no | Each adjacent case, described by the neighbor's job and never by its name. The move is always to stop and hand back to the Front Door. |
 
-There is no `## Identity` section, no role line and no "You are…". No H1 restates the skill's name.
+There is no `## Identity` section, no role line and no "You are…". A Front Door has no H1. An Internal Skill opens with one, its name, because it has no frontmatter.
 
 ## Moves by Task Type
 
@@ -34,7 +34,7 @@ A skill that asks the user something has one of these two under Invariants.
 When an answer can lead to something deleted, paid, published or sent, or to a change that is hard to undo, link the question rule. If the Front Door has no copy of `shared/references/questions.md` yet, copy it there and run `bun run skills sync`:
 
 ```markdown
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 ```
 
 Otherwise, use these lines word for word, and do not link the file, because each link costs another read:
@@ -46,6 +46,12 @@ Otherwise, use these lines word for word, and do not link the file, because each
 
 A Front Door takes only the first line. So does a body near its size limit whose moves already say what each question holds.
 
+Every Front Door also has this line under Invariants, word for word:
+
+```markdown
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
+```
+
 ## Saving a result
 
 A plan, tickets, research and the log of an exploration are always saved, because a later step needs them. A job that can take long saves what it has while it runs, and not only at the end: its move says from when, so that a small job still leaves no file. A skill whose result is complete in its reply, such as a diagnosis, saves only for a reason. It has this line under Invariants, word for word, and its step says "when the rule on saving below asks for it":
@@ -56,7 +62,7 @@ A plan, tickets, research and the log of an exploration are always saved, becaus
 
 ## Front Doors
 
-A Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Match says what to do when no row fits: say in one line that this skill does not cover the request, then, when it came from the user, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the skill that fits. Its `Input: …` line ends with these sentences, word for word, unless the Front Door has an answer of its own for a user who only names the skill:
+A Front Door with one job does it itself: it has no routing table, its body is that of an Internal Skill, and its `Input: …` line says what to do when the request does not fit. This saves the agent a file. Any other Front Door uses a slim body: North star, Moves, Invariants, Definition of done and Boundaries. Moves holds the `Input: …` line, the routing table, then the Match, Delegate and Compose steps. Match says what to do when no row fits: say in one line that this skill does not cover the request, then, when it came from the user, handle it with the Front Door whose description fits, or without a skill. If it deletes something, delete nothing and name the skill that fits. Its `Input: …` line ends with these sentences, word for word, unless the Front Door has an answer of its own for a user who only names the skill:
 
 ```markdown
 With no words, take this session's work if one row clearly fits it. Otherwise ask, with up to four choices. Before that work changes, publishes or deletes anything, say what and ask.

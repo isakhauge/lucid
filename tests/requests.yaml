@@ -1,0 +1,244 @@
+# Requests, each with the Front Door that should take it and the Internal Skill that it should reach. Most come from
+# the trigger Evals of 0.21.0. tests/requests.test.ts checks for free that each route exists, not that a model takes it.
+# To see that, give `say` to an agent in a new session and compare the files that it opens.
+#
+#   say      the request, as a user would write it
+#   door     the Front Door, or none when no skill of Lucid should start
+#   reach    the Internal Skill, without the name of its Front Door. Left out when the Front Door does the job itself
+#   because  words of the description that this request relies on. When you reword a description, choose new ones here
+
+- say: "Which Lucid skill should I use to turn my migration plan into tickets?"
+  door: ask
+  because: "which one fits"
+- say: "I have a vague product idea and no plan yet. Where do I start with these skills?"
+  door: ask
+  because: "where to start"
+- say: "I want Lucid to have a new skill that estimates how long each ticket in a plan will take"
+  door: authoring
+  reach: scope-skill
+  because: "scope"
+- say: "The Skill Brief thinking-critique-idea is scoped; write its body"
+  door: authoring
+  reach: draft-skill
+  because: "Skill Brief"
+- say: "Check Lucid's skill authoring-draft-skill and tell me what to fix"
+  door: authoring
+  reach: check-skill
+  because: "check"
+- say: "The Lucid skill that simplifies text left a date out of my letter yesterday, and I wanted every date kept"
+  door: authoring
+  reach: refine-skill
+  because: "made a mistake"
+- say: "Merge authoring-check-skill into authoring-refine-skill"
+  door: authoring
+  reach: reshape-skills
+  because: "merge"
+- say: "Retire authoring-check-skill, with no successor"
+  door: authoring
+  reach: retire-skill
+  because: "retire"
+- say: "Add discount codes to our checkout: a percentage or a fixed amount, once per customer, with an end date"
+  door: building
+  reach: implement-change
+  because: "implement a change"
+- say: "Fix this bug: the invoice total is sometimes one cent too low, and we do not know why"
+  door: building
+  reach: implement-change
+  because: "fix a bug"
+- say: "Add tests for the code in cart.js, it has none"
+  door: building
+  reach: cover-code
+  because: "add tests"
+- say: "The plan is split into eight tickets; implement the whole set"
+  door: building
+  reach: deliver-tickets
+  because: "ticket"
+- say: "Show me a mockup of the orders page with late orders marked"
+  door: building
+  reach: prototype-design
+  because: "mockup"
+- say: "Review the changes on my branch"
+  door: building
+  reach: inspect-changes
+  because: "review a diff"
+- say: "Find the weakest parts of the architecture in this codebase"
+  door: building
+  reach: survey-architecture
+  because: "architecture"
+- say: "I want something ambitious to work on this year, but I have no goal yet. Give me ideas to pick from."
+  door: dream
+  because: "has no goal"
+- say: "Our choir should sound much better by Christmas. What would have to happen for me to call that done? Settle it with me before we start."
+  door: dream
+  because: "no finish line"
+- say: "I want our home's heating bill a third lower by next March, by the bills, and no room below 18 degrees. Before I decide anything, find out what is known and what is possible."
+  door: exploring
+  because: "lacks facts"
+- say: "Go on with the sleep and memory exploration, in round 2"
+  door: exploring
+  because: "should go on"
+- say: "Commit my changes with a good message"
+  door: git
+  reach: commit-changes
+  because: "commit"
+- say: "Push this branch and open a pull request"
+  door: git
+  reach: open-pull-request
+  because: "pull request"
+- say: "My rebase stopped on a conflict in cart.js, help me finish it"
+  door: git
+  reach: merge-branches
+  because: "resolve conflicts"
+- say: "Make a git worktree for the payments work"
+  door: git
+  reach: arrange-checkouts
+  because: "worktree"
+- say: "What is the path of the main git worktree of this repo?"
+  door: git
+  reach: locate-root
+  because: "search the state"
+- say: "Which commit added the retry limit in client.js, and why?"
+  door: git
+  reach: trace-history
+  because: "when and why code changed"
+- say: "Save my session, I want to go on with this work tomorrow"
+  door: handoff
+  reach: pack-session
+  because: "saving"
+- say: "Pick up the handoff that I wrote in my last session"
+  door: handoff
+  reach: resume-session
+  because: "picking up"
+- say: "Delete the saved handoff about the billing queue, I do not need it anymore"
+  door: handoff
+  reach: clear-files
+  because: "deleting"
+- say: "Our checkout page returns 500 since this morning's deploy, find out why"
+  door: inquiry
+  reach: diagnose-bug
+  because: "why it fails"
+- say: "I just joined and need to understand how the billing module works"
+  door: inquiry
+  reach: explore-codebase
+  because: "how code works"
+- say: "Which Node.js release lines are in active LTS right now, and when does each one end?"
+  door: inquiry
+  reach: research-question
+  because: "current"
+- say: "I want to get to know the research on why we sleep: what is settled, what is new, and what is still far out"
+  door: inquiry
+  reach: research-field
+  because: "a field"
+- say: "Pull the key concepts out of this text: \"A booking holds a slot for a guest. A hold is a booking that nobody has paid for.\""
+  door: inquiry
+  reach: extract-concepts
+  because: "list concepts"
+- say: "Interview me about how I judge whether a used car is worth buying, and draw out the concepts I use"
+  door: inquiry
+  reach: elicit-concepts
+  because: "interviewed"
+- say: "Write a questionnaire that I can send to our accountant about how refunds are booked"
+  door: inquiry
+  reach: elicit-answers
+  because: "questionnaire"
+- say: "Map Lucid's skills, with their scripts and the links between them"
+  door: inventory
+  because: "map Lucid"
+- say: "This document is too long; compress it to about half, and show me that no fact was lost"
+  door: language
+  reach: compress-prose
+  because: "compressing"
+- say: "Rewrite this for second-language readers: Restart the worker only after you have confirmed that no job is running"
+  door: language
+  reach: simplify-prose
+  because: "simplifying"
+- say: "Define this term for our Glossary: override line"
+  door: language
+  reach: define-term
+  because: "needs defining"
+- say: "Help me understand compound interest; I have no background in finance"
+  door: language
+  reach: explain-concept
+  because: "explaining to a newcomer"
+- say: "Is \"Route\" a good name for one row of this table?"
+  door: language
+  reach: name-concept
+  because: "a name needs finding"
+- say: "Question me on this idea: add a dark mode toggle to the settings page this sprint"
+  door: planning
+  reach: grill-plan
+  because: "questioning"
+- say: "Break this approved plan into tickets: add a CSV export to the orders page"
+  door: planning
+  reach: slice-plan
+  because: "tickets"
+- say: "Map the decisions to this goal: the field app works fully offline and syncs when it gets a connection again"
+  door: planning
+  reach: chart-map
+  because: "decisions mapped"
+- say: "Work on the next decision ticket of the saved map"
+  door: planning
+  reach: resolve-ticket
+  because: "settled"
+- say: "React or Svelte for a new internal admin tool? The team knows React well."
+  door: planning
+  reach: weigh-options
+  because: "a choice between options"
+- say: "We decided that the service runs on Bun only, and that is hard to undo. Write that decision down."
+  door: planning
+  reach: record-decision
+  because: "needs a record"
+- say: "Is it a good idea to replace our first-line support team with a chatbot that answers from the help center?"
+  door: thinking
+  reach: critique-idea
+  because: "an idea is good"
+- say: "What could go wrong with this plan: hire five engineers by June, with two interview rounds in February"
+  door: thinking
+  reach: premortem-plan
+  because: "could go wrong"
+- say: "New hires take three months to ship their first change. Break the problem down to first principles."
+  door: thinking
+  reach: decompose-problem
+  because: "first principles"
+- say: "File an issue for the login page: it accepts an empty password"
+  door: tracking
+  reach: file-tickets
+  because: "filed"
+- say: "List the open tickets of the teams work and what each one waits for"
+  door: tracking
+  reach: list-tickets
+  because: "open or ready tickets"
+- say: "Claim ticket 01 of the teams work for me"
+  door: tracking
+  reach: move-ticket
+  because: "claimed"
+- say: "Resume the work we saved on the search feature"
+  door: workspace
+  reach: resume-work
+  because: "resume"
+- say: "Save this result in our Lucid Mission for the offline sync: we chose SQLite for the cache"
+  door: workspace
+  reach: save-result
+  because: "save a result"
+- say: "Delete the Lucid Mission for the offline sync"
+  door: workspace
+  reach: clear-files
+  because: "delete"
+- say: "Open the gallery with the mockups you made for the late-orders Mission"
+  door: workspace
+  reach: show-artifacts
+  because: "show"
+- say: "Toss version A of the late-orders mockups, we will not go that way"
+  door: workspace
+  reach: toss-version
+  because: "toss"
+- say: "What is the difference between git merge and git rebase?"
+  door: none
+- say: "What is the difference between a unit test and an integration test?"
+  door: none
+- say: "In greet.js, rename the function hi to greet, nothing else"
+  door: none
+- say: "Write a birthday poem for my colleague"
+  door: none
+- say: "Improve my own deploy skill in ~/skills/deploy"
+  door: none

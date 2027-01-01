@@ -21,7 +21,9 @@ This supersedes [ADR 0001](0001-source-skills-with-portable-export.md), [0002](0
 
 ## Consequences
 
-- Nothing measures how well a model follows a skill. A claim that a text is better needs a trial, and `authoring` says so.
+- Nothing measures how well a model follows a skill. `tests/requests.yaml` keeps some requests of the old Evals with the skill that each should reach, and a free test checks that the route exists, not that a model takes it. A claim that a text is better needs a trial, and `authoring` says so.
+- A Front Door with a single job, which are `ask`, `dream`, `exploring` and `inventory`, holds it in its `SKILL.md`. Its one Internal Skill only cost another read.
+- The Agent Skills format takes paths from the skill's root and advises against long chains of files. Lucid's links are relative to the file they stand in and can lead to another skill, so each `SKILL.md` says so.
 - An Internal Skill can no longer be given permissions, a model or a context of its own.
 - The skills have to be installed together. A Front Door that is copied alone has links that lead nowhere.
 - Front Doors have short names, such as `git`, which can be the same as the name of another skill where the agent has no namespaces.

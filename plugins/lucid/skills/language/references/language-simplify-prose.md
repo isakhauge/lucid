@@ -24,7 +24,7 @@ Input: a text, or the path of a file that holds it.
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Leave the user's checkout as it is, unless they asked for edits there. Merge or push only after a yes.
 - Open every sentence that has a condition with that condition: "If A, do B." A limit on a permission is a condition too: "only if", "only after" and "as long as" all become an "If" at the start.
 - Keep each term itself as it is written.

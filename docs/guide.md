@@ -45,7 +45,7 @@ Lucid asks for abilities and not for a certain agent or model. The agent has to 
 | a web search | research covers only the sources that you give |
 | an ID for each session, in the variable `LUCID_SESSION_ID` or one that the agent sets and Lucid knows | a Mission does not list its sessions |
 
-How well a skill works depends on the model. Lucid is not measured on any.
+How well a skill works depends on the model. This version is not measured on any.
 
 ## What some requests need
 

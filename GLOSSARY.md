@@ -27,7 +27,7 @@ A named, cohesive group of skills that share one concern. Every skill belongs to
 _Avoid_: skill category, skill bucket
 
 **Front Door**:
-A skill that a user can invoke, named with one word. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself. The main one of a Skill Domain also routes to the extra ones there.
+A skill that a user can invoke, named with one word. It routes each request to Internal Skills of its own Skill Domain or to Front Doors of lower Layers, and does no domain work itself. One that has a single job has no Internal Skills, and does that job itself. The main one of a Skill Domain also routes to the extra ones there.
 _Avoid_: index skill, hub skill
 
 **Internal Skill**:

@@ -28,6 +28,7 @@ Input: saved work to resume, save, show, give up or delete, a version to set asi
 
 ## Invariants
 
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
 - Every saved state of a Mission but the text of its Tickets goes through here, from a user or a skill.
 - This Front Door only routes and composes. It reads, writes and deletes nothing.
 

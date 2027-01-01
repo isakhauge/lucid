@@ -38,7 +38,7 @@ Take the moves in this order. Claim before any work, because another session may
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Where the type needs the user, the answer comes from the user: never answer in their place, unless they said to go on until you need them.
 - Settle at most four tickets in one go, and none whose answer could change the question or the options of another.
 - Write no code: this Skill Domain writes none.

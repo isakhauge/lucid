@@ -27,7 +27,7 @@ Input: a branch with commits to share, a pull request whose text or commits are 
 
 ## Invariants
 
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Report as checked only commands that ran, with their result.
 - If the diff holds a secret, as [the secrets rule](secrets.md) defines it, say so and ask before you push.
 - Push the branch, and no other. Never force a push unasked.

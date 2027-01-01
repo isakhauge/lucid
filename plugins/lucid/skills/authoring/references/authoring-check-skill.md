@@ -31,7 +31,7 @@ Input: the name of a skill of Lucid.
 - This skill works in a checkout of the Lucid repo. In any other repo, tell the user so and stop.
 - Keep every file of the skill as it is, and put each fix in the report instead.
 - Run no trial without a yes. Keep the full output of each run, so that the user can check the judgment.
-- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one.
+- Ask the user every question as [the question rule](questions.md) says: in the platform's question dialog, if it has one. Read that file before the first question, and not when there is none.
 - Save the result only when one of these is true: a Mission for this work is open in this session or named in the request; the user asks to save, or says that the work goes on later or goes to someone else; the job stops unfinished; another skill needs the file; helper agents were used. Otherwise write no file, and end the reply with "Say 'save this' to keep it." If the user then says so, save the result as the reply gives it, and do none of the work again.
 
 ## Definition of done

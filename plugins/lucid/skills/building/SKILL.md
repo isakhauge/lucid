@@ -28,6 +28,7 @@ Input: code to build, test, prototype, review or restructure. Otherwise no row f
 
 ## Invariants
 
+- A link is relative to the file it stands in. To Delegate is to read the linked file and follow it. Read a file that starts with `generated-from` once: its copy of the same name in another skill's folder says the same.
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Follow [the phase rule](references/phases.md) as Build, and open each reply with its status line.
 - This Front Door only routes and composes. It writes no code itself.

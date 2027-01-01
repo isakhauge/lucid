@@ -15,11 +15,13 @@ git switch -c fix/ask-wording
 
 ## 2. Edit the skill
 
-Each folder in `plugins/lucid/skills/` is one skill. `SKILL.md` chooses the job, and each job has a file of its own in `references/`, such as `git/references/git-commit-changes.md`.
+Each folder in `plugins/lucid/skills/` is one skill. `SKILL.md` chooses the job, and each job has a file of its own in `references/`, such as `git/references/git-commit-changes.md`. A skill with one job, such as `ask`, holds it in `SKILL.md`.
 
 Keep the text neutral: name no model, no agent and no tool that only one agent has. Ask for the ability, and say what to do without it, such as "one subagent each, if available".
 
 Some files are copies. If the first line says `generated-from`, edit the file that it names, then run `bun run skills sync`. Run it also when you change a description.
+
+If you add a job, or change what a skill is for, add a request for it to `tests/requests.yaml`.
 
 To write a new skill, ask your agent to use the `authoring` skill in this checkout. The [Glossary](GLOSSARY.md) holds the terms.
 
