@@ -4,7 +4,7 @@ Implements a change.
 
 ## North star
 
-The change does what was asked, a test that failed before proves it, and nothing that worked has stopped working.
+The change does what was asked, a test that went from red to green proves it, and nothing that worked has stopped working.
 
 ## Moves
 
@@ -16,7 +16,7 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
 4. Settle the checkout as [the worktree reference](worktrees.md) says. Read, edit and run everything there. Done when you have its full path and branch.
 5. Find the tests at risk: the ones that reach a file you will change, directly or through its callers. Follow the imports, or use the test tool's own way to select them. Run them before your first edit, and keep the output. Done when you know whether each test at risk passes today, or that there is none.
 6. Build in cycles, one behavior at a time, as the test reference says:
-   - Write one test at a chosen seam, run it, and see it fail for the reason you expect.
+   - Write one test at a chosen seam, run it, and see it _red_: failing for the reason you expect, and not for another one.
    - Write only the code that makes it pass, and run it again, with the tests at risk.
    - Judge each unexpected failure, as step 7 says.
 
@@ -44,4 +44,4 @@ Input: one change in behavior to build: a ticket, a description, a bug whose cau
 
 ## Definition of done
 
-One working change, with tests that failed before it and pass after it, or another proof, and the report of step 11. Stop when step 12 is done.
+One working change, with tests that were red before it and pass after it, or another proof, and the report of step 11. Stop when step 12 is done.

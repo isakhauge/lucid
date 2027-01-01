@@ -1,6 +1,6 @@
 # Handoffs
 
-A handoff is one file that lets a session, agent or person with none of this session's context go on with its work. One skill writes it, and another picks it up.
+A handoff is one file that lets a _cold reader_, a session, agent or person with none of this session's context, go on with its work. One skill writes it, and another picks it up.
 
 ## Where
 

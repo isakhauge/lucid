@@ -14,11 +14,11 @@
 | The test repeats the code's own calculation | a mistake in the code is also in the test | write the value out |
 | It checks the database or a private field after a call | it goes around the interface | read the result the way a caller would |
 | All tests are written first, then all the code | they test an imagined design | one test, then its code, then the next |
-| It passes on its first run | it may not test the change at all | break the code on purpose, and see it fail |
+| It passes on its first run | it may not test the change at all | break the code on purpose, and see it _red_: failing for the reason you expect |
 
 ## Breaks that prove a test
 
-Break the code on purpose, see the test fail, and put the code back. These small breaks resemble real faults most often:
+Break the code on purpose, see the test go red, and put the code back. These small breaks resemble real faults most often:
 
 | Break | Example |
 |---|---|

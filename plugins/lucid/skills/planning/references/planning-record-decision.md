@@ -4,7 +4,7 @@ Records an ADR.
 
 ## North star
 
-A reader who was not there learns what was chosen, why, and what it costs, and does not reopen the decision by accident.
+A _cold reader_, who was not there, learns what was chosen, why, and what it costs, and does not reopen the decision by accident.
 
 ## Moves
 

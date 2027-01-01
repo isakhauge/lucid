@@ -9,6 +9,7 @@
 - **A Mission lists its sessions in any agent** that sets `LUCID_SESSION_ID`. In Claude Code, it still works by itself.
 - **The server of `inventory`** keeps its port file in `~/.lucid/inventory`.
 - **The harness, the Evals and the Skill Standard are gone from the repo.** `bun run skills check` keeps the checks that need no model. Skills have no version of their own any more.
+- **Some skills say in one known word what took a phrase**: _red_, _cold reader_, _tracer bullet_ and _atomic_. What they ask for is meant to be the same, and no run has tested it.
 
 ## 0.21.0 - 2027-01-01
 

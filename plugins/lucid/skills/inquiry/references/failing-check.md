@@ -4,7 +4,7 @@ One command that tells, in seconds, whether the bug is there. With it, finding t
 
 ## What makes it good
 
-- **Exact**: it fails on the symptom the user described, not on another failure nearby.
+- **Exact**: it goes _red_ on the symptom the user described, not on another failure nearby.
 - **Stable**: it gives the same answer on every run. Fix the time, the random seed, the files and the network where they matter.
 - **Fast**: seconds. Skip the setup that the symptom does not need.
 - **Unattended**: the agent can run it without a person.

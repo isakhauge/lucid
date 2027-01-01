@@ -142,6 +142,12 @@ _Avoid_: freedom level
 **Leading Word**:
 A compact concept the model already knows from pretraining (such as _fog of war_ or _tight_) that a skill repeats to anchor a behavior in few tokens. A skill marks it in italics. A leading word that two or more skills use is a Glossary term.
 
+**Red**:
+The state of a test or a check that fails for the reason you expect: the behavior is missing or broken. One that fails for another reason, such as a typo or a missing package, is not red.
+
+**Cold reader**:
+A session, agent or person who was not there and has only the text in front of them. A handoff, a Ticket, an ADR, a pull request and a saved result are written for one.
+
 **Identity Hook**:
 The Leading Word that opens a Front Door's description and names what it is, as a metaphor. Each Front Door has its own.
 _Avoid_: persona

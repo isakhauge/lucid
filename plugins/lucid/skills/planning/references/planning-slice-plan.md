@@ -6,13 +6,17 @@ Slices a plan into tickets.
 
 Anyone can take the next ticket, build it, and prove it done without waiting for another one.
 
+## Terms
+
+- _Tracer bullet_: a ticket that delivers one change in behavior end to end, through every layer it touches.
+
 ## Moves
 
 Input: an approved plan, spec or design, as text or as a file.
 
 1. Check the input. If decisions are still open, name them and stop before you look for the plan: the Front Door routes the request. If you have not read it in this session, read [the Front Door of this Skill Domain](../SKILL.md) now, and give it the request with those decisions. Done when the input is a plan whose decisions are made.
 2. Delegate to [workspace](../../workspace/SKILL.md) to resume the plan's Mission if one is saved. Read the project's domain documents as [the domain document reference](domain-docs.md) says. Then read the plan and list every change in behavior it asks for: what a user, an operator or another system will see that it does not see today. Done when every part of the plan maps to at least one change.
-3. Slice vertically. Each ticket delivers one change in behavior end to end, through every layer it touches, and fits in one pull request. When nothing exists yet, make the first ticket the thinnest path that runs end to end. Two cases need another shape:
+3. Slice vertically. Each ticket is a _tracer bullet_ and fits in one pull request. When nothing exists yet, make the first one the thinnest path that runs. Two cases need another shape:
    - The code resists the change: put a ticket that reshapes the code, with no change in behavior, before the tickets it makes easy.
    - One mechanical change reaches so many places that no single ticket can leave the checks green, such as a renamed column or a new type for a shared value: use expand and contract. The first ticket introduces the replacement while the original still works, the next ones move the callers in batches, and the last one removes the original. Each batch is blocked by the first ticket, and the last ticket by every batch.
 
@@ -29,7 +33,7 @@ Input: an approved plan, spec or design, as text or as a file.
 - Ask in the platform's question dialog, if it has one, with the recommended option first. No answer is not a yes: do nothing that waits for one.
 - Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again.
-- Each ticket fits in one pull request, and delivers one change in behavior end to end. Only the two cases of step 3 take another shape: a ticket that reshapes the code first, and the tickets of expand and contract.
+- Each ticket is a tracer bullet that fits in one pull request. Only the two cases of step 3 take another shape: a ticket that reshapes the code first, and the tickets of expand and contract.
 - Name the branches only: create no worktree or branch.
 - File tickets in an issue tracker only when the user asks.
 - Each ticket has its "Checkout:" line.
