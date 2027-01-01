@@ -956,6 +956,19 @@ describe('the status line', () => {
     expect(everything(over)).toEqual(before)
   })
 
+  test('is not given for a Mission without a mission.md, whose files it would count as none', () => {
+    const { mission } = setup(), only = { phase: 'Plan' }, index = join(mission, 'mission.md')
+    put(mission, 'decisions/01-currency.md', '# 01: Which currency?', 'status: open\nwaits-for: you')
+    const before = everything(mission), { code, out } = run(index, only)
+    expect(code).toBe(1)
+    expect(out).toBe(`refused: there is no status line, because ${plain(mission)} has no mission.md, and without it nothing there is counted. To open the Mission, give \`goal:\` and \`next:\` too. Nothing was changed.`)
+    expect(everything(mission)).toEqual(before)
+    // What the answer asks for settles it, and the files that were there count.
+    const opening = run(index, { ...OPEN, 'new-goal': 'yes', ...only })
+    expect(opening.code).toBe(0)
+    expect(opening.out).toEndWith('status line: Plan · 0 decisions made, 1 open · finish line: not agreed yet · waiting for you: 1 answer')
+  })
+
   test('takes the four phases and no other word', () => {
     expect(() => parse('/m/a/mission.md', text({ phase: 'Test' }))).toThrow('`phase:` is one of Dream, Explore, Plan, Build')
   })

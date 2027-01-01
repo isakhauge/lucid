@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: tickets that can each be verified on their own
-  version: 0.6.0
+  version: 0.7.0
   status: active
   requires: lucid:workspace lucid:tracking
 ---
@@ -26,17 +26,9 @@ Input: an approved plan, spec or design, as text or as a file.
    Done when each change belongs to one ticket.
 4. Write each ticket: a title, what it changes in behavior, not a list of files or code that goes out of date, a "Done when" that a reviewer can check without any other ticket, how to verify it, and the tickets it is blocked by. Done when every ticket has all five parts.
 5. Order the tickets by what blocks what, with the ones that can start now first. Done when the order has no cycle.
-6. Choose where the tickets are built, and give the reason in one line. The default is one worktree that the tickets share, one ticket after another. The skill that builds makes it, and the user's own checkout stays as it is. Give a ticket its own git worktree and branch only when that pays for one more checkout and its setup:
-   - it can run at the same time as another ticket, and the two change different files; or
-   - it is long or risky, and the other tickets must not wait for it.
-
-   Any one of these keeps the tickets in the shared worktree:
-   - the tickets change the same files;
-   - the tickets need one exclusive resource, such as a database or a port.
-
-   Without a git repo, the tickets are built in the project's folder, also with "Checkout: shared". A blocked ticket's worktree starts only after its blockers are merged. Add a line to each ticket: "Checkout: shared", or "Checkout: worktree, branch `<branch>`". Done when every ticket has its line and the reason is given.
+6. Give each ticket a branch of its own, in the line "Checkout: worktree, branch `<branch>`". The skill that builds makes the branch and its worktree, offers each ticket for merge alone, and leaves the user's own checkout as it is. Without a git repo, the line is "Checkout: shared", and the tickets are built in the project's folder. Then name the tickets that can be built at the same time, at most two, with the reason: neither waits for the other, they change different files, and they share no exclusive resource, such as a database or a port. Done when every ticket has its line.
 7. Check the slices. Every part of the plan lands in a ticket, no ticket waits on work that no ticket does, and every "Done when" is checkable on its own. Fix any ticket that fails. Done when all three checks pass.
-8. Deliver the tickets in order, with the checkout choice and its reason first. Delegate to `lucid:tracking` to file each one in the Mission, as a build ticket, and in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
+8. Deliver the tickets in order, and say first which can be built at the same time, and why. Delegate to `lucid:tracking` to file each one in the Mission, as a build ticket, and in an issue tracker only when the user asks. Done when the reply and the files hold the tickets.
 9. Ask the user whether a ticket is too large, too small or blocked by the wrong one, and update the files from the answer. End each reply from step 8 on with how to start, in plain words: "To start, say: build ticket 01", with the number of the first ticket that can start now. Done when the question is asked, each change the user wants is in the files, and the reply ends with how to start.
 
 ## Invariants
@@ -45,10 +37,10 @@ Input: an approved plan, spec or design, as text or as a file.
 - Say what each question is about and what each option leads to. Ask an open question in plain text.
 - Slice only a plan whose decisions are all made, also when the user says to slice it anyway: tickets built on a guess have to be written again.
 - Each ticket fits in one pull request, and delivers one change in behavior end to end. Only the two cases of step 3 take another shape: a ticket that reshapes the code first, and the tickets of expand and contract.
-- The checkout is a decision only: create no worktree or branch.
+- Name the branches only: create no worktree or branch.
 - File tickets in an issue tracker only when the user asks.
-- Each ticket has the line "Checkout: shared", or "Checkout: worktree, branch `<branch>`".
+- Each ticket has its "Checkout:" line.
 
 ## Definition of done
 
-Tickets that can each be verified on their own, in order, with the checkout choice and its reason first, in the reply and in the Mission. Stop when the user was asked about their size and order, each change they want is in the files, and the reply ends with how to start.
+Tickets that can each be verified on their own, in order, with what can be built at the same time, in the reply and in the Mission. Stop when the user was asked about their size and order, each change they want is in the files, and the reply ends with how to start.

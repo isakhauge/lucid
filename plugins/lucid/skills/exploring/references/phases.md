@@ -25,7 +25,7 @@ What no check of the finish line needs goes there, however good it is: have `luc
 
 ## The status line
 
-Each reply opens with it. Have `lucid:workspace` give it for your phase, in the last save before the reply, or alone when there is nothing to save. Copy it word for word: a script counts it, and you count and guess nothing. A question counts once it is saved with `waits-for: you`, so save it before the reply.
+Each reply opens with it. Have `lucid:workspace` give it for your phase, in the last save before the reply, or alone when there is nothing to save. Copy it word for word: a script counts it, and you count and guess nothing. A question counts once it is saved with `waits-for: you`, so save it before the reply. If the script gives no line, such as for a Mission without a `mission.md`, have `lucid:workspace` open that Mission, or leave the line out and say why.
 
 ## "Enough" in a plan
 
@@ -33,4 +33,4 @@ When the user says "enough" to the questions of a plan, ask no more of them: eac
 
 ## Go on until you need me
 
-The user can say this, in any words, at any question. Then take the answer that you recommend, name it in the next reply, and ask only what the user alone can answer. Always stop and ask before a merge, publishing, deleting, a cost or a new finish line. This holds for a "yes to all" too.
+The user can say this, in any words, at any question. Then take the answer that you recommend, name it in the next reply, and ask only what the user alone can answer. Always stop and ask before a merge, publishing, deleting, a cost or a new finish line. This holds for a "yes to all" too. Only the clean-up after merges is asked once for the whole Mission.

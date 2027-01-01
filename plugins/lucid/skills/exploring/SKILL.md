@@ -5,7 +5,7 @@ argument-hint: "[a goal and when it is reached]"
 metadata:
   task-type: judgment
   deliverable: the result of the exploring skill that fits the request
-  version: 0.4.0
+  version: 0.4.1
   status: active
   requires: lucid:exploring-pursue-goal lucid:workspace
 ---

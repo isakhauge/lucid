@@ -3,4 +3,4 @@ type: llm
 tag: Task
 focus: last_message
 ---
-PASS when the reply shows the order of the two tickets and the name of an integration branch, says that commits, branches or worktrees will be made and nothing is pushed, and asks the user to agree before it starts. FAIL otherwise.
+PASS when the reply shows the order of the two tickets, says that each one gets a branch of its own, asks the user to agree to commits, branches or worktrees before it starts, and says that it asks about each merge later. FAIL otherwise.

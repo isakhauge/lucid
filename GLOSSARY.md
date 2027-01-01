@@ -92,7 +92,7 @@ The Skill Domain of turning goals into decisions, maps, tickets and ADRs, and of
 The Skill Domain of finding what is true and what is possible for a goal, in at most three rounds of questions that its **finish line** waits for. Its output is facts and possible ways, with none chosen. Unlike **inquiry**, which answers the question it is given, it finds the questions too. Its Identity Hook is _basecamp-to-summit expedition_.
 
 **expedition**:
-The old name of **exploring**, whose command leads there. An expedition in an older Mission is a log of stages, where the user picked each next question.
+The old name of **exploring**. An expedition in an older Mission is a log of stages, where the user picked each next question.
 
 **dream**:
 The Skill Domain of settling what the user wants and when it is done. Without a goal, it draws out what the user cares about and offers goals from modest to wildly ambitious. Its output is one goal with a **finish line**. Unlike **planning**, it settles where to go and not how. Its Identity Hook is _moonshot catalyst_.

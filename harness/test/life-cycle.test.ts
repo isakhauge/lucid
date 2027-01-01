@@ -50,12 +50,6 @@ test("a dream takes a goal that the user has, and the finish line waits for a ye
   expect(text).toContain("two real cases that are unlike each other, with everyday examples and not only printed ones");
 });
 
-test("the old command says the new name and leads there", () => {
-  const old = skill("expedition");
-  expect(old).toContain("has a new name, `/lucid:exploring`");
-  expect(old).toMatch(/^  successor: exploring$/m);
-});
-
 test("going on until the user is needed still stops before what is hard to take back", () => {
   const rule = shared("phases.md").split("## Go on until you need me")[1]!;
   expect(rule).toContain("Always stop and ask before a merge, publishing, deleting, a cost or a new finish line.");

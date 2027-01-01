@@ -29,6 +29,7 @@
 //
 // The status line is counted from the files alone: the rounds and questions of an exploration, the decisions of a plan, the
 // Tickets, the checks of the finish line and what waits for the user. For mission.md with only a phase, it needs no Mission.
+// A folder with files and no mission.md gets no line, and the reason.
 //
 // It also lists the session in mission.md, once, by the ID in CLAUDE_CODE_SESSION_ID and the date of its latest work. Without
 // that variable, it lists none. The file mission.md without any lines does only this, and replaces a `next` that names a stage
@@ -563,6 +564,8 @@ export function save(request: Request, { today = new Date().toLocaleDateString('
   let lock: Database | undefined
   try {
     const { mission } = locate(request.file), home = dirname(mission)
+    // `filesOf` finds the folders by mission.md. Without it, a full Mission would count as an empty one.
+    if (phase !== undefined && basename(request.file) === 'mission.md' && Object.keys(request).length === 3 && existsSync(mission) && !existsSync(join(mission, 'mission.md')) && readdirSync(mission).length > 0) refuse(`there is no status line, because ${plain(mission)} has no mission.md, and without it nothing there is counted. To open the Mission, give \`goal:\` and \`next:\` too`)
     // Only a look, so nothing is opened, and a Mission that ended stays as it is.
     if (phase !== undefined && basename(request.file) === 'mission.md' && Object.keys(request).length === 3 && isEnded(mainOf(filesOf(mission))?.status ?? 'done')) return { code: 0, lines: [status()] }
     mkdirSync(home, { recursive: true })

@@ -1,5 +1,7 @@
 # A Mission can be dropped, and a merge is proven before anything goes
 
+Partly superseded by [ADR 0030](0030-work-is-built-in-small-pieces-with-one-review-each.md): after a merge, the local branch goes with its worktree, when the user agreed to that for the Mission.
+
 A Mission could end in one way only: `done`, when its goal was reached. One that the user gave up stayed `open`, and Lucid kept offering it. The same happened after a merge that Lucid did not make itself. When a pull request was merged on GitHub, nothing closed the Mission or removed its worktree. After a squash or a rebase merge, even the user could not have Lucid clear it, because Git calls such a branch unmerged for ever.
 
 A Mission now ends as `done` or as `dropped`, the word that Tickets already have. A dropped one has the user's reason in its log and is no longer offered. It stays in its folder until the user clears it, and it can be opened again. Only the user decides to drop one.

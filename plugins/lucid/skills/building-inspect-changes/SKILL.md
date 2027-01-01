@@ -5,7 +5,7 @@ user-invocable: false
 metadata:
   task-type: mixed
   deliverable: two separate lists of findings on a diff, one against the standards and one against the spec
-  version: 0.5.1
+  version: 0.6.0
   status: active
   requires: lucid:git lucid:workspace
 ---
@@ -15,7 +15,7 @@ The author knows what to fix before the merge, can check each finding at its lin
 
 ## Moves
 
-Input: changes to review: a branch, a pull request, a commit range or uncommitted work.
+Input: changes to review: a branch, a pull request, a commit range or uncommitted work. Or a repair, with the findings that it answers: then read only its diff, say of each finding whether it is gone, and whether the repair broke something, and look for nothing else.
 
 1. Check the input. If there is no change to read, or the user wants the structure of a whole codebase judged, say so and stop: the Front Door routes the request. Done when the input is a change.
 2. Fix the range. Delegate to `lucid:git`: give it the start that the user named, if any, and whether uncommitted work belongs in the review, and ask for one command that prints the whole diff. If the user pasted a diff, use that instead. Tell the user the start. Done when you can read the whole diff.

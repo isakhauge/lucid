@@ -5,7 +5,7 @@ argument-hint: "[such as: turn plan.md into tickets]"
 metadata:
   task-type: judgment
   deliverable: the result of the planning skill that fits the request
-  version: 0.6.0
+  version: 0.7.0
   status: active
   requires: lucid:planning-grill-plan lucid:planning-chart-map lucid:planning-resolve-ticket lucid:planning-slice-plan lucid:planning-weigh-options lucid:planning-record-decision lucid:workspace
 ---
@@ -21,8 +21,8 @@ Input: a goal, a plan or a decision. Otherwise no row fits. With no words, take 
 |---|---|---|
 | a plan, idea or design the user wants to be questioned on until settled, or an exploration that ended | `lucid:planning-grill-plan` | the summary the user confirmed |
 | a goal or plan with several decisions still open, also when the user asks to slice it anyway | `lucid:planning-chart-map` | a map of decision tickets in order, with the fog left open |
-| a saved decision map whose next ticket should be settled | `lucid:planning-resolve-ticket` | one closed decision, the updated map and the tickets that are ready |
-| an approved plan, with every decision made, that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and the checkout to build it in |
+| a saved decision map whose next tickets should be settled | `lucid:planning-resolve-ticket` | up to four closed decisions, the updated map and the ready tickets |
+| an approved plan, with every decision made, that needs to become tickets | `lucid:planning-slice-plan` | tickets in order, each with a "Done when" checkable on its own, and its branch |
 | one decision between options | `lucid:planning-weigh-options` | a comparison table and one recommendation |
 | a decision that is made and needs a record | `lucid:planning-record-decision` | the ADR's path, or why the decision needs no ADR |
 
