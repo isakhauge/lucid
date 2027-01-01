@@ -300,14 +300,27 @@ test('shows the status line under a reply of the Mission that lacks it, and unde
   const answer = 'The helpers are still at work.'
   expect(await under()).toBe(answer)
   await $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
+  const look = () => $.tool.call({ tool: 'Read', file_path: `${A}/mission.md` })
   const line = 'Build · no tickets · finish line: not agreed yet · waiting for you: nothing'
   expect(await under()).toBe(line)
-  expect(await under({ answer: `${line}\n\nDone.` })).toBe(`${line}\n\nDone.`)
+  // The next turn has nothing to do with the Mission.
+  expect(await under()).toBe(answer)
+  await $.tool.call({ tool: 'Bash', command: 'ls', agentId: 'helper' } as any)
+  for (const _ of [1, 2]) expect(await under()).toBe(line)
   expect(await under({ agentId: 'helper' })).toBe(answer)
+  expect(await under()).toBe(answer)
+  await look()
+  expect(await under({ answer: `${line}\n\nDone.` })).toBe(`${line}\n\nDone.`)
+  await look()
   expect(await under({ reason: 'aborted', isAborted: true })).toBe(answer)
   other = 'Done in 12 seconds'
+  await look()
   expect(await under()).toBe(`Done in 12 seconds · ${line}`)
   other = undefined
+  await look()
+  await told($, 'clear', 's3')
+  expect(await under()).toBe(answer)
+  await look()
   delete missions[A]
   expect(await under()).toBe(answer)
 })

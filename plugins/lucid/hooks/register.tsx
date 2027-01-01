@@ -17,6 +17,9 @@ let isTicking = false
 let isInteractive = false
 // Whether the pane opened for this Mission. After a resume it is filled first, and opens when the work goes on.
 let isShown = false
+// Whether this turn worked in the Mission or started a helper, and the helpers that are at work.
+let isWorked = false
+const helpers = new Set<string>()
 
 async function refresh($: any) {
   const from = folder
@@ -115,6 +118,7 @@ async function follow($: any, tool: string, input: object) {
   if (at === folder) await refresh($)
   else if (folder !== undefined && !isWork) return
   else await show($, at)
+  isWorked = true
   if (!isShown) void open($)
 }
 
@@ -133,6 +137,7 @@ export const register: Register = on => {
 
   on('classic.SessionStart', async ($, e, next) => {
     const result = await next(e)
+    if (e.source === 'clear') { isWorked = false; helpers.clear() }
     const text = await reminder($, e).catch(() => undefined)
     return text === undefined ? result : { ...result, additionalContext: [...(result.additionalContext ?? []), text] }
   })
@@ -147,6 +152,8 @@ export const register: Register = on => {
   on('tool.call', async ($, e, next) => {
     const ran = await next(e)
     // The pane never fails a tool call.
+    if (e.agentId !== undefined) helpers.add(e.agentId)
+    else if (e.tool === 'Agent') isWorked = true
     if (isInteractive) await follow($, e.tool, e).catch(() => {})
     return ran
   })
@@ -154,7 +161,13 @@ export const register: Register = on => {
   // Claude can forget the line in a short reply, such as while helpers work. This one comes from the files, without Claude.
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (!isInteractive || !isShown || e.agentId !== undefined || e.reason !== 'answer') return result
+    if (e.agentId !== undefined) {
+      helpers.delete(e.agentId)
+      return result
+    }
+    const isOfMission = isWorked || helpers.size > 0
+    isWorked = false
+    if (!isInteractive || !isShown || !isOfMission || e.reason !== 'answer') return result
     await refresh($).catch(() => {})
     const line = view && lineOf(texts, e.answer ?? '')
     if (line === undefined) return result

@@ -89,14 +89,20 @@ export function waitsOf(files: Known[]): string[] {
   return all.length === 0 && !isOver && isTurn(main) ? [field(main.text, 'next') ?? 'an answer'] : all
 }
 
-const plain = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `
-/** The decisions that are made. One that a ticket of a map settled can stand in plan.md too: its entry names the ticket, or the result of the ticket holds its words. */
+/** The sentences of a text, without its marks, so that only whole ones are compared. */
+const plain = (text: string) => `|${text.toLowerCase().split(/[.!?](?=\s|$)|\n/).map(one => one.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()).filter(Boolean).join('|')}|`
+/** The decisions that are made. One that a ticket of a map settled can stand in plan.md too: its entry names the ticket, or the result of the ticket holds its sentence. Each ticket takes the place of one entry at most. */
 function madeOf(plan: string, tickets: Known[]): number {
-  const closed = tickets.filter(one => one.status === 'done').map(one => ({ name: one.name, result: plain(one.text.split(/^## Result *$/m)[1] ?? '') }))
-  const entries = new Map(entriesOf(plan, 'Decided').map(entry => [plain(entry.split(/\.? (?:Why|Rejected): /)[0]!), entry]))
-  const own = [...entries].filter(([words, entry]) => !closed.some(({ name, result }) =>
-    entry.includes(`${name})`) || words.trim().split(' ').length > 2 && result.includes(words)))
-  return closed.length + own.length
+  const closed = tickets.filter(one => one.status === 'done')
+  const all = entriesOf(plan, 'Decided').map(entry => ({ entry, words: plain(entry.split(/\.? (?:Why|Rejected): /)[0]!), hasReason: / Why: /.test(entry) }))
+  // A summary says a decision again, without its reason.
+  const left = all.filter((one, at) => !all.some((other, i) => i !== at && other.words === one.words && !one.hasReason && (other.hasReason || i < at)))
+  for (const { name, text } of closed) {
+    const result = plain(text.split(/^## Result *$/m)[1] ?? ''), named = left.findIndex(one => one.entry.includes(`${name})`))
+    const at = named >= 0 ? named : left.findIndex(({ words }) => words.split(' ').length > 2 && result.includes(words))
+    if (at >= 0) left.splice(at, 1)
+  }
+  return closed.length + left.length
 }
 
 /** What is still to decide: the questions of the plan, and the open tickets of a map. It is never too low. */
@@ -123,7 +129,7 @@ export function statusOf(files: Known[], phase: string): Status {
   } as Record<string, () => string[]>)[phase]?.() ?? []
   const checks = listed(main?.text ?? '', 'Finish line').flatMap(line => {
     const [, mark, text = ''] = /^\[([ xX])\] (.*)$/.exec(line) ?? []
-    return mark === undefined ? [] : [{ text: text.replace(/\.? \d{4}-\d{2}-\d{2}: .*$/, ''), isPassed: mark !== ' ' }]
+    return mark === undefined ? [] : [mark === ' ' ? { text, isPassed: false } : { text: text.replace(/\.? \d{4}-\d{2}-\d{2}: .*$/, ''), isPassed: true }]
   })
   const waits = main === undefined && phase === 'Dream' ? ['an answer'] : waitsOf(files)
   return {

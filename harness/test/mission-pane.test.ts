@@ -400,11 +400,11 @@ test('the pane says the same as the status line of a reply, in each phase and wh
   try {
     save(parse(index, 'goal: Late orders stand out\nnext: agree to the checks\nwaits-for: you\nphase: Dream\n'))
     same('Dream', 'Dream · finish line: not agreed yet · waiting for you: 1 answer')
-    writeFileSync(index, readFileSync(index, 'utf8').replace('waits-for: you\n', '').replace('## Repos', '## Finish line\n\n- [x] It prints. 2026-01-02: seen on paper\n- [ ] Never: a paid order\n  is marked\n- Out: logins\n\n## Later\n\n- Colours. If it waits: it looks dull\n- Sound. Superseded on 2026-01-02: not wanted\n\n## Repos'))
+    writeFileSync(index, readFileSync(index, 'utf8').replace('waits-for: you\n', '').replace('## Repos', '## Finish line\n\n- [x] It prints. 2026-01-02: seen on paper\n- [ ] Never by 2027-03-01: a paid order\n  is marked\n- Out: logins\n\n## Later\n\n- Colours. If it waits: it looks dull\n- Sound. Superseded on 2026-01-02: not wanted\n\n## Repos'))
     put('research/exploration-a.md', 'Round: 1\nQuestion: Who marks?\nQuestion: Who marks, and when?\nQuestion: Which printer?')
     same('Explore', 'Explore · round 1 of at most 3 · 3 questions open · finish line: 1 of 2 checks pass · waiting for you: nothing')
     expect(partOf('Open questions', onDisk(mission))).toEqual({ title: 'Open questions (3)', body: ['Who marks?', 'Who marks, and when?', 'Which printer?'] })
-    expect(partOf('Finish line', onDisk(mission))?.body).toEqual(['✓ It prints', '○ Never: a paid order is marked'])
+    expect(partOf('Finish line', onDisk(mission))?.body).toEqual(['✓ It prints', '○ Never by 2027-03-01: a paid order is marked'])
     expect(partOf('Later', onDisk(mission))).toEqual({ title: 'Later (1)', body: ['Colours. If it waits: it looks dull'] })
     put('research/exploration-a.md', 'Round: 1\nQuestion: Who marks\nQuestion: Who marks, and when?\nAnswered: Who marks, and when?, the clerk', 'status: done')
     expect(partOf('Open questions', onDisk(mission))?.body).toEqual(['Who marks'])

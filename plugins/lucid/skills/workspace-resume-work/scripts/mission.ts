@@ -366,9 +366,12 @@ const filesOf = (mission: string) => {
 }
 /** Where a phase stands, as `status.ts` counts it. */
 export const statusLine = (mission: string, phase: string) => lineOf(filesOf(mission), phase)
-/** The phase that a request is for. The name of a file says it too, because a save while helpers work can lack the line. */
-const phaseOf = (request: Request) => request.phase
-  ?? (/^dream-/.test(basename(request.file)) ? 'Dream' : /^exploration-/.test(basename(request.file)) ? 'Explore' : /^(?:plan|map)\.md$/.test(basename(request.file)) ? 'Plan' : undefined)
+/** The phase that a request is for. The name of a file says it too, because a save while helpers work can lack the line. That goes only forward: a plan that is saved while building does not end the building. */
+function phaseOf(request: Request, kept: string | undefined): string | undefined {
+  if (request.phase !== undefined) return request.phase
+  const named = [/^dream-/, /^exploration-/, /^(?:plan|map)\.md$/].findIndex(one => one.test(basename(request.file)))
+  return named > PHASES.indexOf(kept ?? '') ? PHASES[named] : undefined
+}
 
 /** Puts a file in the place of another one. It is written beside it first, so that nobody ever reads half a file. */
 function replaceFile(mission: string, file: string, text: string, isWindows: boolean): void {
@@ -487,7 +490,7 @@ function work(request: Request, today: string, session: string, lines: string[])
     : `- ${plain(repo.main)}, branch \`${tree?.branch ?? repo.branch}\`${tree ? `, worktree ${plain(tree.path)}` : ''}`
   // The line gets the date of today below, so one that the request gives already would stand there twice.
   const log = request.log?.replace(`${today}: `, (date, at) => at === 0 ? '' : date)
-  const phase = phaseOf(request)
+  const phase = phaseOf(request, field(old ?? '', 'phase'))
   const entry = log !== undefined ? isResult && !log.includes(name) ? `${log} (${name})` : log
     : tree && !tree.isThere ? `Made the worktree ${plain(tree.path)} on the branch \`${tree.branch}\`${tree.start ? `, from ${tree.start}` : ''}` : old === undefined ? 'Opened the Mission' : undefined
   if (old === undefined) {

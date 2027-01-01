@@ -909,6 +909,11 @@ describe('the status line', () => {
     const entries = ['- 2026-03-04: Decided: Use one SQLite file. Why: no server.', '- 2026-03-04: Decided: Lists go out on Friday. Why: it is quiet (planning/decisions/02-day.md)']
     const made = (...more: string[]) => { put(mission, 'planning/plan.md', [...entries, ...more].join('\n')); return at(mission, 'Plan') }
     expect(made()).toContain('Plan · 2 decisions made, 0 open')
+    // Another decision is never taken for one of a ticket.
+    expect(made('- 2026-03-04: Decided: One SQLite file. Why: a.', '- 2026-03-04: Decided: Yes. Why: a.', '- 2026-03-04: Decided: Yes. Why: b.', '- 2026-03-04: Decided: Sunday is off. Why: rest (planning/decisions/02-day.md)')).toContain('Plan · 6 decisions made')
+    put(mission, 'planning/decisions/01-store.md', '# 01: Which store?\n\n## Result\n\nWe will not use one SQLite file.', 'status: done')
+    expect(made()).toContain('Plan · 3 decisions made')
+    put(mission, 'planning/decisions/01-store.md', '# 01: Which store?\n\n## Result\n\nUse one SQLite file. It needs no server.', 'status: done')
     expect(made('- 2026-03-04: Decided: The clerk pays. Why: habit.', '- 2026-03-04: Open: which printer?', '', '## Summary', '', '- Decided: The clerk pays')).toContain('Plan · 3 decisions made, 1 open')
   })
 
@@ -921,12 +926,15 @@ describe('the status line', () => {
   test('is kept as the phase of the Mission once, and the name of a file says it without the line', () => {
     const mission = opened(), index = join(mission, 'mission.md'), phases = () => read(index).match(/^phase: .*$/gm)
     expect(phases()).toBe(null)
-    at(mission, 'Build')
-    expect(phases()).toEqual(['phase: Build'])
     for (const [file, phase] of [['dream-a.md', 'Dream'], ['exploration-a.md', 'Explore'], ['plan.md', 'Plan'], ['research-a.md', 'Plan']] as const) {
       expect(run(join(mission, file), { status: 'open', next: 'go on', log: `Saved ${file}` }, 'x').out).not.toContain('status line')
       expect(phases()).toEqual([`phase: ${phase}`])
     }
+    at(mission, 'Build')
+    run(join(mission, 'plan.md'), { status: 'done', next: 'go on', log: 'Ended the plan' })
+    expect(phases()).toEqual(['phase: Build'])
+    at(mission, 'Explore')
+    expect(phases()).toEqual(['phase: Explore'])
   })
 
   test('comes with the save of a result, and after a refusal it does not', () => {
